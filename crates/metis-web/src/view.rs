@@ -9,6 +9,7 @@ use metis_core::protocol::{
 use metis_frontend::{ExplorerStatus, FormState};
 use metis_ipc::client::HandshakeError;
 use moirai_pal::wasm::{WebDocument, WebElement};
+use std::fmt::{Display, Write};
 use std::io;
 
 /// Renders the current state, writing only DOM state that changed.
@@ -412,20 +413,45 @@ pub(super) fn element(document: &WebDocument, id: &str) -> io::Result<WebElement
     })
 }
 
+fn render_mount_error(
+    document: &WebDocument,
+    error: &dyn Display,
+    fallback_id: Option<&str>,
+    message: &mut String,
+) {
+    let Some(status) = document
+        .get_element_by_id("metis-status")
+        .or_else(|| fallback_id.and_then(|id| document.get_element_by_id(id)))
+    else {
+        return;
+    };
+    message.clear();
+    message.push_str("Browser host error: ");
+    write!(message, "{error}").expect("invariant: writing to a String is infallible");
+    status.set_text(message);
+}
+
+pub(crate) fn set_startup_error(document: &WebDocument, error: &io::Error) {
+    let mut message = String::new();
+    render_mount_error(document, error, Some("metis-app"), &mut message);
+}
+
 pub(super) fn set_mount_error(document: &WebDocument, error: &io::Error) {
-    if let Ok(status) = element(document, "metis-status") {
-        status.set_text(&format!("Browser host error: {error}"));
-    }
+    let mut message = String::new();
+    render_mount_error(document, error, None, &mut message);
 }
 
 pub(super) fn set_status_error(
     document: &WebDocument,
     status: &WebElement,
     label: &str,
-    message: &str,
+    error: &dyn Display,
 ) {
-    status.set_text(&format!("{label}: error ({message})"));
-    if let Ok(mount_status) = element(document, "metis-status") {
-        mount_status.set_text(&format!("Browser host error: {message}"));
-    }
+    // Error presentation is cold; dynamic formatting keeps all provider and
+    // policy error types on this one allocation-reusing renderer.
+    let mut message = String::new();
+    write!(message, "{label}: error ({error})")
+        .expect("invariant: writing to a String is infallible");
+    status.set_text(&message);
+    render_mount_error(document, error, None, &mut message);
 }

@@ -39,19 +39,19 @@ fn input_listener(
                 report_error(
                     &listener_document,
                     &listener_status,
-                    "Text input event did not target a text control",
+                    &"Text input event did not target a text control",
                 );
                 return;
             }
             Err(error) => {
-                report_error(&listener_document, &listener_status, &error.to_string());
+                report_error(&listener_document, &listener_status, &error);
                 return;
             }
         };
         let selection = match selection_from_provider(metadata.selection()) {
             Ok(selection) => selection,
             Err(error) => {
-                report_error(&listener_document, &listener_status, &error.to_string());
+                report_error(&listener_document, &listener_status, &error);
                 return;
             }
         };
@@ -71,7 +71,7 @@ fn input_listener(
             selection,
         );
         if let Err(error) = result {
-            report_error(&listener_document, &listener_status, &error.to_string());
+            report_error(&listener_document, &listener_status, &error);
             return;
         }
         render(&listener_document, &listener_state, &listener_status);
@@ -101,12 +101,12 @@ fn composition_listeners(
                     report_error(
                         &listener_document,
                         &listener_status,
-                        "Composition event did not carry metadata",
+                        &"Composition event did not carry metadata",
                     );
                     return;
                 }
                 Err(error) => {
-                    report_error(&listener_document, &listener_status, &error.to_string());
+                    report_error(&listener_document, &listener_status, &error);
                     return;
                 }
             };
@@ -116,7 +116,7 @@ fn composition_listeners(
                 metadata.locale().to_owned(),
             );
             if let Err(error) = result {
-                report_error(&listener_document, &listener_status, &error.to_string());
+                report_error(&listener_document, &listener_status, &error);
                 return;
             }
             render(&listener_document, &listener_state, &listener_status);
@@ -139,7 +139,7 @@ fn selection_listener(
             report_error(
                 &listener_document,
                 &listener_status,
-                "Selection event did not carry a target",
+                &"Selection event did not carry a target",
             );
             return;
         };
@@ -149,19 +149,19 @@ fn selection_listener(
                 report_error(
                     &listener_document,
                     &listener_status,
-                    "Selection event did not target a text control",
+                    &"Selection event did not target a text control",
                 );
                 return;
             }
             Err(error) => {
-                report_error(&listener_document, &listener_status, &error.to_string());
+                report_error(&listener_document, &listener_status, &error);
                 return;
             }
         };
         let selection = match selection_from_provider(selection) {
             Ok(selection) => selection,
             Err(error) => {
-                report_error(&listener_document, &listener_status, &error.to_string());
+                report_error(&listener_document, &listener_status, &error);
                 return;
             }
         };
@@ -170,7 +170,7 @@ fn selection_listener(
             .text_state
             .apply_selection(selection);
         if let Err(error) = result {
-            report_error(&listener_document, &listener_status, &error.to_string());
+            report_error(&listener_document, &listener_status, &error);
             return;
         }
         render(&listener_document, &listener_state, &listener_status);
@@ -192,7 +192,7 @@ fn navigation_listener(
             Ok(Some(metadata)) => metadata,
             Ok(None) => return,
             Err(error) => {
-                report_error(&listener_document, &listener_status, &error.to_string());
+                report_error(&listener_document, &listener_status, &error);
                 return;
             }
         };
@@ -205,19 +205,19 @@ fn navigation_listener(
                 report_error(
                     &listener_document,
                     &listener_status,
-                    "Keyboard event did not target a text control",
+                    &"Keyboard event did not target a text control",
                 );
                 return;
             }
             Err(error) => {
-                report_error(&listener_document, &listener_status, &error.to_string());
+                report_error(&listener_document, &listener_status, &error);
                 return;
             }
         };
         let selection = match selection_from_provider(selection) {
             Ok(selection) => selection,
             Err(error) => {
-                report_error(&listener_document, &listener_status, &error.to_string());
+                report_error(&listener_document, &listener_status, &error);
                 return;
             }
         };
@@ -226,7 +226,7 @@ fn navigation_listener(
             .text_state
             .apply_navigation(key, selection);
         if let Err(error) = result {
-            report_error(&listener_document, &listener_status, &error.to_string());
+            report_error(&listener_document, &listener_status, &error);
             return;
         }
         render(&listener_document, &listener_state, &listener_status);
@@ -247,10 +247,10 @@ fn selection_from_provider(
 
 fn render(document: &WebDocument, state: &Rc<RefCell<BrowserState>>, status: &WebElement) {
     if let Err(error) = view::render(document, &mut state.borrow_mut()) {
-        view::set_status_error(document, status, "Text input", &error.to_string());
+        view::set_status_error(document, status, "Text input", &error);
     }
 }
 
-fn report_error(document: &WebDocument, status: &WebElement, message: &str) {
+fn report_error(document: &WebDocument, status: &WebElement, message: &dyn std::fmt::Display) {
     view::set_status_error(document, status, "Text input", message);
 }

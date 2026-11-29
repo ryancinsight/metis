@@ -56,12 +56,8 @@ fn mount() -> io::Result<()> {
 fn report(error: &io::Error) {
     use moirai_pal::wasm::WebDocument;
 
-    if let Ok(document) = WebDocument::current()
-        && let Some(status) = document
-            .get_element_by_id("metis-status")
-            .or_else(|| document.get_element_by_id("metis-app"))
-    {
-        status.set_text(&format!("Browser host error: {error}"));
+    if let Ok(document) = WebDocument::current() {
+        crate::browser::set_startup_error(&document, error);
     }
 }
 
