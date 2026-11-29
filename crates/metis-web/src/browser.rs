@@ -31,6 +31,7 @@ mod submission;
 mod text;
 #[path = "view.rs"]
 mod view;
+pub(crate) use view::set_startup_error;
 #[path = "view_explorer.rs"]
 mod view_explorer;
 #[path = "view_panels.rs"]

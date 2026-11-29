@@ -12,7 +12,7 @@ pub(super) fn listeners(document: &WebDocument) -> io::Result<Vec<WebEventListen
             set_error(
                 &listener_document,
                 &listener_status,
-                "Wheel event did not carry metadata",
+                &"Wheel event did not carry metadata",
             );
             return;
         };
@@ -34,6 +34,6 @@ fn metadata_summary(metadata: WheelMetadata) -> String {
     )
 }
 
-fn set_error(document: &WebDocument, status: &WebElement, message: &str) {
+fn set_error(document: &WebDocument, status: &WebElement, message: &dyn std::fmt::Display) {
     view::set_status_error(document, status, "Wheel", message);
 }

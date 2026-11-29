@@ -54,7 +54,7 @@ fn pointer_down_listener(
             set_error(
                 &listener_document,
                 &listener_status,
-                "Pointer event did not carry metadata",
+                &"Pointer event did not carry metadata",
             );
             return;
         };
@@ -70,7 +70,7 @@ fn pointer_down_listener(
             set_error(
                 &listener_document,
                 &listener_status,
-                "Another pointer is already driving the gesture",
+                &"Another pointer is already driving the gesture",
             );
             return;
         }
@@ -87,7 +87,7 @@ fn pointer_down_listener(
             *viewport,
             action,
         ) {
-            set_error(&listener_document, &listener_status, &error.to_string());
+            set_error(&listener_document, &listener_status, &error);
         }
     })
 }
@@ -132,7 +132,7 @@ fn pointer_move_listener(
             *viewport,
             action,
         ) {
-            set_error(&listener_document, &listener_status, &error.to_string());
+            set_error(&listener_document, &listener_status, &error);
         }
     })
 }
@@ -154,7 +154,7 @@ fn pointer_lifecycle_listener(
             set_error(
                 &listener_document,
                 &listener_status,
-                "Pointer event did not carry metadata",
+                &"Pointer event did not carry metadata",
             );
             return;
         };
@@ -173,7 +173,7 @@ fn pointer_lifecycle_listener(
                 "release"
             },
         ) {
-            set_error(&listener_document, &listener_status, &error.to_string());
+            set_error(&listener_document, &listener_status, &error);
         }
     })
 }
@@ -194,7 +194,7 @@ fn wheel_listener(
             set_error(
                 &listener_document,
                 &listener_status,
-                "Wheel event did not carry metadata",
+                &"Wheel event did not carry metadata",
             );
             return;
         };
@@ -208,7 +208,7 @@ fn wheel_listener(
             set_error(
                 &listener_document,
                 &listener_status,
-                "Wheel metadata contained a non-finite delta",
+                &"Wheel metadata contained a non-finite delta",
             );
             return;
         }
@@ -225,7 +225,7 @@ fn wheel_listener(
             *viewport,
             action,
         ) {
-            set_error(&listener_document, &listener_status, &error.to_string());
+            set_error(&listener_document, &listener_status, &error);
         }
     })
 }
@@ -245,7 +245,7 @@ fn render(
     Ok(())
 }
 
-fn set_error(document: &WebDocument, status: &WebElement, message: &str) {
+fn set_error(document: &WebDocument, status: &WebElement, message: &dyn std::fmt::Display) {
     view::set_status_error(document, status, "Gesture", message);
 }
 

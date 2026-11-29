@@ -81,7 +81,7 @@ fn pointer_down(
     metadata: Option<PointerMetadata>,
 ) {
     let Some(metadata) = metadata else {
-        set_error(document, status, "Pointer event did not carry metadata");
+        set_error(document, status, &"Pointer event did not carry metadata");
         return;
     };
     let pointer_id = metadata.pointer_id();
@@ -91,23 +91,23 @@ fn pointer_down(
         .flatten()
         .any(|active_id| *active_id == pointer_id)
     {
-        set_error(document, status, "Pointer identifier is already captured");
+        set_error(document, status, &"Pointer identifier is already captured");
         return;
     }
     let Some(slot) = active.iter().position(Option::is_none) else {
         set_error(
             document,
             status,
-            "The gesture surface already captures two pointers",
+            &"The gesture surface already captures two pointers",
         );
         return;
     };
     if let Err(error) = surface.set_pointer_capture(pointer_id) {
-        set_error(document, status, &error.to_string());
+        set_error(document, status, &error);
         return;
     }
     if !surface.has_pointer_capture(pointer_id) {
-        set_error(document, status, "Browser did not retain pointer capture");
+        set_error(document, status, &"Browser did not retain pointer capture");
         return;
     }
     let mut next = active;
@@ -150,7 +150,7 @@ fn release(
     metadata: Option<PointerMetadata>,
 ) {
     let Some(metadata) = metadata else {
-        set_error(document, status, "Pointer event did not carry metadata");
+        set_error(document, status, &"Pointer event did not carry metadata");
         return;
     };
     let pointer_id = metadata.pointer_id();
@@ -162,7 +162,7 @@ fn release(
         set_error(
             document,
             status,
-            "Pointer release did not match capture state",
+            &"Pointer release did not match capture state",
         );
         return;
     };
@@ -170,7 +170,7 @@ fn release(
         set_error(
             document,
             status,
-            "Browser lost pointer capture before release",
+            &"Browser lost pointer capture before release",
         );
         let mut next = active;
         next[slot] = None;
@@ -178,7 +178,7 @@ fn release(
         return;
     }
     if let Err(error) = surface.release_pointer_capture(pointer_id) {
-        set_error(document, status, &error.to_string());
+        set_error(document, status, &error);
         return;
     }
     let mut next = active;
@@ -249,6 +249,6 @@ pub(super) fn modifier_summary(modifiers: PointerModifiers) -> String {
     summary
 }
 
-fn set_error(document: &WebDocument, status: &WebElement, message: &str) {
+fn set_error(document: &WebDocument, status: &WebElement, message: &dyn std::fmt::Display) {
     view::set_status_error(document, status, "Pointer capture", message);
 }
