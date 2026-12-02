@@ -4,10 +4,12 @@
 
 Reviewed the [14-package 0.5.0 workspace](Cargo.toml) at
 [6e67f4c](https://github.com/ryancinsight/metis/commit/6e67f4c261a16be045ac667b277b8ea667a4c567).
-The facade's [0.5.0 registry release](https://crates.io/crates/metis-ui/0.5.0)
+The root integration package's [0.5.0 registry release](https://crates.io/crates/metis-ui/0.5.0)
 is available. The installed desktop and Python channels require their own receipts.
 
-The next patch uses the [HTTP lifecycle tests](crates/metis-web/src/http/lifecycle_tests.rs)
+The manifest history is tracked from 0.1.0 onwards in the checklist, with
+source versions, reconstructed checkpoints and registry receipts recorded
+separately. The next patch uses the [HTTP lifecycle tests](crates/metis-web/src/http/lifecycle_tests.rs)
 and a real host session. See the [backlog milestone](backlog.md#metis-stable-qualification)
 and the [release checklist](docs/backlog/v1-release-checklist.md) for the ordered
 sprints and expected evidence.

@@ -4,13 +4,15 @@
 - milestone: M-platform.
 - basis: 6e67f4c261a16be045ac667b277b8ea667a4c567
 - outcome: qualify the workspace's restricted desktop and browser lifecycle through 1.0.0 under [ADR 0063](docs/adr/0063-release-scope-1-0.md).
-- acceptance: close the versioned [release checklist](docs/backlog/v1-release-checklist.md) against the declared host, package, and provider matrix.
+- acceptance: close the [versioned release checklist](docs/backlog/v1-release-checklist.md) against the declared host, package, and provider matrix, using the listed implementation and verification entry points.
+- History: review 0.1.0–0.4.9 and 0.5.0 as source-version and reconstructed contract checkpoints. Enumerate .0–.9 with a .10+ trigger on each minor line. Active delivery begins at 0.5.1.
+- Order: confirm [provider and platform handoffs](docs/backlog/v1-release-checklist.md#dependency-and-delivery-gates) before counting an installed-host, consumer, or registry claim.
 - [x] Resolve the root and fuzz graphs to Moirai Crypto 0.12.1 and RSA 0.10.0 and remove the RSA advisory waiver ([PR #589](https://github.com/ryancinsight/metis/pull/589)).
-- [ ] 0.5.1–0.5.9: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
-- [ ] 0.6.0–0.6.9: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
-- [ ] 0.7.0–0.7.9: close input, text, accessibility and presentation behavior on the declared hosts.
-- [ ] 0.8.0–0.8.9: close content, scoped services, migrations and distribution with a packaged host replay.
-- [ ] 0.9.0–0.9.9: qualify release metadata, provider identities, normalized packages, performance, board hygiene and proposed freeze scope.
+- [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
+- [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
+- [ ] 0.7.0–0.7.9+: close input, text, accessibility and presentation behavior on the declared hosts.
+- [ ] 0.8.0–0.8.9+: close content, scoped services, migrations and distribution with a packaged host replay.
+- [ ] 0.9.0–0.9.9+: qualify release metadata, provider identities, normalized packages, performance, board hygiene and proposed freeze scope.
 - [ ] 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0: approve the supported surface, verify the exact candidate, and promote authorized channels.
 - next: run the 0.5.1 lifecycle sprint on the current 0.5.0 baseline.
 
