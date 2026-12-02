@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1] - Unreleased
+
+### Fixed
+
+- [patch] Use one browser transfer path for drops and picker selections.
+  Rejected replacement input cancels the previous read. Transfer directly
+  into the owned payload, preserving the browser provider's read bound.
+- [patch] Show a terminal browser mount error after stopping or before
+  the application status element exists.
+
 ## [0.5.0] - Unreleased
 
 ### Breaking

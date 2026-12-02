@@ -6,15 +6,11 @@ use super::{
     connect_failure_state, controls, generation_is_current, view,
 };
 use crate::epoch::Generation;
+use crate::file_transfer::FileTransfer;
 use metis_frontend::{AsyncFrontendApp, FormState};
 use metis_ipc::{BrowserWebSocketTransport, client::HandshakeError};
 use moirai_pal::wasm::{WebDocument, spawn_local_with_handle};
-use std::{
-    cell::{Cell, RefCell},
-    io,
-    rc::Rc,
-    time::Duration,
-};
+use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
 impl BrowserApplication {
     pub(super) fn mount(document: &WebDocument, generation: Generation) -> io::Result<Self> {
@@ -25,18 +21,16 @@ impl BrowserApplication {
         view::render(document, &mut state.borrow_mut())?;
         let app = Rc::new(RefCell::new(None));
         let task = Rc::new(RefCell::new(None));
-        let drop_task = Rc::new(RefCell::new(None));
+        let file_transfer = Rc::new(RefCell::new(FileTransfer::new()));
         let fragment_task = Rc::new(RefCell::new(None));
         let clipboard_task = Rc::new(RefCell::new(None));
-        let drop_sequence = Rc::new(Cell::new(0));
 
         let listener_context = ListenerContext {
             document,
             state: &state,
             app: &app,
             generation,
-            drop_task: &drop_task,
-            drop_sequence: &drop_sequence,
+            file_transfer: &file_transfer,
             fragment_task: &fragment_task,
             clipboard_task: &clipboard_task,
         };
@@ -64,7 +58,7 @@ impl BrowserApplication {
             state,
             app,
             task,
-            drop_task,
+            file_transfer,
             fragment_task,
             clipboard_task,
             generation,
@@ -154,7 +148,7 @@ impl BrowserApplication {
 impl Drop for BrowserApplication {
     fn drop(&mut self) {
         let _ = self.task.borrow_mut().take();
-        let _ = self.drop_task.borrow_mut().take();
+        self.file_transfer.borrow_mut().cancel();
         let _ = self.fragment_task.borrow_mut().take();
         let _ = self.clipboard_task.borrow_mut().take();
         self.listeners.clear();
