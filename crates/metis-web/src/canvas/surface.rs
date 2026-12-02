@@ -201,15 +201,15 @@ impl CanvasSurface {
     ///
     /// # Errors
     /// Returns [`io::ErrorKind::InvalidInput`] for zero, oversized, or
-    /// inconsistent dimensions/storage, or when the browser rejects the
-    /// upload.
+    /// inconsistent dimensions/storage or an unrepresentable physical aspect.
+    /// Provider errors are returned if a validated upload fails.
     pub fn present<F>(&self, frame: &F) -> io::Result<()>
     where
         F: CanvasFrame + ?Sized,
     {
         let size = CanvasSize::new(frame.width(), frame.height())?;
         if let Some(spacing) = frame.display_spacing() {
-            spacing.aspect(frame.width(), frame.height())?;
+            spacing.aspect(size.width(), size.height())?;
         }
         let frame = RgbaFrame::new(size, frame.rgba())?;
         self.canvas.present(frame)

@@ -22,6 +22,11 @@ struct BinaryValue {
 /// the normalized denominator. The final remainder selects round-to-nearest,
 /// ties-to-even without a floating-point intermediate.
 pub(super) fn physical_ratio(width: u32, height: u32, row: f64, column: f64) -> Option<f64> {
+    // Equal, positive spacing cancels exactly. Both u32 operands convert
+    // exactly to binary64, so division alone gives the correctly rounded ratio.
+    if row.to_bits() == column.to_bits() {
+        return Some(f64::from(width) / f64::from(height));
+    }
     let row = decode(row);
     let column = decode(column);
     let numerator = u128::from(width) * column.significand;
@@ -163,7 +168,24 @@ fn round_subnormal(remainder: u128, denominator: u128, exponent: i32) -> Option<
 
 #[cfg(test)]
 mod tests {
-    use super::rounded_ratio;
+    use super::{physical_ratio, rounded_ratio};
+
+    #[test]
+    fn equal_spacing_division_matches_exact_rounding_on_rectangles() {
+        for (width, height) in [(1, u32::MAX), (3, 7), (7, 3), (u32::MAX, u32::MAX - 1)] {
+            let exact = rounded_ratio(u128::from(width), u128::from(height), 0)
+                .expect("positive dimensions")
+                .to_bits();
+            for spacing in [f64::from_bits(1), 0.25, f64::MAX] {
+                assert_eq!(
+                    physical_ratio(width, height, spacing, spacing)
+                        .expect("positive finite equal spacing")
+                        .to_bits(),
+                    exact
+                );
+            }
+        }
+    }
 
     #[test]
     fn normal_rounding_is_ties_to_even() {

@@ -16,6 +16,7 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import browser_drop
+from browser_canvas_aspect import _validate_aspect_observation
 from browser_canvas_capture import pixel_observation
 from browser_canvas_input import (
     CANVAS_INPUT_KINDS,
@@ -381,6 +382,31 @@ process.stdout.write(JSON.stringify({nativeCalls, probe}));
         self.assertEqual(observed["probe"]["before"]["removals"], len(CANVAS_INPUT_KINDS))
         with self.assertRaisesRegex(BrowserRuntimeError, "removed canvas callback"):
             _validate_post_stop_probe(observed["probe"], observed["probe"]["before"])
+
+
+class CanvasAspectObservationTests(unittest.TestCase):
+    def test_rejected_aspect_requires_unchanged_extent_and_every_pixel(self):
+        expected = bytes((19, 29, 39, 255, 49, 59, 69, 255))
+        outcome = "aspect:InvalidInput"
+        observation = {
+            "outcome": outcome, "ok": True, "width": 2, "height": 1, "pixels": list(expected),
+        }
+        record = _validate_aspect_observation(
+            "unrepresentable-aspect", outcome, (2, 1), expected, observation,
+        )
+        self.assertEqual(record["outcome"], "InvalidInput")
+        self.assertEqual((record["width"], record["height"]), (2, 1))
+
+        for mutation, failure in [
+            ({"outcome": "aspect:presented"}, "expected aspect:InvalidInput"),
+            ({"width": 1}, "dimensions differ"),
+            ({"pixels": [*expected[:-2], 70, 255]}, r"pixel \(1, 0\)"),
+        ]:
+            with self.subTest(mutation=mutation):
+                with self.assertRaisesRegex(BrowserRuntimeError, failure):
+                    _validate_aspect_observation(
+                        "unrepresentable-aspect", outcome, (2, 1), expected, observation | mutation,
+                    )
 
 
 class CanvasInputScreenshotTests(unittest.TestCase):
