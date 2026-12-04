@@ -45,6 +45,7 @@ use crate::dom_cache::DomWriteCache;
 use crate::epoch::{Epoch, Generation};
 use crate::fragment;
 use crate::session::connect_failure_state;
+use file_drop::Transfer;
 use metis_frontend::{AsyncFrontendApp, FormInputs, FormState};
 use metis_ipc::BrowserWebSocketTransport;
 use moirai_pal::wasm::{LocalTaskHandle, WebDocument, WebEventListener};
@@ -106,7 +107,7 @@ struct BrowserApplication {
     state: Rc<RefCell<BrowserState>>,
     app: Rc<RefCell<Option<AsyncFrontendApp<BrowserWebSocketTransport>>>>,
     task: Rc<RefCell<Option<LocalTaskHandle>>>,
-    drop_task: Rc<RefCell<Option<LocalTaskHandle>>>,
+    file_transfer: Transfer,
     fragment_task: Rc<RefCell<Option<LocalTaskHandle>>>,
     clipboard_task: Rc<RefCell<Option<LocalTaskHandle>>>,
     generation: Generation,
@@ -146,31 +147,27 @@ pub(super) fn take_file_drop() -> Option<FileDropBatch> {
 )]
 #[unsafe(no_mangle)]
 pub extern "C" fn metis_start() {
-    let generation = match next_generation() {
+    let generation = next_generation();
+    APPLICATION.with_borrow_mut(|slot| *slot = None);
+    let Ok(document) = WebDocument::current() else {
+        return;
+    };
+    let generation = match generation {
         Ok(generation) => generation,
         Err(error) => {
-            APPLICATION.with_borrow_mut(|slot| *slot = None);
-            if let Ok(document) = WebDocument::current() {
-                view::set_mount_error(&document, &error);
-            }
+            view::set_startup_error(&document, &error);
             return;
         }
     };
-    APPLICATION.with_borrow_mut(|slot| *slot = None);
-    let result = WebDocument::current()
-        .and_then(|document| BrowserApplication::mount(&document, generation));
-    match result {
+    match BrowserApplication::mount(&document, generation) {
         Ok(application) => APPLICATION.with_borrow_mut(|slot| *slot = Some(application)),
         Err(error) => {
-            if let Ok(document) = WebDocument::current() {
-                if let Err(lifecycle_error) = view::render_lifecycle(
-                    &document,
-                    0,
-                    generation.value(),
-                    "Lifecycle: mount failed; no Rust-owned listeners",
-                ) {
-                    view::set_mount_error(&document, &lifecycle_error);
-                }
+            let message = format!(
+                "Lifecycle: mount failed; no Rust-owned listeners. Browser host error: {error}"
+            );
+            if view::render_lifecycle(&document, 0, generation.value(), &message).is_err() {
+                view::set_startup_error(&document, &error);
+            } else {
                 view::set_mount_error(&document, &error);
             }
         }

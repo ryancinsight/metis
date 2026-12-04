@@ -1,25 +1,21 @@
 use super::{
-    BrowserState, clipboard, commands, dialog, explorer, file_drop, fragment, gesture, pointer,
-    text, view, wheel,
+    BrowserState, clipboard, commands, dialog, explorer,
+    file_drop::{self, Transfer},
+    fragment, gesture, pointer, text, view, wheel,
 };
 use crate::controls::{self, ControlField};
 use crate::epoch::Generation;
 use metis_frontend::AsyncFrontendApp;
 use metis_ipc::BrowserWebSocketTransport;
 use moirai_pal::wasm::{LocalTaskHandle, WebDocument, WebElement, WebEventListener};
-use std::{
-    cell::{Cell, RefCell},
-    io,
-    rc::Rc,
-};
+use std::{cell::RefCell, io, rc::Rc};
 
 pub(super) struct ListenerContext<'a> {
     pub(super) document: &'a WebDocument,
     pub(super) state: &'a Rc<RefCell<BrowserState>>,
     pub(super) app: &'a Rc<RefCell<Option<AsyncFrontendApp<BrowserWebSocketTransport>>>>,
     pub(super) generation: Generation,
-    pub(super) drop_task: &'a Rc<RefCell<Option<LocalTaskHandle>>>,
-    pub(super) drop_sequence: &'a Rc<Cell<u64>>,
+    pub(super) file_transfer: &'a Transfer,
     pub(super) fragment_task: &'a Rc<RefCell<Option<LocalTaskHandle>>>,
     pub(super) clipboard_task: &'a Rc<RefCell<Option<LocalTaskHandle>>>,
 }
@@ -32,8 +28,7 @@ pub(super) fn control_listeners(
         state,
         app,
         generation,
-        drop_task,
-        drop_sequence,
+        file_transfer,
         fragment_task,
         clipboard_task,
     } = context;
@@ -57,13 +52,7 @@ pub(super) fn control_listeners(
     listeners.extend(pointer::listeners(document)?);
     listeners.extend(wheel::listeners(document)?);
     listeners.extend(gesture::listeners(document)?);
-    listeners.extend(file_drop::listeners(
-        document,
-        state,
-        *generation,
-        drop_task,
-        drop_sequence,
-    )?);
+    listeners.extend(file_drop::listeners(document, state, file_transfer)?);
     listeners.extend(text::listeners(document, state)?);
     listeners.extend(clipboard::listeners(
         document,

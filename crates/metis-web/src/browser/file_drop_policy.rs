@@ -176,26 +176,21 @@ impl DropState {
         Self::Hovering
     }
 
-    pub(crate) fn accept<I>(entries: I) -> Result<Self, FileDropError>
-    where
-        I: IntoIterator<Item = FileDropEntry>,
-    {
-        let mut accepted = Vec::with_capacity(MAX_FILES);
+    pub(crate) fn accept(entries: Vec<FileDropEntry>) -> Result<Self, FileDropError> {
+        if entries.is_empty() {
+            return Err(FileDropError::EmptyDrop);
+        }
         let mut total_bytes = 0_u64;
-        for entry in entries {
-            if accepted.len() == MAX_FILES {
+        for (index, entry) in entries.iter().enumerate() {
+            if index == MAX_FILES {
                 return Err(FileDropError::TooManyFiles);
             }
             check_payload_size(entry.size_bytes(), total_bytes).map_err(map_payload_error)?;
             total_bytes = total_bytes
                 .checked_add(entry.size_bytes())
                 .expect("invariant: accepted payload total passed the batch bound");
-            accepted.push(entry);
         }
-        if accepted.is_empty() {
-            return Err(FileDropError::EmptyDrop);
-        }
-        Ok(Self::Accepted(accepted.into_boxed_slice()))
+        Ok(Self::Accepted(entries.into_boxed_slice()))
     }
 
     pub(crate) const fn state_name(&self) -> &'static str {
@@ -305,7 +300,7 @@ mod tests {
 
     #[test]
     fn accepted_state_is_bounded_and_reports_metadata() {
-        let state = DropState::accept([
+        let state = DropState::accept(vec![
             entry("scan.bin", "application/octet-stream"),
             entry("notes.txt", "text/plain"),
         ])
@@ -320,13 +315,13 @@ mod tests {
     fn empty_and_oversized_drops_have_typed_rejections() {
         assert_eq!(MAX_FILES, 512);
         assert_eq!(
-            DropState::accept([]).expect_err("empty drops must be rejected"),
+            DropState::accept(vec![]).expect_err("empty drops must be rejected"),
             FileDropError::EmptyDrop
         );
         let admitted = std::iter::repeat_with(|| entry("scan.bin", "application/octet-stream"))
             .take(MAX_FILES);
         assert_eq!(
-            DropState::accept(admitted)
+            DropState::accept(admitted.collect())
                 .expect("the bounded file-count edge must be accepted")
                 .file_count(),
             MAX_FILES
@@ -334,16 +329,18 @@ mod tests {
         let entries = std::iter::repeat_with(|| entry("scan.bin", "application/octet-stream"))
             .take(MAX_FILES + 1);
         assert_eq!(
-            DropState::accept(entries).expect_err("oversized drops must be rejected"),
+            DropState::accept(entries.collect()).expect_err("oversized drops must be rejected"),
             FileDropError::TooManyFiles
         );
         assert_eq!(
-            DropState::accept([FileDropEntry::new(
-                "large.bin".to_owned(),
-                "application/octet-stream".to_owned(),
-                MAX_FILE_BYTES + 1,
-            )
-            .expect("metadata is valid")])
+            DropState::accept(vec![
+                FileDropEntry::new(
+                    "large.bin".to_owned(),
+                    "application/octet-stream".to_owned(),
+                    MAX_FILE_BYTES + 1,
+                )
+                .expect("metadata is valid")
+            ])
             .expect_err("oversized files must be rejected before reading"),
             FileDropError::FileTooLarge
         );
@@ -355,8 +352,8 @@ mod tests {
 
     #[test]
     fn long_names_are_truncated_without_splitting_utf8() {
-        let state =
-            DropState::accept([entry(&"é".repeat(100), "")]).expect("bounded metadata is accepted");
+        let state = DropState::accept(vec![entry(&"é".repeat(100), "")])
+            .expect("bounded metadata is accepted");
         let status = state.status_message();
         assert!(status.contains("... (1024 bytes)"));
     }
