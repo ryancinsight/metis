@@ -9,6 +9,7 @@ from typing import Any, Mapping, Sequence
 
 from browser import HOST_EXPORTS
 from browser_canvas import ensure_canvas_visible, settle_canvas_input
+from browser_canvas_aspect import verify_aspect_presentations
 from browser_canvas_capture import READ_SCREENSHOT_PIXELS, capture_screenshot, pixel_observation
 from browser_protocol import ELEMENT_KEY, BrowserRuntimeError, StaticServer, WebDriverClient, parse_device_scale
 from browser_runtime import _wait_for_text, _write_trace
@@ -413,10 +414,15 @@ def run(
             )
             client.execute("window.canvasInputTrace.restore();")
             trace_installed = False
+            phase = "verify display aspect admission and rejected-frame readback"
+            aspect_presentations = verify_aspect_presentations(client, CANVAS_ID, STATUS_ID)
+            client.click(client.find("#canvas-stop"))
+            _wait_for_text(client, STATUS_ID, "stopped", include=False, timeout_ms=10_000)
             return {
                 "schema": 1, "status": "passed", "revision": revision, "engine": engine.value,
                 "url": url, "capabilities": dict(client.capabilities), "canvas": canvas,
                 "import_only": import_only,
+                "aspect_presentations": aspect_presentations,
                 "events": gesture, "callbacks": completed["observations"],
                 "screenshot": screenshot,
                 "device_scale": scale,

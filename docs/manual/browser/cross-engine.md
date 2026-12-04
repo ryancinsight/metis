@@ -370,6 +370,10 @@ so measurement code does not ship as application behavior. After Stop, the
 driver dispatches every observed listener kind—pointer down, move, up and
 cancel, keyboard down and up, and wheel—and rejects any retained callback even
 when removal bookkeeping reports zero active listeners. CI checks Chromium and
-Firefox pixels, trusted drag and held-pointer cleanup.
+Firefox pixels, trusted drag and held-pointer cleanup. The same trace then
+presents three spacing fixtures through Rust's raster surface and reads their
+full 2D pixel buffers. Zero width and an unrepresentable physical aspect
+must return `InvalidInput` without changing the last accepted backing size
+or pixels. The trace records each case, outcome, extent and RGBA SHA-256.
 Safari has failing raster observations; its [investigation](../../../backlog.md#METIS-CANVAS-SAFARI-001)
 and three-engine parity remain open. Every CLI pixel/input assertion stays enabled.

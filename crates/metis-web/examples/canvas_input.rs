@@ -8,3 +8,7 @@ pub mod canvas;
 #[cfg(target_arch = "wasm32")]
 #[path = "canvas_input/browser.rs"]
 mod browser;
+
+#[cfg(target_arch = "wasm32")]
+#[path = "canvas_input/frames.rs"]
+mod frames;

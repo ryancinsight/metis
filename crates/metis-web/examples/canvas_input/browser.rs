@@ -1,4 +1,5 @@
-use crate::canvas::{CanvasEvent, CanvasFrame, CanvasPointerEvent, CanvasSurface};
+use crate::canvas::{CanvasEvent, CanvasPointerEvent, CanvasSurface};
+use crate::frames::{Frame, aspect_frame};
 use moirai_pal::wasm::{WebDocument, WebEventListener};
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -15,7 +16,7 @@ thread_local! {
 
 struct Application {
     surface: Option<CanvasSurface>,
-    controls: [WebEventListener; 3],
+    controls: [WebEventListener; 4],
 }
 
 impl Application {
@@ -25,22 +26,6 @@ impl Application {
             control.close()?;
         }
         Ok(())
-    }
-}
-
-struct Frame(Vec<u8>);
-
-impl CanvasFrame for Frame {
-    fn width(&self) -> u32 {
-        WIDTH
-    }
-
-    fn height(&self) -> u32 {
-        HEIGHT
-    }
-
-    fn rgba(&self) -> &[u8] {
-        &self.0
     }
 }
 
@@ -90,9 +75,35 @@ fn activate() -> io::Result<()> {
             )
         })?;
         let surface = CanvasSurface::from_current_document_with_input("canvas-input")?;
-        surface.present(&Frame(COLOR.repeat(PIXELS)))?;
+        surface.present(&Frame::new(WIDTH, HEIGHT, &COLOR.repeat(PIXELS)))?;
         application.surface = Some(surface);
         status("ready")
+    })
+}
+
+fn present_aspect(case: &str) -> io::Result<()> {
+    let frame = aspect_frame(case)?;
+    APPLICATION.with_borrow_mut(|slot| {
+        let application = slot.as_mut().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotConnected,
+                "canvas application is not mounted",
+            )
+        })?;
+        if application.surface.is_none() {
+            application.surface = Some(CanvasSurface::from_current_document("canvas-input")?);
+        }
+        let surface = application
+            .surface
+            .as_ref()
+            .expect("invariant: the raster fixture owns a surface");
+        match surface.present(&frame) {
+            Ok(()) => status("aspect:presented"),
+            Err(error) if error.kind() == io::ErrorKind::InvalidInput => {
+                status("aspect:InvalidInput")
+            }
+            Err(error) => Err(error),
+        }
     })
 }
 
@@ -150,10 +161,24 @@ fn mount() -> io::Result<()> {
     let stop_button = document
         .get_element_by_id("canvas-stop")
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "canvas stop control is missing"))?;
+    let aspect_button = document
+        .get_element_by_id("canvas-present-aspect")
+        .ok_or_else(|| {
+            io::Error::new(io::ErrorKind::NotFound, "canvas aspect control is missing")
+        })?;
+    let case_control = aspect_button.clone();
     let controls = [
         start_button.add_event_listener("click", |_| report(activate()))?,
         drain_button.add_event_listener("click", |_| report(drain()))?,
         stop_button.add_event_listener("click", |_| report(stop()))?,
+        aspect_button.add_event_listener("click", move |_| {
+            report(
+                case_control
+                    .attribute("data-case")
+                    .ok_or_else(|| io::Error::other("canvas presentation case is missing"))
+                    .and_then(|case| present_aspect(&case)),
+            );
+        })?,
     ];
     APPLICATION.with_borrow_mut(|application| {
         *application = Some(Application {
