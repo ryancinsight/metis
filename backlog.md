@@ -2,17 +2,21 @@
 
 <a id="METIS-STABLE-QUALIFICATION"></a>
 ## METIS-STABLE-QUALIFICATION — Metis stable-release qualification [patch]
-- Status: todo
-- priority: verification; milestone: M-platform; basis: `e15b8b5f93aa`.
-- Outcome: Qualify the host lifecycle that RITK needs for its viewer. Follow the [release scope](docs/adr/0063-release-scope-1-0.md) and `M-platform`. Planning targets for `metis-ui` are 0.5.1, then 0.6.0 proposed for additive host capabilities, then 1.0.0. Verification alone can advance the current version.
-- Representative manifest `metis-ui 0.5.0`. Target 1.0.0.
-- [x] [patch] Resolve the root and fuzz graphs to Moirai Crypto 0.12.1 and RSA 0.10.0. The locked project audit passes with the RSA advisory waiver removed.
-- [ ] [patch] Exercise a real browser or native session from startup through file selection, completed display and teardown. Assert terminal failure propagation and resource cleanup for a failed startup.
-- [ ] [minor] Complete the platform and input exits on their supported hosts, coordinating focus traversal with [PR #585](https://github.com/ryancinsight/metis/pull/585). Record OS-restricted session behavior, text input and actual rendered output.
-- [ ] [major] Close the content, system and release milestones with a packaged application and a real RITK viewer session. Verify each supported host and distribution channel on its selected release.
-- [ ] [patch] **0.5.1.** Start the host, open a file, display the result and close it. Repeat with a failed start or cancelled request. Verify terminal status and resource cleanup against the published Moirai Crypto graph. [Source and baseline](gap_audit.md#incremental-release-baseline).
-- [ ] [minor] **0.6.0 proposed for additive host capabilities.** Complete the platform, input, content and system exits for each claimed host. Record which restricted desktop or browser executed each case and replay the RITK viewer through the installed host.
-- [ ] [major] **1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0.** Freeze the supported surface at beta. An external viewer opens and renders a study across the declared hosts, and teardown releases the same resources as on clean startup. Repeat the applicable exits on the exact RC before stable promotion. Attach exact-revision evidence for the local exits and this member’s [Atlas qualification criteria](https://github.com/ryancinsight/atlas/blob/17b0124a7548ad81e817284afc5cb115c1d1bc78/docs/parity/repositories.json).
+- Status: todo; priority: verification
+- milestone: M-platform.
+- basis: 6e67f4c261a16be045ac667b277b8ea667a4c567
+- outcome: qualify the workspace's restricted desktop and browser lifecycle through 1.0.0 under [ADR 0063](docs/adr/0063-release-scope-1-0.md).
+- acceptance: close the [versioned release checklist](docs/backlog/v1-release-checklist.md) against the declared host, package, and provider matrix, using the listed implementation and verification entry points.
+- History: review 0.1.0–0.4.9 and 0.5.0 as source-version and reconstructed contract checkpoints. Enumerate .0–.9 with a .10+ trigger on each minor line. Active delivery begins at 0.5.1.
+- Order: confirm [provider and platform handoffs](docs/backlog/v1-release-checklist.md#dependency-and-delivery-gates) before counting an installed-host, consumer, or registry claim.
+- [x] Resolve the root and fuzz graphs to Moirai Crypto 0.12.1 and RSA 0.10.0 and remove the RSA advisory waiver ([PR #589](https://github.com/ryancinsight/metis/pull/589)).
+- [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
+- [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
+- [ ] 0.7.0–0.7.9+: close input, text, accessibility and presentation behavior on the declared hosts.
+- [ ] 0.8.0–0.8.9+: close content, scoped services, migrations and distribution with a packaged host replay.
+- [ ] 0.9.0–0.9.9+: qualify release metadata, provider identities, normalized packages, performance, board hygiene and proposed freeze scope.
+- [ ] 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0: approve the supported surface, verify the exact candidate, and promote authorized channels.
+- next: run the 0.5.1 lifecycle sprint on the current 0.5.0 baseline.
 
 <a id="METIS-CURRENT-PROVIDERS-001"></a>
 ## METIS-CURRENT-PROVIDERS-001 — Admit current provider defaults [major]
@@ -210,7 +214,7 @@ Current framework version: Metis 0.5.0. Remaining capability work follows.
 - Scope: release-readiness metadata, package dry runs, final manual and platform evidence; registry authentication uses Atlas OIDC workflows without personal keys; preparation continues without release authority.
 - Acceptance: dependency-closed packages and exact-revision evidence; release execution is blocked until explicit authority, registry publisher registration, rollout and rollback details are available.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-release-001).
-- Native QUIC (ADR 0058) is merged on both sides (Moirai#618, metis#503). Metis requires `moirai-*` 0.12.0, including `moirai-quic` and `moirai-webview`, by Git; crates.io returns 404 for `moirai-quic` and `moirai-webview` and lists `moirai-core` only to 0.11.3 (checked 2026-11-13), so the Metis packages that require them cannot publish until Moirai does. Publication follows this item's release authority.
+- [moirai-quic 0.12.0](https://docs.rs/crate/moirai-quic/0.12.0) is available. Recheck normalized package resolution and the installed Git-based `moirai-webview` path per channel. The [release checklist](docs/backlog/v1-release-checklist.md#package-responsibilities) records the separate Rust, desktop and Python routes. Publication follows this item's release authority.
 - Recheck (2026-09-09): the Metis remote is HTTPS, local Git has no signing or SSH-key configuration, and the checked-in callers still contain no registry secret path. GitHub API inspection found zero Actions secrets or variables and two empty environments, `crates-io` and `pypi`, without protection rules. Trusted-publisher registration and release authority remain external; no key or token is requested from the developer. The visible browser is signed out.
 - Clarification (2026-09-09, `27853cc`): runtime IPC authentication uses an ephemeral symmetric session MAC key; it is never persisted or exposed to CI and is unrelated to registry or signing credentials.
 - Demonstration: [V10](docs/VERIFICATION.md#V10), locally built package installation/recovery instructions and actual captures before any publication.

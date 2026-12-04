@@ -2,9 +2,17 @@
 
 ## Incremental release baseline
 
-Reviewed [metis-ui 0.5.0](Cargo.toml) at [e15b8b5f93aa](https://github.com/ryancinsight/metis/tree/e15b8b5f93aa91c8045cb68287a33c258dff94fc). The exact version appears in the [registry](https://crates.io/crates/metis-ui/0.5.0).
+Reviewed the [14-package 0.5.0 workspace](Cargo.toml) at
+[6e67f4c](https://github.com/ryancinsight/metis/commit/6e67f4c261a16be045ac667b277b8ea667a4c567).
+The root integration package's [0.5.0 registry release](https://crates.io/crates/metis-ui/0.5.0)
+is available. The installed desktop and Python channels require their own receipts.
 
-The next [patch] checkpoint uses [lifecycle tests](crates/metis-web/src/http/lifecycle_tests.rs). [Target version and acceptance criteria](backlog.md#metis-stable-qualification).
+The manifest history is tracked from 0.1.0 onwards in the checklist, with
+source versions, reconstructed checkpoints and registry receipts recorded
+separately. The next patch uses the [HTTP lifecycle tests](crates/metis-web/src/http/lifecycle_tests.rs)
+and a real host session. See the [backlog milestone](backlog.md#metis-stable-qualification)
+and the [release checklist](docs/backlog/v1-release-checklist.md) for the ordered
+sprints and expected evidence.
 
 The Atlas board check reports 22 existing schema findings, including `METIS-CURRENT-PROVIDERS-001`. Verify each item against its delivery evidence, archive completed work and rerun the board check before the freeze.
 
