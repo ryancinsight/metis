@@ -135,6 +135,17 @@ jobs:
           toolchain: 1.97.0
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
+      - name: Keep the runner's own toolchains out of the cache key
+        # rust-cache hashes every installed toolchain. The image's default
+        # stable (1.100.0 -> 1.100.1 on 2026-12-04) moved the environment
+        # hash, so every pull request missed main's cache and rebuilt cold
+        # past the job bound. The gate builds only with the pinned 1.97.0.
+        shell: pwsh
+        run: |
+          rustup toolchain list | ForEach-Object { ($_ -split ' ')[0] } |
+            Where-Object { $_ -notlike '1.97.0-*' } |
+            ForEach-Object { rustup toolchain uninstall $_ }
+          rustup toolchain list
       - name: Restore the compile cache (keyed on lockfile and toolchain)
         # The gate rebuilt every dependency from cold on Windows on each run,
         # nine to twelve minutes per pull request; the cache saves on the
