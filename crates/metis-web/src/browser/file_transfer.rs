@@ -155,7 +155,7 @@ mod tests {
         }
 
         fn position(&self) -> u64 {
-            self.position as u64
+            u64::try_from(self.position).expect("in-memory fixture position fits u64")
         }
     }
 
