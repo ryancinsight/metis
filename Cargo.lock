@@ -1073,8 +1073,8 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "leto"
-version = "0.52.1"
-source = "git+https://github.com/ryancinsight/leto.git#562b7a395eaf1935ef40f4b79b66090842ba28cb"
+version = "0.52.2"
+source = "git+https://github.com/ryancinsight/leto.git#8bf7d38df7f5b9fdc974f2e5203a982a18a5538e"
 dependencies = [
  "aequitas",
  "eunomia",
@@ -2526,9 +2526,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
