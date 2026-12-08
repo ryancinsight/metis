@@ -770,8 +770,8 @@ dependencies = [
 
 [[package]]
 name = "gaia-mesh"
-version = "0.8.2"
-source = "git+https://github.com/ryancinsight/gaia#41e2c28265944824bfbc1ab193e390af0ea41b04"
+version = "0.8.3"
+source = "git+https://github.com/ryancinsight/gaia#a550bd0397119797a7dfaa3d0868d27b497a4372"
 dependencies = [
  "aequitas",
  "consus-zip",
