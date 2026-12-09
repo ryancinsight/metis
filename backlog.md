@@ -68,6 +68,8 @@ Current framework version: Metis 0.5.0. Remaining capability work follows.
 
 ## M-platform: restricted desktops on every host — needs: none
 - exit: Windows, macOS, and Linux hosts run the restricted desktop behind their OS boundaries; the mobile matrix is decided; the WebView page lifecycle is Rust-owned.
+- [Métis #629](https://github.com/ryancinsight/metis/issues/629) tracks standalone macOS and Linux hosts. The shared batch policy preserves Windows close, destruction and tick behavior; it does not add a window provider.
+- Remaining for #629: standalone presenter and input adapters, native redraw and shutdown qualification on macOS and Linux, then installed AsterSlice load, picker cancellation and fusion checks on all supported desktop hosts.
 ## M-input: controls, text, and view machinery — needs: none
 - exit: shared UI state, IME, accessible controls, localized strings, virtualized lists, and bounded transitions hold in both hosts.
 ## M-content: reads, assets, graphics, and files — needs: none
