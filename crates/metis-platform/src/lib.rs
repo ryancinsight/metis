@@ -14,6 +14,8 @@ pub mod event;
 pub mod framebuffer;
 mod memo;
 pub mod motion;
+#[cfg(any(windows, test))]
+mod native_lifecycle;
 pub mod rasterizer;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod scoped_clipboard;

@@ -1,15 +1,21 @@
 //! Terminal event classification tests.
 
 use crate::native::WindowEvent;
-use crate::native::application::is_destroyed;
-use crate::native::application::is_terminal;
+use crate::native::application::window_lifetime;
+use crate::native_lifecycle::WindowLifetime;
 
 #[test]
 fn terminal_event_classification_is_explicit() {
-    let close = [WindowEvent::CloseRequested];
-    let destroyed = [WindowEvent::Destroyed];
-    let input = [WindowEvent::FocusGained];
-    assert!(close.iter().any(is_terminal));
-    assert!(destroyed.iter().any(is_destroyed));
-    assert!(!input.iter().any(is_terminal));
+    assert_eq!(
+        window_lifetime(&WindowEvent::CloseRequested),
+        WindowLifetime::CloseRequested
+    );
+    assert_eq!(
+        window_lifetime(&WindowEvent::Destroyed),
+        WindowLifetime::Destroyed
+    );
+    assert_eq!(
+        window_lifetime(&WindowEvent::FocusGained),
+        WindowLifetime::Live
+    );
 }

@@ -1,21 +1,10 @@
 //! Format-neutral native application lifecycle over a Moirai window.
 
 use super::{AccessibilityTree, NativeSurface, WindowConfig, WindowEvent};
+pub use crate::native_lifecycle::NativeFlow;
+use crate::native_lifecycle::{BatchAction, WindowLifetime, batch_action, wait_duration};
 use crate::{Damage, Framebuffer, Rect};
 use std::{error::Error, fmt, io, time::Duration};
-
-/// Result of one application event-batch transition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum NativeFlow {
-    /// Keep the host alive and optionally present the current framebuffer.
-    Continue {
-        /// Whether the application changed pixels and needs presentation.
-        repaint: bool,
-    },
-    /// End the application session after the current batch.
-    Exit,
-}
 
 /// Application-owned state consumed by the native host loop.
 pub trait NativeApplication {
@@ -208,23 +197,22 @@ where
     loop {
         // A moving application shortens the wait to its own tick, so it
         // samples at its rate instead of the host's event-poll rate.
-        let timeout = application.next_tick().map_or(wait, |tick| wait.min(tick));
+        let timeout = wait_duration(wait, application.next_tick());
         let events = surface
             .wait_events(timeout)
             .map_err(NativeHostError::Surface)?;
-        let destroyed = events.iter().any(is_destroyed);
-        let terminal = events.iter().any(is_terminal);
-        let flow = application
-            .handle_events(&events)
-            .map_err(NativeHostError::Application)?;
-
-        if destroyed {
-            return Ok(());
-        }
-        if terminal || matches!(flow, NativeFlow::Exit) {
-            surface.close().map_err(NativeHostError::Surface)?;
-            return Ok(());
-        }
+        let repaint = match batch_action(&events, window_lifetime, |batch| {
+            application.handle_events(batch)
+        })
+        .map_err(NativeHostError::Application)?
+        {
+            BatchAction::AlreadyDestroyed => return Ok(()),
+            BatchAction::Close => {
+                surface.close().map_err(NativeHostError::Surface)?;
+                return Ok(());
+            }
+            BatchAction::Continue { repaint } => repaint,
+        };
         if application.take_accessibility_damage()
             && let Some(tree) = application
                 .accessibility_tree()
@@ -234,7 +222,7 @@ where
                 .update_accessibility(tree)
                 .map_err(NativeHostError::Surface)?;
         }
-        if matches!(flow, NativeFlow::Continue { repaint: true }) {
+        if repaint {
             let damage = application.take_damage();
             present_damage(&mut surface, application.framebuffer(), damage)
                 .map_err(NativeHostError::Surface)?;
@@ -254,12 +242,12 @@ fn present_damage<S: NativeSurfaceDriver>(
     }
 }
 
-fn is_destroyed(event: &WindowEvent) -> bool {
-    matches!(event, WindowEvent::Destroyed)
-}
-
-fn is_terminal(event: &WindowEvent) -> bool {
-    matches!(event, WindowEvent::CloseRequested | WindowEvent::Destroyed)
+fn window_lifetime(event: &WindowEvent) -> WindowLifetime {
+    match event {
+        WindowEvent::CloseRequested => WindowLifetime::CloseRequested,
+        WindowEvent::Destroyed => WindowLifetime::Destroyed,
+        _ => WindowLifetime::Live,
+    }
 }
 
 #[cfg(test)]
