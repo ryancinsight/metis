@@ -134,14 +134,10 @@ impl Application {
         let state = self.lock(py)?;
         let surface =
             Self::active_surface_ref(&state, generation).map_err(|error| map_error(&error))?;
-        let pixels = surface.framebuffer.pixels();
-        let length = pixels
-            .len()
-            .checked_mul(4)
-            .ok_or_else(|| map_error(&lifecycle_error("Framebuffer byte count overflows")))?;
-        PyBytes::new_with(py, length, |bytes| {
-            py.detach(|| write_rgba(pixels, bytes));
-            Ok(())
+        let framebuffer = &surface.framebuffer;
+        PyBytes::new_with(py, framebuffer.rgba8_byte_count(), |bytes| {
+            py.detach(|| framebuffer.write_rgba8_tight(bytes))
+                .map_err(|error| map_error(&error))
         })
     }
 
@@ -239,15 +235,6 @@ impl Application {
             })()
         };
         result.map_err(|error| map_error(&error))
-    }
-}
-
-/// Writes `pixels`, packed `0xAARRGGBB`, as consecutive `[red, green, blue, alpha]`
-/// bytes.
-fn write_rgba(pixels: &[u32], bytes: &mut [u8]) {
-    for (rgba, pixel) in bytes.chunks_exact_mut(4).zip(pixels) {
-        let [alpha, red, green, blue] = pixel.to_be_bytes();
-        rgba.copy_from_slice(&[red, green, blue, alpha]);
     }
 }
 

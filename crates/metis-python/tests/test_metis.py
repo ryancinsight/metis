@@ -137,6 +137,19 @@ def test_presentation_limits_are_reported_as_stable_errors(
         constructor(*arguments)
 
 
+@pytest.mark.parametrize("alpha", [0, 127, 255])
+def test_canvas_and_application_copy_straight_rgba(alpha: int) -> None:
+    expected = bytes((17, 151, 243, alpha)) * 6
+    canvas = metis.Canvas(3, 2)
+    canvas.clear(17, 151, 243, alpha)
+    application = metis.Application(3, 2)
+    generation = application.generation
+    application.clear(generation, 17, 151, 243, alpha)
+
+    assert canvas.to_rgba() == expected
+    assert application.to_rgba(generation) == expected
+
+
 def test_application_preserves_fifo_and_framebuffer_generation() -> None:
     application = metis.Application(2, 1)
     generation = application.generation
