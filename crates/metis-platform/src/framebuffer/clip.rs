@@ -23,6 +23,20 @@ impl Clip {
             bottom,
         }
     }
+    pub(super) fn from_rect(rect: Rect, width: u32, height: u32) -> Self {
+        let bound = |start: i32, extent: i32, limit: u32| {
+            let low = i64::from(start).clamp(0, i64::from(limit));
+            let high = (i64::from(start) + i64::from(extent.max(0))).clamp(low, i64::from(limit));
+            let fits = "invariant: a coordinate clamped to the surface fits u32";
+            (
+                u32::try_from(low).expect(fits),
+                u32::try_from(high).expect(fits),
+            )
+        };
+        let (left, right) = bound(rect.x, rect.width, width);
+        let (top, bottom) = bound(rect.y, rect.height, height);
+        Self::new(left, top, right, bottom)
+    }
     /// First writable column.
     #[must_use]
     pub const fn left(self) -> u32 {

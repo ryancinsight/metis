@@ -6,6 +6,7 @@ use std::fmt;
 mod clip;
 mod composite;
 mod damage;
+mod presentation;
 
 pub use clip::Clip;
 use clip::ClipScope;
@@ -229,18 +230,8 @@ impl Framebuffer {
     ///
     /// Panics only if `draw` does; the whole-surface clip is restored first.
     pub fn render_clipped<R>(&mut self, region: Rect, draw: impl FnOnce(&mut Self) -> R) -> R {
-        let bound = |start: i32, extent: i32, limit: u32| {
-            let low = i64::from(start).clamp(0, i64::from(limit));
-            let high = (i64::from(start) + i64::from(extent.max(0))).clamp(low, i64::from(limit));
-            let fits = "invariant: a coordinate clamped to the surface fits u32";
-            (
-                u32::try_from(low).expect(fits),
-                u32::try_from(high).expect(fits),
-            )
-        };
-        let (left, right) = bound(region.x, region.width, self.width);
-        let (top, bottom) = bound(region.y, region.height, self.height);
-        let scope = ClipScope::narrow(self, Clip::new(left, top, right, bottom));
+        let clip = Clip::from_rect(region, self.width, self.height);
+        let scope = ClipScope::narrow(self, clip);
         draw(scope.surface)
     }
 
