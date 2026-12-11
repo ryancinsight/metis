@@ -157,7 +157,9 @@ evidence.
 ### Run the hosted cross-engine matrix
 
 The same trace runs in the scheduled or manually dispatched `Metis verification`
-workflow. The `browser-assets` job builds the locked Rust/WASM page once, then
+workflow and on ready pull requests that change direct browser host, fixture,
+harness or verification workflow code. Selected browser jobs must succeed;
+a skipped browser matrix is not verification. The `browser-assets` job builds the locked Rust/WASM page once, then
 the `browser-runtime` matrix runs it with the preinstalled Chromium and Firefox
 drivers on Ubuntu and Safari's WebDriver on macOS. Chromium and Firefox run the
 workbench at device scale `2`; Safari runs the explicitly supported scale `1`.
@@ -360,6 +362,16 @@ browser screenshot.
 [Input Events]: https://w3c.github.io/input-events/
 
 ## Raster canvas input
+
+The scientific heatmap increment uses Iris-owned color, display axes, viewport
+and cell sampling through the existing Métis canvas surface. Its browser
+fixture reuses one framebuffer and column scratch, consumes bounded Rust
+input batches, and presents at most one changed frame per drain. The WebDriver
+oracle checks corrected Viridis pixels at identity, after a real pointer drag,
+and after reset, plus the selected source cell. Wheel and Home-key handling
+are implemented in the fixture; the cross-engine drag trace is not evidence
+for those paths. The explicit drain control is a fixture boundary, not a
+production animation loop or standalone offline plotting application.
 
 Build the fixture with `python scripts/browser.py build`; use
 `python scripts/browser_canvas_input.py --help` for the driver and trace flags.
