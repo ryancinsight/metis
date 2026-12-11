@@ -1,5 +1,5 @@
 use crate::canvas::{CanvasEvent, CanvasPointerEvent, CanvasSurface};
-use crate::frames::{Frame, aspect_frame};
+use crate::frames::{Frame, aspect_frame, iris_heatmap_frame};
 use moirai_pal::wasm::{WebDocument, WebEventListener};
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -82,7 +82,11 @@ fn activate() -> io::Result<()> {
 }
 
 fn present_aspect(case: &str) -> io::Result<()> {
-    let frame = aspect_frame(case)?;
+    let mut pixels = [0; 16];
+    let frame = match case {
+        "iris-heatmap" | "iris-heatmap-zoom" => iris_heatmap_frame(case, &mut pixels)?,
+        _ => aspect_frame(case)?,
+    };
     APPLICATION.with_borrow_mut(|slot| {
         let application = slot.as_mut().ok_or_else(|| {
             io::Error::new(
