@@ -964,8 +964,9 @@ dependencies = [
 
 [[package]]
 name = "iris-viz"
-version = "0.2.1"
-source = "git+https://github.com/ryancinsight/iris?rev=620f1036e94590a84ef486d863278d69be0a9e4d#620f1036e94590a84ef486d863278d69be0a9e4d"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e033960c391ca8d5a8c1479d126de4d0358be5f3aadee1ca87c0e823927d3b63"
 
 [[package]]
 name = "itoa"

@@ -1,8 +1,6 @@
 //! Consumer-owned heatmap interaction for the existing canvas fixture.
 
-use crate::canvas::{
-    CanvasEvent, CanvasKeyboardPhase, CanvasPointerPhase, CanvasWheelUnit,
-};
+use crate::canvas::{CanvasEvent, CanvasKeyboardPhase, CanvasPointerPhase, CanvasWheelUnit};
 use crate::frames::Frame;
 use iris::{
     color::map::Viridis,
@@ -157,10 +155,18 @@ impl InteractiveHeatmap {
             .cursor
             .and_then(|point| self.field.sample(self.view, point));
         let location = match sample {
-            Some(HeatmapSample { row, column, value: Some(value) }) => {
+            Some(HeatmapSample {
+                row,
+                column,
+                value: Some(value),
+            }) => {
                 format!("{row},{column},{value:.6}")
             }
-            Some(HeatmapSample { row, column, value: None }) => {
+            Some(HeatmapSample {
+                row,
+                column,
+                value: None,
+            }) => {
                 format!("{row},{column},missing")
             }
             None => String::from("outside"),

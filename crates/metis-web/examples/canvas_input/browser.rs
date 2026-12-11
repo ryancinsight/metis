@@ -123,7 +123,10 @@ fn present_aspect(case: &str) -> io::Result<()> {
 fn activate_heatmap() -> io::Result<()> {
     APPLICATION.with_borrow_mut(|slot| {
         let application = slot.as_mut().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::NotConnected, "canvas application is not mounted")
+            io::Error::new(
+                io::ErrorKind::NotConnected,
+                "canvas application is not mounted",
+            )
         })?;
         application.surface = None;
         application.heatmap = None;
