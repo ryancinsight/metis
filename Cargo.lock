@@ -1311,6 +1311,7 @@ dependencies = [
  "metis-core",
  "metis-frontend",
  "metis-ipc",
+ "moirai-crypto",
  "moirai-pal",
  "tracing",
  "tracing-subscriber",
