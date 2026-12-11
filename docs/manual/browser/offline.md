@@ -27,8 +27,20 @@ for WASM), checks the template and version-one binary header, and streams
 standard Base64 via the existing Moirai codec into create-new output.
 The browser receives the generated module and explicit bytes, so it does
 not use the loader's default URL fetch path. Payload nodes are removed
-after reading. The format does not yet embed an Iris binary dataset; that
-consumer-owned integration is subsequent work.
+after reading. The optional `--data DATA` argument embeds a separate bounded binary payload
+(up to 64 MiB) before module startup. Browser Rust consumers call
+`metis_web::take_offline_data(limit)` once to receive those bytes using
+Moirai's existing Base64 decoder. The encoded DOM text is cleared on success.
+The transport deliberately does not interpret the payload's scientific
+format. Its allocation budget applies to decoded bytes; the DOM provider
+first copies the encoded string. Only trusted build documents are admitted.
+
+The payload fixture independently creates a 104-byte Iris heatmap-format
+packet, packages it, and verifies its SHA-256 digest in actual browser Rust.
+It also checks that the data is consumed exactly once. This qualifies the
+binary embedding and handoff; connecting the admitted bytes to Iris's
+`HeatmapPacket` and a production scientific view remains a subsequent
+provider integration step.
 
 The offline-wasm workflow builds the starter using the existing CLI,
 packs it once, and opens the isolated artifact in Chromium, Firefox and

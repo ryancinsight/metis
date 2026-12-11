@@ -11,7 +11,7 @@ from browser_runtime import _wait_for_text, _write_trace
 from browser_trace import BrowserEngine
 
 
-def run(driver: str, engine: BrowserEngine, page: pathlib.Path) -> dict:
+def run(driver: str, engine: BrowserEngine, page: pathlib.Path, payload: bool = False) -> dict:
     # The artifact directory contains the page alone: no sibling WASM,
     # JavaScript, styles or other resources can satisfy an accidental fetch.
     if page.is_symlink() or not page.is_file() or set(page.parent.iterdir()) != {page}:
@@ -44,26 +44,44 @@ return {
                     f"offline module did not initialize: {state!r}; diagnostic: {diagnostic!r}"
                 )
             time.sleep(0.05)
-        client.send_keys(client.find("#greet-input"), "Iris")
-        client.click(client.find("#greet-button"))
-        expected = "Hello, Iris! You've been greeted from Rust!"
-        _wait_for_text(client, "greet-msg", expected, include=False, timeout_ms=10_000)
+        if payload:
+            # The independent Python struct encoding is the byte oracle.
+            import hashlib
+            import struct
+
+            packet = struct.pack(
+                "<8sII11d", b"IRIS-HM\\x01", 3, 2,
+                1.0, 3.0, 9.0, 1.0, 3.0, 0.0, 0.25, 0.5, 0.75, 1.0, float("nan"),
+            )
+            expected = f"data:{len(packet)}:{hashlib.sha256(packet).hexdigest()}"
+            _wait_for_text(
+                client, "offline-data-status", expected, include=False, timeout_ms=10_000,
+            )
+        else:
+            client.send_keys(client.find("#greet-input"), "Iris")
+            client.click(client.find("#greet-button"))
+            expected = "Hello, Iris! You've been greeted from Rust!"
+            _wait_for_text(client, "greet-msg", expected, include=False, timeout_ms=10_000)
         observed = client.execute("""
+const data = document.getElementById('metis-offline-data');
+const status = document.getElementById(arguments[0]);
 return {
     protocol: location.protocol,
-    greeting: document.getElementById('greet-msg').textContent,
+    result: status.textContent,
     payloads_released: !document.getElementById('metis-offline-loader')
         && !document.getElementById('metis-offline-module'),
+    data_consumed: data ? data.textContent === ''
+        && data.getAttribute('data-metis-consumed') === 'true' : null,
     external_resources: performance.getEntriesByType('resource')
         .map(entry => entry.name)
         .filter(name => !name.startsWith('data:') && !name.startsWith('blob:'))
 };
-""")
+""", ["offline-data-status" if payload else "greet-msg"])
         if observed != {
-            "protocol": "file:", "greeting": expected, "payloads_released": True,
-            "external_resources": [],
+            "protocol": "file:", "result": expected, "payloads_released": True,
+            "data_consumed": True if payload else None, "external_resources": [],
         }:
-            raise BrowserRuntimeError(f"offline starter differs from its oracle: {observed!r}")
+            raise BrowserRuntimeError(f"offline page differs from its oracle: {observed!r}")
         return {"schema": 1, "status": "passed", "engine": engine.value,
                 "bytes": page.stat().st_size, **observed}
     finally:
@@ -76,9 +94,10 @@ def main() -> int:
     parser.add_argument("--driver-url", required=True)
     parser.add_argument("--page", required=True, type=pathlib.Path)
     parser.add_argument("--output", required=True, type=pathlib.Path)
+    parser.add_argument("--payload", action="store_true")
     args = parser.parse_args()
     try:
-        result = run(args.driver_url, BrowserEngine.parse(args.engine), args.page)
+        result = run(args.driver_url, BrowserEngine.parse(args.engine), args.page, args.payload)
     except (BrowserRuntimeError, OSError, ValueError) as error:
         _write_trace(args.output, {"schema": 1, "status": "failed", "error": str(error)})
         print(str(error))
