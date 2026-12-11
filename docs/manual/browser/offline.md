@@ -38,9 +38,15 @@ first copies the encoded string. Only trusted build documents are admitted.
 The payload fixture independently creates a 104-byte Iris heatmap-format
 packet, packages it, and verifies its SHA-256 digest in actual browser Rust.
 It also checks that the data is consumed exactly once. This qualifies the
-binary embedding and handoff; connecting the admitted bytes to Iris's
-`HeatmapPacket` and a production scientific view remains a subsequent
-provider integration step.
+binary embedding and handoff; the scientific qualification example additionally passes the received bytes
+through Iris `HeatmapPacket`, `PlotView` and `Heatmap::render_rgba8`, then
+presents the borrowed 6-by-4 frame through `CanvasSurface`. The independent
+oracle checks all 24 RGBA pixels and source row 1, column 1, value 1. The
+native fixture uses the same rendering function. The candidate deliberately
+uses one temporary Iris source for core and wire, and aligns Consus with
+the existing workspace source. Replace these test pins with compatible
+published providers before merge. This is a fixed scientific integration
+fixture, not yet the full interactive plot application.
 
 The offline-wasm workflow builds the starter using the existing CLI,
 packs it once, and opens the isolated artifact in Chromium, Firefox and
