@@ -67,7 +67,9 @@ fn main() -> Result<()> {
         Some("build") => build_command(&args[1..]),
         Some("pack-offline") => {
             let [_, shell, loader, module, output] = args.as_slice() else {
-                return Err(usage_error("pack-offline requires SHELL LOADER WASM OUTPUT"));
+                return Err(usage_error(
+                    "pack-offline requires SHELL LOADER WASM OUTPUT",
+                ));
             };
             build::offline::package(
                 Path::new(shell),
