@@ -1,0 +1,162 @@
+name: Offline WASM packaging
+
+on:
+  pull_request:
+    paths:
+      - 'crates/metis-cli/**'
+      - 'crates/metis-starter/**'
+      - 'examples/browser/offline-starter.html'
+      - 'scripts/browser_offline.py'
+      - 'scripts/browser_protocol.py'
+      - '.github/workflows/offline-wasm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@a6b2e2dcd845ddd7f509ce4f3ed3d922b80cc5d9
+        with:
+          tool: wasm-bindgen@0.2.129
+          checksum: true
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          shared-key: metis-offline-packaging
+          save-if: false
+      - name: Build and package through the existing Métis CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked -p metis-cli
+          mkdir -p output/offline
+          target/debug/metis build crates/metis-starter/metis.json output/offline-build
+          target/debug/metis pack-offline examples/browser/offline-starter.html \
+            output/offline-build/app/metis_starter.js \
+            output/offline-build/app/metis_starter_bg.wasm output/offline/page.html
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: metis-offline-page-${{ github.run_id }}
+          path: output/offline/page.html
+          if-no-files-found: error
+          retention-days: 7
+
+  file-runtime:
+    needs: package
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: chromium
+            runner: ubuntu-24.04
+            driver_url: http://127.0.0.1:9515
+          - engine: firefox
+            runner: ubuntu-24.04
+            driver_url: http://127.0.0.1:4444
+          - engine: webkit
+            runner: macos-latest
+            driver_url: http://127.0.0.1:4444
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: metis-offline-page-${{ github.run_id }}
+          path: output/offline
+      - name: Start virtual display
+        if: matrix.engine != 'webkit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v Xvfb
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          echo 'DISPLAY=:99' >> "$GITHUB_ENV"
+      - name: Start Chromium WebDriver
+        if: matrix.engine == 'chromium'
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$CHROMEWEBDRIVER/chromedriver" --port=9515 > "$RUNNER_TEMP/chromedriver.log" 2>&1 &
+      - name: Start Firefox WebDriver
+        if: matrix.engine == 'firefox'
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GECKOWEBDRIVER/geckodriver" --port=4444 --host 127.0.0.1 > "$RUNNER_TEMP/geckodriver.log" 2>&1 &
+      - name: Enable Safari WebDriver
+        if: matrix.engine == 'webkit'
+        shell: bash
+        run: sudo -n /usr/bin/safaridriver --enable
+      - name: Start Safari WebDriver
+        if: matrix.engine == 'webkit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/safaridriver -p 4444 > "$RUNNER_TEMP/safaridriver.log" 2>&1 &
+      - name: Wait for WebDriver
+        shell: bash
+        env:
+          DRIVER_URL: ${{ matrix.driver_url }}
+        run: |
+          set -euo pipefail
+          python - "$DRIVER_URL" <<'PY'
+          import json
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+          endpoint = sys.argv[1].rstrip("/") + "/status"
+          deadline = time.monotonic() + 20.0
+          last_error = "no response"
+          while time.monotonic() < deadline:
+              try:
+                  with urllib.request.urlopen(endpoint, timeout=1.0) as response:
+                      if response.status != 200:
+                          last_error = f"HTTP {response.status}"
+                      else:
+                          document = json.load(response)
+                          value = document.get("value") if isinstance(document, dict) else None
+                          if isinstance(value, dict) and value.get("ready") is not False:
+                              raise SystemExit(0)
+                          last_error = "driver status is not ready"
+              except (OSError, urllib.error.URLError, json.JSONDecodeError) as error:
+                  last_error = str(error)
+              time.sleep(0.1)
+          raise SystemExit(f"WebDriver did not become ready within 20 seconds: {last_error}")
+          PY
+      - name: Open isolated file and verify Rust-owned greeting
+        shell: bash
+        env:
+          DRIVER_URL: ${{ matrix.driver_url }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python scripts/browser_offline.py --engine "$ENGINE" --driver-url "$DRIVER_URL" \
+            --page output/offline/page.html --output "output/offline-$ENGINE.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: metis-offline-trace-${{ matrix.engine }}-${{ github.run_id }}
+          path: output/offline-${{ matrix.engine }}.json
+          if-no-files-found: warn
+          retention-days: 7
