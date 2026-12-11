@@ -13,8 +13,8 @@ use std::io;
 use std::time::Duration;
 
 pub use moirai_pal::windows::window::{
-    MAX_FRAME_DIMENSION, MAX_FRAME_PIXELS, MAX_PUMP_MESSAGES, MAX_TITLE_UNITS, MAX_WAIT_MILLISECONDS,
-    WindowConfig, WindowVisibility,
+    MAX_FRAME_DIMENSION, MAX_FRAME_PIXELS, MAX_PUMP_MESSAGES, MAX_TITLE_UNITS,
+    MAX_WAIT_MILLISECONDS, WindowConfig, WindowVisibility,
 };
 
 #[cfg(test)]

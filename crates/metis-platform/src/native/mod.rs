@@ -66,6 +66,6 @@ pub use webview::{
 };
 #[cfg(windows)]
 pub use window::{
-    MAX_FRAME_DIMENSION, MAX_FRAME_PIXELS, MAX_PUMP_MESSAGES, MAX_TITLE_UNITS, MAX_WAIT_MILLISECONDS,
-    NativeSurface, WindowConfig, WindowVisibility,
+    MAX_FRAME_DIMENSION, MAX_FRAME_PIXELS, MAX_PUMP_MESSAGES, MAX_TITLE_UNITS,
+    MAX_WAIT_MILLISECONDS, NativeSurface, WindowConfig, WindowVisibility,
 };
