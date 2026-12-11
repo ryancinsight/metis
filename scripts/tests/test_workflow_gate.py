@@ -167,7 +167,7 @@ class RequiredGateTests(unittest.TestCase):
         )
         for paths, expected in cases:
             with self.subTest(paths=paths):
-                data = b"\\0".join(paths) + (b"\\0" if paths else b"")
+                data = b"\0".join(paths) + (b"\0" if paths else b"")
                 self.assertEqual(self.outputs(data)["browser"], str(expected).lower())
         self.assertIn("needs.changes.outputs.browser == 'true'", self.source)
         self.assertIn("if: needs.browser-assets.result == 'success'", self.source)
