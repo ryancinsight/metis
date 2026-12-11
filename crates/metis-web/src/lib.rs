@@ -19,6 +19,12 @@ pub use canvas::{
 #[cfg(target_arch = "wasm32")]
 pub use canvas::CanvasSurface;
 
+#[cfg(any(target_arch = "wasm32", test))]
+mod offline_data;
+
+#[cfg(target_arch = "wasm32")]
+pub use offline_data::take_offline_data;
+
 mod file_batch;
 
 pub use file_batch::{FileDropBatch, FileDropPayload};

@@ -119,16 +119,23 @@ fn main() -> Result<()> {
 }
 
 fn pack_offline(args: &[OsString]) -> Result<()> {
-    let [_, shell, loader, module, output] = args else {
-        return Err(usage_error(
-            "pack-offline requires SHELL LOADER WASM OUTPUT",
-        ));
+    let (shell, loader, module, output, data) = match args {
+        [_, shell, loader, module, output] => (shell, loader, module, output, None),
+        [_, shell, loader, module, output, flag, data] if flag == "--data" => {
+            (shell, loader, module, output, Some(Path::new(data)))
+        }
+        _ => {
+            return Err(usage_error(
+                "pack-offline requires SHELL LOADER WASM OUTPUT [--data DATA]",
+            ));
+        }
     };
     build::offline::package(
         Path::new(shell),
         Path::new(loader),
         Path::new(module),
         Path::new(output),
+        data,
     )
 }
 
