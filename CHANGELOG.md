@@ -7,6 +7,9 @@
 - [patch] Resolve whole percentages and margins against their containing
   blocks, align overflowing children, collapse markup whitespace, sample
   images at pixel centers, blend premultiplied colors and join reversed strokes.
+- [patch] Keep the native form alive on rejected edits, apply the active
+  palette to Copy result, clear stale explorer IDs, restore status after
+  external DOM writes and validate clipboard reads before updating controls.
 - [patch] Correct wheel direction and UTF-8 preview bounds. Validate unique
   environment keys and exercise unknown fields with valid JSON.
 - [patch] Quote desktop arguments, preflight Linux USTAR paths, repair zsh

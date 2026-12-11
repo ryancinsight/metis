@@ -477,7 +477,7 @@
       }
     },
     "form-menu-dark": {
-      "image_sha256": "8f12d417017a7f26387b6ecb382b5e671d75af97d4cfda40ecee692ab1cdf922",
+      "image_sha256": "fccbab6a003f2e05ff4875b7671c54faf294c47241c40fa53c05ee1639d2fed4",
       "semantics": {
         "action": {
           "0": "create session: 800x600, bounded MemoryTransport, backend exchanges=4",

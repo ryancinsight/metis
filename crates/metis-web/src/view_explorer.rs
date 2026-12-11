@@ -81,6 +81,8 @@ fn render_group_entry(
         if expanded { "true" } else { "false" },
     )?;
     set_attribute(cache, document, id, "aria-level", "1")?;
+    set_attribute(cache, document, id, "aria-pressed", "false")?;
+    set_attribute(cache, document, id, "data-result-id", "")?;
     set_attribute(cache, document, id, "data-entry-kind", "group")?;
     set_attribute(
         cache,
@@ -132,6 +134,7 @@ fn render_row_entry(
         "aria-pressed",
         if selected { "true" } else { "false" },
     )?;
+    set_attribute(cache, document, id, "data-group-id", "")?;
     set_attribute(cache, document, id, "data-entry-kind", "row")?;
     set_attribute(
         cache,

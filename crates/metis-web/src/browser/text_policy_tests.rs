@@ -139,10 +139,10 @@ fn clipboard_and_history_input_events_preserve_values_and_report_operations() {
 #[test]
 fn clipboard_read_replaces_text_and_moves_caret_to_bounded_end() {
     let mut state = TextState::new("before".to_owned()).expect("text value is bounded");
-    state
-        .apply_clipboard("Résumé — 東京".to_owned())
+    state = state
+        .clipboard_edit("Résumé — 東京".to_owned())
         .expect("clipboard value is bounded");
-    assert_eq!(state.value, "Résumé — 東京");
+    assert_eq!(state.value(), "Résumé — 東京");
     assert_eq!(
         state.selection(),
         Selection::new(11, 11, SelectionDirection::None).expect("caret is ordered")
@@ -154,8 +154,12 @@ fn clipboard_read_replaces_text_and_moves_caret_to_bounded_end() {
     );
 
     let previous = state.clone();
+    let exact = "界".repeat(349_525) + "x";
+    let candidate = state.clipboard_edit(exact.clone()).expect("exact limit");
+    assert_eq!(candidate.value(), exact);
+    assert_eq!(state, previous);
     assert_eq!(
-        state.apply_clipboard("x".repeat(1_048_577)),
+        state.clipboard_edit("x".repeat(1_048_577)),
         Err(TextError::TextTooLong)
     );
     assert_eq!(state, previous);

@@ -228,19 +228,18 @@ impl TextState {
         Ok(())
     }
 
-    pub(crate) fn apply_clipboard(&mut self, value: String) -> Result<(), TextError> {
-        let value = bounded_text(value)?;
-        let end = utf16_length(&value)?;
-        let selection = Selection::new(end, end, SelectionDirection::None)?;
-        self.value = value;
-        self.selection = selection;
-        self.composition = CompositionState::Inactive;
-        self.preedit = None;
-        self.last_composition = None;
-        self.last_input_data = None;
-        "insertFromPaste".clone_into(&mut self.input_type);
-        self.last_event = TextEvent::Input(InputOperation::Paste);
-        Ok(())
+    /// Validate a complete replacement before touching the control. The caller
+    /// commits the candidate only after the provider accepts the same value.
+    pub(crate) fn clipboard_edit(&self, value: String) -> Result<Self, TextError> {
+        let mut next = Self::new(value)?;
+        next.locale.clone_from(&self.locale);
+        "insertFromPaste".clone_into(&mut next.input_type);
+        next.last_event = TextEvent::Input(InputOperation::Paste);
+        Ok(next)
+    }
+
+    pub(crate) fn value(&self) -> &str {
+        &self.value
     }
 
     pub(crate) fn apply_selection(&mut self, selection: Selection) -> Result<(), TextError> {

@@ -20,6 +20,7 @@ use std::io;
 /// mutations. A failed pass discards the cache because error reporting writes
 /// outside it and the recorded values may no longer describe the document.
 pub(super) fn render(document: &WebDocument, state: &mut BrowserState) -> io::Result<()> {
+    state.dom_cache.begin_render();
     let result = render_dom(document, state);
     if result.is_err() {
         state.dom_cache.invalidate();
@@ -425,6 +426,7 @@ fn render_mount_error(
     else {
         return;
     };
+    crate::dom_cache::external_write();
     message.clear();
     message.push_str("Browser host error: ");
     write!(message, "{error}").expect("invariant: writing to a String is infallible");
@@ -452,6 +454,7 @@ pub(super) fn set_status_error(
     let mut message = String::new();
     write!(message, "{label}: error ({error})")
         .expect("invariant: writing to a String is infallible");
+    crate::dom_cache::external_write();
     status.set_text(&message);
     render_mount_error(document, error, None, &mut message);
 }

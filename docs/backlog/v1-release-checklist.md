@@ -13,6 +13,7 @@ each external hold with an owner and an observable re-open condition.
 ## Active patch 0.5.1
 
 - [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
+- [x] [patch] Replay error recovery, fragment restoration and group/row reuse in Chrome with the local service. Verify rejected edits through the native event loop.
 - [ ] [patch] Repeat package verification with released window events and accessibility types, then run the installed-host lifecycle matrix. Retain the publisher reconciliation below before versioning.
 
 ## Release baseline
