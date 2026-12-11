@@ -73,6 +73,9 @@ REGISTRY_BOUNDARIES = {
 
 PUBLISHED_ATLAS_PROVIDERS = {
     "eunomia": {"metis-platform", "metis-ui-lang"},
+    # Iris is the published first-party color and scientific visualization
+    # provider. Only existing visualization consumers may use this boundary.
+    "iris-viz": {"metis-frontend", "metis-ui", "metis-ui-lang"},
 }
 
 
