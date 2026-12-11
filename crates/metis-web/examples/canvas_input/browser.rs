@@ -210,8 +210,7 @@ fn animation_tick(timestamp: io::Result<f64>) -> io::Result<()> {
         };
         frames.pending = false;
         let result = timestamp.and_then(|_| {
-            let (Some(surface), Some(heatmap)) =
-                (&application.surface, &mut application.heatmap)
+            let (Some(surface), Some(heatmap)) = (&application.surface, &mut application.heatmap)
             else {
                 return Err(io::Error::other("automatic heatmap scene is missing"));
             };

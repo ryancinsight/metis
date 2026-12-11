@@ -344,9 +344,10 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("runs-on: windows-latest", self.source)
 
     def test_scheduled_fuzz_campaign_is_pinned_and_bounded(self):
+        fuzz = self.source.split("\n  fuzz:\n", 1)[1].split("\n  browser-assets:\n", 1)[0]
         for fragment in (
             "name: LibFuzzer parser campaign",
-            "if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'",
+            "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'",
             "timeout-minutes: 10",
             "RUSTUP_TOOLCHAIN: nightly-2026-08-01",
             "toolchain: nightly-2026-08-01",
@@ -357,11 +358,11 @@ class WorkflowContractTests(unittest.TestCase):
             "metis-fuzz-artifacts-${{ github.run_id }}",
         ):
             with self.subTest(fragment=fragment):
-                self.assertIn(fragment, self.source)
-        self.assertIn("working-directory: fuzz", self.source)
-        self.assertIn("cargo metadata --locked --format-version 1 --no-deps", self.source)
-        self.assertIn("-print_final_stats=1", self.source)
-        self.assertIn("if: failure()", self.source)
+                self.assertIn(fragment, fuzz)
+        self.assertIn("working-directory: fuzz", fuzz)
+        self.assertIn("cargo metadata --locked --format-version 1 --no-deps", fuzz)
+        self.assertIn("-print_final_stats=1", fuzz)
+        self.assertIn("if: failure()", fuzz)
 
     def test_browser_runtime_runs_authenticated_fragment_matrix(self):
         for fragment in (
