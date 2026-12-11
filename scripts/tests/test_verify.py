@@ -347,8 +347,13 @@ class WorkflowContractTests(unittest.TestCase):
         fuzz = self.source.split("\n  fuzz:\n", 1)[1].split("\n  browser-assets:\n", 1)[0]
         for fragment in (
             "name: LibFuzzer parser campaign",
-            "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'",
-            "timeout-minutes: 10",
+            "github.event_name == 'schedule' ||",
+            "github.event_name == 'workflow_dispatch' ||",
+            "timeout-minutes: 30",
+            "protocol) budget=300",
+            "*) budget=30",
+            "-rss_limit_mb=2048",
+            "-timeout=25",
             "RUSTUP_TOOLCHAIN: nightly-2026-08-01",
             "toolchain: nightly-2026-08-01",
             "targets: x86_64-unknown-linux-gnu",
