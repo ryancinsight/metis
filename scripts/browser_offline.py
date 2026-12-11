@@ -30,7 +30,19 @@ def run(driver: str, engine: BrowserEngine, page: pathlib.Path) -> dict:
             if state == "ready":
                 break
             if state == "failed" or time.monotonic() >= deadline:
-                raise BrowserRuntimeError(f"offline module did not initialize: {state!r}")
+                diagnostic = client.execute("""
+return {
+    protocol: location.protocol,
+    title: document.title,
+    ready_state: document.readyState,
+    loader_present: !!document.getElementById('metis-offline-loader'),
+    module_present: !!document.getElementById('metis-offline-module'),
+    error: document.documentElement.getAttribute('data-metis-offline-error')
+};
+""")
+                raise BrowserRuntimeError(
+                    f"offline module did not initialize: {state!r}; diagnostic: {diagnostic!r}"
+                )
             time.sleep(0.05)
         client.send_keys(client.find("#greet-input"), "Iris")
         client.click(client.find("#greet-button"))

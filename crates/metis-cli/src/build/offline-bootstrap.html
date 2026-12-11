@@ -1,6 +1,7 @@
-<script type="module">
+<script>
 (async () => {
   const root = document.documentElement;
+  root.setAttribute('data-metis-offline', 'starting');
   try {
     const loader = document.getElementById('metis-offline-loader');
     const payload = document.getElementById('metis-offline-module');
@@ -15,6 +16,7 @@
     root.setAttribute('data-metis-offline', 'ready');
   } catch (error) {
     root.setAttribute('data-metis-offline', 'failed');
+    root.setAttribute('data-metis-offline-error', String(error).slice(0, 512));
     console.error('Métis offline initialization failed', error);
   }
 })();
