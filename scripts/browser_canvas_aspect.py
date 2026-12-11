@@ -54,12 +54,18 @@ def verify_aspect_presentations(
     maximum = bytes((21, 23, 25, 255, 31, 33, 35, 255, 41, 43, 45, 255, 51, 53, 55, 255))
     minimum = bytes((65, 63, 61, 255, 75, 73, 71, 255, 85, 83, 81, 255, 95, 93, 91, 255))
     compensated = bytes((19, 29, 39, 255, 49, 59, 69, 255))
+    # Independent Matplotlib-derived RGB8 vectors at 0, 0.25, 0.5 and 1.
+    # Both frames are top-down; transparent missing values are black.
+    heatmap = bytes((253, 231, 37, 255, 0, 0, 0, 0, 59, 82, 139, 255, 33, 145, 140, 255))
+    zoomed = bytes((68, 1, 84, 255, 59, 82, 139, 255) * 2)
     cases = (
         ("maximum-equal", "aspect:presented", (2, 2), maximum),
         ("minimum-equal", "aspect:presented", (2, 2), minimum),
         ("dimension-compensated", "aspect:presented", (2, 1), compensated),
         ("zero-width", "aspect:InvalidInput", (2, 1), compensated),
         ("unrepresentable-aspect", "aspect:InvalidInput", (2, 1), compensated),
+        ("iris-heatmap", "aspect:presented", (2, 2), heatmap),
+        ("iris-heatmap-zoom", "aspect:presented", (2, 2), zoomed),
     )
     return [
         _validate_aspect_observation(
