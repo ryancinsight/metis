@@ -12,6 +12,7 @@
 - [x] Resolve the root and fuzz graphs to Moirai Crypto 0.12.1 and RSA 0.10.0 and remove the RSA advisory waiver ([PR #589](https://github.com/ryancinsight/metis/pull/589)).
 - [x] [patch] Verify 0.5.1 layout, image sampling, translucent transitions, browser input bounds, inventory validation and packaging regressions against the [recorded cases](gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Exercise input rejection through the native form and replay status recovery and explorer slot reuse in the browser.
+- [x] [patch] Restore the standalone parser build with the workspace Moirai PAL revision.
 - [ ] [patch] Rehearse the package graph after the Moirai PAL release exposes the two native window modules.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
 - [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.

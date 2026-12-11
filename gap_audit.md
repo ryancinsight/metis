@@ -39,10 +39,18 @@ remain unverified.
 
 A registry-only consumer of `metis-ui-lang = "=0.5.0"` fails on the missing
 Eunomia 0.12.2 derive feature. Explicit feature ownership fixes that failure
-in the candidate. `cargo package --locked --allow-dirty -p metis-platform`
-then stops on missing `moirai_pal::window_event` and `window_accessibility`.
-The locked Git provider has both. The Moirai owner must release those
-interfaces before registry verification can pass.
+in the candidate. The published Moirai PAL 0.12.0 lacks
+`window_event` and `window_accessibility`. Both Git graphs now select
+2bb509c3 and explicitly require PAL 0.12.1. Package verification stops
+at dependency resolution until the Moirai owner publishes that version.
+
+The previous standalone fuzz graph used e3840319 and failed before
+execution. All 14 targets compile under the pinned nightly with
+`cargo +nightly-2026-08-01 check --locked --manifest-path fuzz/Cargo.toml --bins`.
+Nightly reports a pre-existing atomic method deprecation in output_reader.
+The Linux campaign remains a separate hosted check. Use isolated Cargo
+target directories when verifying these worktrees. A shared directory
+reused the earlier desktop argument encoder in a local rerun.
 
 ## Incremental release baseline
 

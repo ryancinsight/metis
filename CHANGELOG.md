@@ -12,6 +12,8 @@
   external DOM writes and validate clipboard reads before updating controls.
 - [patch] Correct wheel direction and UTF-8 preview bounds. Validate unique
   environment keys and exercise unknown fields with valid JSON.
+- [patch] Require Moirai PAL 0.12.1 for portable window events and
+  accessibility. Align the standalone fuzz lock with the workspace provider.
 - [patch] Quote desktop arguments, preflight Linux USTAR paths, repair zsh
   and PowerShell completions and request Eunomia layout derives explicitly.
 
