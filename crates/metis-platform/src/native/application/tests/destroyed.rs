@@ -1,9 +1,9 @@
 //! Tests for destroyed surface and application errors.
 
 use crate::native::WindowEvent;
-use crate::native::application::run_application_loop;
-use crate::native::application::tests::probe::{ProbeApplication, ProbeError};
-use crate::native::application::tests::recording_surface::RecordingSurface;
+use crate::native::session::run_application_loop;
+use crate::native::session::tests::probe::{ProbeApplication, ProbeError};
+use crate::native::session::tests::recording_surface::RecordingSurface;
 
 #[test]
 fn generic_host_returns_after_destroyed_surface_without_reclosing() {
@@ -41,7 +41,7 @@ fn generic_host_drops_surface_after_application_error() {
     .expect_err("application error");
     assert!(matches!(
         error,
-        crate::native::application::NativeHostError::Application(ProbeError)
+        crate::native::NativeHostError::Application(ProbeError)
     ));
     assert_eq!(
         trace.close_calls.load(std::sync::atomic::Ordering::SeqCst),

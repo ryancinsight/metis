@@ -2,9 +2,10 @@
 
 use crate::Framebuffer;
 use crate::native::WindowEvent;
-use crate::native::application::tests::probe::ProbeError;
-use crate::native::application::tests::recording_surface::RecordingSurface;
-use crate::native::application::{NativeApplication, NativeFlow, run_application_loop};
+use crate::native::session::run_application_loop;
+use crate::native::session::tests::probe::ProbeError;
+use crate::native::session::tests::recording_surface::RecordingSurface;
+use crate::native::{NativeApplication, NativeFlow};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 

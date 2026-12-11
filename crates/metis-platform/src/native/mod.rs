@@ -5,11 +5,13 @@ mod dialog;
 mod global_shortcut;
 mod menu_bar;
 mod placement;
+mod session;
 mod tray;
 mod webview;
 mod window;
 
-pub use application::{NativeApplication, NativeFlow, NativeHostError, run_native_application};
+pub use crate::native_lifecycle::NativeFlow;
+pub use application::run_native_application;
 pub use dialog::{
     DialogSelection, FileFilter, MAX_DIALOG_FILTERS, MAX_DIALOG_PATH_UNITS, SaveRequest, pick,
 };
@@ -23,6 +25,8 @@ pub use menu_bar::{
 pub use placement::{
     MAX_PLACEMENT_COORDINATE, WindowPlacement, placement_from_state, state_from_placement,
 };
+
+pub use session::{NativeApplication, NativeHostError};
 
 pub use tray::{
     MAX_NOTIFICATION_BODY_UNITS, MAX_NOTIFICATION_TITLE_UNITS, MAX_PENDING_TRAY_EVENTS,

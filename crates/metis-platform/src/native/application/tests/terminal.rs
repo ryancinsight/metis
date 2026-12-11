@@ -1,7 +1,7 @@
 //! Terminal event classification tests.
 
 use crate::native::WindowEvent;
-use crate::native::application::window_lifetime;
+use crate::native::session::window_lifetime;
 use crate::native_lifecycle::WindowLifetime;
 
 #[test]
