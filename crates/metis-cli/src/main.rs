@@ -65,19 +65,7 @@ fn main() -> Result<()> {
             build::uninstall(application_id, Path::new(prefix))
         }
         Some("build") => build_command(&args[1..]),
-        Some("pack-offline") => {
-            let [_, shell, loader, module, output] = args.as_slice() else {
-                return Err(usage_error(
-                    "pack-offline requires SHELL LOADER WASM OUTPUT",
-                ));
-            };
-            build::offline::package(
-                Path::new(shell),
-                Path::new(loader),
-                Path::new(module),
-                Path::new(output),
-            )
-        }
+        Some("pack-offline") => pack_offline(&args),
         Some("prepare") => {
             let [_, manifest, output] = args.as_slice() else {
                 return Err(usage_error("prepare requires MANIFEST and OUTPUT"));
@@ -142,6 +130,20 @@ fn build_command(args: &[OsString]) -> Result<()> {
             Ok(())
         }
     }
+}
+
+fn pack_offline(args: &[OsString]) -> Result<()> {
+    let [_, shell, loader, module, output] = args else {
+        return Err(usage_error(
+            "pack-offline requires SHELL LOADER WASM OUTPUT",
+        ));
+    };
+    build::offline::package(
+        Path::new(shell),
+        Path::new(loader),
+        Path::new(module),
+        Path::new(output),
+    )
 }
 
 /// `serve [MANIFEST] [--port PORT]`, defaulting to `./metis.json` on port 1420.
