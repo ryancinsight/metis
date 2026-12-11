@@ -475,6 +475,7 @@ jobs:
           set -euo pipefail
           /usr/bin/safaridriver -p 4444 > "$RUNNER_TEMP/safaridriver.log" 2>&1 &
       - name: Wait for WebDriver
+        id: webdriver-ready
         shell: bash
         env:
           DRIVER_URL: ${{ matrix.driver_url }}
@@ -506,7 +507,22 @@ jobs:
               time.sleep(0.1)
           raise SystemExit(f"WebDriver did not become ready within 20 seconds: {last_error}")
           PY
+      # Exercise the independent 2D raster before other browser workloads
+      # allocate surfaces. A failure remains a required job failure; the
+      # workbench trace below still runs when the driver was available.
+      - name: Run GPU-free canvas input trace
+        shell: bash
+        run: |
+          python scripts/browser_canvas_input.py \
+            --engine "${{ matrix.engine }}" \
+            --driver-url "${{ matrix.driver_url }}" \
+            --serve-dir output/browser \
+            --device-scale "${{ matrix.device_scale }}" \
+            --revision "$GITHUB_SHA" \
+            --timeout-seconds 60 \
+            --output "output/browser/runtime/${{ matrix.engine }}-canvas-input.json"
       - name: Run browser lifecycle trace
+        if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' }}
         shell: bash
         env:
           DRIVER_URL: ${{ matrix.driver_url }}
@@ -527,17 +543,6 @@ jobs:
             --lifecycle-cycles 4 \
             --timeout-seconds 60 \
             --output "output/browser/runtime/$ENGINE-workbench.json"
-      - name: Run GPU-free canvas input trace
-        shell: bash
-        run: |
-          python scripts/browser_canvas_input.py \
-            --engine "${{ matrix.engine }}" \
-            --driver-url "${{ matrix.driver_url }}" \
-            --serve-dir output/browser \
-            --device-scale "${{ matrix.device_scale }}" \
-            --revision "$GITHUB_SHA" \
-            --timeout-seconds 60 \
-            --output "output/browser/runtime/${{ matrix.engine }}-canvas-input.json"
       - name: Run authenticated fragment trace
         shell: bash
         env:
