@@ -107,6 +107,14 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
                 self.assertFalse(admits(owner, "iris-viz", crates_io))
         self.assertFalse(admits("metis-ui", "unrelated-viz", crates_io))
 
+    def test_iris_browser_fixture_admits_only_registry_dev_dependency(self):
+        admits = self.verify["workspace"].registry_boundary
+        crates_io = "registry+https://github.com/rust-lang/crates.io-index"
+        self.assertTrue(admits("metis-web", "iris-viz", crates_io, "dev"))
+        self.assertFalse(admits("metis-web", "iris-viz", crates_io))
+        self.assertFalse(admits("metis-web", "iris-viz", crates_io, "build"))
+        self.assertFalse(admits("metis-web", "iris-viz", "registry+https://example.invalid/index", "dev"))
+
     def test_gaia_requires_its_first_party_git_source(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"
