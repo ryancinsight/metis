@@ -50,8 +50,8 @@ return {
             import struct
 
             packet = struct.pack(
-                "<8sII11d", b"IRIS-HM\\x01", 3, 2,
-                1.0, 3.0, 9.0, 1.0, 3.0, 0.0, 0.25, 0.5, 0.75, 1.0, float("nan"),
+                "<8sII10dQ", b"IRIS-HM" + bytes([1]), 3, 2,
+                1.0, 3.0, 9.0, 1.0, 3.0, 0.0, 0.25, 0.5, 0.75, 1.0, 0x7ff8000000000000,
             )
             expected = f"data:{len(packet)}:{hashlib.sha256(packet).hexdigest()}"
             _wait_for_text(
