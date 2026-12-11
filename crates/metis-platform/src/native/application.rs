@@ -1,7 +1,9 @@
 //! Win32 surface creation and presentation adapter for the shared session driver.
 
 use super::session::{NativeSurfaceDriver, run_application_loop};
-use super::{AccessibilityTree, NativeApplication, NativeHostError, NativeSurface, WindowConfig, WindowEvent};
+use super::{
+    AccessibilityTree, NativeApplication, NativeHostError, NativeSurface, WindowConfig, WindowEvent,
+};
 use crate::{Framebuffer, Rect};
 use std::{io, time::Duration};
 
