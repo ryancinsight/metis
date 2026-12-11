@@ -1,7 +1,9 @@
 //! Application contract and window-independent retained-frame event loop.
 
 use super::{AccessibilityTree, WindowEvent};
-use crate::native_lifecycle::{BatchAction, NativeFlow, WindowLifetime, batch_action, wait_duration};
+use crate::native_lifecycle::{
+    BatchAction, NativeFlow, WindowLifetime, batch_action, wait_duration,
+};
 use crate::{Damage, Framebuffer, Rect};
 use std::{error::Error, fmt, io, time::Duration};
 

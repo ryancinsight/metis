@@ -59,8 +59,5 @@ fn host_preserves_provider_wait_error_typed() {
         Duration::from_millis(u64::from(crate::native::MAX_WAIT_MILLISECONDS) + 1),
     )
     .expect_err("bounded wait error");
-    assert!(matches!(
-        error,
-        crate::native::NativeHostError::Surface(_)
-    ));
+    assert!(matches!(error, crate::native::NativeHostError::Surface(_)));
 }

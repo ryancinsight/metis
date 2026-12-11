@@ -1,9 +1,9 @@
 //! Damage reporting tests for host.
 
 use crate::native::WindowEvent;
+use crate::native::session::run_application_loop;
 use crate::native::session::tests::probe::ProbeError;
 use crate::native::session::tests::recording_surface::RecordingSurface;
-use crate::native::session::run_application_loop;
 use crate::native::{NativeApplication, NativeFlow};
 use crate::{Damage, Framebuffer, Rect};
 use std::collections::VecDeque;
