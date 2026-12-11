@@ -1,7 +1,7 @@
 //! Readiness and tick delivery tests for host.
 
 use crate::native::application::run_native_application;
-use crate::native::application::tests::probe::{ProbeApplication, ProbeError};
+use crate::native::session::tests::probe::{ProbeApplication, ProbeError};
 use crate::native::{WindowConfig, WindowVisibility};
 use std::sync::Arc;
 use std::time::Duration;
@@ -40,7 +40,7 @@ fn host_preserves_typed_application_errors() {
         .expect_err("application error");
     assert!(matches!(
         error,
-        crate::native::application::NativeHostError::Application(ProbeError)
+        crate::native::NativeHostError::Application(ProbeError)
     ));
 }
 
@@ -61,6 +61,6 @@ fn host_preserves_provider_wait_error_typed() {
     .expect_err("bounded wait error");
     assert!(matches!(
         error,
-        crate::native::application::NativeHostError::Surface(_)
+        crate::native::NativeHostError::Surface(_)
     ));
 }

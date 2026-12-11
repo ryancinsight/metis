@@ -1,9 +1,10 @@
 //! Accessibility application and tree for host tests.
 
 use crate::Framebuffer;
-use crate::native::application::tests::probe::ProbeError;
-use crate::native::application::tests::recording_surface::RecordingSurface;
-use crate::native::application::{NativeApplication, NativeFlow, run_application_loop};
+use crate::native::session::tests::probe::ProbeError;
+use crate::native::session::tests::recording_surface::RecordingSurface;
+use crate::native::session::run_application_loop;
+use crate::native::{NativeApplication, NativeFlow};
 use crate::native::{AccessibilityNode, AccessibilityRole, AccessibilityTree, WindowEvent};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
