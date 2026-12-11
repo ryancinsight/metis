@@ -6,18 +6,19 @@
 //! decisions while Moirai owns the operating-system handle and message
 //! translation.
 
+use super::{AccessibilityTree, WindowEvent};
 use crate::{Framebuffer, Rect};
 use moirai_pal::windows::window::{FrameRegion, NativeWindow, WindowPlacement};
 use std::io;
 use std::time::Duration;
 
 pub use moirai_pal::windows::window::{
-    AccessibilityAction, AccessibilityActionRequest, AccessibilityNode, AccessibilityRole,
-    AccessibilityTree, CompositionPhase, MAX_ACCESSIBILITY_ACTIONS, MAX_ACCESSIBILITY_NODES,
-    MAX_ACCESSIBILITY_TEXT_BYTES, MAX_COMPOSITION_UNITS, MAX_FRAME_DIMENSION, MAX_FRAME_PIXELS,
-    MAX_PUMP_MESSAGES, MAX_TITLE_UNITS, MAX_WAIT_MILLISECONDS, MAX_WINDOW_EVENTS, ModifierState,
-    MouseButton, WindowConfig, WindowEvent, WindowVisibility,
+    MAX_FRAME_DIMENSION, MAX_FRAME_PIXELS, MAX_PUMP_MESSAGES, MAX_TITLE_UNITS, MAX_WAIT_MILLISECONDS,
+    WindowConfig, WindowVisibility,
 };
+
+#[cfg(test)]
+use super::{AccessibilityAction, AccessibilityNode, AccessibilityRole};
 
 /// A Metis framebuffer presented by a Moirai-owned native window.
 ///
