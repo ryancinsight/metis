@@ -1,7 +1,7 @@
 //! Shared native application and event contracts, with Windows surface adapters.
 //!
 //! Application and recording/offscreen surface drivers use the same retained
-//! frame lifecycle on native targets. Actual Win32 windows and WebView2 remain
+//! frame lifecycle on native targets. Actual Win32 windows and `WebView2` remain
 //! available only on Windows.
 
 #[cfg(windows)]

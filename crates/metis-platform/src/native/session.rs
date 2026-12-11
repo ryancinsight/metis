@@ -90,22 +90,37 @@ pub enum NativeHostError<E> {
 /// The driver owns platform resources, translates input to the shared event
 /// contract, and releases resources on drop (including error paths).
 pub trait NativeSurfaceDriver {
-    /// Waits for input or a finite tick, returning at most MAX_WINDOW_EVENTS.
+    /// Waits for input or a finite tick, returning at most `MAX_WINDOW_EVENTS`.
     /// The driver is responsible for honoring the timeout.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if input cannot be collected.
     fn wait_events(&mut self, timeout: Duration) -> io::Result<Vec<WindowEvent>>;
 
     /// Presents the complete borrowed frame before returning.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if presentation fails.
     fn present(&mut self, framebuffer: &Framebuffer) -> io::Result<()>;
 
     /// Presents a damaged region of the borrowed complete frame.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if the region cannot be presented.
     fn present_region(&mut self, framebuffer: &Framebuffer, region: Rect) -> io::Result<()>;
 
     /// Updates the host accessibility projection, if supported by the driver.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if an implemented update fails.
     fn update_accessibility(&mut self, _tree: AccessibilityTree) -> io::Result<()> {
         Ok(())
     }
 
     /// Closes a live surface. A destroyed surface is not closed again.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if the live surface cannot close.
     fn close(&mut self) -> io::Result<()>;
 }
 
