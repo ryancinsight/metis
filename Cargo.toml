@@ -131,4 +131,4 @@ overflow-checks = true
 
 [patch.crates-io]
 # Qualification-only alignment with the workspace's existing Consus source.
-consus-core = { git = "https://github.com/ryancinsight/consus.git" }
+consus-core = { git = "https://github.com/ryancinsight/consus.git", version = "0.5.0" }

@@ -28,13 +28,16 @@ mod scientific {
         let view = packet
             .decode_into(&mut storage, "Pressure slice", ["X (m)", "Y (m)"], SCALE)
             .map_err(io::Error::other)?;
-        let PlotKind::Heatmap { x, y, field, scale, .. } = view.kind() else {
+        let PlotKind::Heatmap {
+            x, y, field, scale, ..
+        } = view.kind()
+        else {
             return Err(io::Error::other("decoded plot is not a heatmap"));
         };
         let range = PlotRange::from_values(field.as_slice().iter().copied())
             .ok_or_else(|| io::Error::other("missing finite colors"))?;
-        let heatmap = Heatmap::new(x, y, field, range)
-            .ok_or_else(|| io::Error::other("invalid heatmap"))?;
+        let heatmap =
+            Heatmap::new(x, y, field, range).ok_or_else(|| io::Error::other("invalid heatmap"))?;
         let viewport = PlotViewport::identity();
         let mut pixels = [0; 96];
         heatmap
@@ -51,25 +54,26 @@ mod scientific {
         use super::*;
 
         const PACKET: [u8; PACKET_BYTES] = [
-            0x49, 0x52, 0x49, 0x53, 0x2d, 0x48, 0x4d, 0x01, 0x03, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x40,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd0, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe0, 0x3f,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe8, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf8, 0x7f,
+            0x49, 0x52, 0x49, 0x53, 0x2d, 0x48, 0x4d, 0x01, 0x03, 0x00, 0x00, 0x00, 0x02, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x08, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0x40, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x40,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0xd0, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe0, 0x3f, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0xe8, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0xf8, 0x7f,
         ];
 
         #[test]
         fn independently_encoded_packet_renders_expected_pixels_and_source_cell() {
             let (pixels, sample) = render(&PACKET).expect("render");
             let upper = [
-                94, 201, 98, 255, 253, 231, 37, 255, 253, 231, 37, 255, 0, 0, 0, 0, 0, 0,
-                0, 0, 0, 0, 0, 0,
+                94, 201, 98, 255, 253, 231, 37, 255, 253, 231, 37, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0,
             ];
             let lower = [
-                68, 1, 84, 255, 59, 82, 139, 255, 59, 82, 139, 255, 33, 145, 140, 255, 33,
-                145, 140, 255, 33, 145, 140, 255,
+                68, 1, 84, 255, 59, 82, 139, 255, 59, 82, 139, 255, 33, 145, 140, 255, 33, 145,
+                140, 255, 33, 145, 140, 255,
             ];
             for (row, expected) in pixels.chunks_exact(24).zip([upper, upper, lower, lower]) {
                 assert_eq!(row, expected);
@@ -110,8 +114,13 @@ mod browser {
         let (pixels, sample) = scientific::render(&data)?;
         let surface = CanvasSurface::from_current_document("offline-scientific-canvas")?;
         surface.present(&Frame(pixels))?;
-        let value = sample.value.ok_or_else(|| io::Error::other("missing finite sample"))?;
-        Ok(format!("scientific:6x4;cell={},{},{value:.6}", sample.row, sample.column))
+        let value = sample
+            .value
+            .ok_or_else(|| io::Error::other("missing finite sample"))?;
+        Ok(format!(
+            "scientific:6x4;cell={},{},{value:.6}",
+            sample.row, sample.column
+        ))
     }
 
     #[wasm_bindgen::prelude::wasm_bindgen(start)]
