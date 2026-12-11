@@ -67,7 +67,10 @@ impl<'a> OfflinePage<'a> {
 }
 
 fn write_payload(output: &mut impl Write, id: &str, bytes: &[u8]) -> Result<()> {
-    write!(output, "<script id=\"{id}\" type=\"application/octet-stream\">")?;
+    write!(
+        output,
+        "<script id=\"{id}\" type=\"application/octet-stream\">"
+    )?;
     for chunk in bytes.chunks(CHUNK) {
         output.write_all(moirai_crypto::base64_encode(chunk).as_bytes())?;
     }
@@ -89,12 +92,7 @@ fn source(path: &Path, limit: u64) -> Result<Vec<u8>> {
 /// bundler. The caller must provide a self-contained template and the single
 /// generated module from the locked wasm-bindgen build. It does not discover
 /// imports, inline external assets or validate arbitrary application code.
-pub(crate) fn package(
-    shell: &Path,
-    loader: &Path,
-    module: &Path,
-    output: &Path,
-) -> Result<()> {
+pub(crate) fn package(shell: &Path, loader: &Path, module: &Path, output: &Path) -> Result<()> {
     let shell = source(shell, SHELL_LIMIT)?;
     let loader = source(loader, LOADER_LIMIT)?;
     let module = source(module, WASM_LIMIT)?;
