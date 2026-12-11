@@ -368,10 +368,14 @@ and cell sampling through the existing Métis canvas surface. Its browser
 fixture reuses one framebuffer and column scratch, consumes bounded Rust
 input batches, and presents at most one changed frame per drain. The WebDriver
 oracle checks corrected Viridis pixels at identity, after a real pointer drag,
-and after reset, plus the selected source cell. Wheel and Home-key handling
-are implemented in the fixture; the cross-engine drag trace is not evidence
-for those paths. The explicit drain control is a fixture boundary, not a
-production animation loop or standalone offline plotting application.
+and after reset, plus the selected source cell. The manual drain fixture remains a control. An automatic variant schedules a
+single pending Moirai WebAnimationFrame on canvas input notification and
+reuses the same Rust view and frame storage. No recurring idle animation
+loop runs. The browser trace checks a trusted drag without manual drain,
+two synthetic DOM wheel events coalesced into one upload, synthetic Home
+reset, idle frame counts, and stop-before-frame cancellation. Synthetic wheel
+and keyboard events do not establish trusted hardware-input parity. The
+fixture is not yet a standalone offline plotting application.
 
 Build the fixture with `python scripts/browser.py build`; use
 `python scripts/browser_canvas_input.py --help` for the driver and trace flags.
