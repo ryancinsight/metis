@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import shutil
+import tempfile
 import time
 
 from browser_protocol import BrowserRuntimeError, WebDriverClient
@@ -16,11 +18,29 @@ def run(driver: str, engine: BrowserEngine, page: pathlib.Path, payload: bool = 
     # JavaScript, styles or other resources can satisfy an accidental fetch.
     if page.is_symlink() or not page.is_file() or set(page.parent.iterdir()) != {page}:
         raise BrowserRuntimeError("offline qualification requires one isolated HTML artifact")
+    with tempfile.TemporaryDirectory(prefix="metis-offline-") as directory:
+        root = pathlib.Path(directory).resolve(strict=True)
+        probe_dir = root / "probe"
+        probe_dir.mkdir()
+        probe = probe_dir / "plain.html"
+        probe.write_text("<!doctype html><title>Metis file admission</title>", encoding="utf-8")
+        package_dir = root / "package"
+        package_dir.mkdir()
+        staged = package_dir / "page.html"
+        shutil.copyfile(page, staged)
+        return qualify(driver, engine, staged, probe, payload)
+
+
+def qualify(driver: str, engine: BrowserEngine, page: pathlib.Path, probe: pathlib.Path, payload: bool) -> dict:
     client = WebDriverClient(driver, 30.0)
     try:
         client.create_session(engine.resolve_webdriver_name(None))
         client.set_timeouts(30_000)
         client.set_window_rect(640, 480)
+        client.navigate_local_html(probe)
+        admission = client.execute("return {protocol:location.protocol,title:document.title};")
+        if admission != {"protocol": "file:", "title": "Metis file admission"}:
+            raise BrowserRuntimeError(f"browser rejected independent local-file control: {admission!r}")
         client.navigate_local_html(page)
         deadline = time.monotonic() + 15.0
         while True:
@@ -83,7 +103,7 @@ return {
         }:
             raise BrowserRuntimeError(f"offline page differs from its oracle: {observed!r}")
         return {"schema": 1, "status": "passed", "engine": engine.value,
-                "bytes": page.stat().st_size, **observed}
+                "bytes": page.stat().st_size, "file_admission": admission, **observed}
     finally:
         client.close()
 

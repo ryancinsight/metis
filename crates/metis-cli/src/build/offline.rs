@@ -119,8 +119,20 @@ pub(crate) fn package(
     let shell = source(shell, SHELL_LIMIT)?;
     let loader = source(loader, LOADER_LIMIT)?;
     let module = source(module, WASM_LIMIT)?;
-    let data = data.map(|path| source(path, u64::try_from(DATA_LIMIT).expect("constant byte limit"))).transpose()?;
-    let page = OfflinePage::new(std::str::from_utf8(&shell)?, &loader, &module, data.as_deref())?;
+    let data = data
+        .map(|path| {
+            source(
+                path,
+                u64::try_from(DATA_LIMIT).expect("constant byte limit"),
+            )
+        })
+        .transpose()?;
+    let page = OfflinePage::new(
+        std::str::from_utf8(&shell)?,
+        &loader,
+        &module,
+        data.as_deref(),
+    )?;
     let output = absolute_output(output)?;
     let file = fs::File::options()
         .create_new(true)
@@ -174,9 +186,8 @@ mod tests {
     #[test]
     fn optional_binary_payload_is_exact_and_stays_separate_from_the_loader() {
         let data = b"IRIS-HM\x01\x03\0\0\0\x02\0\0\0</script>\xff";
-        let page =
-            OfflinePage::new(SHELL, b"export default null;", WASM_HEADER, Some(data))
-                .expect("page");
+        let page = OfflinePage::new(SHELL, b"export default null;", WASM_HEADER, Some(data))
+            .expect("page");
         let mut bytes = Vec::new();
         page.write(&mut bytes).expect("write");
         let document = String::from_utf8(bytes).expect("document");
@@ -188,13 +199,15 @@ mod tests {
         let data_position = document.find(DATA_ID).expect("data node");
         let start_position = document.find("await init(").expect("bootstrap");
         assert!(data_position < start_position);
-        assert!(OfflinePage::new(
-            "<div id=\"metis-offline-data\"></div><!-- METIS_OFFLINE_MODULE -->",
-            b"export default null;",
-            WASM_HEADER,
-            None,
-        )
-        .is_err());
+        assert!(
+            OfflinePage::new(
+                "<div id=\"metis-offline-data\"></div><!-- METIS_OFFLINE_MODULE -->",
+                b"export default null;",
+                WASM_HEADER,
+                None,
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -230,7 +243,10 @@ mod tests {
 
     #[test]
     fn output_is_create_new_and_input_validation_precedes_creation() {
-        let dir = std::env::temp_dir().join(format!("metis-offline-{}", std::process::id()));
+        let dir = std::env::temp_dir()
+            .canonicalize()
+            .expect("canonical test parent")
+            .join(format!("metis-offline-{}", std::process::id()));
         fs::create_dir(&dir).expect("test directory");
         let shell = dir.join("shell.html");
         let loader = dir.join("loader.js");

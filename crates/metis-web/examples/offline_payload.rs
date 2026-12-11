@@ -9,7 +9,9 @@ mod browser {
         let data = metis_web::take_offline_data(104)?
             .ok_or_else(|| io::Error::other("missing embedded payload"))?;
         if data.len() != 104 || metis_web::take_offline_data(104)?.is_some() {
-            return Err(io::Error::other("payload length or take-once contract differs"));
+            return Err(io::Error::other(
+                "payload length or take-once contract differs",
+            ));
         }
         let mut output = format!("data:{}:", data.len());
         for byte in moirai_crypto::sha256(&data) {
