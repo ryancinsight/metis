@@ -1,5 +1,30 @@
 # Open capability and evidence risks
 
+## Presentation and packaging regressions
+
+[patch] Base `f7709a1f`, targeting 0.5.1. Cases #630–632, #635–637 and
+#646 cover the public parser, geometry, sampling, alpha and stroke path.
+The ten captures move only four results text boxes each, down 10 px at
+unit scale for the previously uncounted actions margin. #639–641 and #644
+cover wheel direction, byte bounds, unique environment keys and manifest
+rejection. #648, #652 and #653 cover desktop escaping, archive field splits
+and command completion.
+
+On Apple Silicon, `cargo nextest run --locked --workspace` passes 899 tests.
+Strict Clippy passes on the six affected packages, as does the web WASM
+check. Running both presentation and image examples twice verifies all
+12 PNGs with the repository visual comparator. Interactive zsh and Bash
+complete `metis bu` to `build`. PowerShell 7.7.1 also completes the shell
+and dev option prefixes. Linux desktop activation and installation still
+require a Linux host.
+
+A registry-only consumer of `metis-ui-lang = "=0.5.0"` fails on the missing
+Eunomia 0.12.2 derive feature. Explicit feature ownership fixes that failure
+in the candidate. `cargo package --locked --allow-dirty -p metis-platform`
+then stops on missing `moirai_pal::window_event` and `window_accessibility`.
+The locked Git provider has both. The Moirai owner must release those
+interfaces before registry verification can pass.
+
 ## Incremental release baseline
 
 Reviewed the [14-package 0.5.0 workspace](Cargo.toml) at

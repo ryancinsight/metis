@@ -98,9 +98,9 @@ fn tar_path_split_preserves_nested_destination() {
 fn desktop_words_preserve_empty_and_reserved_arguments() {
     assert_eq!(desktop_word(""), "\"\"");
     assert_eq!(desktop_word("a b"), "\"a b\"");
-    assert_eq!(desktop_word("$HOME"), "\"\\$HOME\"");
+    assert_eq!(desktop_word("$HOME"), "\"\\\\$HOME\"");
     assert_eq!(desktop_word("a%b"), "\"a%%b\"");
-    assert_eq!(desktop_word("a\u{60}b"), "\"a\\\u{60}b\"");
+    assert_eq!(desktop_word("a\u{60}b"), "\"a\\\\\u{60}b\"");
 }
 
 #[test]
@@ -168,4 +168,67 @@ fn declared_file_associations_are_registered_in_every_package() {
             .any(|file| file.destination == "usr/share/mime/packages/org.atlas.metis.demo.xml")
     );
     fs::remove_dir_all(root).expect("remove package fixture");
+}
+
+#[test]
+fn ustar_searches_all_legal_byte_boundaries() {
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let prefix = tracing::info_span!("arrange").in_scope(|| format!("{}x", "é".repeat(77)));
+    for (length, fits) in [(99, true), (100, true), (101, false)] {
+        let suffix = format!("{}/f", "s".repeat(length - 2));
+        let path = format!("{prefix}/{suffix}");
+        let result = tracing::info_span!("act", length).in_scope(|| split_tar_path(&path));
+        let _assert = tracing::info_span!("assert").entered();
+        if fits {
+            assert_eq!(
+                result.expect("representable"),
+                (suffix.as_str(), prefix.as_str())
+            );
+        } else {
+            assert!(result.is_err());
+        }
+    }
+}
+
+#[test]
+fn linux_archive_preflight_and_written_headers_share_path_limits() {
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let (mut app, root, mut staged) = tracing::info_span!("arrange").in_scope(fixture);
+    let destination = format!("{}/{}/file", "a".repeat(90), "b".repeat(80));
+    staged[1].1.clone_from(&destination);
+    app.resources.push(crate::manifest::Resource {
+        source: "manual.txt".into(),
+        destination,
+    });
+    let act = tracing::info_span!("act").entered();
+    check_linux_paths(&app).expect("valid non-final split");
+    build_for(Platform::Linux, &app, &root, "metis-app", &staged).expect("write tar");
+    let tar = fs::read(root.join(format!("{}.tar", app.id))).expect("archive");
+    drop(act);
+    let _assert = tracing::info_span!("assert").entered();
+    // First file occupies a 512-byte header and one padded data block.
+    let header = &tar[1024..1536];
+    let text = |bytes: &[u8]| {
+        String::from_utf8_lossy(bytes)
+            .trim_end_matches(char::from(0))
+            .to_owned()
+    };
+    let full = format!("{}/{}", text(&header[345..500]), text(&header[..100]));
+    assert_eq!(full, format!("usr/share/{}/{}", app.id, staged[1].1));
+    app.resources[0].destination = "a".repeat(101);
+    assert!(check_linux_paths(&app).is_err());
+    app.resources.clear();
+    app.id = "a".repeat(93);
+    assert!(check_linux_paths(&app).is_err());
+    fs::remove_dir_all(root).expect("remove fixture");
 }

@@ -155,8 +155,10 @@ impl GestureViewport {
         if ctrl {
             self.zoom = (self.zoom - delta_y * ZOOM_PER_PIXEL).clamp(MIN_ZOOM, MAX_ZOOM);
         } else {
-            self.pan_x = clamp_pan(self.pan_x + delta_x);
-            self.pan_y = clamp_pan(self.pan_y + delta_y);
+            // Wheel deltas advance the viewport, so translate content
+            // in the opposite direction. Pointer drags follow the pointer.
+            self.pan_x = clamp_pan(self.pan_x - delta_x);
+            self.pan_y = clamp_pan(self.pan_y - delta_y);
         }
         true
     }
@@ -337,8 +339,11 @@ mod tests {
         assert_eq!(normalize_wheel(2.0, -3.0, WheelUnit::Other), (2.0, -3.0));
         let mut viewport = GestureViewport::default();
         assert!(viewport.wheel(4.0, -8.0, WheelUnit::Pixel, false));
-        assert_eq!(viewport.pan_x.to_bits(), 4.0f64.to_bits());
-        assert_eq!(viewport.pan_y.to_bits(), (-8.0f64).to_bits());
+        assert_eq!(viewport.pan_x.to_bits(), (-4.0f64).to_bits());
+        assert_eq!(viewport.pan_y.to_bits(), 8.0f64.to_bits());
+        assert!(viewport.transform().contains("translate(-4.0px, 8.0px)"));
+        assert!(viewport.wheel(-1.0, 2.0, WheelUnit::Line, false));
+        assert!(viewport.transform().contains("translate(12.0px, -24.0px)"));
         assert!(viewport.wheel(0.0, -10_000.0, WheelUnit::Pixel, true));
         assert_eq!(viewport.zoom.to_bits(), 3.0f64.to_bits());
         assert!(viewport.wheel(0.0, 10_000.0, WheelUnit::Pixel, true));

@@ -393,3 +393,27 @@ fn display_and_metadata_limits_are_utf8_safe() {
     assert!(display.is_char_boundary(display.len() - 3));
     assert!(display.ends_with("..."));
 }
+
+#[test]
+fn display_prefix_respects_the_byte_budget_for_every_scalar_length() {
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    for scalar in ['a', 'é', '界', '😀'] {
+        for end in 96..96 + scalar.len_utf8() {
+            let prefix = "a".repeat(end - scalar.len_utf8());
+            let value = format!("{prefix}{scalar}");
+            let state = tracing::info_span!("arrange")
+                .in_scope(|| TextState::new(format!("{value}b")).expect("bounded input"));
+            let display = tracing::info_span!("act").in_scope(|| state.value_display());
+            let _assert = tracing::info_span!("assert").entered();
+            assert_eq!(
+                display,
+                format!("{}...", if end == 96 { &value } else { &prefix })
+            );
+        }
+    }
+}

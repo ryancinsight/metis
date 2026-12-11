@@ -10,6 +10,11 @@ manifest version on that line. Registry status is separate. An unchecked
 row is an active plan and closes only with exact-revision evidence. Record
 each external hold with an owner and an observable re-open condition.
 
+## Active patch 0.5.1
+
+- [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
+- [ ] [patch] Repeat package verification with released window events and accessibility types, then run the installed-host lifecycle matrix. Retain the publisher reconciliation below before versioning.
+
 ## Release baseline
 
 - The [workspace manifest](../../Cargo.toml) puts all 14 packages at `0.5.0`.

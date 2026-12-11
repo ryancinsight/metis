@@ -302,7 +302,7 @@ impl TextState {
     }
 
     pub(crate) fn value_display(&self) -> String {
-        truncate_text(&self.value, MAX_DISPLAY_BYTES)
+        crate::display_text::truncate_text(&self.value, MAX_DISPLAY_BYTES)
     }
 
     pub(crate) fn text_status(&self) -> String {
@@ -473,19 +473,6 @@ fn locale_label(locale: &str) -> &str {
     } else {
         locale
     }
-}
-
-fn truncate_text(value: &str, maximum_bytes: usize) -> String {
-    if value.len() <= maximum_bytes {
-        return value.to_owned();
-    }
-    let boundary = value
-        .char_indices()
-        .take_while(|(index, _)| *index < maximum_bytes)
-        .map(|(index, character)| index + character.len_utf8())
-        .last()
-        .unwrap_or(0);
-    format!("{}...", &value[..boundary])
 }
 
 #[cfg(test)]

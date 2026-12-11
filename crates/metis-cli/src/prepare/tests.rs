@@ -91,11 +91,31 @@ fn manifest_rejects_bad_export() {
 
 #[test]
 fn manifest_rejects_unknown_embedded_fields() {
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let _test = tracing::info_span!("manifest_rejects_unknown_embedded_fields").entered();
+    let arrange = tracing::info_span!("arrange").entered();
     let fixture = Fixture::new("manifest-extra");
     let manifest = fixture.manifest(
-        r#", "embedded_module": {"package": "page", "platform": "windows", "export": "start", "page_schema": 1, "mode": "x"}}"#,
+        r#", "embedded_module": {"package": "page", "platform": "windows", "export": "start", "page_schema": 1, "mode": "x"}"#,
     );
-    assert!(Application::read(&manifest).is_err());
+    let json: serde_json::Value =
+        serde_json::from_slice(&fs::read(&manifest).expect("manifest")).expect("valid JSON");
+    assert_eq!(json["embedded_module"]["mode"], "x");
+    drop(arrange);
+    let result = tracing::info_span!("act").in_scope(|| Application::read(&manifest));
+    let _assert = tracing::info_span!("assert").entered();
+    let Err(error) = result else {
+        panic!("unknown key accepted")
+    };
+    assert!(
+        error.to_string().contains("unknown field `mode`"),
+        "{error}"
+    );
 }
 
 #[test]

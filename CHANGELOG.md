@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- [patch] Resolve whole percentages and margins against their containing
+  blocks, align overflowing children, collapse markup whitespace, sample
+  images at pixel centers, blend premultiplied colors and join reversed strokes.
+- [patch] Correct wheel direction and UTF-8 preview bounds. Validate unique
+  environment keys and exercise unknown fields with valid JSON.
+- [patch] Quote desktop arguments, preflight Linux USTAR paths, repair zsh
+  and PowerShell completions and request Eunomia layout derives explicitly.
+
 - [patch] Use one browser transfer path for drops and picker selections.
   Rejected replacement input cancels the previous read. Transfer directly
   into the owned payload, preserving the browser provider's read bound.

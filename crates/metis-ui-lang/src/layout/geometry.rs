@@ -197,28 +197,31 @@ impl DisplayList {
             let first_command = self.written();
             let (child_width, child_height) = match child {
                 DomNode::Element(child) => {
-                    let available_width = if row {
-                        sub(content_width, sub(child_x, content_x)?)?.max(0)
-                    } else {
-                        content_width
-                    };
                     // A column that does not stretch its children sizes an
                     // automatic-width child to its content, so cross-axis
                     // alignment has free space to place it in.
-                    let sizing = if !row && style.align_items != AlignItems::Stretch {
+                    let sizing = if row {
+                        Sizing::Remaining(sub(content_width, sub(child_x, content_x)?)?.max(0))
+                    } else if style.align_items != AlignItems::Stretch {
                         Sizing::Content
                     } else {
                         Sizing::Fill
                     };
                     let child_rect = self.element(
                         child,
-                        Rect::new(child_x, child_y, available_width, available_height),
+                        Rect::new(child_x, child_y, content_width, available_height),
                         display_scale,
                         sizing,
                         plan.as_ref().map_or(Grown::Natural, |plan| plan[index]),
                         arena,
                     )?;
-                    (child_rect.width, child_rect.height)
+                    let margin = scaled_geometry(&child.computed_style, display_scale)?.margin;
+                    // The commands describe the border box. Only flow and
+                    // alignment consume its entire outer extent.
+                    (
+                        add(child_rect.width, add(margin.left, margin.right)?)?,
+                        add(child_rect.height, add(margin.top, margin.bottom)?)?,
+                    )
                 }
                 DomNode::Text(text) => self.text(text, style, child_x, child_y, display_scale)?,
             };
@@ -273,18 +276,23 @@ impl DisplayList {
         content_cross: i32,
         row: bool,
     ) -> Result<()> {
-        let free = sub(content_main, extent.main_used)?.max(0);
+        let free = sub(content_main, extent.main_used)?;
         let count = i32::try_from(extent.placements.len())
             .map_err(|_| limit_error("Child count exceeds coordinate range"))?;
         for (index, placement) in arena.items[extent.placements.clone()].iter().enumerate() {
             let ordinal = i32::try_from(index)
                 .map_err(|_| limit_error("Child index exceeds coordinate range"))?;
             let main_offset = match style.justify_content {
+                // Overflow preserves positional alignment. Distributed
+                // gaps cannot be negative, so use their fallback alignment.
+                JustifyContent::SpaceAround | JustifyContent::SpaceEvenly if free < 0 => free / 2,
                 JustifyContent::Center => free / 2,
                 JustifyContent::FlexEnd => free,
                 // The first child keeps the start edge and the last reaches the
                 // end edge, so each step is one share of the free space.
-                JustifyContent::SpaceBetween if count > 1 => mul(free, ordinal)? / (count - 1),
+                JustifyContent::SpaceBetween if count > 1 && free > 0 => {
+                    mul(free, ordinal)? / (count - 1)
+                }
                 // Each child owns one share of the free space, centred on it:
                 // child `i` starts `(2i + 1) / 2n` of the way through it.
                 JustifyContent::SpaceAround => {
@@ -296,7 +304,7 @@ impl DisplayList {
                 // where start alignment puts it.
                 JustifyContent::FlexStart | JustifyContent::SpaceBetween => 0,
             };
-            let cross_free = sub(content_cross, placement.cross)?.max(0);
+            let cross_free = sub(content_cross, placement.cross)?;
             let cross_offset = match style.align_items {
                 AlignItems::FlexStart | AlignItems::Stretch => 0,
                 AlignItems::Center => cross_free / 2,

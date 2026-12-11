@@ -106,8 +106,10 @@ validated crop and destination. Existing placements remain identity placements.
 
 Rendering dispatches once at the placement boundary to a zero-sized
 `ImageMapper` strategy. Each monomorphized mapper computes nearest-neighbor
-source coordinates in widened integer arithmetic; quarter-turns swap the source
-extents before scaling. The loop clips the destination first, allocates no
+source coordinates from destination centers. For extent D and source S,
+pixel x selects floor((2x+1)S/(2D)). Quarter-turns swap the source extents
+before scaling and reversal acts on the resulting cell index. Identity affine
+placement uses the same integer path to preserve ties. The loop clips the destination first, allocates no
 intermediate image, and feeds every selected pixel to the source-over
 compositor. The transform does not alter the source `Arc`, so views share one
 decoded frame.
