@@ -95,6 +95,18 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
                 self.assertFalse(admits(owner, "eunomia", "registry+https://example.invalid/index"))
         self.assertFalse(admits("metis-core", "eunomia", crates_io))
 
+    def test_published_iris_is_admitted_only_for_visualization_consumers(self):
+        admits = self.verify["workspace"].registry_boundary
+        crates_io = "registry+https://github.com/rust-lang/crates.io-index"
+        for owner in ("metis-frontend", "metis-ui", "metis-ui-lang"):
+            with self.subTest(owner=owner):
+                self.assertTrue(admits(owner, "iris-viz", crates_io))
+                self.assertFalse(admits(owner, "iris-viz", "registry+https://example.invalid/index"))
+        for owner in ("metis-core", "metis-backend", "metis-web", "metis-ipc"):
+            with self.subTest(owner=owner):
+                self.assertFalse(admits(owner, "iris-viz", crates_io))
+        self.assertFalse(admits("metis-ui", "unrelated-viz", crates_io))
+
     def test_gaia_requires_its_first_party_git_source(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"
