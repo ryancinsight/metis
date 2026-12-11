@@ -1,0 +1,21 @@
+<script type="module">
+(async () => {
+  const root = document.documentElement;
+  try {
+    const loader = document.getElementById('metis-offline-loader');
+    const payload = document.getElementById('metis-offline-module');
+    const url = 'data:application/javascript;base64,' + loader.textContent;
+    const binary = atob(payload.textContent);
+    loader.remove();
+    payload.remove();
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const {default: init} = await import(url);
+    await init({module_or_path: bytes});
+    root.setAttribute('data-metis-offline', 'ready');
+  } catch (error) {
+    root.setAttribute('data-metis-offline', 'failed');
+    console.error('Métis offline initialization failed', error);
+  }
+})();
+</script>
