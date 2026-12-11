@@ -245,3 +245,81 @@ fn translucent_line_composites_each_pixel_once() {
     assert_eq!(fb.get_pixel(1, 0), Color::rgba(127, 127, 255, 255));
     assert_eq!(fb.get_pixel(2, 0), Color::rgba(127, 127, 255, 255));
 }
+
+#[test]
+fn continuous_circle_matches_independent_fractional_coverage() {
+    let mut framebuffer = Framebuffer::new(5, 5).expect("surface");
+    fill_circle(&mut framebuffer, [2.25, 2.75], 1.25, Color::BLUE);
+    // Independent circle chord integration at the documented 16 row midpoints,
+    // evaluated from sqrt((r-dy)*(r+dy)) and pixel interval intersections.
+    let expected = [
+        0, 0, 0, 0, 0, 0, 58, 113, 9, 0, 0, 239, 255, 112, 0, 0, 170, 240, 58, 0, 0, 0,
+        0, 0, 0,
+    ];
+    let alpha = framebuffer.pixels().iter().map(|pixel| pixel.to_be_bytes()[0]);
+    assert!(alpha.eq(expected));
+    // The area implied by quantized coverage also agrees with the analytic
+    // disk area (pi*r^2) to within 0.02 square pixels.
+    let area = framebuffer
+        .pixels()
+        .iter()
+        .map(|pixel| f64::from(pixel.to_be_bytes()[0]) / 255.0)
+        .sum::<f64>();
+    assert!((area - std::f64::consts::PI * 1.25 * 1.25).abs() < 0.02);
+}
+
+#[test]
+fn integer_circle_matches_existing_fully_rounded_square() {
+    for color in [Color::BLUE, Color::rgba(200, 40, 90, 137)] {
+        let mut circle = Framebuffer::new(8, 8).expect("surface");
+        let mut square = Framebuffer::new(8, 8).expect("surface");
+        fill_circle(&mut circle, [3.0, 4.0], 2.0, color);
+        let rect = Rect::new(1, 2, 4, 4);
+        fill_rect(&mut square, rect, CornerRadius::clamped(2, rect), color);
+        assert_eq!(circle.pixels(), square.pixels());
+    }
+}
+
+#[test]
+fn fractional_circle_respects_clip_and_single_source_over_composite() {
+    let mut full = Framebuffer::new(8, 8).expect("surface");
+    let mut clipped = Framebuffer::new(8, 8).expect("surface");
+    let color = Color::rgba(200, 40, 90, 137);
+    let region = Rect::new(2, 2, 3, 3);
+    fill_circle(&mut full, [3.5, 3.5], 2.25, color);
+    clipped.render_clipped(region, |frame| {
+        fill_circle(frame, [3.5, 3.5], 2.25, color);
+    });
+    assert_eq!(full.get_pixel(3, 3), color);
+    for y in 0..8 {
+        for x in 0..8 {
+            let expected = if region.contains(x, y) {
+                full.get_pixel(x, y)
+            } else {
+                Color::TRANSPARENT
+            };
+            assert_eq!(clipped.get_pixel(x, y), expected);
+            assert!(full.get_pixel(x, y).a <= color.a);
+        }
+    }
+}
+
+#[test]
+fn invalid_or_offscreen_circles_leave_storage_unchanged() {
+    let mut framebuffer = Framebuffer::new(2, 2).expect("surface");
+    let before = framebuffer.pixels().to_vec();
+    for (center, radius) in [
+        ([0.0; 2], 0.0),
+        ([0.0; 2], -1.0),
+        ([0.0; 2], f64::INFINITY),
+        ([0.0; 2], f64::MAX),
+        ([f64::NAN, 0.0], 1.0),
+        ([f64::MAX; 2], 1.0),
+        ([-10.0; 2], 1.0),
+        ([10.0; 2], 1.0),
+        ([f64::from(i32::MAX); 2], f64::from_bits(1)),
+    ] {
+        fill_circle(&mut framebuffer, center, radius, Color::BLUE);
+        assert_eq!(framebuffer.pixels(), before);
+    }
+}

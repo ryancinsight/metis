@@ -90,6 +90,22 @@ pub fn fill_rect(fb: &mut Framebuffer, rect: Rect, radius: CornerRadius, color: 
     composite_shape(fb, outer, None, &color);
 }
 
+/// Composites an antialiased disk at continuous device-pixel coordinates.
+///
+/// The center has top-left origin. Fractional coordinates and radii are
+/// retained through the same scanline coverage and source-over compositor
+/// used by rounded rectangles. Work is clipped to the active framebuffer.
+/// Nonfinite coordinates, centers outside the signed 32-bit pixel range,
+/// nonpositive radii, radii above `i32::MAX`, and collapsed extents paint
+/// nothing. Coverage is integrated over the existing 16 vertical samples
+/// per row, not an exact analytic area integral.
+pub fn fill_circle(fb: &mut Framebuffer, center: [f64; 2], radius: f64, color: Color) {
+    let Some(disk) = RoundRect::disk(center, radius) else {
+        return;
+    };
+    composite_shape(fb, disk, None, &color);
+}
+
 /// Fills the visible intersection of a rectangle with a linear gradient.
 ///
 /// The gradient line is laid across `rect` itself, so its ends fall on the
