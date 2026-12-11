@@ -180,7 +180,10 @@ mod tests {
 
     #[test]
     fn output_is_create_new_and_input_validation_precedes_creation() {
-        let dir = std::env::temp_dir().join(format!("metis-offline-{}", std::process::id()));
+        let dir = std::env::temp_dir()
+            .canonicalize()
+            .expect("canonical test parent")
+            .join(format!("metis-offline-{}", std::process::id()));
         fs::create_dir(&dir).expect("test directory");
         let shell = dir.join("shell.html");
         let loader = dir.join("loader.js");

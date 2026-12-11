@@ -35,7 +35,10 @@ packs it once, and opens the isolated artifact in Chromium, Firefox and
 Safari using the existing WebDriver transport. It requires file: navigation,
 the exact Rust-generated greeting, released payload nodes, and no observed
 external resources. Local development must respect browser policies that
-disable file navigation. Browser-runtime qualification remains distinct
+disable file navigation. The file trace first opens an independent plain HTML control, then the packed page
+in a separate isolated temporary directory. This distinguishes local-file
+admission from loader or WASM failure without replacing file navigation with HTTP.
+Browser-runtime qualification remains distinct
 from the native assembly tests and from the existing canvas trace.
 
 A reference packaging experiment using the generated canvas_input.js and
