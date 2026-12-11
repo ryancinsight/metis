@@ -34,6 +34,7 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
       fuzz: ${{ steps.diff.outputs.fuzz }}
+      browser: ${{ steps.diff.outputs.browser }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,6 +58,7 @@ jobs:
             if [[ "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
               echo "code=true" >> "$GITHUB_OUTPUT"
               echo "fuzz=true" >> "$GITHUB_OUTPUT"
+              echo "browser=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             range="$BEFORE_SHA..$CURRENT_SHA"
@@ -93,9 +95,21 @@ jobs:
           # The fuzz campaign runs for a pull request only when the harness,
           # its seeds or its lock changed; the weekly run covers parser changes.
           has_fuzz_changes = any(path.startswith(b"fuzz/") for path in paths)
+          # Select the existing cross-engine matrix for direct browser host,
+          # fixture, harness and workflow changes. Documentation remains cheap.
+          browser_prefixes = (b"crates/metis-web/", b"crates/metis-starter/",
+                              b"crates/metis-webview-page/", b"scripts/browser",
+                              b"scripts/tests/test_browser")
+          has_browser_changes = any(
+              not cannot_affect_build(path)
+              and (path.startswith(browser_prefixes)
+                   or path == b".github/workflows/ci.yml")
+              for path in paths
+          )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"code={str(has_code_changes).lower()}\n")
               output.write(f"fuzz={str(has_fuzz_changes).lower()}\n")
+              output.write(f"browser={str(has_browser_changes).lower()}\n")
           PY
 
   verify:
@@ -334,7 +348,12 @@ jobs:
 
   browser-assets:
     name: Build browser runtime assets
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: changes
+    if: >-
+      always() &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
+          needs.changes.result == 'success' && needs.changes.outputs.browser == 'true'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -377,7 +396,7 @@ jobs:
 
   browser-runtime:
     name: Browser runtime (${{ matrix.engine }})
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: needs.browser-assets.result == 'success'
     needs: browser-assets
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
@@ -631,7 +650,7 @@ jobs:
 
   browser-text-cross-engine:
     name: Cross-engine text geometry
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: needs.browser-runtime.result == 'success'
     needs: browser-runtime
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -681,6 +700,7 @@ jobs:
           METIS_GATE_NEEDS: ${{ toJSON(needs) }}
           METIS_GATE_EXPECTED_JOBS: '["changes","verify","apple","workflow-lint","lockfile","adr-index","conformance","semver","artifact-budget","fuzz","browser-assets","browser-runtime","browser-text-cross-engine","native-transport"]'
           METIS_GATE_DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft || false }}
+          METIS_GATE_BROWSER_REQUIRED: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.changes.outputs.browser == 'true') }}
         run: |
           python3 - <<'PY'
           import json
@@ -710,6 +730,11 @@ jobs:
               if not isinstance(result, dict)
               or result.get("result") not in {"success", "skipped"}
           )
+          if os.environ["METIS_GATE_BROWSER_REQUIRED"].lower() == "true":
+              invalid = sorted(set(invalid) | {
+                  job for job in ("browser-assets", "browser-runtime", "browser-text-cross-engine")
+                  if needs[job].get("result") != "success"
+              })
           if invalid:
               print("required jobs did not succeed: " + ", ".join(invalid), file=sys.stderr)
               raise SystemExit(1)
