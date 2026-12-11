@@ -18,9 +18,23 @@ because an endpoint lies outside the viewport.
 ## Decision
 
 Add `metis_platform::draw_line` and `DisplayCommand::DrawLine`. The command
-accepts two signed endpoint coordinates and one straight RGBA color. A bounded
-Cohen–Sutherland clip in widened integer arithmetic runs before integer
-Bresenham traversal. Every visited pixel uses the framebuffer's existing
+accepts two signed endpoint coordinates and one straight RGBA color.
+Clipping takes a contiguous range of the ordered
+Bresenham path. Each axis is monotone, so binary search on the first
+admissible and first excluded indices bounds traversal by visible length
+plus logarithmic lookup. Rounding a geometric intersection and starting
+another line there can move midpoint ties. Preserve the original deltas
+and seed the error by counting horizontal and vertical steps already taken.
+
+A visible endpoint pair does not determine the original slope. Keep
+`endpoints()` for the visible range and add `source_endpoints()` for the
+original segment. Text placement bounds use the visible endpoints. Its two
+sloping constraints use the original line equation. This preserves one
+path across painting, hit tests and label exclusion, including reflected,
+vertical, singleton and extreme segments. Compare crops of full surfaces
+and independently count legal anchors for different glyph dimensions.
+
+Every visited pixel uses the framebuffer's existing
 source-over compositor, and no intermediate pixel storage is allocated. The
 display-list `append_line` method preserves painter order and the Iris backend
 continues to return a borrow of the framebuffer's storage.
