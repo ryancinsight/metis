@@ -273,7 +273,10 @@ fn fractional_percent_neighbors_and_overflow_are_not_snapped() {
                 width
             );
         } else {
-            assert!(result.is_err());
+            assert_eq!(
+                result.expect_err("unrepresentable extent").code,
+                metis_core::ErrorCode::LayoutOverflow
+            );
         }
     }
 }

@@ -190,7 +190,10 @@ fn ustar_searches_all_legal_byte_boundaries() {
                 (suffix.as_str(), prefix.as_str())
             );
         } else {
-            assert!(result.is_err());
+            assert_eq!(
+                result.expect_err("suffix too long").to_string(),
+                "tar path exceeds the USTAR prefix and name fields"
+            );
         }
     }
 }
@@ -226,9 +229,19 @@ fn linux_archive_preflight_and_written_headers_share_path_limits() {
     let full = format!("{}/{}", text(&header[345..500]), text(&header[..100]));
     assert_eq!(full, format!("usr/share/{}/{}", app.id, staged[1].1));
     app.resources[0].destination = "a".repeat(101);
-    assert!(check_linux_paths(&app).is_err());
+    assert_eq!(
+        check_linux_paths(&app)
+            .expect_err("resource suffix too long")
+            .to_string(),
+        "tar path exceeds the USTAR prefix and name fields"
+    );
     app.resources.clear();
     app.id = "a".repeat(93);
-    assert!(check_linux_paths(&app).is_err());
+    assert_eq!(
+        check_linux_paths(&app)
+            .expect_err("desktop suffix too long")
+            .to_string(),
+        "tar path exceeds the USTAR prefix and name fields"
+    );
     fs::remove_dir_all(root).expect("remove fixture");
 }
