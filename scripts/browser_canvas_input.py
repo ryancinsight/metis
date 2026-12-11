@@ -284,11 +284,13 @@ def _screenshot_dimensions(scale_milli: int) -> tuple[int, int]:
     return tuple(extent for extent, _ in dimensions)
 
 
-def verify_heatmap_interaction(client: WebDriverClient) -> dict[str, Any]:
+def verify_heatmap_interaction(
+    client: WebDriverClient, *, automatic: bool = False,
+) -> dict[str, Any]:
     """Exercise Rust-owned view state using real browser pointer input."""
     start = """
 const control = document.getElementById('canvas-present-aspect');
-control.setAttribute('data-case', 'iris-interactive');
+control.setAttribute('data-case', arguments[0]);
 control.click();
 """
     read = """
@@ -300,7 +302,17 @@ const pixels = [[10, 20], [35, 20], [10, 60], [35, 60]].map(
 return {width: canvas.width, height: canvas.height,
         status: status.textContent, pixels};
 """
-    client.execute(start)
+    case = "iris-automatic" if automatic else "iris-interactive"
+    counts = """
+const status = document.getElementById('canvas-input-status');
+return [Number(status.getAttribute('data-iris-ticks')),
+        Number(status.getAttribute('data-iris-uploads'))];
+"""
+    client.execute(start, [case])
+    if automatic:
+        settle_canvas_input(client)
+        if client.execute(counts) != [0, 1]:
+            raise BrowserRuntimeError("automatic heatmap scheduled idle work at startup")
     before = client.execute(read)
     # Pixel centers x=0.105 and 0.355 map to source columns 0 and 1.
     expected_before = {
@@ -313,11 +325,17 @@ return {width: canvas.width, height: canvas.height,
     ensure_canvas_visible(client, CANVAS_ID)
     element = client.find(f"#{CANVAS_ID}")
     # From content (20, 30) to (45, 30): a +0.25 normalized pan.
-    client.pointer_drag(element, (-30, -10), (-5, -10), source_id="iris-heatmap-drag")
+    client.pointer_drag(element, (-30, -10), (-5, -10), source_id=f"{case}-drag")
     settle_canvas_input(client)
-    # This control only requests the bounded Rust event drain. It does not
-    # move the pointer away from the canvas or implement any plot arithmetic.
-    client.execute("document.getElementById('canvas-drain').click();")
+    if not automatic:
+        # Legacy fixture drains explicitly. The automatic path must not
+        # use this control, or it would conceal a missed frame notification.
+        client.execute("document.getElementById('canvas-drain').click();")
+    else:
+        _wait_for_text(
+            client, STATUS_ID, "iris:zoom=1.000000;cell=1,1,1.000000",
+            include=False, timeout_ms=10_000,
+        )
     after = client.execute(read)
     expected_after = {
         "width": 100, "height": 80, "status": "iris:zoom=1.000000;cell=1,1,1.000000",
@@ -326,11 +344,75 @@ return {width: canvas.width, height: canvas.height,
     }
     if after != expected_after:
         raise BrowserRuntimeError(f"panned Rust heatmap differs: {after!r}")
-    client.execute(start)
+    if automatic:
+        drag_counts = client.execute(counts)
+        if not (1 <= drag_counts[0] and 2 <= drag_counts[1] <= drag_counts[0] + 1):
+            raise BrowserRuntimeError(f"automatic drag counts differ: {drag_counts!r}")
+        settle_canvas_input(client)
+        if client.execute(counts) != drag_counts:
+            raise BrowserRuntimeError("automatic heatmap continued scheduling after drag")
+    client.execute(start, [case])
     reset = client.execute(read)
     if reset != expected_before:
         raise BrowserRuntimeError(f"reset Rust heatmap differs: {reset!r}")
-    return {"initial": before, "panned": after, "reset": reset}
+    evidence = {"initial": before, "panned": after, "reset": reset}
+    if not automatic:
+        return evidence
+
+    # Dispatch two deterministic DOM wheel events in one task. They exercise
+    # the actual host metadata/admission path, but are not trusted hardware
+    # input. This also covers engines lacking WebDriver's wheel source.
+    wheel_burst = """
+const canvas = document.getElementById('canvas-input');
+const rect = canvas.getBoundingClientRect();
+for (let i = 0; i < 2; i++) {
+  canvas.dispatchEvent(new WheelEvent('wheel', {
+    deltaY: -175, deltaMode: 0, clientX: rect.left + 45, clientY: rect.top + 30,
+    bubbles: true, cancelable: true
+  }));
+}
+"""
+    client.execute(wheel_burst)
+    _wait_for_text(
+        client, STATUS_ID, "iris:zoom=2.013753;cell=1,1,1.000000",
+        include=False, timeout_ms=10_000,
+    )
+    settle_canvas_input(client)
+    zoomed = client.execute(read)
+    expected_zoom = {
+        "width": 100, "height": 80, "status": "iris:zoom=2.013753;cell=1,1,1.000000",
+        "pixels": [[253, 231, 37, 255], [253, 231, 37, 255],
+                   [59, 82, 139, 255], [59, 82, 139, 255]],
+    }
+    if zoomed != expected_zoom or client.execute(counts) != [1, 2]:
+        raise BrowserRuntimeError(f"coalesced wheel frame differs: {zoomed!r}")
+    client.execute("""
+const canvas = document.getElementById('canvas-input');
+canvas.dispatchEvent(new KeyboardEvent('keydown', {
+  key: 'Home', code: 'Home', bubbles: true, cancelable: true
+}));
+""")
+    _wait_for_text(
+        client, STATUS_ID, expected_before["status"], include=False, timeout_ms=10_000,
+    )
+    settle_canvas_input(client)
+    home = client.execute(read)
+    if home != expected_before or client.execute(counts) != [2, 3]:
+        raise BrowserRuntimeError(f"automatic Home reset differs: {home!r}")
+
+    # Queue a frame and stop in the same browser task. Cancellation must
+    # prevent any later tick from touching the stopped scene.
+    client.execute(wheel_burst + "document.getElementById('canvas-stop').click();")
+    settle_canvas_input(client)
+    stopped = client.execute(read)
+    if (stopped != (expected_before | {"status": "stopped"})
+            or client.execute(counts) != [2, 3]):
+        raise BrowserRuntimeError(f"cancelled frame mutated the stopped scene: {stopped!r}")
+    return evidence | {
+        "drag_counts": drag_counts, "coalesced_wheel": zoomed, "home": home,
+        "stopped": stopped, "final_counts": [2, 3],
+        "wheel_and_key_provenance": "synthetic DOM; pointer drag trusted",
+    }
 
 
 def run(
@@ -467,6 +549,8 @@ def run(
             aspect_presentations = verify_aspect_presentations(client, CANVAS_ID, STATUS_ID)
             phase = "verify Rust heatmap input and frame presentation"
             heatmap_interaction = verify_heatmap_interaction(client)
+            phase = "verify automatic Rust frame scheduling and cancellation"
+            automatic_heatmap = verify_heatmap_interaction(client, automatic=True)
             client.click(client.find("#canvas-stop"))
             _wait_for_text(client, STATUS_ID, "stopped", include=False, timeout_ms=10_000)
             return {
@@ -475,6 +559,7 @@ def run(
                 "import_only": import_only,
                 "aspect_presentations": aspect_presentations,
                 "heatmap_interaction": heatmap_interaction,
+                "automatic_heatmap": automatic_heatmap,
                 "events": gesture, "callbacks": completed["observations"],
                 "screenshot": screenshot,
                 "device_scale": scale,
