@@ -1,0 +1,80 @@
+"""Qualify the generated single-file starter through the existing WebDriver transport."""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import time
+
+from browser_protocol import BrowserRuntimeError, WebDriverClient
+from browser_runtime import _wait_for_text, _write_trace
+from browser_trace import BrowserEngine
+
+
+def run(driver: str, engine: BrowserEngine, page: pathlib.Path) -> dict:
+    # The artifact directory contains the page alone: no sibling WASM,
+    # JavaScript, styles or other resources can satisfy an accidental fetch.
+    if page.is_symlink() or not page.is_file() or set(page.parent.iterdir()) != {page}:
+        raise BrowserRuntimeError("offline qualification requires one isolated HTML artifact")
+    client = WebDriverClient(driver, 30.0)
+    try:
+        client.create_session(engine.resolve_webdriver_name(None))
+        client.set_timeouts(30_000)
+        client.set_window_rect(640, 480)
+        client.navigate_local_html(page)
+        deadline = time.monotonic() + 15.0
+        while True:
+            state = client.execute(
+                "return document.documentElement.getAttribute('data-metis-offline');"
+            )
+            if state == "ready":
+                break
+            if state == "failed" or time.monotonic() >= deadline:
+                raise BrowserRuntimeError(f"offline module did not initialize: {state!r}")
+            time.sleep(0.05)
+        client.send_keys(client.find("#greet-input"), "Iris")
+        client.click(client.find("#greet-button"))
+        expected = "Hello, Iris! You've been greeted from Rust!"
+        _wait_for_text(client, "greet-msg", expected, include=False, timeout_ms=10_000)
+        observed = client.execute("""
+return {
+    protocol: location.protocol,
+    greeting: document.getElementById('greet-msg').textContent,
+    payloads_released: !document.getElementById('metis-offline-loader')
+        && !document.getElementById('metis-offline-module'),
+    external_resources: performance.getEntriesByType('resource')
+        .map(entry => entry.name)
+        .filter(name => !name.startsWith('data:') && !name.startsWith('blob:'))
+};
+""")
+        if observed != {
+            "protocol": "file:", "greeting": expected, "payloads_released": True,
+            "external_resources": [],
+        }:
+            raise BrowserRuntimeError(f"offline starter differs from its oracle: {observed!r}")
+        return {"schema": 1, "status": "passed", "engine": engine.value,
+                "bytes": page.stat().st_size, **observed}
+    finally:
+        client.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", required=True, choices=[engine.value for engine in BrowserEngine])
+    parser.add_argument("--driver-url", required=True)
+    parser.add_argument("--page", required=True, type=pathlib.Path)
+    parser.add_argument("--output", required=True, type=pathlib.Path)
+    args = parser.parse_args()
+    try:
+        result = run(args.driver_url, BrowserEngine.parse(args.engine), args.page)
+    except (BrowserRuntimeError, OSError, ValueError) as error:
+        _write_trace(args.output, {"schema": 1, "status": "failed", "error": str(error)})
+        print(str(error))
+        return 1
+    _write_trace(args.output, result)
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
