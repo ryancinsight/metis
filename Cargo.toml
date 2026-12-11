@@ -57,7 +57,10 @@ flate2 = "1.1.10"
 jpeg-encoder = "0.7.1"
 consus-compression = { git = "https://github.com/ryancinsight/consus.git", version = "0.5.0" }
 consus-raster = { git = "https://github.com/ryancinsight/consus.git", version = "0.5.0" }
-iris = { package = "iris-viz", version = "0.2.0" }
+# Qualification-only Git pin: use one Iris provider for every workspace consumer.
+# Remove this pin and the Consus patch before merging the scientific fixture.
+iris = { package = "iris-viz", git = "https://github.com/ryancinsight/iris", rev = "b704b81af1041d8f02d72bf38dfe6efe593aad7c", version = "0.2.3" }
+iris-plot-wire = { git = "https://github.com/ryancinsight/iris", rev = "b704b81af1041d8f02d72bf38dfe6efe593aad7c", version = "0.1.0" }
 eunomia = { version = "0.12.1", default-features = false }
 # Runtime ISA dispatch for rasterizer kernels (ADR 0053).
 hermes-simd = { git = "https://github.com/ryancinsight/hermes.git", version = "0.10.0", default-features = false, features = ["std"] }
@@ -125,3 +128,7 @@ overflow-checks = true
 debug = false
 strip = "symbols"
 overflow-checks = true
+
+[patch.crates-io]
+# Qualification-only alignment with the workspace's existing Consus source.
+consus-core = { git = "https://github.com/ryancinsight/consus.git" }

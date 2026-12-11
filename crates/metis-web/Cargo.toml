@@ -26,6 +26,8 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
 [dev-dependencies]
+iris.workspace = true
+iris-plot-wire.workspace = true
 moirai-crypto.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
@@ -47,4 +49,8 @@ crate-type = ["cdylib"]
 
 [[example]]
 name = "offline_payload"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "offline_scientific"
 crate-type = ["cdylib"]
