@@ -13,7 +13,7 @@ from browser_runtime import _wait_for_text, _write_trace
 from browser_trace import BrowserEngine
 
 
-def run(driver: str, engine: BrowserEngine, page: pathlib.Path, payload: bool = False) -> dict:
+def run(driver: str, engine: BrowserEngine, page: pathlib.Path, payload: bool = False, scientific: bool = False) -> dict:
     # The artifact directory contains the page alone: no sibling WASM,
     # JavaScript, styles or other resources can satisfy an accidental fetch.
     if page.is_symlink() or not page.is_file() or set(page.parent.iterdir()) != {page}:
@@ -28,10 +28,10 @@ def run(driver: str, engine: BrowserEngine, page: pathlib.Path, payload: bool = 
         package_dir.mkdir()
         staged = package_dir / "page.html"
         shutil.copyfile(page, staged)
-        return qualify(driver, engine, staged, probe, payload)
+        return qualify(driver, engine, staged, probe, payload, scientific)
 
 
-def qualify(driver: str, engine: BrowserEngine, page: pathlib.Path, probe: pathlib.Path, payload: bool) -> dict:
+def qualify(driver: str, engine: BrowserEngine, page: pathlib.Path, probe: pathlib.Path, payload: bool, scientific: bool) -> dict:
     client = WebDriverClient(driver, 30.0)
     try:
         client.create_session(engine.resolve_webdriver_name(None))
@@ -64,7 +64,21 @@ return {
                     f"offline module did not initialize: {state!r}; diagnostic: {diagnostic!r}"
                 )
             time.sleep(0.05)
-        if payload:
+        if scientific:
+            expected = "scientific:6x4;cell=1,1,1.000000"
+            _wait_for_text(
+                client, "offline-data-status", expected, include=False, timeout_ms=10_000,
+            )
+            actual_pixels = client.execute("""
+const c = document.getElementById('offline-scientific-canvas');
+return {width:c.width,height:c.height,
+        pixels:Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data)};
+""")
+            upper = [94, 201, 98, 255] + [253, 231, 37, 255] * 2 + [0] * 12
+            lower = [68, 1, 84, 255] + [59, 82, 139, 255] * 2 + [33, 145, 140, 255] * 3
+            if actual_pixels != {"width": 6, "height": 4, "pixels": upper * 2 + lower * 2}:
+                raise BrowserRuntimeError(f"scientific canvas differs from pixel oracle: {actual_pixels!r}")
+        elif payload:
             # The independent Python struct encoding is the byte oracle.
             import hashlib
             import struct
@@ -96,14 +110,15 @@ return {
         .map(entry => entry.name)
         .filter(name => !name.startsWith('data:') && !name.startsWith('blob:'))
 };
-""", ["offline-data-status" if payload else "greet-msg"])
+""", ["offline-data-status" if (payload or scientific) else "greet-msg"])
         if observed != {
             "protocol": "file:", "result": expected, "payloads_released": True,
-            "data_consumed": True if payload else None, "external_resources": [],
+            "data_consumed": True if (payload or scientific) else None, "external_resources": [],
         }:
             raise BrowserRuntimeError(f"offline page differs from its oracle: {observed!r}")
         return {"schema": 1, "status": "passed", "engine": engine.value,
-                "bytes": page.stat().st_size, "file_admission": admission, **observed}
+                "bytes": page.stat().st_size, "file_admission": admission,
+                "scientific_pixels": actual_pixels if scientific else None, **observed}
     finally:
         client.close()
 
@@ -114,10 +129,12 @@ def main() -> int:
     parser.add_argument("--driver-url", required=True)
     parser.add_argument("--page", required=True, type=pathlib.Path)
     parser.add_argument("--output", required=True, type=pathlib.Path)
-    parser.add_argument("--payload", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--payload", action="store_true")
+    modes.add_argument("--scientific", action="store_true")
     args = parser.parse_args()
     try:
-        result = run(args.driver_url, BrowserEngine.parse(args.engine), args.page, args.payload)
+        result = run(args.driver_url, BrowserEngine.parse(args.engine), args.page, args.payload, args.scientific)
     except (BrowserRuntimeError, OSError, ValueError) as error:
         _write_trace(args.output, {"schema": 1, "status": "failed", "error": str(error)})
         print(str(error))

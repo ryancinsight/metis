@@ -1029,10 +1029,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "iris-plot-wire"
+version = "0.1.0"
+source = "git+https://github.com/ryancinsight/iris?rev=b704b81af1041d8f02d72bf38dfe6efe593aad7c#b704b81af1041d8f02d72bf38dfe6efe593aad7c"
+dependencies = [
+ "consus-core",
+ "iris-viz",
+]
+
+[[package]]
 name = "iris-viz"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "713e7e9d962e176560c82bc28c3f9f4f705ffeb4bac3c0817693ab1af80a1db6"
+version = "0.2.3"
+source = "git+https://github.com/ryancinsight/iris?rev=b704b81af1041d8f02d72bf38dfe6efe593aad7c#b704b81af1041d8f02d72bf38dfe6efe593aad7c"
 
 [[package]]
 name = "itertools"
@@ -1308,6 +1316,8 @@ dependencies = [
 name = "metis-web"
 version = "0.5.0"
 dependencies = [
+ "iris-plot-wire",
+ "iris-viz",
  "metis-core",
  "metis-frontend",
  "metis-ipc",

@@ -7,6 +7,7 @@ on:
       - 'crates/metis-starter/**'
       - 'crates/metis-web/**'
       - 'examples/browser/offline-payload.html'
+      - 'examples/browser/offline-scientific.html'
       - 'examples/browser/offline-starter.html'
       - 'scripts/browser_offline.py'
       - 'scripts/browser_protocol.py'
@@ -70,6 +71,25 @@ jobs:
             output/offline-payload-build/offline_payload.js \
             output/offline-payload-build/offline_payload_bg.wasm output/offline-payload/page.html \
             --data output/offline-payload-build/heatmap.bin
+      - name: Qualify actual Iris decoder and scientific framebuffer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p metis-web --example offline_scientific
+          cargo build --locked -p metis-web --example offline_scientific --target wasm32-unknown-unknown --release
+          mkdir -p output/offline-scientific output/offline-scientific-build
+          wasm-bindgen --target web --no-typescript --out-dir output/offline-scientific-build \
+            target/wasm32-unknown-unknown/release/examples/offline_scientific.wasm
+          target/debug/metis pack-offline examples/browser/offline-scientific.html \
+            output/offline-scientific-build/offline_scientific.js \
+            output/offline-scientific-build/offline_scientific_bg.wasm output/offline-scientific/page.html \
+            --data output/offline-payload-build/heatmap.bin
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: metis-offline-scientific-${{ github.run_id }}
+          path: output/offline-scientific/page.html
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: metis-offline-payload-${{ github.run_id }}
@@ -115,6 +135,10 @@ jobs:
         with:
           name: metis-offline-payload-${{ github.run_id }}
           path: output/offline-payload
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: metis-offline-scientific-${{ github.run_id }}
+          path: output/offline-scientific
       - name: Start virtual display
         if: matrix.engine != 'webkit'
         shell: bash
@@ -193,6 +217,14 @@ jobs:
         run: |
           python scripts/browser_offline.py --payload --engine "$ENGINE" --driver-url "$DRIVER_URL" \
             --page output/offline-payload/page.html --output "output/offline-payload-$ENGINE.json"
+      - name: Verify decoded scientific pixels and source-cell identity
+        shell: bash
+        env:
+          DRIVER_URL: ${{ matrix.driver_url }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python scripts/browser_offline.py --scientific --engine "$ENGINE" --driver-url "$DRIVER_URL" \
+            --page output/offline-scientific/page.html --output "output/offline-scientific-$ENGINE.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -200,5 +232,6 @@ jobs:
           path: |
             output/offline-${{ matrix.engine }}.json
             output/offline-payload-${{ matrix.engine }}.json
+            output/offline-scientific-${{ matrix.engine }}.json
           if-no-files-found: warn
           retention-days: 7
