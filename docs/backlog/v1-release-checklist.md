@@ -21,6 +21,9 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active patch 0.5.1
 
+- [x] [patch] Verify the [WebView2 scale argument](../../gap_audit.md#webview-display-scale-patch) for every rounding remainder, both tie parities and the largest supported DPI.
+- [ ] [patch] On Windows, confirm the WebView2 form receives a click on the rendered submit button at a DPI with fractional thousandths. Record the system DPI and browser factor.
+
 - [x] [patch] Match fresh semantic names and descriptions after nested edits, visibility changes and self-references. Verify the native command status after a theme change.
 
 - [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
