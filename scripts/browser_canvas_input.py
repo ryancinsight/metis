@@ -10,7 +10,10 @@ from typing import Any, Mapping, Sequence
 from browser import HOST_EXPORTS
 from browser_canvas import ensure_canvas_visible, settle_canvas_input
 from browser_canvas_aspect import verify_aspect_presentations
-from browser_canvas_capture import READ_SCREENSHOT_PIXELS, capture_screenshot, pixel_observation
+from browser_canvas_capture import (
+    READ_BACKING_PIXELS, READ_SCREENSHOT_PIXELS, capture_screenshot, pixel_observation,
+    prepare_readback,
+)
 from browser_protocol import ELEMENT_KEY, BrowserRuntimeError, StaticServer, WebDriverClient, parse_device_scale
 from browser_runtime import _wait_for_text, _write_trace
 from browser_trace import BrowserEngine, Trace, record_device_scale, screenshot as viewport_screenshot
@@ -314,6 +317,8 @@ def run(
                            "observations": []}
             if installed != empty_trace or _trace(client) != empty_trace:
                 raise BrowserRuntimeError("canvas input instrumentation was not empty before start")
+            phase = "qualify independent Canvas2D readback"
+            control_pixels = prepare_readback(client, CANVAS_ID)
             phase = "start raster surface"
             client.click(client.find("#canvas-start"))
             _wait_for_text(client, STATUS_ID, "ready", include=False, timeout_ms=10_000)
@@ -341,6 +346,10 @@ def run(
                 READ_SCREENSHOT_PIXELS, [image_path.as_posix(), 10_000],
             )
             try:
+                backing_pixels = pixel_observation(
+                    client.execute(READ_BACKING_PIXELS, [CANVAS_ID]),
+                    (100, 80), bytes((17, 34, 51, 255)) * (100 * 80),
+                )
                 observed_pixels = pixel_observation(
                     decoded, dimensions, bytes((17, 34, 51, 255)) * (dimensions[0] * dimensions[1]),
                 )
@@ -426,6 +435,7 @@ def run(
                 "events": gesture, "callbacks": completed["observations"],
                 "screenshot": screenshot,
                 "device_scale": scale,
+                "control_pixels": control_pixels, "backing_pixels": backing_pixels,
                 "visible_pixels": {**observed_pixels, "method": "element-screenshot",
                                    "count": dimensions[0] * dimensions[1]},
                 "cleanup": {

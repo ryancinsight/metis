@@ -23,6 +23,8 @@
 - [patch] Keep the native form alive on rejected edits, apply the active
   palette to Copy result, clear stale explorer IDs, restore status after
   external DOM writes and validate clipboard reads before updating controls.
+- [patch] Request readable Canvas2D storage in the browser input harness and verify both underlying bitmaps alongside the original screenshot (#664).
+- [patch] Verify the UTF-8 clipboard bound and recovery in the hosted Chromium workbench (#643).
 - [patch] Correct wheel direction and UTF-8 preview bounds. Validate unique
   environment keys and exercise unknown fields with valid JSON.
 - [patch] Require Moirai PAL 0.12.1 for portable window events and

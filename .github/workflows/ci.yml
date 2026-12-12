@@ -485,6 +485,12 @@ jobs:
               time.sleep(0.1)
           raise SystemExit(f"WebDriver did not become ready within 20 seconds: {last_error}")
           PY
+      - name: Verify rejection and recovery with the disposable Xvfb clipboard
+        if: matrix.engine == 'chromium'
+        timeout-minutes: 2
+        env:
+          METIS_CLIPBOARD_RUNNER: ${{ runner.environment }}
+        run: python scripts/browser_clipboard.py
       - name: Run browser lifecycle trace
         shell: bash
         env:
