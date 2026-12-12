@@ -12,6 +12,9 @@
   endpoints. Use these for the line equation and `endpoints` for the visible
   extent.
 
+- [minor] `metis_platform::fill_circle` retains fractional disk centers and radii
+  through the existing clipped, antialiased source-over rasterizer.
+
 ### Fixed
 
 - [patch] Preserve the Bresenham phase across viewport and damage clips.

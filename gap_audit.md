@@ -38,6 +38,16 @@ assumption, cargo-semver-checks against 687e4b4c passes 196 checks per
 crate with 57 skipped each. This is source compatibility evidence only.
 The same checks pass against 687e4b4c on integrated `02edc7a5` with [hosted verification](https://github.com/ryancinsight/metis/actions/runs/48904766103).
 
+## Fractional disks
+
+[minor] [#668](https://github.com/ryancinsight/metis/pull/668) targets 0.6.0.
+For center (2.25, 2.75) and radius 1.25, independent horizontal chord
+intersections at 16 midpoints per row give all 25 expected alpha bytes.
+Their sum is 1,254. Translating the center to (−0.25, 0.75) leaves exactly
+239 and 170 in the first column. The existing compositor clips and blends
+each covered pixel once. These checks qualify the sampled raster only.
+Browser interaction is qualified separately by the canvas trace.
+
 ## Presentation and packaging regressions
 
 [patch] Base `f7709a1f`, targeting 0.5.1. Cases #630–632, #635–637 and
