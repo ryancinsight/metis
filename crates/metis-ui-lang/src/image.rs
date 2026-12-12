@@ -303,7 +303,13 @@ impl ImagePlacement {
                 self.render_with::<RotateCounterClockwiseMapper>(framebuffer);
             }
             (ImageSampling::Nearest, ImageTransform::Affine(transform)) => {
-                self.render_affine(framebuffer, transform);
+                // Resolve once per placement. Dividing to normalized f64
+                // first can round an exact cell boundary down by one ulp.
+                if transform == AffineTransform::identity() {
+                    self.render_with::<IdentityMapper>(framebuffer);
+                } else {
+                    self.render_affine(framebuffer, transform);
+                }
             }
         }
     }

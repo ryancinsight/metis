@@ -17,6 +17,9 @@ use metis_platform::{DisplayScale, whole_pixels};
 pub(super) enum Sizing {
     /// Fill the width available after margins.
     Fill,
+    /// Automatic row items fill the unoccupied remainder. Percentages
+    /// continue to resolve against the entire containing block.
+    Remaining(i32),
     /// Take the content's max-content width, within the available width.
     Content,
 }
@@ -99,9 +102,14 @@ pub(super) fn border_box_width(
 ) -> Result<i32> {
     let style = &element.computed_style;
     let margin = scaled_geometry(style, display_scale)?.margin;
-    let fill = sub(available_width, add(margin.left, margin.right)?)?.max(0);
+    let budget = if let Sizing::Remaining(remaining) = sizing {
+        remaining
+    } else {
+        available_width
+    };
+    let fill = sub(budget, add(margin.left, margin.right)?)?.max(0);
     let automatic = match sizing {
-        Sizing::Fill => fill,
+        Sizing::Fill | Sizing::Remaining(_) => fill,
         Sizing::Content => max_content_width(element, display_scale)?.min(fill),
     };
     Ok(
@@ -145,7 +153,13 @@ pub(super) fn max_content_height(
             {
                 continue;
             }
-            DomNode::Element(child) => max_content_height(child, available_height, display_scale)?,
+            DomNode::Element(child) => {
+                let margins = scaled_geometry(&child.computed_style, display_scale)?.margin;
+                add(
+                    max_content_height(child, available_height, display_scale)?,
+                    add(margins.top, margins.bottom)?,
+                )?
+            }
             DomNode::Text(_) => whole_pixels(text_style(style, display_scale)?.line_height())?,
         };
         total = add(total, height)?;

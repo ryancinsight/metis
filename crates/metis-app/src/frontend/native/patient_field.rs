@@ -26,19 +26,14 @@ pub(super) fn append_patient_text<T: IpcTransport>(
     patient_id: &mut String,
     text: &str,
 ) -> Result<bool> {
-    if text.chars().any(char::is_control) {
+    // A rejected keystroke or IME commit is a no-op. Check the byte
+    // budget before allocating, without summing potentially large lengths.
+    if text.len() > MAX_PATIENT_ID_BYTES.saturating_sub(patient_id.len())
+        || text.chars().any(char::is_control)
+    {
         return Ok(false);
     }
-    // The bounded copy lets set_inputs commit the edit only after validation
-    // and rendering succeed; native text input is a cold control-plane path.
     let mut updated = patient_id.clone();
-    let next_bytes = updated
-        .len()
-        .checked_add(text.len())
-        .ok_or_else(input_limit_error)?;
-    if next_bytes > MAX_PATIENT_ID_BYTES {
-        return Err(input_limit_error());
-    }
     updated.try_reserve(text.len()).map_err(|_| {
         MetisError::ui(
             ErrorCode::SurfaceAllocationError,
@@ -99,7 +94,7 @@ fn validate_patient_value(value: &str) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn input_limit_error() -> MetisError {
+fn input_limit_error() -> MetisError {
     MetisError::protocol(
         ErrorCode::PayloadTooLarge,
         "Patient identifier exceeds the bounded native input limit",

@@ -220,27 +220,42 @@ fn tool_identities_are_checked_on_both_paths() {
 }
 
 #[test]
-fn duplicate_environment_pairs_are_rejected_on_both_paths() {
-    let mut inv = sample();
-    inv.config
-        .environment
-        .push(inv.config.environment[0].clone());
-    assert_eq!(encode(&inv), Err(InventoryError::UnsortedRecords));
+fn duplicate_environment_keys_are_rejected_on_both_paths() {
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    for second in ["2", "3"] {
+        let arrange = tracing::info_span!("arrange", second).entered();
+        let mut inv = sample();
+        inv.config.environment.push(("B".into(), second.into()));
 
-    let mut bytes = head();
-    providers_zero(&mut bytes);
-    tools_named(&mut bytes, &["cargo", "rustc", "wasm-bindgen"]);
-    field(&mut bytes, b"release");
-    u32be(0, &mut bytes); // Features
-    u32be(0, &mut bytes); // Flags
-    u32be(2, &mut bytes);
-    for _ in 0..2 {
-        field(&mut bytes, b"B");
-        field(&mut bytes, b"2");
+        let mut bytes = head();
+        providers_zero(&mut bytes);
+        tools_named(&mut bytes, &["cargo", "rustc", "wasm-bindgen"]);
+        field(&mut bytes, b"release");
+        u32be(0, &mut bytes); // Features
+        u32be(0, &mut bytes); // Flags
+        u32be(2, &mut bytes);
+        for value in ["2", second] {
+            field(&mut bytes, b"B");
+            field(&mut bytes, value.as_bytes());
+        }
+        inputs_section(&mut bytes, &[]);
+        bytes.extend_from_slice(&assets_js_wasm("a.js", "b.wasm"));
+        drop(arrange);
+        let results = tracing::info_span!("act").in_scope(|| (encode(&inv), decode(&bytes)));
+        let _assert = tracing::info_span!("assert").entered();
+        assert_eq!(
+            results,
+            (
+                Err(InventoryError::UnsortedRecords),
+                Err(InventoryError::UnsortedRecords)
+            )
+        );
     }
-    inputs_section(&mut bytes, &[]);
-    bytes.extend_from_slice(&assets_js_wasm("a.js", "b.wasm"));
-    assert_eq!(decode(&bytes), Err(InventoryError::UnsortedRecords));
 }
 
 /// Construct a complete manifest of the requested size with a single long

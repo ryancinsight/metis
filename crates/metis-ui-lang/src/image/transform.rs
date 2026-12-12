@@ -161,6 +161,14 @@ pub enum ImageTransform {
     Affine(AffineTransform),
 }
 
+/// Destination centre x + 1/2 falls in source cell
+/// floor((2x+1) S / (2D)). The clip guarantees 0 <= x < D.
+/// With S,D <= `i32::MAX`, even (2D-1)S is below 2^63.
+#[inline]
+fn centre_index(x: i64, source: i64, destination: i64) -> i64 {
+    ((2 * x + 1) * source) / (2 * destination)
+}
+
 pub(super) trait ImageMapper {
     fn map(
         relative_x: i64,
@@ -184,8 +192,8 @@ impl ImageMapper for IdentityMapper {
         destination_height: i64,
     ) -> (i64, i64) {
         (
-            relative_x * source_width / destination_width,
-            relative_y * source_height / destination_height,
+            centre_index(relative_x, source_width, destination_width),
+            centre_index(relative_y, source_height, destination_height),
         )
     }
 }
@@ -202,8 +210,8 @@ impl ImageMapper for FlipHorizontalMapper {
         destination_height: i64,
     ) -> (i64, i64) {
         (
-            source_width - 1 - relative_x * source_width / destination_width,
-            relative_y * source_height / destination_height,
+            source_width - 1 - centre_index(relative_x, source_width, destination_width),
+            centre_index(relative_y, source_height, destination_height),
         )
     }
 }
@@ -220,8 +228,8 @@ impl ImageMapper for FlipVerticalMapper {
         destination_height: i64,
     ) -> (i64, i64) {
         (
-            relative_x * source_width / destination_width,
-            source_height - 1 - relative_y * source_height / destination_height,
+            centre_index(relative_x, source_width, destination_width),
+            source_height - 1 - centre_index(relative_y, source_height, destination_height),
         )
     }
 }
@@ -237,8 +245,8 @@ impl ImageMapper for RotateClockwiseMapper {
         destination_width: i64,
         destination_height: i64,
     ) -> (i64, i64) {
-        let output_x = relative_x * source_height / destination_width;
-        let output_y = relative_y * source_width / destination_height;
+        let output_x = centre_index(relative_x, source_height, destination_width);
+        let output_y = centre_index(relative_y, source_width, destination_height);
         (output_y, source_height - 1 - output_x)
     }
 }
@@ -254,8 +262,8 @@ impl ImageMapper for RotateCounterClockwiseMapper {
         destination_width: i64,
         destination_height: i64,
     ) -> (i64, i64) {
-        let output_x = relative_x * source_height / destination_width;
-        let output_y = relative_y * source_width / destination_height;
+        let output_x = centre_index(relative_x, source_height, destination_width);
+        let output_y = centre_index(relative_y, source_width, destination_height);
         (source_width - 1 - output_y, output_x)
     }
 }

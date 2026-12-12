@@ -290,15 +290,17 @@ fn join_contains(
     if incoming_length == 0.0 || outgoing_length == 0.0 {
         return false;
     }
+    // A reversal has zero cross product but still needs the outer
+    // half-disc. On a straight continuation both segments cover it.
+    if matches!(geometry.join, LineJoin::Round) {
+        let delta = (x - vertex.0, y - vertex.1);
+        return delta.0.mul_add(delta.0, delta.1 * delta.1) <= geometry.radius_squared;
+    }
     let incoming = (incoming.0 / incoming_length, incoming.1 / incoming_length);
     let outgoing = (outgoing.0 / outgoing_length, outgoing.1 / outgoing_length);
     let turn = cross(incoming, outgoing);
     if turn == 0.0 {
         return false;
-    }
-    if matches!(geometry.join, LineJoin::Round) {
-        let delta = (x - vertex.0, y - vertex.1);
-        return delta.0.mul_add(delta.0, delta.1 * delta.1) <= geometry.radius_squared;
     }
     let side = if turn > 0.0 { -1.0 } else { 1.0 };
     let first = (

@@ -4,6 +4,19 @@
 
 ### Fixed
 
+- [patch] Resolve whole percentages and margins against their containing
+  blocks, align overflowing children, collapse markup whitespace, sample
+  images at pixel centers, blend premultiplied colors and join reversed strokes.
+- [patch] Keep the native form alive on rejected edits, apply the active
+  palette to Copy result, clear stale explorer IDs, restore status after
+  external DOM writes and validate clipboard reads before updating controls.
+- [patch] Correct wheel direction and UTF-8 preview bounds. Validate unique
+  environment keys and exercise unknown fields with valid JSON.
+- [patch] Require Moirai PAL 0.12.1 for portable window events and
+  accessibility. Align the standalone fuzz lock with the workspace provider.
+- [patch] Quote desktop arguments, preflight Linux USTAR paths, repair zsh
+  and PowerShell completions and request Eunomia layout derives explicitly.
+
 - [patch] Use one browser transfer path for drops and picker selections.
   Rejected replacement input cancels the previous read. Transfer directly
   into the owned payload, preserving the browser provider's read bound.

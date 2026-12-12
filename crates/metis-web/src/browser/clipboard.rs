@@ -135,27 +135,24 @@ fn read_button_listener(
             match result {
                 Ok(text) => {
                     let bytes = text.len();
-                    let status = {
-                        let mut state = task_state.borrow_mut();
-                        match view::element(&task_document, "text-specimen") {
-                            Ok(control) => match control.set_value(&text) {
-                                Ok(()) => match state.text_state.apply_clipboard(text) {
-                                    Ok(()) => ClipboardStatus::Read { bytes },
-                                    Err(error) => ClipboardStatus::Failed {
-                                        operation: "read",
-                                        message: error.to_string(),
-                                    },
-                                },
-                                Err(error) => ClipboardStatus::Failed {
-                                    operation: "read",
-                                    message: error.to_string(),
-                                },
-                            },
+                    let candidate = task_state.borrow().text_state.clipboard_edit(text);
+                    let status = match candidate {
+                        Ok(next) => match view::element(&task_document, "text-specimen")
+                            .and_then(|control| control.set_value(next.value()))
+                        {
+                            Ok(()) => {
+                                task_state.borrow_mut().text_state = next;
+                                ClipboardStatus::Read { bytes }
+                            }
                             Err(error) => ClipboardStatus::Failed {
                                 operation: "read",
                                 message: error.to_string(),
                             },
-                        }
+                        },
+                        Err(error) => ClipboardStatus::Failed {
+                            operation: "read",
+                            message: error.to_string(),
+                        },
                     };
                     task_state.borrow_mut().clipboard_status = status;
                 }

@@ -1,5 +1,57 @@
 # Open capability and evidence risks
 
+## Presentation and packaging regressions
+
+[patch] Base `f7709a1f`, targeting 0.5.1. Cases #630–632, #635–637 and
+#646 cover the public parser, geometry, sampling, alpha and stroke path.
+The ten captures move only four results text boxes each, down 10 px at
+unit scale for the previously uncounted actions margin. #639–641 and #644
+cover wheel direction, byte bounds, unique environment keys and manifest
+rejection. #648, #652 and #653 cover desktop escaping, archive field splits
+and command completion.
+
+#642, #643, #654 and #655 cover DOM write consistency, clipboard admission,
+reused explorer slots, the themed Copy result action and nonfatal native
+text rejection. The native event tests run outside Windows by keeping the
+real form and limiting only the platform launcher to Windows. The dark
+menu correction changes 5,138 pixels inside the Copy result button.
+
+On Apple Silicon, `cargo nextest run --locked --workspace` passes 930 tests.
+Strict workspace and WASM Clippy pass. The workspace, browser asset and
+visual Python suites pass 41 tests. Running both presentation and image examples twice verifies all
+12 PNGs with the repository visual comparator. Interactive zsh and Bash
+complete `metis bu` to `build`. PowerShell 7.7.1 also completes the shell
+and dev option prefixes. Linux desktop activation and installation still
+require a Linux host.
+
+Chrome with the release WASM host and local Metis WebSocket service
+reproduces stale error text and retained result IDs on the base renderer.
+Replay a 1,048,577-byte input followed by valid text, submit two distinct
+references, select row 1, collapse and reopen group 0, then open Session
+details and trigger a render. The status recovers, reused slots expose
+only their current IDs, and the event message returns after the fragment.
+The fixture substitutes a free loopback port for occupied 8765 in its
+temporary HTML. The committed policy is unchanged. Chrome also reports an
+inline style restriction and ignores frame-ancestors in meta. Recheck
+with the deployed headers. The clipboard model rejects one byte over
+its bound before any control write. OS clipboard and Windows IME integration
+remain unverified.
+
+A registry-only consumer of `metis-ui-lang = "=0.5.0"` fails on the missing
+Eunomia 0.12.2 derive feature. Explicit feature ownership fixes that failure
+in the candidate. The published Moirai PAL 0.12.0 lacks
+`window_event` and `window_accessibility`. Both Git graphs now select
+2bb509c3 and explicitly require PAL 0.12.1. Package verification stops
+at dependency resolution until the Moirai owner publishes that version.
+
+The previous standalone fuzz graph used e3840319 and failed before
+execution. All 14 targets compile under the pinned nightly with
+`cargo +nightly-2026-08-01 check --locked --manifest-path fuzz/Cargo.toml --bins`.
+Nightly reports a pre-existing atomic method deprecation in output_reader.
+The Linux campaign remains a separate hosted check. Use isolated Cargo
+target directories when verifying these worktrees. A shared directory
+reused the earlier desktop argument encoder in a local rerun.
+
 ## Incremental release baseline
 
 Reviewed the [14-package 0.5.0 workspace](Cargo.toml) at

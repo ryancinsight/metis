@@ -10,9 +10,9 @@ use std::{
     path::Path,
 };
 
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 mod native;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 mod native_accessibility;
 #[cfg(windows)]
 mod webview;

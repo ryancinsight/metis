@@ -62,10 +62,12 @@ Animate at the paint boundary, not in the document.
    elements that declare a transition and is shared between a layout and the
    frames copied from it, so an unchanged render requests only its command
    storage whether or not the document animates.
-5. **Sampler.** `fn sample(elapsed: Duration) -> Color` is pure: each channel is
-   interpolated in the stored 8-bit sRGB encoding CSS interpolates legacy colors
-   in, computed in `f64` from the eased fraction and rounded once, half away from
-   zero, with both endpoints pinned exactly. Named easings are CSS cubic-bezier
+5. **Sampler.** The pure sampler uses premultiplied sRGB per
+   [CSS Color 4](https://www.w3.org/TR/css-color-4/#interpolation-alpha).
+   At eased progress t and endpoint alphas a and b, the straight color weight
+   is tb / ((1−t)a + tb). A transparent interior sample with zero denominator
+   has zero chroma. Use unrounded alpha and round stored channels once, half
+   away from zero. Preserve both endpoints exactly. Named easings are CSS cubic-bezier
    curves solved by a fixed iteration count, so one input yields one output on
    every host; a second transition on the same element and property starts from
    the current sampled value, so an interruption does not jump.
