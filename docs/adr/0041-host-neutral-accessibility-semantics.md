@@ -55,13 +55,25 @@ its platform provider; browser hosts continue to use the browser DOM tree.
   rejection cases and hidden/disabled interaction; `metis-frontend` tests
   exercise the authored form through `FrontendApp::semantic_tree`.
 
-## Native capture evidence — 2026-09-20
+## Role-based names and the native capture
+
+[WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/#namefromcontent) allows
+buttons, checkboxes, radio buttons and menu items to derive names from
+content. Static text keeps its words. Other admitted roles use author labels.
+The [text alternative algorithm](https://www.w3.org/TR/accname-1.2/#computation-steps)
+uses labelled-by targets before literal labels. A reference traversal
+does not follow another labelled-by edge. Only a directly referenced hidden
+target includes its hidden descendants. The 4,096-byte limit applies to
+requested alternatives and individual source text nodes. All IDs and
+references are validated independently of whether a name needs them.
+The command status explicitly names its message. The capture includes the
+Copy result command and its text child added since the earlier specimen.
 
 The `metis-app --metis-semantic-capture` role serializes the production
 frontend's validated tree to a bounded schema-1 JSON artifact. The reviewed
-34-element specimen is [the native semantic capture](../manual/images/native-semantic.json);
-it is 16,333 bytes and has SHA-256
-`0bb048549b94aabfda01c34d1c1239a35b797e67640b1b690fd2a21889bc4bd1`. The
+[36-element capture](../manual/images/native-semantic.json) is 16,426 bytes
+and has SHA-256
+`2a7b85234288daf146d9d5cb2d2d4730b78a6cebe169521b4c08576befbd26cd`. The
 oracle checks the application root, the focusable `label-patient` textbox with
 its bounded value and `set_value` action, and the enabled, focusable `btn-calc`
 button with its `activate` action. The command uses the production

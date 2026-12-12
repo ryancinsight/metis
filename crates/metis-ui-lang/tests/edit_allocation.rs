@@ -118,9 +118,8 @@ fn a_relayout_requests_the_same_storage_whatever_the_document_holds() {
 
 #[test]
 fn a_reprojection_after_an_edit_requests_the_same_whatever_the_document_holds() {
-    // The projection refuses an element whose aggregated content exceeds its
-    // text bound, and the root aggregates every row, so the larger document
-    // stays under it.
+    // Application names do not aggregate the rows. The edit invalidates
+    // one label and the path to it, independent of sibling count.
     let mut small = document(20);
     let mut large = document(80);
     let small_tree = SemanticTree::from_document(&small).expect("projection");

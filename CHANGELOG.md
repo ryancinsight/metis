@@ -20,6 +20,7 @@
 - [patch] Resolve whole percentages and margins against their containing
   blocks, align overflowing children, collapse markup whitespace, sample
   images at pixel centers, blend premultiplied colors and join reversed strokes.
+- [patch] Restrict content-derived names by role and visibility. Preserve explicit labels, referenced hidden content and the command status (#638).
 - [patch] Refresh labels and descriptions that reference an edited descendant’s parent. Preserve word boundaries after nested labels (#638).
 - [patch] Ignore invalid accessibility replacements and accept the next valid edit in the same event batch (#655).
 - [patch] Keep the native form alive on rejected edits, apply the active

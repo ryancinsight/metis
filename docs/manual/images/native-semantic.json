@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "element_count": 34,
+  "element_count": 36,
   "root": {
     "id": "main-screen",
     "role": "application",
-    "name": "METIS FORM DEMONSTRATION SYSTEM READY Commands Focus patient Dark theme System theme Commands ready Patient Demographics and Drug Prescription Patient ID: demo Weight: 60.00 kg Drug Concentration: 2.00 mg/mL Target Dose: 0.200 mcg/kg/min Submit calculation Backend Calculation Output Rate: Awaiting Backend Calculation... Safety Status: Idle Backend MAC: None",
+    "name": "",
     "description": null,
     "value": null,
     "disabled": false,
@@ -18,7 +18,7 @@
       {
         "id": "header",
         "role": "group",
-        "name": "METIS FORM DEMONSTRATION SYSTEM READY",
+        "name": "",
         "description": null,
         "value": null,
         "disabled": false,
@@ -160,7 +160,7 @@
           {
             "id": "command-menu",
             "role": "menu",
-            "name": "Application commands",
+            "name": "",
             "description": null,
             "value": null,
             "disabled": false,
@@ -174,7 +174,7 @@
               {
                 "id": "command-theme-dark",
                 "role": "menuitem",
-                "name": "Dark theme",
+                "name": "",
                 "description": null,
                 "value": null,
                 "disabled": false,
@@ -188,7 +188,7 @@
                   {
                     "id": null,
                     "role": "text",
-                    "name": "Dark theme",
+                    "name": "",
                     "description": null,
                     "value": null,
                     "disabled": false,
@@ -205,7 +205,7 @@
               {
                 "id": "command-theme-system",
                 "role": "menuitem",
-                "name": "System theme",
+                "name": "",
                 "description": null,
                 "value": null,
                 "disabled": false,
@@ -219,7 +219,38 @@
                   {
                     "id": null,
                     "role": "text",
-                    "name": "System theme",
+                    "name": "",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": true,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "command-copy-result",
+                "role": "menuitem",
+                "name": "",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": true,
+                "expanded": null,
+                "selected": null,
+                "checked": null,
+                "focusable": false,
+                "actions": [],
+                "children": [
+                  {
+                    "id": null,
+                    "role": "text",
+                    "name": "",
                     "description": null,
                     "value": null,
                     "disabled": false,
@@ -255,7 +286,7 @@
       {
         "id": "patient-card",
         "role": "group",
-        "name": "Patient Demographics and Drug Prescription Patient ID: demo Weight: 60.00 kg Drug Concentration: 2.00 mg/mL Target Dose: 0.200 mcg/kg/min Submit calculation",
+        "name": "",
         "description": null,
         "value": null,
         "disabled": false,
@@ -284,7 +315,7 @@
           {
             "id": "row-patient",
             "role": "group",
-            "name": "Patient ID: demo",
+            "name": "",
             "description": null,
             "value": null,
             "disabled": false,
@@ -317,7 +348,7 @@
           {
             "id": "row-weight",
             "role": "group",
-            "name": "Weight: 60.00 kg",
+            "name": "",
             "description": null,
             "value": null,
             "disabled": false,
@@ -348,7 +379,7 @@
           {
             "id": "row-conc",
             "role": "group",
-            "name": "Drug Concentration: 2.00 mg/mL",
+            "name": "",
             "description": null,
             "value": null,
             "disabled": false,
@@ -379,7 +410,7 @@
           {
             "id": "row-dose",
             "role": "group",
-            "name": "Target Dose: 0.200 mcg/kg/min",
+            "name": "",
             "description": null,
             "value": null,
             "disabled": false,
@@ -410,7 +441,7 @@
           {
             "id": "actions",
             "role": "group",
-            "name": "Submit calculation",
+            "name": "",
             "description": null,
             "value": null,
             "disabled": false,
@@ -461,7 +492,7 @@
       {
         "id": "results-card",
         "role": "group",
-        "name": "Backend Calculation Output Rate: Awaiting Backend Calculation... Safety Status: Idle Backend MAC: None",
+        "name": "",
         "description": null,
         "value": null,
         "disabled": false,
