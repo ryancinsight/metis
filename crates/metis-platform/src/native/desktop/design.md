@@ -15,6 +15,23 @@ these two targets. Windows-only WebView2 and browser roles stay independent.
 The portable semantic projection remains available for driving the form.
 Only Windows exports it through the OS accessibility bridge.
 
+## Independent web runtime selection
+
+Native layout, events and presentation do not depend on a browser engine.
+The Windows adapter compiles its embedded host only with `webview2`.
+Keep it in the platform and app defaults for existing Windows callers.
+Workspace libraries disable platform defaults to avoid pulling the runtime
+back into a native-only application through feature unification. The
+Windows development CLI explicitly selects the embedded host. Build the
+app separately with `--no-default-features` to exclude its WebView2 bindings
+and web assets. Disabled roles fail before spawning a supervised child.
+The browser server and web application keep independent entry points.
+
+The matrix checks the normal dependency graph and runs the native-only
+executable under each desktop provider. A separate job edits and submits
+the default Windows application's packaged page through UI Automation.
+The two runs use the same input values and verify the same computed rates.
+
 ## Invariants and checks
 
 * Given the same application and admitted event slice, interactive and driven

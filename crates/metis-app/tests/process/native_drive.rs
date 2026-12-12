@@ -154,3 +154,44 @@ fn automation_rejects_clipboard_and_failed_submissions() {
         assert!(!report.contains("native_steps=") && !report.contains("native_submission=success"));
     }
 }
+
+#[cfg(not(feature = "webview2"))]
+#[test]
+fn native_build_rejects_embedded_pages_before_session_start() {
+    let _trace = trace();
+    let roles = info_span!("arrange").in_scope(|| {
+        [
+            "--metis-webview",
+            "--metis-webview-frontend",
+            "--metis-webview-permission-probe",
+            "--metis-webview-permission-probe-frontend",
+            "--metis-webview-permission-probe-capture",
+            "--metis-webview-permission-probe-capture-frontend",
+            "--metis-webview-theme-capture",
+            "--metis-webview-theme-capture-frontend",
+        ]
+    });
+    for role in roles {
+        let (status, report) = info_span!("act", role).in_scope(|| {
+            let capture =
+                std::env::temp_dir().join(format!("metis-{}-disabled.png", std::process::id()));
+            let mut args = vec![role];
+            if role.contains("-capture") {
+                args.push(capture.to_str().expect("capture path"));
+            }
+            if role.contains("-theme-") {
+                args.push("dark");
+            }
+            args.extend(["60", "2", "0.2"]);
+            execute(&args)
+        });
+        let _assert = info_span!("assert", role).entered();
+        assert!(!status.success(), "{role}");
+        assert!(
+            report.contains("enable the webview2 feature"),
+            "{role}: {report}"
+        );
+        assert!(!report.contains("backend_pid="), "{role}: {report}");
+        assert!(!report.contains("frontend_pid="), "{role}: {report}");
+    }
+}

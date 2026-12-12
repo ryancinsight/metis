@@ -1,5 +1,5 @@
 //! One headless form submission over inherited pipes; stdout is wire bytes only.
-use crate::invocation::WebViewTheme;
+use crate::invocation::WebViewMode;
 use metis_frontend::{FormState, FrontendApp};
 use metis_ipc::{MemoryTransport, transport::StreamTransport};
 use metis_ui_lang::{SemanticAction, SemanticNode, SemanticRole, SemanticTree};
@@ -12,9 +12,9 @@ use std::{
 
 pub(crate) mod native;
 mod native_accessibility;
-#[cfg(windows)]
+#[cfg(all(windows, feature = "webview2"))]
 mod webview;
-#[cfg(any(windows, test))]
+#[cfg(any(all(windows, feature = "webview2"), test))]
 #[path = "frontend/webview/protocol.rs"]
 mod webview_protocol;
 
@@ -31,64 +31,20 @@ pub(crate) fn run_native(inputs: [String; 3]) -> Result<(), Box<dyn std::error::
     }
 }
 
-/// Runs the visible Windows `WebView2` host over the supervised pipe.
-pub(crate) fn run_webview(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
-    {
-        webview::run(inputs)
-    }
-    #[cfg(not(windows))]
-    {
-        drop(inputs);
-        Err("the WebView2 frontend role requires Windows".into())
-    }
-}
-
-/// Runs the visible Windows `WebView2` permission-denial probe.
-pub(crate) fn run_webview_permission_probe(
+/// Start only the selected embedded page. A native build embeds no page assets.
+pub(crate) fn run_webview(
+    page: WebViewMode,
     inputs: [String; 3],
 ) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
+    // The executable boundary reports distinct WebView and transport errors.
+    #[cfg(all(windows, feature = "webview2"))]
     {
-        webview::run_permission_probe(inputs)
+        webview::run(page, inputs)
     }
-    #[cfg(not(windows))]
+    #[cfg(not(all(windows, feature = "webview2")))]
     {
-        drop(inputs);
-        Err("the WebView2 permission-probe frontend requires Windows".into())
-    }
-}
-
-/// Runs the visible Windows `WebView2` permission probe and saves its page.
-pub(crate) fn run_webview_permission_probe_capture(
-    output: &Path,
-    inputs: [String; 3],
-) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
-    {
-        webview::run_permission_probe_capture(inputs, output)
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (output, inputs);
-        Err("the WebView2 permission-probe capture frontend requires Windows".into())
-    }
-}
-
-/// Runs the visible `WebView2` form and captures one bounded presentation mode.
-pub(crate) fn run_webview_theme_capture(
-    output: &Path,
-    theme: WebViewTheme,
-    inputs: [String; 3],
-) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
-    {
-        webview::run_theme_capture(inputs, output, theme)
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (output, theme, inputs);
-        Err("the WebView2 theme capture frontend requires Windows".into())
+        drop((page, inputs));
+        Err(crate::WEBVIEW_REQUIREMENT.into())
     }
 }
 

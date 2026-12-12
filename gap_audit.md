@@ -9,6 +9,15 @@ the existing Win32 provider and target-specific AppKit, X11 and Wayland
 surfaces. `NativeSession::open` creates a real window or reports an error.
 The offscreen and browser commands remain independently selectable.
 
+**Optional Windows WebView2 host.** On `7a0b8878`, the Windows graph for
+`cargo tree --locked -p metis-app --no-default-features --target x86_64-pc-windows-msvc -e normal`
+still selects `webview2-com` 0.39.1. The disabled-role regression fails
+at the first invocation. With the feature split, only the default build
+selects the bindings. Both pass strict Windows cross-target Clippy, and
+all 61 native-only app tests pass locally with `desktop-tests`. The
+[workflow](.github/workflows/native-transport.yml) checks the native-only
+executable separately from the packaged form and browser runtime.
+
 **Hosted desktop runs at `eadf9218`.** [Windows](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162)
 passes both live window cases and the Win32 resize, Return, pointer, GDI
 and shutdown journey. Frontend 2836 submitted at 900 × 700 with sequences

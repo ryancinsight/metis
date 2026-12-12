@@ -37,6 +37,16 @@ Install the matching desktop runtime libraries, including libxkbcommon.
 A missing display fails the window request. Use the offscreen mode below
 on a headless worker.
 
+## Select the desktop runtime
+
+Use `cargo build --locked -p metis-app --no-default-features` for the
+native executable without WebView2. This package keeps its interactive
+and driven native windows, offscreen rendering and browser service roles.
+Only the embedded Windows page needs the default `webview2` feature.
+Requests for that page in the native-only build fail before starting a
+session. Use a separate package build because Cargo unifies features
+requested by all packages selected in one invocation.
+
 ## Drive the native form
 
 From the workspace root, supply a JSON array as one argument followed by the

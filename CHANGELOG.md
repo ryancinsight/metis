@@ -4,6 +4,11 @@
 
 ### Added
 
+- [minor] Build `metis-app` with `--no-default-features` to omit the embedded
+  Windows runtime bindings and packaged page. The default `webview2` feature
+  preserves the existing embedded form and CLI. Native controls and web
+  services remain independent of an installed browser.
+
 - [minor] Open and drive native windows on macOS, Windows and Linux with
   `NativeSession::open`. Enable `metis-platform/desktop` for AppKit, Wayland
   and X11. The demo enables it and adds `--metis-native-window-drive`.

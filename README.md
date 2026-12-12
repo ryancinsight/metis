@@ -119,6 +119,18 @@ cargo run --locked -p metis-app -- --metis-native-window 60 2 0.2
 cargo run --locked -p metis-app -- --metis-native-window-drive '[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]' 60 2 0.2
 ```
 
+For a native-only executable, build the app package on its own. This
+excludes the Windows WebView2 bindings and the bundled HTML and WASM page.
+The form uses Métis layout, controls and software rendering on the host
+desktop. It needs no installed browser, browser driver or web runtime.
+
+```sh
+cargo run --locked -p metis-app --no-default-features -- --metis-native-window 60 2 0.2
+```
+
+On Windows, the default build also offers the [embedded WebView2 form](crates/metis-app/README.md#run-the-windows-webview).
+That command requires the WebView2 Runtime. The native window does not.
+
 Use `--metis-native-drive` with the same plan for an offscreen run. See
 [the command reference](crates/metis-app/README.md#drive-the-native-form).
 For your own Métis application, enable the `metis-platform` feature

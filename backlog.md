@@ -21,6 +21,7 @@
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
 - [x] [minor] Present and step native framebuffer windows on AppKit, Win32, X11 and Wayland through the [desktop provider](crates/metis-platform/src/native/desktop/design.md). See [platform verification status](gap_audit.md#desktop-window-sessions).
+- [x] [minor] Separate the [native-only executable](crates/metis-app/README.md#select-the-desktop-runtime) from the optional WebView2 runtime. Preserve the default Windows host and the browser service.
 - [x] [patch] Check both submissions from the resized X11 window against [the shared transcript checks](scripts/native_input/submissions.py). Wire the same checks into the Win32 desktop job.
 - [x] [patch] Verify the [Win32 input run](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162) on a Windows desktop.
 - [ ] [minor] Compare the same form journey with installed window input under [#629](https://github.com/ryancinsight/metis/issues/629). Keep browser qualification independent.

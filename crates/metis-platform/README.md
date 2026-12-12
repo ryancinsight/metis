@@ -18,6 +18,12 @@ latter presents the initial frame. Call `pump` to process readiness and
 between actions, `dispatch` to deliver a batch and `application` to inspect
 state. Stop on `NativeFlow::Exit`. A `CloseRequested` batch ends the session.
 
+For an application that needs native components only, depend on
+`metis-platform` with `default-features = false` and `features = ["desktop"]`.
+The default `webview2` feature keeps the Windows embedded page API available
+to existing consumers. Native windows always use the framebuffer directly.
+Only a WebView2 session needs the Microsoft runtime.
+
 `AppKit` and Linux support one main-thread window session per process.
 The requested initial size is logical. Use the physical client sizes in
 `Resized`, and apply `DpiChanged` to layout. The [desktop adapter](src/native/desktop/design.md)

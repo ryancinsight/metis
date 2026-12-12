@@ -4,7 +4,7 @@ use crate::{
     invocation::{
         BrowserResponseDelay, FRONTEND_ROLE, NATIVE_FRONTEND_ROLE, WEBVIEW_FRONTEND_ROLE,
         WEBVIEW_PERMISSION_PROBE_CAPTURE_FRONTEND_ROLE, WEBVIEW_PERMISSION_PROBE_FRONTEND_ROLE,
-        WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE, WebViewTheme,
+        WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE, WebViewMode,
         drive::{DRIVE_FRONTEND_ROLE, Target, WINDOW_DRIVE_FRONTEND_ROLE},
     },
 };
@@ -22,7 +22,7 @@ use metis_core::host::{HostContext, HostOrigin, HostPolicy, HostSessionId, Windo
 use metis_core::protocol::TargetCapability;
 use moirai_async::net::TcpListener;
 use moirai_http::{HttpServer, ServerConfig, WebSocketConfig};
-use std::{path::PathBuf, time::Duration};
+use std::time::Duration;
 
 pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
     run_with_mode(inputs, &FrontendMode::Headless)
@@ -51,82 +51,23 @@ pub(crate) fn run_native(inputs: [String; 3]) -> Result<(), Box<dyn std::error::
     }
 }
 
-/// Runs the same supervised workflow with the Windows `WebView2` frontend.
-pub(crate) fn run_webview(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
-    {
-        run_with_mode(inputs, &FrontendMode::WebView)
-    }
-    #[cfg(not(windows))]
-    {
-        drop(inputs);
-        Err("the WebView2 role requires Windows".into())
-    }
-}
-
-/// Runs the supervised `WebView2` permission-denial demonstration.
-pub(crate) fn run_webview_permission_probe(
+/// Check availability before creating the backend or granting any capability.
+pub(crate) fn run_webview(
+    page: WebViewMode,
     inputs: [String; 3],
 ) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
-    {
-        run_with_mode(inputs, &FrontendMode::WebViewPermissionProbe)
+    // Process boundary erases setup and supervision errors.
+    if !cfg!(all(windows, feature = "webview2")) {
+        return Err(crate::WEBVIEW_REQUIREMENT.into());
     }
-    #[cfg(not(windows))]
-    {
-        drop(inputs);
-        Err("the WebView2 permission-probe role requires Windows".into())
-    }
+    run_with_mode(inputs, &FrontendMode::WebView(page))
 }
 
-/// Runs the permission probe and saves a WebView2-owned PNG preview.
-pub(crate) fn run_webview_permission_probe_capture(
-    output: PathBuf,
-    inputs: [String; 3],
-) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
-    {
-        run_with_mode(inputs, &FrontendMode::WebViewPermissionProbeCapture(output))
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (output, inputs);
-        Err("the WebView2 permission-probe capture role requires Windows".into())
-    }
-}
-
-/// Captures one packaged `WebView2` form for a bounded presentation mode.
-pub(crate) fn run_webview_theme_capture(
-    output: PathBuf,
-    theme: WebViewTheme,
-    inputs: [String; 3],
-) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
-    {
-        run_with_mode(inputs, &FrontendMode::WebViewThemeCapture { output, theme })
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (output, theme, inputs);
-        Err("the WebView2 theme capture role requires Windows".into())
-    }
-}
-
-#[cfg_attr(
-    not(windows),
-    expect(dead_code, reason = "WebView2 modes are constructed only on Windows")
-)]
 enum FrontendMode {
     Headless,
     Drive(Target, String),
     NativeWindow,
-    WebView,
-    WebViewPermissionProbe,
-    WebViewPermissionProbeCapture(PathBuf),
-    WebViewThemeCapture {
-        output: PathBuf,
-        theme: WebViewTheme,
-    },
+    WebView(WebViewMode),
 }
 
 fn run_with_mode(
@@ -157,30 +98,26 @@ fn run_with_mode(
             INTERACTIVE_SESSION_DEADLINE,
             None,
         ),
-        FrontendMode::WebView => (
-            WEBVIEW_FRONTEND_ROLE,
-            Some(TargetCapability::NativeWindow),
-            INTERACTIVE_SESSION_DEADLINE,
-            None,
-        ),
-        FrontendMode::WebViewPermissionProbe => (
-            WEBVIEW_PERMISSION_PROBE_FRONTEND_ROLE,
-            Some(TargetCapability::NativeWindow),
-            INTERACTIVE_SESSION_DEADLINE,
-            None,
-        ),
-        FrontendMode::WebViewPermissionProbeCapture(output) => (
-            WEBVIEW_PERMISSION_PROBE_CAPTURE_FRONTEND_ROLE,
-            Some(TargetCapability::NativeWindow),
-            INTERACTIVE_SESSION_DEADLINE,
-            Some((output, None)),
-        ),
-        FrontendMode::WebViewThemeCapture { output, theme } => (
-            WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE,
-            Some(TargetCapability::NativeWindow),
-            INTERACTIVE_SESSION_DEADLINE,
-            Some((output, Some(*theme))),
-        ),
+        FrontendMode::WebView(page) => {
+            let (role, capture) = match page {
+                WebViewMode::Form => (WEBVIEW_FRONTEND_ROLE, None),
+                WebViewMode::PermissionProbe => (WEBVIEW_PERMISSION_PROBE_FRONTEND_ROLE, None),
+                WebViewMode::PermissionCapture(output) => (
+                    WEBVIEW_PERMISSION_PROBE_CAPTURE_FRONTEND_ROLE,
+                    Some((output, None)),
+                ),
+                WebViewMode::ThemeCapture { output, theme } => (
+                    WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE,
+                    Some((output, Some(*theme))),
+                ),
+            };
+            (
+                role,
+                Some(TargetCapability::NativeWindow),
+                INTERACTIVE_SESSION_DEADLINE,
+                capture,
+            )
+        }
     };
     if let Some(capability) = native_capability {
         service.add_target_capability(capability)?;
@@ -201,10 +138,7 @@ fn run_with_mode(
     arguments.extend([weight, concentration, dose]);
     eprintln!("backend_pid={}", std::process::id());
     let environment = match mode {
-        FrontendMode::WebView
-        | FrontendMode::WebViewPermissionProbe
-        | FrontendMode::WebViewPermissionProbeCapture(_)
-        | FrontendMode::WebViewThemeCapture { .. } => ProcessEnvironment::Runtime,
+        FrontendMode::WebView(_) => ProcessEnvironment::Runtime,
         #[cfg(target_os = "linux")]
         FrontendMode::NativeWindow | FrontendMode::Drive(Target::Window, _) => {
             ProcessEnvironment::Runtime

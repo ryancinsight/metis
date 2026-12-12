@@ -32,7 +32,8 @@ harness = false
 [features]
 clipboard = []
 
-default = []
+default = ["webview2"]
+webview2 = ["moirai-pal/webview2"]
 desktop = ["dep:winit", "dep:softbuffer"]
 
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
@@ -41,9 +42,6 @@ softbuffer = { version = "0.4.8", optional = true, default-features = false, fea
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 moirai-http = { workspace = true }
-
-[target.'cfg(windows)'.dependencies]
-moirai-pal = { workspace = true, features = ["webview2"] }
 
 [lints]
 workspace = true

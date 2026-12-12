@@ -75,6 +75,18 @@ impl BrowserResponseDelay {
     }
 }
 
+/// One embedded page selection shared by the supervisor and its child.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum WebViewMode {
+    Form,
+    PermissionProbe,
+    PermissionCapture(PathBuf),
+    ThemeCapture {
+        output: PathBuf,
+        theme: WebViewTheme,
+    },
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Invocation {
     Backend([String; 3]),
@@ -91,28 +103,8 @@ pub(crate) enum Invocation {
         inputs: [String; 3],
     },
     NativeFrontend([String; 3]),
-    WebView([String; 3]),
-    WebViewFrontend([String; 3]),
-    WebViewPermissionProbe([String; 3]),
-    WebViewPermissionProbeFrontend([String; 3]),
-    WebViewPermissionProbeCapture {
-        output: PathBuf,
-        inputs: [String; 3],
-    },
-    WebViewPermissionProbeCaptureFrontend {
-        output: PathBuf,
-        inputs: [String; 3],
-    },
-    WebViewThemeCapture {
-        output: PathBuf,
-        theme: WebViewTheme,
-        inputs: [String; 3],
-    },
-    WebViewThemeCaptureFrontend {
-        output: PathBuf,
-        theme: WebViewTheme,
-        inputs: [String; 3],
-    },
+    WebView(WebViewMode, [String; 3]),
+    WebViewFrontend(WebViewMode, [String; 3]),
     SemanticCapture {
         output: PathBuf,
         inputs: [String; 3],
@@ -291,32 +283,34 @@ fn parse_role(
         InputRole::Frontend => Invocation::Frontend(inputs),
         InputRole::NativeWindow => Invocation::NativeWindow(inputs),
         InputRole::NativeFrontend => Invocation::NativeFrontend(inputs),
-        InputRole::WebView => Invocation::WebView(inputs),
-        InputRole::WebViewFrontend => Invocation::WebViewFrontend(inputs),
-        InputRole::WebViewPermissionProbe => Invocation::WebViewPermissionProbe(inputs),
-        InputRole::WebViewPermissionProbeFrontend => {
-            Invocation::WebViewPermissionProbeFrontend(inputs)
+        InputRole::WebView => Invocation::WebView(WebViewMode::Form, inputs),
+        InputRole::WebViewFrontend => Invocation::WebViewFrontend(WebViewMode::Form, inputs),
+        InputRole::WebViewPermissionProbe => {
+            Invocation::WebView(WebViewMode::PermissionProbe, inputs)
         }
-        InputRole::WebViewPermissionProbeCapture => Invocation::WebViewPermissionProbeCapture {
-            output: capture_output.expect("invariant: capture role has an output path"),
-            inputs,
-        },
-        InputRole::WebViewPermissionProbeCaptureFrontend => {
-            Invocation::WebViewPermissionProbeCaptureFrontend {
-                output: capture_output.expect("invariant: capture role has an output path"),
-                inputs,
+        InputRole::WebViewPermissionProbeFrontend => {
+            Invocation::WebViewFrontend(WebViewMode::PermissionProbe, inputs)
+        }
+        InputRole::WebViewPermissionProbeCapture
+        | InputRole::WebViewPermissionProbeCaptureFrontend => {
+            let page = WebViewMode::PermissionCapture(capture_output.ok_or(InvocationError)?);
+            if role == InputRole::WebViewPermissionProbeCapture {
+                Invocation::WebView(page, inputs)
+            } else {
+                Invocation::WebViewFrontend(page, inputs)
             }
         }
-        InputRole::WebViewThemeCapture => Invocation::WebViewThemeCapture {
-            output: capture_output.expect("invariant: capture role has an output path"),
-            theme: theme.expect("invariant: theme capture role has a theme"),
-            inputs,
-        },
-        InputRole::WebViewThemeCaptureFrontend => Invocation::WebViewThemeCaptureFrontend {
-            output: capture_output.expect("invariant: capture role has an output path"),
-            theme: theme.expect("invariant: theme capture role has a theme"),
-            inputs,
-        },
+        InputRole::WebViewThemeCapture | InputRole::WebViewThemeCaptureFrontend => {
+            let page = WebViewMode::ThemeCapture {
+                output: capture_output.ok_or(InvocationError)?,
+                theme: theme.ok_or(InvocationError)?,
+            };
+            if role == InputRole::WebViewThemeCapture {
+                Invocation::WebView(page, inputs)
+            } else {
+                Invocation::WebViewFrontend(page, inputs)
+            }
+        }
         InputRole::SemanticCapture => Invocation::SemanticCapture {
             output: capture_output.expect("invariant: semantic capture role has an output path"),
             inputs,

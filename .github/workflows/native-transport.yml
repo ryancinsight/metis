@@ -63,11 +63,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
         with:
           toolchain: 1.97.0
+      - name: Verify the native app excludes embedded web runtimes
+        shell: bash
+        run: |
+          cargo tree --locked -p metis-app --no-default-features -e normal --prefix none > native-dependencies.txt
+          grep -q '^metis-platform ' native-dependencies.txt
+          if grep -E '^(webview2-com|moirai-webview|webkit2gtk|wry|metis-webview-page) ' native-dependencies.txt; then
+            echo "Unexpected embedded web runtime in native app" >&2
+            exit 1
+          fi
+          cargo test --locked -p metis-app --no-default-features --features desktop-tests --test process
       - name: Build the supervised executable and desktop tests
-        run: cargo test --locked -p metis-app --features desktop-tests --test window --no-run
+        run: cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window --no-run
       - name: Drive AppKit or Win32
         if: runner.os != 'Linux'
-        run: cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
+        run: cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
       - name: Verify Win32 client resize, keyboard, pointer, pixels and orderly close
         if: runner.os == 'Windows'
         timeout-minutes: 2
@@ -81,7 +91,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           unset WAYLAND_DISPLAY WAYLAND_SOCKET
-          xvfb-run -a cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
+          xvfb-run -a cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
           xvfb-run -a timeout 30 bash -eu <<'SH'
           log=$(mktemp)
           target/debug/metis-app --metis-native-window 60 2 0.2 2>"$log" &
@@ -117,8 +127,41 @@ jobs:
             fi
             sleep 0.1
           done
-          cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
+          cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
           plan='[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]'
           target/debug/metis-app --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_window_presented=1600x1200' "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_submission=success.*frame=1600x1200' "$XDG_RUNTIME_DIR/session.log"
+
+  webview:
+    name: Windows WebView2 form
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+      - name: Build the default app with its packaged web page
+        run: cargo build --locked -p metis-app
+      - name: Edit and submit the packaged form through Windows UI Automation
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $folder = New-Item -ItemType Directory -Force output/webview
+          python -S scripts/python_native_accessibility.py --surface webview2 `
+            --command target/debug/metis-app.exe --argument=--metis-webview `
+            --argument=60 --argument=2 --argument=0.2 --patient-value A11Y-V03 `
+            --initial-output "$folder/initial.png" --output "$folder/after.png" `
+            --manifest "$folder/trace.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $trace = Get-Content -Raw "$folder/trace.json" | ConvertFrom-Json
+          if ($trace.uia.value.before -cne 'demo' -or $trace.uia.value.after -cne 'A11Y-V03' -or
+              $trace.uia.status -cne 'Rate 0.36 mL/hour; drug 0.72 mg/hour; audit 2') {
+            throw 'Unexpected WebView2 edit or calculation result'
+          }

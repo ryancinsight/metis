@@ -30,7 +30,8 @@ tracing-subscriber.workspace = true
 # journey can exercise the Windows mechanism before its Moirai release.
 [features]
 clipboard = ["metis-backend/clipboard"]
-default = []
+default = ["webview2"]
+webview2 = ["metis-platform/webview2"]
 # Exercise the real OS compositor in display-equipped jobs.
 desktop-tests = []
 

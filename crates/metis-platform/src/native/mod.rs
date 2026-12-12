@@ -20,7 +20,7 @@ mod placement;
 mod session;
 #[cfg(windows)]
 mod tray;
-#[cfg(windows)]
+#[cfg(all(windows, feature = "webview2"))]
 mod webview;
 #[cfg(windows)]
 mod window;
@@ -51,7 +51,7 @@ pub use session::{
 };
 
 // Each private adapter owns its public exports, including the selected PAL items.
-#[cfg(windows)]
+#[cfg(all(windows, feature = "webview2"))]
 pub use webview::*;
 #[cfg(windows)]
 pub use {dialog::*, global_shortcut::*, menu_bar::*, placement::*, tray::*, window::*};
