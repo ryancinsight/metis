@@ -10,6 +10,7 @@ from typing import Any, Mapping, Sequence
 from browser import HOST_EXPORTS
 from browser_canvas import ensure_canvas_visible, settle_canvas_input
 from browser_canvas_aspect import verify_aspect_presentations
+from browser_canvas_heatmap import verify_heatmap_interaction
 from browser_canvas_capture import (
     READ_BACKING_PIXELS, READ_SCREENSHOT_PIXELS, capture_screenshot, pixel_observation,
     prepare_readback,
@@ -287,55 +288,6 @@ def _screenshot_dimensions(scale_milli: int) -> tuple[int, int]:
     return tuple(extent for extent, _ in dimensions)
 
 
-def verify_heatmap_interaction(client: WebDriverClient) -> dict[str, Any]:
-    """Exercise Rust-owned view state using real browser pointer input."""
-    start = """
-const control = document.getElementById('canvas-present-aspect');
-control.setAttribute('data-case', 'iris-interactive');
-control.click();
-"""
-    read = """
-const canvas = document.getElementById('canvas-input');
-const status = document.getElementById('canvas-input-status');
-const context = canvas.getContext('2d');
-const pixels = [[10, 20], [35, 20], [10, 60], [35, 60]].map(
-    ([x, y]) => Array.from(context.getImageData(x, y, 1, 1).data));
-return {width: canvas.width, height: canvas.height,
-        status: status.textContent, pixels};
-"""
-    client.execute(start)
-    before = client.execute(read)
-    # Pixel centers x=0.105 and 0.355 map to source columns 0 and 1.
-    expected_before = {
-        "width": 100, "height": 80, "status": "iris:zoom=1.000000;cell=outside",
-        "pixels": [[94, 201, 98, 255], [253, 231, 37, 255],
-                   [68, 1, 84, 255], [59, 82, 139, 255]],
-    }
-    if before != expected_before:
-        raise BrowserRuntimeError(f"initial Rust heatmap differs: {before!r}")
-    ensure_canvas_visible(client, CANVAS_ID)
-    element = client.find(f"#{CANVAS_ID}")
-    # From content (20, 30) to (45, 30): a +0.25 normalized pan.
-    client.pointer_drag(element, (-30, -10), (-5, -10), source_id="iris-heatmap-drag")
-    settle_canvas_input(client)
-    # This control only requests the bounded Rust event drain. It does not
-    # move the pointer away from the canvas or implement any plot arithmetic.
-    client.execute("document.getElementById('canvas-drain').click();")
-    after = client.execute(read)
-    expected_after = {
-        "width": 100, "height": 80, "status": "iris:zoom=1.000000;cell=1,1,1.000000",
-        "pixels": [[0, 0, 0, 0], [94, 201, 98, 255],
-                   [0, 0, 0, 0], [68, 1, 84, 255]],
-    }
-    if after != expected_after:
-        raise BrowserRuntimeError(f"panned Rust heatmap differs: {after!r}")
-    client.execute(start)
-    reset = client.execute(read)
-    if reset != expected_before:
-        raise BrowserRuntimeError(f"reset Rust heatmap differs: {reset!r}")
-    return {"initial": before, "panned": after, "reset": reset}
-
-
 def run(
     webdriver: str, engine: BrowserEngine, serve_dir: pathlib.Path, timeout_seconds: float,
     device_scale_milli: int | None, revision: str,
@@ -475,7 +427,11 @@ def run(
             phase = "verify display aspect admission and rejected-frame readback"
             aspect_presentations = verify_aspect_presentations(client, CANVAS_ID, STATUS_ID)
             phase = "verify Rust heatmap input and frame presentation"
-            heatmap_interaction = verify_heatmap_interaction(client)
+            heatmap_interaction = verify_heatmap_interaction(client, CANVAS_ID, STATUS_ID)
+            phase = "verify automatic Rust frame scheduling and cancellation"
+            automatic_heatmap = verify_heatmap_interaction(
+                client, CANVAS_ID, STATUS_ID, automatic=True,
+            )
             client.click(client.find("#canvas-stop"))
             _wait_for_text(client, STATUS_ID, "stopped", include=False, timeout_ms=10_000)
             return {
@@ -484,6 +440,7 @@ def run(
                 "import_only": import_only,
                 "aspect_presentations": aspect_presentations,
                 "heatmap_interaction": heatmap_interaction,
+                "automatic_heatmap": automatic_heatmap,
                 "events": gesture, "callbacks": completed["observations"],
                 "screenshot": screenshot,
                 "device_scale": scale,
