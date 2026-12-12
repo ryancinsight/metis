@@ -15,6 +15,7 @@ each external hold with an owner and an observable re-open condition.
 - [x] [major] Verify [clipboard frame admission](../adr/0064-clipboard-write-frame.md) at 65,426 and 65,427 UTF-8 bytes with the registered command and a complete frame round trip.
 
 - [x] [patch] Test [browser job conditions](../../scripts/tests/test_workflow_gate.py) for skipped path detection, failed prerequisites and required results. Verify [three browser engines and text geometry](../../gap_audit.md#browser-dispatch) on `d3de2ce0`.
+- [x] [patch] Resolve the 0.11 Hermes SIMD revision in the workspace and fuzz locks. Compare the complete [native panel](../../gap_audit.md#native-controls) frame before and after the change.
 - [x] [minor] Drive the [native controls](../../crates/metis-platform/tests/native_controls.rs) offscreen and run the [panel example](../../crates/metis-platform/examples/native_controls.rs) on AppKit. Include the same example in every desktop job.
 - [x] [minor] Verify retained native pixels, semantic commands, rejected batches and repeat submission through the [driver](../../crates/metis-platform/src/native/driver/design.md). Run [browser checks separately](../../gap_audit.md#native-application-automation).
 - [x] [minor] Add live native sessions and run the [supervised window suite](../../crates/metis-app/tests/window.rs) on macOS and Linux under X11 and Wayland.

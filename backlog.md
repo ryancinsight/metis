@@ -20,6 +20,7 @@
 - [x] [patch] Verify the platform and markup candidate archives against [published Moirai PAL 0.12.1](https://crates.io/crates/moirai-pal/0.12.1).
 - [ ] [patch] Reconcile package versions before release. Public metis-platform 0.5.0 still lacks the Eunomia derive feature. Repeat the [registry consumer](gap_audit.md#presentation-and-packaging-regressions) after the coordinated release.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
+- [x] [patch] Pin [Hermes SIMD 0.11](gap_audit.md#native-controls) for clean native control consumers. Confirm its registry availability separately before release.
 - [x] [minor] Compose [native controls](crates/metis-platform/src/native/controls/design.md) in the retained host. Verify input, focus, exact slider steps and redraws through the public driver. Track the shared DOM lifecycle separately in METIS-COMPONENT-001.
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
 - [x] [minor] Present and step native framebuffer windows on AppKit, Win32, X11 and Wayland through the [desktop provider](crates/metis-platform/src/native/desktop/design.md). See [platform verification status](gap_audit.md#desktop-window-sessions).

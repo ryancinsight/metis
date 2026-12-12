@@ -47,6 +47,15 @@ cargo nextest run --locked -p metis-platform --no-default-features --test native
 cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls -- --check-window
 ```
 
+A fresh project using `metis-platform` from Git at `fb8763b8` failed
+`cargo generate-lockfile` because the Hermes default branch supplied
+0.11.0 against a 0.10 requirement. The workspace lock concealed the
+mismatch. The manifest and both locks now select
+[Hermes at a3e543ec](https://github.com/ryancinsight/hermes/commit/a3e543ec44bc30ce751427c7bb4852ca7e8cacf0).
+Both runs pass 189 platform tests with desktop support, and the initial
+448 × 400 RGBA frames agree in all 716,800 bytes. Before publication,
+verify Hermes 0.11 availability in the registry as well as Git resolution.
+
 The AppKit example exercises drag, left arrow, lock, disabled input,
 switch, Tab and reset. The [desktop jobs](.github/workflows/native-transport.yml)
 run the same example on Win32, AppKit, X11 and Wayland. Check each job on

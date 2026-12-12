@@ -50,6 +50,9 @@
 
 ### Fixed
 
+- [patch] Resolve fresh Git consumers of `metis-platform` against the verified
+  Hermes SIMD 0.11 revision. The default branch moved beyond the previous
+  0.10 requirement.
 - [patch] Run browser engines and cross-engine comparisons after successful
   prerequisites on manual and scheduled builds that skip path detection.
 - [patch] Validate native capture requests before checking Windows availability
