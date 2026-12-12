@@ -15,6 +15,8 @@ metis-core = { workspace = true }
 metis-platform = { workspace = true }
 
 [dev-dependencies]
+tracing.workspace = true
+tracing-subscriber.workspace = true
 criterion = { workspace = true }
 
 [[bench]]

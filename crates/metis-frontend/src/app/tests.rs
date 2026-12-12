@@ -113,10 +113,25 @@ fn display_scale_repaints_text_and_preserves_the_new_capability() {
 #[test]
 fn authored_form_exposes_host_neutral_semantics() {
     let (transport, _peer) = MemoryTransport::pair();
-    let app = FrontendApp::new(transport, 800, 600).expect("initial form");
+    let mut app = FrontendApp::new(transport, 800, 600).expect("initial form");
     let tree = app.semantic_tree().expect("semantic tree");
     assert_eq!(tree.root.id.as_deref(), Some("main-screen"));
     assert_eq!(tree.root.role, metis_ui_lang::SemanticRole::Application);
+    assert_eq!(tree.root.name, "");
+    let check_status = |tree: &metis_ui_lang::SemanticTree, expected: &str| {
+        let status = tree
+            .root
+            .children
+            .iter()
+            .flat_map(|node| &node.children)
+            .find(|node| node.id.as_deref() == Some("command-status"))
+            .expect("command status");
+        assert_eq!(status.name, expected);
+    };
+    check_status(&tree, "Commands ready");
+    app.activate_command(ApplicationCommand::ThemeDark)
+        .expect("change theme");
+    check_status(&app.semantic_tree().expect("updated tree"), "Theme: dark");
     let button = tree
         .root
         .children

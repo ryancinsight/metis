@@ -314,6 +314,20 @@ mod tests {
         app.activate_command(ApplicationCommand::ThemeDark)
             .expect("dark theme");
         assert_eq!(app.theme(), ApplicationTheme::Dark);
+        let gradient = |id| {
+            app.document()
+                .find_element_by_id(id)
+                .expect("command")
+                .computed_style
+                .background_gradient
+                .as_ref()
+                .expect("control fill")
+                .color_at_fraction(0.5)
+        };
+        assert_eq!(
+            gradient("command-copy-result"),
+            gradient("command-theme-dark")
+        );
         assert!(!app.command_menu_open());
         assert_eq!(app.command_status(), "Theme: dark");
         assert_eq!(app.framebuffer().get_pixel(0, 0), Color::rgb(15, 23, 42));

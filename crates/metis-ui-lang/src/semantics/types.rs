@@ -86,7 +86,7 @@ pub struct SemanticNode {
     pub id: Option<String>,
     /// Role selected from the admitted renderer vocabulary.
     pub role: SemanticRole,
-    /// Accessible name after `aria-label`, `aria-labelledby` or text fallback.
+    /// Accessible name from `aria-labelledby`, `aria-label` or role-permitted content.
     pub name: String,
     /// Optional description resolved from `aria-description` or references.
     pub description: Option<String>,

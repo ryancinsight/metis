@@ -232,3 +232,41 @@ def pixel_observation(
         "width": width, "height": height,
         "rgba_sha256": hashlib.sha256(raw).hexdigest(),
     }
+
+
+# The input trace embeds a raster surface and reads it after every resize.
+# A Canvas2D context takes creation attributes only on first acquisition.
+PREPARE_READBACK = """
+const source = document.getElementById(arguments[0]);
+const options = {willReadFrequently: true};
+if (!source.getContext("2d", options)) throw new Error("No input canvas context");
+// Exercise an independent, detached bitmap. Never draw into the application.
+const plain = document.createElement("canvas");
+plain.width = 100;
+plain.height = 80;
+const context = plain.getContext("2d", options);
+if (!context) throw new Error("No control canvas context");
+const pixels = context.createImageData(100, 80);
+for (let y=0; y<80; ++y) {
+  for (let x=0; x<100; ++x) {
+    pixels.data.set([x, y, 255-x, 255], 4*(100*y+x));
+  }
+}
+context.putImageData(pixels, 0, 0);
+return {ok:true, width:100, height:80, pixels:Array.from(context.getImageData(0, 0, 100, 80).data)};
+"""
+
+
+READ_BACKING_PIXELS = """
+const source = document.getElementById(arguments[0]);
+const {width, height} = source;
+if (width !== 100 || height !== 80) return {ok:false, error:"Unexpected input dimensions"};
+const context = source.getContext("2d");
+return {ok:true, width, height, pixels:Array.from(context.getImageData(0, 0, width, height).data)};
+"""
+
+
+def prepare_readback(client: WebDriverClient, canvas_id: str) -> dict[str, Any]:
+    """Check row order, channel order and a nonuniform bitmap before application paint."""
+    expected = bytes(v for y in range(80) for x in range(100) for v in (x, y, 255 - x, 255))
+    return pixel_observation(client.execute(PREPARE_READBACK, [canvas_id]), (100, 80), expected)

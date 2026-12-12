@@ -119,7 +119,7 @@ impl FileDropEntry {
     }
 
     fn display_name(&self) -> String {
-        truncate_text(&self.name, MAX_DISPLAY_NAME_BYTES)
+        crate::display_text::truncate_text(&self.name, MAX_DISPLAY_NAME_BYTES)
     }
 }
 
@@ -249,19 +249,6 @@ fn accepted_status(files: &[FileDropEntry]) -> String {
     )
 }
 
-fn truncate_text(value: &str, maximum_bytes: usize) -> String {
-    if value.len() <= maximum_bytes {
-        return value.to_owned();
-    }
-    let boundary = value
-        .char_indices()
-        .take_while(|(index, _)| *index < maximum_bytes)
-        .map(|(index, character)| index + character.len_utf8())
-        .last()
-        .unwrap_or(0);
-    format!("{}...", &value[..boundary])
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
@@ -356,6 +343,9 @@ mod tests {
             .expect("bounded metadata is accepted");
         let status = state.status_message();
         assert!(status.contains("... (1024 bytes)"));
+        let prefix = "a".repeat(95);
+        let file = entry(&format!("{prefix}😀b"), "");
+        assert_eq!(file.display_name(), format!("{prefix}..."));
     }
 
     #[test]

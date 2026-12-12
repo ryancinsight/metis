@@ -521,6 +521,12 @@ jobs:
             --revision "$GITHUB_SHA" \
             --timeout-seconds 60 \
             --output "output/browser/runtime/${{ matrix.engine }}-canvas-input.json"
+      - name: Verify rejection and recovery with the disposable Xvfb clipboard
+        if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' && matrix.engine == 'chromium' }}
+        timeout-minutes: 2
+        env:
+          METIS_CLIPBOARD_RUNNER: ${{ runner.environment }}
+        run: python scripts/browser_clipboard.py
       - name: Run browser lifecycle trace
         if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' }}
         shell: bash

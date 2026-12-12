@@ -86,6 +86,10 @@ pub(crate) fn application(
         manifest::validate_resource_file(&source)?;
         resources.push((source, resource.destination.clone()));
     }
+    #[cfg(target_os = "linux")]
+    if matches!(kind, OutputKind::Installer) {
+        platform::check_linux_paths(&application)?;
+    }
     let artifacts = compile(cargo_manifest, &application)?;
     let entry = format!("{}{}", application.entry, std::env::consts::EXE_SUFFIX);
     let payload = artifacts

@@ -52,14 +52,21 @@ commands.
 - After the container's own rectangle is final — its height is known only then,
   since an automatic height is derived from the children — the content box
   gives the main and cross extents. Free space is the content extent minus what
-  the children occupied, gaps included, floored at zero.
+  the children occupied, including both margins and gaps. Negative space
+  moves end-aligned items by the entire deficit and centered items by half
+  (integer division towards zero). Distributed alignment never adds negative
+  gaps. Space-between falls back to start and around/evenly to center.
+  Percentage widths use the containing block. Remaining row space constrains
+  only automatic widths. Normalized whole percentages that round-trip through
+  the parser resolve by integer multiplication and division by 100. Other
+  fractions retain the exact stored binary fraction before pixel truncation.
 - Each keyword maps to a per-child offset along its axis, and the child's
   command range is translated by it. Translation moves every command kind a
   child can emit; `ImagePlacement` gains a crate-internal translation because
   its destination is private.
 - `FlexStart` and `Stretch` produce zero offsets, so a container with no free
-  space and a document that declares nothing lay out exactly as before. That is
-  what keeps every existing capture byte-identical.
+  space adds no translation. The form's actions margin increases the enclosing
+  patient card height by ten device pixels at unit scale.
 
 Translating painted output rather than deferring the paint keeps one layout
 pass and one painter order. The alternative — measuring children without

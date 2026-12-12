@@ -182,7 +182,7 @@ impl Transition {
 
     /// The color at `elapsed`, from `from` towards `to`.
     ///
-    /// Channels are interpolated in the stored 8-bit sRGB encoding, rounded
+    /// Channels are interpolated in premultiplied sRGB, then unassociated and rounded
     /// once, half away from zero. Elapsed time at or past the duration, and a
     /// zero duration, return `to` exactly; zero elapsed returns `from` exactly.
     #[must_use]
@@ -190,12 +190,30 @@ impl Transition {
         if self.millis == 0 || elapsed >= self.duration() {
             return to;
         }
+        if elapsed.is_zero() {
+            return from;
+        }
         let fraction = elapsed.as_secs_f64() / (f64::from(self.millis) / 1000.0);
         let progress = self.easing.progress(fraction);
+        // CSS Color 4 §13.5. For straight channels the effective target
+        // weight is t*b / ((1-t)*a + t*b). Do not quantize alpha first.
+        let weight = if from.a == to.a {
+            if from.a == 0 {
+                return Color::TRANSPARENT;
+            }
+            progress
+        } else {
+            let start = (1.0 - progress) * f64::from(from.a);
+            let end = progress * f64::from(to.a);
+            if start + end == 0.0 {
+                return Color::TRANSPARENT;
+            }
+            end / (start + end)
+        };
         Color {
-            r: mix(from.r, to.r, progress),
-            g: mix(from.g, to.g, progress),
-            b: mix(from.b, to.b, progress),
+            r: mix(from.r, to.r, weight),
+            g: mix(from.g, to.g, weight),
+            b: mix(from.b, to.b, weight),
             a: mix(from.a, to.a, progress),
         }
     }

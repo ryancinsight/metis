@@ -90,6 +90,14 @@ pub(super) fn plan(
                 continue;
             }
             DomNode::Element(child) => {
+                // Margins occupy space but never participate in growth.
+                let margins = scaled_geometry(&child.computed_style, display_scale)?.margin;
+                let outside = if row {
+                    add(margins.left, margins.right)?
+                } else {
+                    add(margins.top, margins.bottom)?
+                };
+                consumed = add(consumed, outside)?;
                 let base = if row {
                     border_box_width(child, content_width, Sizing::Content, display_scale)?
                 } else {

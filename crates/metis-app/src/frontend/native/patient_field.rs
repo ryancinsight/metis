@@ -1,6 +1,6 @@
 //! Bounded edits of the authored patient identifier.
 //!
-//! Every edit copies the current value, validates the candidate and commits it
+//! Every edit validates the replacement suffix before allocating and commits it
 //! through [`FrontendApp::set_inputs`], so a rejected or unrenderable edit
 //! leaves the document, the form inputs and the painted frame unchanged.
 
@@ -26,38 +26,17 @@ pub(super) fn append_patient_text<T: IpcTransport>(
     patient_id: &mut String,
     text: &str,
 ) -> Result<bool> {
-    if text.chars().any(char::is_control) {
-        return Ok(false);
-    }
-    // The bounded copy lets set_inputs commit the edit only after validation
-    // and rendering succeed; native text input is a cold control-plane path.
-    let mut updated = patient_id.clone();
-    let next_bytes = updated
-        .len()
-        .checked_add(text.len())
-        .ok_or_else(input_limit_error)?;
-    if next_bytes > MAX_PATIENT_ID_BYTES {
-        return Err(input_limit_error());
-    }
-    updated.try_reserve(text.len()).map_err(|_| {
-        MetisError::ui(
-            ErrorCode::SurfaceAllocationError,
-            "Patient identifier storage reservation failed",
-        )
-    })?;
-    updated.push_str(text);
-    replace_patient_id(app, patient_id, updated)
+    replace_patient_suffix(app, patient_id, patient_id.len(), text)
 }
 
 pub(super) fn remove_patient_character<T: IpcTransport>(
     app: &mut FrontendApp<T>,
     patient_id: &mut String,
 ) -> Result<bool> {
-    let mut updated = patient_id.clone();
-    if updated.pop().is_none() {
+    let Some((start, _)) = patient_id.char_indices().next_back() else {
         return Ok(false);
-    }
-    replace_patient_id(app, patient_id, updated)
+    };
+    replace_patient_suffix(app, patient_id, start, "")
 }
 
 pub(super) fn set_patient_value<T: IpcTransport>(
@@ -65,43 +44,37 @@ pub(super) fn set_patient_value<T: IpcTransport>(
     patient_id: &mut String,
     value: &str,
 ) -> Result<bool> {
-    validate_patient_value(value)?;
-    replace_patient_id(app, patient_id, value.to_owned())
+    replace_patient_suffix(app, patient_id, 0, value)
 }
 
-fn replace_patient_id<T: IpcTransport>(
+// The retained prefix ends at a scalar boundary (start, end or last char).
+// The existing identifier is valid, so only the new suffix needs scanning.
+// Check by subtraction before addition to bound both allocation and copying.
+fn replace_patient_suffix<T: IpcTransport>(
     app: &mut FrontendApp<T>,
     patient_id: &mut String,
-    updated: String,
+    start: usize,
+    text: &str,
 ) -> Result<bool> {
-    validate_patient_value(&updated)?;
-    if *patient_id == updated {
+    if text.len() > MAX_PATIENT_ID_BYTES.saturating_sub(start)
+        || text.chars().any(char::is_control)
+        || &patient_id[start..] == text
+    {
         return Ok(false);
     }
+    let mut updated = String::new();
+    updated.try_reserve(start + text.len()).map_err(|_| {
+        MetisError::ui(
+            ErrorCode::SurfaceAllocationError,
+            "Patient identifier storage reservation failed",
+        )
+    })?;
+    updated.push_str(&patient_id[..start]);
+    updated.push_str(text);
     let weight = app.inputs().weight_kg;
     let concentration = app.inputs().concentration_mg_ml;
     let dose = app.inputs().target_dose_mcg_kg_min;
     app.set_inputs(&updated, weight, concentration, dose)?;
     *patient_id = updated;
     Ok(true)
-}
-
-fn validate_patient_value(value: &str) -> Result<()> {
-    if value.len() > MAX_PATIENT_ID_BYTES {
-        return Err(input_limit_error());
-    }
-    if value.chars().any(char::is_control) {
-        return Err(MetisError::protocol(
-            ErrorCode::MalformedPayload,
-            "Patient identifier contains a control character",
-        ));
-    }
-    Ok(())
-}
-
-pub(super) fn input_limit_error() -> MetisError {
-    MetisError::protocol(
-        ErrorCode::PayloadTooLarge,
-        "Patient identifier exceeds the bounded native input limit",
-    )
 }

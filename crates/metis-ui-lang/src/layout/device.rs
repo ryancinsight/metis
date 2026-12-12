@@ -80,24 +80,7 @@ pub(super) fn dimension(
         Size::Auto => Ok(automatic),
         Size::Px(value) if value >= 0 => display_scale.scale_extent(value),
         Size::Percent(percent) if percent.is_finite() && percent >= 0.0 => {
-            // The percentage contract is f32; multiplication remains in that precision.
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "CSS percentage sizing uses f32 coordinates"
-            )]
-            let value = available as f32 * percent;
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "i32::MAX rounds to the first excluded f32 coordinate"
-            )]
-            if !value.is_finite() || value >= i32::MAX as f32 {
-                return Err(limit_error("Percentage size exceeds coordinate range"));
-            }
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "Finite nonnegative value is checked below the i32 upper bound; fractional pixels truncate"
-            )]
-            Ok(value as i32)
+            percentage(available, percent)
         }
         _ => Err(limit_error("Size must be finite and nonnegative")),
     }
@@ -136,4 +119,46 @@ pub(super) fn text_style(style: &ComputedStyle, display_scale: DisplayScale) -> 
         FontWeight::Bold => GlyphWeight::Bold,
     };
     Ok(TextStyle::new(style.text_color, size).with_weight(weight))
+}
+
+/// Preserve the public normalized fraction. Recover a whole authored
+/// percentage only if parsing that percentage gives the identical fraction.
+/// The numerator is below 2^23 (unit spacing or better), so multiplying by
+/// a signed device extent uses at most 54 bits. There is no epsilon.
+fn percentage(available: i32, fraction: f32) -> Result<i32> {
+    let overflow = || limit_error("Percentage size exceeds coordinate range");
+    if available == 0 || fraction == 0.0 {
+        return Ok(0);
+    }
+    let whole = (fraction * 100.0).round();
+    let extent = if whole < 8_388_608.0 && (whole / 100.0).to_bits() == fraction.to_bits() {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "rounded integer below 2^23"
+        )]
+        let percent = whole as i64;
+        i64::from(available) * percent / 100
+    } else {
+        // Other fractions retain their binary value. Multiply the 24-bit
+        // significand exactly before shifting to truncate fractional pixels.
+        // A subnormal times any i32 is less than one. Exponents >= 31
+        // overflow every nonzero positive extent.
+        let bits = fraction.to_bits();
+        let exponent = bits >> 23;
+        if exponent == 0 {
+            return Ok(0);
+        }
+        if exponent >= 127 + 31 {
+            return Err(overflow());
+        }
+        let significand = (bits & 0x7f_ffff) | (1 << 23);
+        let product = i64::from(available) * i64::from(significand);
+        let unit_exponent = 127 + 23;
+        if exponent <= unit_exponent {
+            product.checked_shr(unit_exponent - exponent).unwrap_or(0)
+        } else {
+            product << (exponent - unit_exponent)
+        }
+    };
+    i32::try_from(extent).map_err(|_| overflow())
 }

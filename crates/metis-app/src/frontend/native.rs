@@ -2,14 +2,12 @@
 
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_frontend::{ApplicationCommand, FocusOrigin, FormState, FrontendApp};
-use metis_ipc::{IpcTransport, StreamTransport};
+use metis_ipc::IpcTransport;
 use metis_platform::native::{
     AccessibilityAction, AccessibilityActionRequest, AccessibilityTree, CompositionPhase,
-    ModifierState, MouseButton, NativeApplication, NativeFlow, WindowConfig, WindowEvent,
-    run_native_application,
+    ModifierState, MouseButton, NativeApplication, NativeFlow, WindowEvent,
 };
 use metis_platform::{Damage, DisplayScale, Framebuffer, Rect};
-use std::io::{stdin, stdout};
 use std::time::{Duration, Instant};
 
 use super::native_accessibility;
@@ -23,15 +21,23 @@ use patient_field::{
     append_patient_character, append_patient_text, remove_patient_character, set_patient_value,
 };
 
+#[cfg(windows)]
 const INITIAL_WIDTH: u32 = 800;
+#[cfg(windows)]
 const INITIAL_HEIGHT: u32 = 600;
+#[cfg(windows)]
 const EVENT_WAIT: Duration = Duration::from_millis(250);
 const RETURN_KEY: u32 = 0x0d;
 const ESCAPE_KEY: u32 = 0x1b;
 const BACKSPACE_KEY: u32 = 0x08;
 
+#[cfg(windows)]
 /// Runs the visible Windows software-rendered form over the supervised pipe.
 pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
+    use metis_ipc::StreamTransport;
+    use metis_platform::native::{WindowConfig, run_native_application};
+    use std::io::{stdin, stdout};
+
     let [weight, concentration, dose] = inputs;
     let transport = StreamTransport::new(stdin(), stdout());
     let mut app = FrontendApp::new(transport, INITIAL_WIDTH, INITIAL_HEIGHT)?;
@@ -215,6 +221,13 @@ impl<T: IpcTransport> NativeForm<T> {
             WindowEvent::TextComposition { phase, text } if self.patient_has_focus() => {
                 match phase {
                     CompositionPhase::Started | CompositionPhase::Updated => {
+                        // Reject malformed preedit without allocating a copy, clearing
+                        // the previous composition or ending the window session.
+                        if text.len() > metis_frontend::MAX_COMPOSITION_BYTES
+                            || text.chars().any(char::is_control)
+                        {
+                            return Ok(Some(false));
+                        }
                         self.app.set_composition(Some(text.clone()))?;
                     }
                     CompositionPhase::Committed => {

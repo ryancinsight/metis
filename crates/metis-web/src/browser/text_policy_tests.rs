@@ -139,10 +139,10 @@ fn clipboard_and_history_input_events_preserve_values_and_report_operations() {
 #[test]
 fn clipboard_read_replaces_text_and_moves_caret_to_bounded_end() {
     let mut state = TextState::new("before".to_owned()).expect("text value is bounded");
-    state
-        .apply_clipboard("Résumé — 東京".to_owned())
+    state = state
+        .clipboard_edit("Résumé — 東京".to_owned())
         .expect("clipboard value is bounded");
-    assert_eq!(state.value, "Résumé — 東京");
+    assert_eq!(state.value(), "Résumé — 東京");
     assert_eq!(
         state.selection(),
         Selection::new(11, 11, SelectionDirection::None).expect("caret is ordered")
@@ -154,8 +154,12 @@ fn clipboard_read_replaces_text_and_moves_caret_to_bounded_end() {
     );
 
     let previous = state.clone();
+    let exact = "界".repeat(349_525) + "x";
+    let candidate = state.clipboard_edit(exact.clone()).expect("exact limit");
+    assert_eq!(candidate.value(), exact);
+    assert_eq!(state, previous);
     assert_eq!(
-        state.apply_clipboard("x".repeat(1_048_577)),
+        state.clipboard_edit("x".repeat(1_048_577)),
         Err(TextError::TextTooLong)
     );
     assert_eq!(state, previous);
@@ -392,4 +396,28 @@ fn display_and_metadata_limits_are_utf8_safe() {
     let display = state.value_display();
     assert!(display.is_char_boundary(display.len() - 3));
     assert!(display.ends_with("..."));
+}
+
+#[test]
+fn display_prefix_respects_the_byte_budget_for_every_scalar_length() {
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    for scalar in ['a', 'é', '界', '😀'] {
+        for end in 96..96 + scalar.len_utf8() {
+            let prefix = "a".repeat(end - scalar.len_utf8());
+            let value = format!("{prefix}{scalar}");
+            let state = tracing::info_span!("arrange")
+                .in_scope(|| TextState::new(format!("{value}b")).expect("bounded input"));
+            let display = tracing::info_span!("act").in_scope(|| state.value_display());
+            let _assert = tracing::info_span!("assert").entered();
+            assert_eq!(
+                display,
+                format!("{}...", if end == 96 { &value } else { &prefix })
+            );
+        }
+    }
 }
