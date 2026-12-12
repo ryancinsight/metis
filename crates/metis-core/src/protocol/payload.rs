@@ -6,7 +6,7 @@ use crate::capability::CapabilityToken;
 use crate::error::{ErrorCode, MetisError, Result};
 const TOKEN_SIZE: usize = 84;
 const CLINICAL_PREFIX: usize = TOKEN_SIZE + 3 * 8 + 2;
-const PLUGIN_INVOCATION_PREFIX: usize = TOKEN_SIZE + 2 + 2 + 4;
+pub(super) const PLUGIN_INVOCATION_PREFIX: usize = TOKEN_SIZE + 2 + 2 + 4;
 const PLUGIN_RESPONSE_PREFIX: usize = 4;
 
 /// Initial client identity declaration. It is not proof of identity.

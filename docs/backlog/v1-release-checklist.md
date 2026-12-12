@@ -10,7 +10,9 @@ manifest version on that line. Registry status is separate. An unchecked
 row is an active plan and closes only with exact-revision evidence. Record
 each external hold with an owner and an observable re-open condition.
 
-## Active additive target 0.6.0
+## Active target 0.6.0
+
+- [x] [major] Verify [clipboard frame admission](../adr/0064-clipboard-write-frame.md) at 65,426 and 65,427 UTF-8 bytes with the registered command and a complete frame round trip.
 
 - [x] [minor] Check the [automatic canvas](https://github.com/ryancinsight/metis/pull/661) for idle stability, coalescing, reset and cancellation in Chrome at device scales 1 and 2.
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).

@@ -111,9 +111,52 @@ mod tests {
     }
 
     #[test]
-    fn the_write_bound_matches_the_provider_bound() {
-        assert_eq!(MAX_CLIPBOARD_WRITE_BYTES, MAX_CLIPBOARD_TEXT_BYTES);
+    fn registered_clipboard_command_fills_one_payload_at_the_limit() {
+        use metis_core::capability::CapabilityToken;
+        use metis_core::protocol::{MAX_PAYLOAD_SIZE, Plugin, PluginInvocationPayload};
+
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let arrange = tracing::info_span!("arrange").entered();
+        let descriptor = ClipboardPlugin::DESCRIPTOR;
+        let operation = descriptor.commands()[0];
+        let token = CapabilityToken::issue(1, [5; 16], operation.required_scope(), 10, 100, 1, KEY);
+        let text = "é".repeat(MAX_CLIPBOARD_WRITE_BYTES / 2);
+        drop(arrange);
+
+        let act = tracing::info_span!("act").entered();
+        let body = ClipboardWritePayload::new(&text)
+            .expect("maximum request")
+            .encode()
+            .expect("encoded request");
+        let encoded =
+            PluginInvocationPayload::new(token, descriptor.name(), operation.name(), body)
+                .expect("registered invocation")
+                .encode()
+                .expect("invocation bytes");
+        let decoded = PluginInvocationPayload::decode(&encoded).expect("registered request");
+        drop(act);
+
+        let _assert = tracing::info_span!("assert").entered();
+        assert_eq!(encoded.len(), MAX_PAYLOAD_SIZE);
+        assert_eq!(decoded.plugin_name(), "clipboard");
+        assert_eq!(decoded.operation_name(), "write");
+        assert_eq!(
+            ClipboardWritePayload::decode(decoded.body())
+                .expect("write")
+                .text(),
+            text
+        );
     }
+
+    // The transport is the tighter limit. Keep direct provider operations
+    // at their independent one-mebibyte ceiling.
+    const _: () = assert!(MAX_CLIPBOARD_WRITE_BYTES <= MAX_CLIPBOARD_TEXT_BYTES);
+    const _: () = assert!(MAX_CLIPBOARD_TEXT_BYTES == 1 << 20);
 
     #[test]
     fn unwitnessed_and_unexpected_invocations_fail_closed() {
