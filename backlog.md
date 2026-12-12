@@ -11,6 +11,7 @@
 - Order: confirm [provider and platform handoffs](docs/backlog/v1-release-checklist.md#dependency-and-delivery-gates) before counting an installed-host, consumer, or registry claim.
 - [x] Resolve the root and fuzz graphs to Moirai Crypto 0.12.1 and RSA 0.10.0 and remove the RSA advisory waiver ([PR #589](https://github.com/ryancinsight/metis/pull/589)).
 - [x] [patch] Verify 0.5.1 layout, image sampling, translucent transitions, browser input bounds, inventory validation and packaging regressions against the [recorded cases](gap_audit.md#presentation-and-packaging-regressions).
+- [x] [patch] Rebuild semantic references after a nested edit. [#638](https://github.com/ryancinsight/metis/issues/638) still needs role-specific names.
 - [x] [patch] Exercise keyboard, IME and [accessibility rejection](https://github.com/ryancinsight/metis/issues/655) through the native form and replay status recovery and explorer slot reuse in the browser. Qualify [independent raster readback](https://github.com/ryancinsight/metis/issues/664) and [clipboard rejection](scripts/browser_clipboard.py) on a disposable display for [#643](https://github.com/ryancinsight/metis/issues/643).
 - [x] [patch] Restore the standalone parser build with the workspace Moirai PAL revision.
 - [x] [patch] Verify the platform and markup candidate archives against [published Moirai PAL 0.12.1](https://crates.io/crates/moirai-pal/0.12.1).

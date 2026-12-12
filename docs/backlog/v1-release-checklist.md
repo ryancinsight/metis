@@ -17,6 +17,8 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active patch 0.5.1
 
+- [x] [patch] Match fresh semantic names and descriptions when text inside a referenced group changes.
+
 - [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Replay error recovery, fragment restoration and group/row reuse in Chrome with the local service. Verify rejected keyboard, IME and accessibility edits through the native event loop, including same-batch recovery at 128 UTF-8 bytes.
 - [x] [patch] Verify every channel of an independent nonuniform Canvas2D bitmap and the application bitmap alongside the physical screenshot in the browser input trace.

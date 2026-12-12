@@ -20,7 +20,16 @@ use super::{
 use crate::dom::{DomDocument, DomElement, DomNode};
 use crate::parser::{MAX_DEPTH, MAX_NODES};
 use metis_core::error::Result;
-use std::collections::HashSet;
+use std::cell::OnceCell;
+use std::collections::{HashMap, HashSet};
+
+pub(super) fn project(document: &DomDocument) -> Result<SemanticTree> {
+    let scan = Scan::index(document, &[])?;
+    Ok(SemanticTree {
+        root: rebuild(&document.root, None, &scan, 1, false)?,
+        element_count: scan.elements,
+    })
+}
 
 impl SemanticTree {
     /// Rebuilds the projection after `changed` elements were edited.
@@ -39,16 +48,10 @@ impl SemanticTree {
         if changed.is_empty() {
             return Ok(self);
         }
-        let mut scan = Scan::default();
-        let mut path = Vec::new();
-        scan.element(&document.root, 1, &mut path, changed)?;
-        // A document that changed shape is not described by the previous
-        // projection's structure, so the reuse below would attach nodes to
-        // elements they did not come from.
+        let scan = Scan::index(document, changed)?;
         if scan.elements != self.element_count {
             return Self::from_document(document);
         }
-        scan.references(&document.root, &mut path, changed)?;
         if scan.invalid.is_empty() {
             return Ok(self);
         }
@@ -56,12 +59,19 @@ impl SemanticTree {
             root,
             element_count,
         } = self;
-        let root = rebuild(&document.root, Some(root), &scan, &document.root, 1, false)?;
+        let root = rebuild(&document.root, Some(root), &scan, 1, false)?;
         Ok(Self {
             root,
             element_count,
         })
     }
+}
+
+/// Compute a referenced alternative at most once per target per projection.
+/// A new scan never reuses cached text from a previous document.
+struct Target<'a> {
+    element: &'a DomElement,
+    content: OnceCell<Result<String>>,
 }
 
 /// What one edit invalidates, and what the document now holds.
@@ -71,7 +81,7 @@ struct Scan<'a> {
     /// elements naming them, and the ancestors whose content aggregates both.
     invalid: HashSet<*const DomElement>,
     /// Every authored identifier, for uniqueness and reference resolution.
-    ids: HashSet<&'a str>,
+    ids: HashMap<&'a str, Target<'a>>,
     /// Elements the document holds, compared with the projection's count.
     elements: usize,
     /// Elements and text nodes the document holds, bounded like a fresh
@@ -80,6 +90,14 @@ struct Scan<'a> {
 }
 
 impl<'a> Scan<'a> {
+    fn index(document: &'a DomDocument, changed: &[String]) -> Result<Self> {
+        let mut scan = Self::default();
+        let mut path = Vec::new();
+        scan.element(&document.root, 1, &mut path, changed)?;
+        scan.references(&document.root, &mut path)?;
+        Ok(scan)
+    }
+
     /// Indexes the identifiers and marks what `changed` invalidates.
     fn element(
         &mut self,
@@ -95,7 +113,11 @@ impl<'a> Scan<'a> {
         let address = pointer(element);
         if let Some(id) = element.id() {
             bounded_id(id)?;
-            if !self.ids.insert(id) {
+            let target = Target {
+                element,
+                content: OnceCell::new(),
+            };
+            if self.ids.insert(id, target).is_some() {
                 return Err(markup_error("Semantic element IDs must be unique"));
             }
             if changed.iter().any(|changed| changed == id) {
@@ -128,7 +150,6 @@ impl<'a> Scan<'a> {
         &mut self,
         element: &'a DomElement,
         path: &mut Vec<*const DomElement>,
-        changed: &[String],
     ) -> Result<()> {
         for attribute in ["aria-labelledby", "aria-describedby"] {
             let Some(value) = element.attributes.get(attribute) else {
@@ -136,12 +157,14 @@ impl<'a> Scan<'a> {
             };
             let mut touched = false;
             for id in value.split_whitespace() {
-                if !self.ids.contains(id) {
+                let Some(target) = self.ids.get(id) else {
                     return Err(markup_error(
                         "Semantic ARIA reference does not resolve to an ID",
                     ));
-                }
-                touched |= changed.iter().any(|changed| changed == id);
+                };
+                // The target's content also changes when one of its children
+                // changes, even when the target ID is absent from the edit.
+                touched |= self.invalid.contains(&pointer(target.element));
             }
             if touched {
                 self.invalid.extend(path.iter().copied());
@@ -151,7 +174,7 @@ impl<'a> Scan<'a> {
         path.push(pointer(element));
         for child in &element.children {
             if let DomNode::Element(child) = child {
-                self.references(child, path, changed)?;
+                self.references(child, path)?;
             }
         }
         path.pop();
@@ -175,7 +198,6 @@ fn rebuild(
     element: &DomElement,
     previous: Option<SemanticNode>,
     scan: &Scan<'_>,
-    root: &DomElement,
     depth: usize,
     inherited_hidden: bool,
 ) -> Result<SemanticNode> {
@@ -203,7 +225,7 @@ fn rebuild(
     let name = match element.attributes.get("aria-label") {
         Some(value) => normalize_text(value)?,
         None => match element.attributes.get("aria-labelledby") {
-            Some(value) => referenced_text(value, root)?,
+            Some(value) => referenced_text(value, scan)?,
             None => subtree_content(element)?,
         },
     };
@@ -212,7 +234,7 @@ fn rebuild(
         None => element
             .attributes
             .get("aria-describedby")
-            .map(|value| referenced_text(value, root))
+            .map(|value| referenced_text(value, scan))
             .transpose()?,
     };
     let value = element
@@ -260,7 +282,6 @@ fn rebuild(
             child,
             previous_children.next(),
             scan,
-            root,
             depth + 1,
             hidden,
         )?);
@@ -308,7 +329,7 @@ fn subtree_content(element: &DomElement) -> Result<String> {
     let (bytes, parts) = text_extent(element);
     let capacity = bytes.saturating_add(parts).min(MAX_SEMANTIC_TEXT_BYTES);
     let mut content = String::with_capacity(capacity);
-    append_content(element, &mut content, &mut false)?;
+    append_content(element, &mut content)?;
     Ok(content)
 }
 
@@ -327,65 +348,46 @@ fn text_extent(element: &DomElement) -> (usize, usize) {
         })
 }
 
-fn append_content(element: &DomElement, content: &mut String, space: &mut bool) -> Result<()> {
+fn append_content(element: &DomElement, content: &mut String) -> Result<()> {
     for child in &element.children {
         match child {
-            DomNode::Element(child) => {
-                // A child's content is one part of this element's content, so
-                // the parts are separated even when the child holds the text
-                // deeper down.
-                *space = true;
-                append_content(child, content, space)?;
-            }
-            DomNode::Text(text) => append_text(content, text, space)?,
+            DomNode::Element(child) => append_content(child, content)?,
+            DomNode::Text(text) => append_text(content, text)?,
         }
     }
     Ok(())
 }
 
-/// Appends one text node's normalized content without materializing it.
-///
-/// This is [`normalize_text`] followed by [`append_normalized`], fused so a
-/// rebuilt ancestor joins its descendants' text into one buffer instead of one
-/// allocation per text node. `space` carries the pending separator: it is set
-/// between parts, and materialized by the next character written over a
-/// non-empty result, exactly as [`append_normalized`] separates its parts.
-fn append_text(content: &mut String, text: &str, space: &mut bool) -> Result<()> {
-    for character in text.chars() {
-        if character.is_whitespace() {
-            *space = !content.is_empty();
-            continue;
-        }
-        if *space {
-            if !content.is_empty() {
-                content.push(' ');
-            }
-            *space = false;
-        }
-        if content.len() + character.len_utf8() > MAX_SEMANTIC_TEXT_BYTES {
+/// Every nonempty text node is a separate part, including a text node
+/// following a nested element. Delay the separator until the next scalar so
+/// empty parts and trailing whitespace never consume the byte budget.
+fn append_text(content: &mut String, text: &str) -> Result<()> {
+    let mut space = !content.is_empty();
+    for word in text.split_whitespace() {
+        let added = word.len() + usize::from(space);
+        if added > MAX_SEMANTIC_TEXT_BYTES - content.len() {
             return Err(limit_error("Semantic text exceeds its byte limit"));
         }
-        content.push(character);
+        if space {
+            content.push(' ');
+        }
+        content.push_str(word);
+        space = true;
     }
     Ok(())
 }
 
 /// The content of every element `value` references, joined by single spaces.
-fn referenced_text(value: &str, root: &DomElement) -> Result<String> {
+fn referenced_text(value: &str, scan: &Scan<'_>) -> Result<String> {
     let mut result = String::new();
     for id in value.split_whitespace() {
-        let target = find_by_id(root, id)
-            .ok_or_else(|| markup_error("Semantic ARIA reference does not resolve to an ID"))?;
-        append_normalized(&mut result, &subtree_content(target)?)?;
+        let target = &scan.ids[id]; // Scan::references validated every token.
+        let part = target
+            .content
+            .get_or_init(|| subtree_content(target.element));
+        append_normalized(&mut result, part.as_deref().map_err(Clone::clone)?)?;
     }
     Ok(result)
-}
-
-fn find_by_id<'a>(element: &'a DomElement, id: &str) -> Option<&'a DomElement> {
-    if element.id() == Some(id) {
-        return Some(element);
-    }
-    element_elements(element).find_map(|child| find_by_id(child, id))
 }
 
 #[cfg(test)]
