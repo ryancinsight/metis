@@ -29,7 +29,7 @@ synchronous pipes and asynchronous WebSocket sessions, with strict identifiers
 and bounded retention; an accepted clinical calculation emits a typed
 `clinical.result` event after its correlated response. They also expose a
 versioned target descriptor naming the host platform and installed transport
-surfaces; the native window role advertises its installed HWND surface. On
+surfaces; the native window role advertises a desktop window capability. On
 Windows, the WebView2 provider denies every page permission request before
 profile or operating-system prompting and reports the typed denial to the
 application; broader OS sandbox enforcement remains a separate host contract.
@@ -110,15 +110,22 @@ human-readable results go to standard error. `--help` writes usage to standard o
 
 ## Automate a native application
 
-Use [`NativeDriver`](crates/metis-platform/src/native/driver/mod.rs) to send
-events to a Métis `NativeApplication` and inspect its state and RGBA frame
-without a browser, system window or WebDriver. The [demo command](crates/metis-app/README.md#drive-the-native-form)
-also runs the supervised backend. This example opens the menu and verifies
-that the control reports it open.
+Launch the supervised form in a real macOS, Windows or Linux window. The
+second command drives a visible window, checks the result and closes it.
+Both use the software framebuffer and run without WebDriver.
 
 ```sh
-cargo run --locked -p metis-app -- --metis-native-drive '[{"op":"activate","id":"command-menu-toggle"},{"op":"expect_expanded","id":"command-menu-toggle","expanded":true}]' 60 2 0.2
+cargo run --locked -p metis-app -- --metis-native-window 60 2 0.2
+cargo run --locked -p metis-app -- --metis-native-window-drive '[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]' 60 2 0.2
 ```
+
+Use `--metis-native-drive` with the same plan for an offscreen run. See
+[the command reference](crates/metis-app/README.md#drive-the-native-form).
+For your own Métis application, enable the `metis-platform` feature
+`desktop` and use [`NativeSession::open`](crates/metis-platform/src/native/application.rs)
+on the main thread. [`NativeDriver::new`](crates/metis-platform/src/native/driver/mod.rs)
+provides an offscreen RGBA frame. Each driver owns its application and
+accepts the same native events. Neither attaches to other processes.
 
 For web apps, keep the [browser workbench](docs/manual/browser.md) and its
 [WebDriver runner](scripts/browser_runtime.py). A native run has no DOM or
@@ -183,6 +190,7 @@ Runtime crates keep direct third-party dependencies at bounded contract
 surfaces: `metis-cli` and `metis-app` use Serde and `serde_json` for manifests
 and IPC, `metis-ui-lang` uses `png`, `flate2` and `jpeg-encoder` for bounded
 image assets, `metis-web` uses `unicode-segmentation` for browser text policy,
+`metis-platform` uses winit and softbuffer for macOS and Linux desktop windows,
 and `metis-python` uses PyO3. Atlas providers
 have transitive dependencies; the gate records the actual graph instead of
 describing it as dependency-free. The Atlas development overlay resolves first-party code to local

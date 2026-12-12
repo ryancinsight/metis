@@ -13,10 +13,11 @@ The console demonstration prints a flow of 0.36 mL/hour and a drug rate of
 0.72 mg/hour. `--help` prints invocation syntax. The internal
 `--metis-frontend` argument selects a child role; it grants no authority.
 Windows job containment bounds the managed session, not OS permissions.
-On Windows, the visible native host uses the same executable and private IPC.
+The visible native host uses the same executable and private IPC on
+macOS (`AppKit`), Windows (Win32) and Linux (Wayland or X11).
 Its form implements Metis's reusable format-neutral `NativeApplication` host
-contract; the platform loop owns the HWND, finite event wait, initial frame and
-terminal cleanup while the form keeps text, IME and submit policy:
+contract. The platform loop owns the window, finite waits, presentation and
+cleanup. The form handles text, IME and submit events.
 
 ```powershell
 cargo run --locked -p metis-app -- --metis-native-window 60 2 0.2
@@ -27,6 +28,14 @@ patient reference while focused, accepts Enter or the authored submit surface,
 and handles resize, DPI, focus and close events. The interactive session has a
 finite five-minute supervisor budget; it does not grant file, network or device
 permissions.
+
+Use a graphical login. On Linux, run in a session with `WAYLAND_DISPLAY`
+and `XDG_RUNTIME_DIR` or with `DISPLAY` and X11 authorization. The child
+receives those display settings and the X authority path. When X11 uses
+the default location, the parent derives the path without passing `HOME`.
+Install the matching desktop runtime libraries, including libxkbcommon.
+A missing display fails the window request. Use the offscreen mode below
+on a headless worker.
 
 ## Drive the native form
 
@@ -44,9 +53,15 @@ cargo run --locked -p metis-app -- --metis-native-drive '[
 ]' 60 2 0.2
 ```
 
-The demonstration runs the same native form and private backend session
-offscreen. It neither opens a desktop window nor registers the clipboard
-plugin. Both roles validate the entire plan before execution. The array must
+Replace `--metis-native-drive` with `--metis-native-window-drive` to present
+the same plan in a desktop window. The window closes when the plan ends.
+The runner pumps native events between actions. Closing it early fails the
+plan. A successful windowed run reports `native_window_presented=WIDTHxHEIGHT`
+in device pixels. Actions go straight to the application, so they do not
+move the system pointer or type into other programs.
+
+Both modes use private IPC and leave the clipboard plugin unregistered.
+Parent and child validate the entire plan before execution. The array must
 be nonempty and fit in 4,096 UTF-8 bytes including JSON syntax. Unknown fields
 are errors. Every step resolves its authored `id` in the current semantic tree.
 Use `--metis-semantic-capture` to inspect the initial document.
@@ -56,6 +71,8 @@ Use `--metis-semantic-capture` to inspect the initial document.
 | `focus` | None | The enabled, focusable control has focus. |
 | `set_value` | `value` string | The editable control exposes the requested value after delivery. The demo field accepts up to 128 UTF-8 bytes and rejects control characters. |
 | `activate` | None | A menu toggles, a local command reaches its expected state or submission returns a fresh audit sequence. Copy result is unavailable. |
+| `click` | None | Press and release at the current painted center of an activatable control. The activation must succeed. |
+| `press_enter` | None | The activatable target already has focus and accepts an Enter press and release. |
 | `expect_value` | `value` string | The accessible value matches exactly. |
 | `expect_name` | `name` string | The accessible name matches exactly. |
 | `expect_expanded` | `expanded` boolean | The disclosure reports the specified state. |
@@ -66,6 +83,12 @@ remain applied. Check the exit status, even if a prior submission succeeded.
 The successful example reports `native_steps=5` and two verified audit records
 on stderr. Stdout stays reserved for IPC. The supervisor applies its normal
 ten-second noninteractive session limit.
+
+To verify a desktop, run the display suite serially from the workspace root.
+
+```sh
+cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
+```
 
 ## Run the Windows `WebView`
 

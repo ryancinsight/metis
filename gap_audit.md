@@ -1,5 +1,69 @@
 # Open capability and evidence risks
 
+## Desktop window sessions
+
+[minor] 0.6.0, 2026-12-12. On base `217d6ed4` the interactive form
+rejects macOS and the windowed plan fails at argument parsing. The
+[implementation](crates/metis-platform/src/native/desktop/design.md) uses
+the existing Win32 provider and target-specific AppKit, X11 and Wayland
+surfaces. `NativeSession::open` creates a real window or reports an error.
+The offscreen and browser commands remain independently selectable.
+
+**Executed on Apple Silicon.** Core Graphics listed the interactive
+child's visible window. The desktop suite below runs the real supervised
+form and validates a Unicode edit, activation, menu state, theme, painted
+hit tests, keyboard activation and fresh submissions. One poll initially
+left a pending focus loss that dismissed the first menu. After waiting
+for the initial focus notification, twelve consecutive seven-action runs
+presented 1600 × 1200 at 192 DPI and each verified three audit records.
+The macOS session was locked. Window capture and separate OS keystroke
+delivery could not be verified. The tests deliver application events.
+
+```sh
+cargo nextest run --locked -p metis-app --features desktop-tests --test window --test-threads=1
+cargo nextest run --locked --workspace
+cargo clippy --locked --workspace --all-targets --features metis-app/desktop-tests -- -D warnings
+cargo test --locked --workspace --doc
+cargo semver-checks -p metis-platform --baseline-rev 217d6ed4 --release-type minor
+```
+
+The display suite passes 2 tests. The workspace passes 948 tests, 57
+doctests and strict Clippy. SemVer checks pass 196 with 57 skipped.
+The locked metadata, build-link review and offline cargo-deny checks
+pass. The 485 Python tests pass. The rebuilt browser bundle passes the
+Chromium lifecycle and canvas probes at scale two on Chrome 158.
+
+**Executed in Linux.** An isolated ARM64 Alpine 3.23.8 guest with kernel
+6.18.60 runs the same executable and test binary on Xvfb 21.1.23 and
+Weston 14.0.2. Each passes three tests, including denial with both displays
+absent. X11 server events resize the live window to 900 × 700, enter
+`xyz`, submit with Return and a pointer click, then exit via Escape.
+The Xvfb screen capture shows `demoxyz`, 0.360 mL/hr and audit sequence
+3. Both submissions report 900 × 700 and the parent verifies three records.
+At 2× Weston originally received the first action at 800 × 600. After
+synchronizing with the first compositor callback, four independent launches
+each present and submit at 1600 × 1200. The private guest has no network
+or host mounts during verification. The XKB server warns about unmapped
+multimedia keys and Weston reports missing drag cursor artwork. Those
+paths remain untested. Both displays are virtual.
+
+**Cross-target checks.** Strict all-target Clippy for `metis-platform` and
+`metis-app` with `desktop-tests` passes on `x86_64-unknown-linux-gnu` (Zig
+0.14.1 C compiler) and `x86_64-pc-windows-msvc` (Clang CL, LLVM librarian,
+freestanding ring headers). These checks do not link or run an OS window.
+The [display jobs](.github/workflows/native-transport.yml) exercise AppKit,
+Win32, Xvfb and headless Weston. They include Linux display denial and X11
+server resize, submit and close checks. Hosted execution and Windows runtime
+evidence remain pending. Collect unlocked input, IME, monitor, redraw and
+shutdown evidence, then
+qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancinsight/metis/issues/629).
+The macOS and Linux adapters retain accessibility projections locally.
+System accessibility, WebView parity and sandbox qualification remain open.
+
+A fresh external Cargo consumer of `metis-platform = "=0.6.0"` with
+`desktop` still resolves no such release. The registry offers 0.5.0.
+Use the workspace until the coordinated release described below.
+
 ## Native application automation
 
 [minor] 0.6.0 candidate on `a003307c`. Four of the five new process tests

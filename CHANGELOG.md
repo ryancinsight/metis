@@ -4,6 +4,12 @@
 
 ### Added
 
+- [minor] Open and drive native windows on macOS, Windows and Linux with
+  `NativeSession::open`. Enable `metis-platform/desktop` for AppKit, Wayland
+  and X11. The demo enables it and adds `--metis-native-window-drive`.
+  Both automation modes accept `click` and `press_enter`. Web apps keep
+  their existing browser and WebDriver workflows.
+
 - [minor] `metis_platform::native::NativeDriver` steps a native application
   offscreen and exposes its retained RGBA frame and accessibility projection.
   `metis-app --metis-native-drive` runs bounded JSON actions and assertions

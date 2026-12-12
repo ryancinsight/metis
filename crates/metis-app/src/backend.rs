@@ -4,7 +4,8 @@ use crate::{
     invocation::{
         BrowserResponseDelay, FRONTEND_ROLE, NATIVE_FRONTEND_ROLE, WEBVIEW_FRONTEND_ROLE,
         WEBVIEW_PERMISSION_PROBE_CAPTURE_FRONTEND_ROLE, WEBVIEW_PERMISSION_PROBE_FRONTEND_ROLE,
-        WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE, WebViewTheme, drive::DRIVE_FRONTEND_ROLE,
+        WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE, WebViewTheme,
+        drive::{DRIVE_FRONTEND_ROLE, Target, WINDOW_DRIVE_FRONTEND_ROLE},
     },
 };
 use metis_backend::service::SystemClock;
@@ -27,25 +28,26 @@ pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>>
     run_with_mode(inputs, &FrontendMode::Headless)
 }
 
-/// Reuse the isolated pipe session without advertising a window or installing clipboard access.
+/// Drive a supervised session without installing clipboard access.
 pub(crate) fn run_drive(
+    target: Target,
     plan: String,
     inputs: [String; 3],
 ) -> Result<(), Box<dyn std::error::Error>> {
     // Process entry point erases the distinct setup and supervision errors.
-    run_with_mode(inputs, &FrontendMode::Drive(plan))
+    run_with_mode(inputs, &FrontendMode::Drive(target, plan))
 }
 
-/// Runs the same supervised workflow with the Windows native frontend.
+/// Runs the same supervised workflow with the desktop native frontend.
 pub(crate) fn run_native(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
         run_with_mode(inputs, &FrontendMode::NativeWindow)
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     {
         drop(inputs);
-        Err("the native window role requires Windows".into())
+        Err("native windows require Windows, macOS or Linux".into())
     }
 }
 
@@ -112,14 +114,11 @@ pub(crate) fn run_webview_theme_capture(
 
 #[cfg_attr(
     not(windows),
-    expect(
-        dead_code,
-        reason = "visible host modes are constructed only on Windows"
-    )
+    expect(dead_code, reason = "WebView2 modes are constructed only on Windows")
 )]
 enum FrontendMode {
     Headless,
-    Drive(String),
+    Drive(Target, String),
     NativeWindow,
     WebView,
     WebViewPermissionProbe,
@@ -137,13 +136,21 @@ fn run_with_mode(
     // Binary reporter boundary erases errors; no hot-path dispatch.
     let executable = std::env::current_exe()?;
     let mut service = BackendService::new(entropy::session_key()?, SafetyEnvelope::default());
-    if !matches!(mode, FrontendMode::Drive(_)) {
+    if !matches!(mode, FrontendMode::Drive(..)) {
         service.register_plugin(ClipboardPlugin)?;
     }
     service.add_target_capability(TargetCapability::PrivateProcessIpc)?;
     let (frontend_role, native_capability, deadline, capture_output) = match mode {
         FrontendMode::Headless => (FRONTEND_ROLE, None, SESSION_DEADLINE, None),
-        FrontendMode::Drive(_) => (DRIVE_FRONTEND_ROLE, None, SESSION_DEADLINE, None),
+        FrontendMode::Drive(Target::Offscreen, _) => {
+            (DRIVE_FRONTEND_ROLE, None, SESSION_DEADLINE, None)
+        }
+        FrontendMode::Drive(Target::Window, _) => (
+            WINDOW_DRIVE_FRONTEND_ROLE,
+            Some(TargetCapability::NativeWindow),
+            SESSION_DEADLINE,
+            None,
+        ),
         FrontendMode::NativeWindow => (
             NATIVE_FRONTEND_ROLE,
             Some(TargetCapability::NativeWindow),
@@ -182,7 +189,7 @@ fn run_with_mode(
     // Role, at most two mode arguments and the three numeric inputs.
     let mut arguments = Vec::with_capacity(6);
     arguments.push(frontend_role.to_owned());
-    if let FrontendMode::Drive(plan) = mode {
+    if let FrontendMode::Drive(_, plan) = mode {
         arguments.push(plan.clone());
     }
     if let Some((output, theme)) = capture_output {
@@ -198,9 +205,11 @@ fn run_with_mode(
         | FrontendMode::WebViewPermissionProbe
         | FrontendMode::WebViewPermissionProbeCapture(_)
         | FrontendMode::WebViewThemeCapture { .. } => ProcessEnvironment::Runtime,
-        FrontendMode::Headless | FrontendMode::Drive(_) | FrontendMode::NativeWindow => {
-            ProcessEnvironment::Isolated
+        #[cfg(target_os = "linux")]
+        FrontendMode::NativeWindow | FrontendMode::Drive(Target::Window, _) => {
+            ProcessEnvironment::Runtime
         }
+        _ => ProcessEnvironment::Isolated,
     };
     run_session_with_deadline_and_environment(
         &executable,

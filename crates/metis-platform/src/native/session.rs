@@ -1,5 +1,8 @@
 //! Application contract and window-independent retained-frame event loop.
 
+mod live;
+pub use live::NativeSession;
+
 use super::{AccessibilityTree, MAX_WINDOW_EVENTS, WindowEvent};
 use crate::native_lifecycle::{
     BatchAction, NativeFlow, WindowLifetime, batch_action, wait_duration,
@@ -159,7 +162,7 @@ where
 /// Returns a surface failure (including an oversized event batch) or the
 /// application's typed transition error. The surface is dropped on all exits.
 pub fn run_application_loop<S, A>(
-    mut surface: S,
+    surface: S,
     application: A,
     wait: Duration,
 ) -> Result<(), NativeHostError<A::Error>>
@@ -167,33 +170,7 @@ where
     S: NativeSurfaceDriver,
     A: NativeApplication,
 {
-    let mut application = application;
-    surface
-        .present(initial_frame(&mut application))
-        .map_err(NativeHostError::Surface)?;
-
-    loop {
-        // A moving application shortens the wait to its own tick, so it
-        // samples at its rate instead of the host's event-poll rate.
-        let timeout = wait_duration(wait, application.next_tick());
-        let events = surface
-            .wait_events(timeout)
-            .map_err(NativeHostError::Surface)?;
-        admit(&events).map_err(NativeHostError::Surface)?;
-        match advance(&mut application, &events, |tree| {
-            surface.update_accessibility(tree)
-        })? {
-            Presentation::Destroyed => return Ok(()),
-            Presentation::Close => {
-                surface.close().map_err(NativeHostError::Surface)?;
-                return Ok(());
-            }
-            Presentation::Live(damage) => {
-                present_damage(&mut surface, &application, damage)
-                    .map_err(NativeHostError::Surface)?;
-            }
-        }
-    }
+    NativeSession::start(surface, application)?.run(wait)
 }
 
 pub(super) fn initial_frame<A: NativeApplication>(application: &mut A) -> &Framebuffer {

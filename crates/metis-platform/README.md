@@ -10,6 +10,20 @@ framebuffer without bringing unsafe operating-system code into this crate.
 The virtual `PlatformSurface` remains application-supplied and does not create
 an operating-system window or provide a GUI isolation boundary.
 
+Enable the `desktop` feature for `AppKit` on macOS and Wayland or X11 on
+Linux. The existing Win32 API is always available on Windows. Construct a
+`native::WindowConfig` and call `native::run_native_application` for an
+interactive loop or `native::NativeSession::open` for a driven window. The
+latter presents the initial frame. Call `pump` to process readiness and
+between actions, `dispatch` to deliver a batch and `application` to inspect
+state. Stop on `NativeFlow::Exit`. A `CloseRequested` batch ends the session.
+
+`AppKit` and Linux support one main-thread window session per process.
+The requested initial size is logical. Use the physical client sizes in
+`Resized`, and apply `DpiChanged` to layout. The [desktop adapter](src/native/desktop/design.md)
+retains the application accessibility tree locally. System accessibility
+export, tray, menu, placement and global shortcut APIs remain Windows-specific.
+
 On native Rust targets, pass any `native::NativeApplication` to
 `native::NativeDriver::new`. Use `dispatch` for a window event batch,
 `click` for a primary press and release, or `type_text` for Unicode text.

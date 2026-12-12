@@ -44,3 +44,70 @@ jobs:
         run: |
           cargo build --locked -p metis-cli
           python3 scripts/linux_package.py target/debug/metis
+
+  desktop:
+    name: Native window on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+      - name: Build the supervised executable and desktop tests
+        run: cargo test --locked -p metis-app --features desktop-tests --test window --no-run
+      - name: Drive AppKit or Win32
+        if: runner.os != 'Linux'
+        run: cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
+      - name: Install private Linux display servers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xdotool libxkbcommon-x11-0 weston
+      - name: Drive X11 and deliver server resize, keyboard and pointer events
+        if: runner.os == 'Linux'
+        run: |
+          unset WAYLAND_DISPLAY WAYLAND_SOCKET
+          xvfb-run -a cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
+          xvfb-run -a timeout 30 bash -eu <<'SH'
+          log=$(mktemp)
+          target/debug/metis-app --metis-native-window 60 2 0.2 2>"$log" &
+          app=$!
+          trap 'cat "$log"; rm "$log"' EXIT
+          window=$(xdotool search --sync --onlyvisible --name '^Metis native form$')
+          xdotool windowsize --sync "$window" 900 700
+          xdotool windowfocus --sync "$window"
+          xdotool key Return
+          timeout 10 bash -c 'until grep -q "native_submission=success.*frame=900x700" "$1"; do sleep 0.1; done' bash "$log"
+          # The 900 x 700 form at 96 DPI paints Submit in [270,630) x [381,425).
+          xdotool mousemove --window "$window" 450 403 click 1
+          timeout 10 bash -c 'until grep -q "audit_sequence=3 frame=900x700" "$1"; do sleep 0.1; done' bash "$log"
+          xdotool key Escape
+          wait "$app"
+          grep -q '3 audit records verified' "$log"
+          SH
+      - name: Drive Wayland without an X11 display
+        if: runner.os == 'Linux'
+        run: |
+          unset DISPLAY WAYLAND_SOCKET
+          XDG_RUNTIME_DIR="$(mktemp -d)"
+          export XDG_RUNTIME_DIR
+          export WAYLAND_DISPLAY=metis-test
+          weston --backend=headless-backend.so --width=1920 --height=1440 --scale=2 --socket="$WAYLAND_DISPLAY" --idle-time=0 &
+          compositor=$!
+          trap 'kill "$compositor"; wait "$compositor"' EXIT
+          timeout 10 bash -c 'until test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"; do sleep 0.1; done'
+          cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
+          plan='[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]'
+          target/debug/metis-app --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"
+          grep -q 'native_window_presented=1600x1200' "$XDG_RUNTIME_DIR/session.log"
+          grep -q 'native_submission=success.*frame=1600x1200' "$XDG_RUNTIME_DIR/session.log"

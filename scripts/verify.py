@@ -23,6 +23,7 @@ LOCK = ROOT / "Cargo.lock"
 TOOLCHAIN = None
 CARGO_DENY_VERSION = "0.20.2"
 BUILD_LINK_PACKAGES = {
+    "objc-sys": "winit AppKit event loop and window Objective-C ABI on macOS",
     "ring": "Moirai cryptographic provider build contract",
     "pyo3": "PyO3 interpreter ABI build contract",
     "pyo3-ffi": "PyO3 interpreter FFI build contract",

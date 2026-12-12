@@ -26,9 +26,8 @@ const CLEANUP_DEADLINE: Duration = Duration::from_secs(1);
 /// Environment policy applied to a supervised presentation process.
 ///
 /// `Isolated` is the default and starts the child with no inherited values.
-/// `Runtime` admits only operating-system path variables required by a desktop
-/// runtime such as `WebView2`; application variables and credentials remain out
-/// of the child environment.
+/// `Runtime` admits only the Windows runtime paths or Linux display connection
+/// settings required by that desktop. Application settings remain cleared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProcessEnvironment {
     /// Start the child with an empty environment block.
@@ -37,6 +36,15 @@ pub enum ProcessEnvironment {
     Runtime,
 }
 
+#[cfg(target_os = "linux")]
+const RUNTIME_ENVIRONMENT_KEYS: [&str; 4] = [
+    "DISPLAY",
+    "XAUTHORITY",
+    "XDG_RUNTIME_DIR",
+    "WAYLAND_DISPLAY",
+];
+
+#[cfg(not(target_os = "linux"))]
 const RUNTIME_ENVIRONMENT_KEYS: [&str; 9] = [
     "APPDATA",
     "LOCALAPPDATA",
@@ -197,6 +205,15 @@ fn process_spec(binary: &Path, args: &[String], environment: ProcessEnvironment)
             if let Some(value) = std::env::var_os(key) {
                 spec = spec.env(key, value);
             }
+        }
+        // Xlib normally resolves this path relative to HOME. Keep HOME itself
+        // out of the child environment even on legacy X11 sessions.
+        #[cfg(target_os = "linux")]
+        if std::env::var_os("DISPLAY").is_some()
+            && std::env::var_os("XAUTHORITY").is_none()
+            && let Some(home) = std::env::var_os("HOME")
+        {
+            spec = spec.env("XAUTHORITY", Path::new(&home).join(".Xauthority"));
         }
     }
     spec

@@ -7,11 +7,22 @@ use serde::Deserialize;
 pub(crate) const DRIVE_ROLE: &str = "--metis-native-drive";
 pub(crate) const DRIVE_FRONTEND_ROLE: &str = "--metis-native-drive-frontend";
 
+pub(crate) const WINDOW_DRIVE_ROLE: &str = "--metis-native-window-drive";
+pub(crate) const WINDOW_DRIVE_FRONTEND_ROLE: &str = "--metis-native-window-drive-frontend";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Target {
+    Offscreen,
+    Window,
+}
+
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub(crate) enum Step {
     Focus { id: String },
     Activate { id: String },
+    Click { id: String },
+    PressEnter { id: String },
     SetValue { id: String, value: String },
     ExpectValue { id: String, value: String },
     ExpectName { id: String, name: String },
@@ -23,6 +34,8 @@ impl Step {
         match self {
             Self::Focus { id }
             | Self::Activate { id }
+            | Self::Click { id }
+            | Self::PressEnter { id }
             | Self::SetValue { id, .. }
             | Self::ExpectValue { id, .. }
             | Self::ExpectName { id, .. }
@@ -52,9 +65,22 @@ pub(super) fn parse(
     }
     let weight = arguments.next().ok_or(InvocationError)??;
     let inputs = super::parse_inputs(weight, arguments)?;
-    Ok(if role == DRIVE_ROLE {
-        Invocation::NativeDrive { plan, inputs }
+    let target = match role {
+        DRIVE_ROLE | DRIVE_FRONTEND_ROLE => Target::Offscreen,
+        WINDOW_DRIVE_ROLE | WINDOW_DRIVE_FRONTEND_ROLE => Target::Window,
+        _ => return Err(InvocationError),
+    };
+    Ok(if matches!(role, DRIVE_ROLE | WINDOW_DRIVE_ROLE) {
+        Invocation::NativeDrive {
+            target,
+            plan,
+            inputs,
+        }
     } else {
-        Invocation::NativeDriveFrontend { steps, inputs }
+        Invocation::NativeDriveFrontend {
+            target,
+            steps,
+            inputs,
+        }
     })
 }

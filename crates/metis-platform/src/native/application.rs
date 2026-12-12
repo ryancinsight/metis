@@ -1,6 +1,6 @@
-//! Win32 surface creation and presentation adapter for the shared session driver.
+//! Desktop surface creation and presentation adapter for the shared session driver.
 
-use super::session::{NativeSurfaceDriver, run_application_loop};
+use super::session::{NativeSession, NativeSurfaceDriver};
 use super::{
     AccessibilityTree, NativeApplication, NativeHostError, NativeSurface, WindowConfig, WindowEvent,
 };
@@ -42,17 +42,29 @@ impl NativeSurfaceDriver for NativeSurface {
 /// batch.
 pub fn run_native_application<A>(
     config: &WindowConfig,
-    mut application: A,
+    application: A,
     wait: Duration,
 ) -> Result<(), NativeHostError<A::Error>>
 where
     A: NativeApplication,
 {
-    // The first tree is taken through the same accounting as every later one,
-    // so an application that tracks a revision does not project the tree twice
-    // at startup and an idle first batch projects nothing.
-    let initial_accessibility = super::session::take_accessibility(&mut application)?;
-    let surface = NativeSurface::new_with_accessibility(config, initial_accessibility)
-        .map_err(NativeHostError::Surface)?;
-    run_application_loop(surface, application, wait)
+    NativeSession::open(config, application)?.run(wait)
+}
+
+impl<A: NativeApplication> NativeSession<A, NativeSurface> {
+    /// Create a desktop window and present the initial application frame.
+    /// Call on the main thread. On macOS and Linux open one per process.
+    /// Pump the window between actions to service native input and exposure.
+    ///
+    /// # Errors
+    /// Reports projection, window creation and presentation failures.
+    pub fn open(
+        config: &WindowConfig,
+        mut application: A,
+    ) -> Result<Self, NativeHostError<A::Error>> {
+        let tree = super::session::take_accessibility(&mut application)?;
+        let surface = NativeSurface::new_with_accessibility(config, tree)
+            .map_err(NativeHostError::Surface)?;
+        Self::start(surface, application)
+    }
 }

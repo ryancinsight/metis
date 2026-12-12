@@ -13,6 +13,8 @@ each external hold with an owner and an observable re-open condition.
 ## Active additive target 0.6.0
 
 - [x] [minor] Verify retained native pixels, semantic commands, rejected batches and repeat submission through the [driver](../../crates/metis-platform/src/native/driver/design.md). Run [browser checks separately](../../gap_audit.md#native-application-automation).
+- [x] [minor] Add live native sessions and run the [supervised window suite](../../crates/metis-app/tests/window.rs) on macOS and Linux under X11 and Wayland.
+- [ ] [minor] Run the [desktop matrix](../../.github/workflows/native-transport.yml) and record interactive captures on unlocked desktops for [#629](https://github.com/ryancinsight/metis/issues/629).
 - [ ] [minor] Qualify installed hosts and authorize the workspace release before main integration. The pending publisher can select all eligible workspace crates.
 
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).

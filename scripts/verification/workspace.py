@@ -55,6 +55,9 @@ REGISTRY_BOUNDARIES = {
     # the whole-frame repaint; no Atlas provider supplies statistical benchmark
     # sampling, and the crate never enters a shipped artifact.
     ("metis-platform", "criterion"),
+    # Optional AppKit / X11 / Wayland event and software presentation providers.
+    ("metis-platform", "winit"),
+    ("metis-platform", "softbuffer"),
     ("metis-frontend", "criterion"),
     # The layout benches measure relayout and reprojection reuse; same
     # development-only instrument, never in a shipped artifact.

@@ -20,14 +20,14 @@ mod webview_protocol;
 
 /// Runs the visible native host on supported desktop targets.
 pub(crate) fn run_native(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
         native::run(inputs)
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     {
         drop(inputs);
-        Err("the native frontend role requires Windows".into())
+        Err("native windows require Windows, macOS or Linux".into())
     }
 }
 

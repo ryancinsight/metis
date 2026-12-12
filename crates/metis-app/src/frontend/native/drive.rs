@@ -1,24 +1,92 @@
 //! Resolve current form semantics and deliver real native accessibility events.
 
 use super::{
-    NativeForm, connect,
+    NativeForm, RETURN_KEY, connect,
     keyboard::{MENU_BUTTON, PATIENT_INPUT, SUBMIT},
-    native_accessibility,
+    native_accessibility, painted_rect,
 };
-use crate::invocation::drive::Step;
+use crate::invocation::drive::{Step, Target};
 use metis_frontend::{ApplicationCommand, FormState, FrontendApp};
 use metis_ipc::IpcTransport;
+use metis_platform::native::NativeApplication;
 use metis_platform::native::{
-    AccessibilityAction, AccessibilityActionRequest, NativeDriver, NativeFlow, WindowEvent,
+    AccessibilityAction, AccessibilityActionRequest, ModifierState, MouseButton, NativeDriver,
+    NativeFlow, WindowEvent,
 };
 use metis_ui_lang::{SemanticAction, SemanticNode};
 use std::io;
 
-pub(crate) fn run(steps: &[Step], inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+use metis_platform::native::{NativeSession, NativeSurface};
+
+enum FormDriver<T> {
+    Offscreen(Box<NativeDriver<NativeForm<T>>>),
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+    Window(Box<NativeSession<NativeForm<T>, NativeSurface>>),
+}
+
+impl<T: IpcTransport> FormDriver<T> {
+    fn application(&self) -> &NativeForm<T> {
+        match self {
+            Self::Offscreen(driver) => driver.application(),
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+            Self::Window(driver) => driver.application(),
+        }
+    }
+
+    fn dispatch(&mut self, events: &[WindowEvent]) -> io::Result<NativeFlow> {
+        match self {
+            Self::Offscreen(driver) => driver.dispatch(events),
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+            Self::Window(driver) => driver.dispatch(events),
+        }
+        .map_err(io::Error::other)
+    }
+
+    fn poll(&mut self) -> io::Result<()> {
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+        if let Self::Window(driver) = self {
+            let flow = driver
+                .pump(std::time::Duration::ZERO)
+                .map_err(io::Error::other)?;
+            check(
+                flow != NativeFlow::Exit,
+                "window closed before plan completed",
+            )?;
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn run(
+    target: Target,
+    steps: &[Step],
+    inputs: [String; 3],
+) -> Result<(), Box<dyn std::error::Error>> {
     // Process reporter erases setup, host and assertion errors at the command boundary.
-    let mut driver = NativeDriver::new(connect(inputs)?)?;
+    let form = connect(inputs)?;
+    let mut driver = match target {
+        Target::Offscreen => FormDriver::Offscreen(Box::new(NativeDriver::new(form)?)),
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+        Target::Window => FormDriver::Window(Box::new(NativeSession::open(
+            &super::window_config()?,
+            form,
+        )?)),
+        #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+        Target::Window => return Err("native windows require Windows, macOS or Linux".into()),
+    };
+    driver.poll()?;
+    if target == Target::Window {
+        let frame = driver.application().framebuffer();
+        eprintln!(
+            "native_window_presented={}x{}",
+            frame.width(),
+            frame.height()
+        );
+    }
     for (index, step) in steps.iter().enumerate() {
         apply(&mut driver, step).map_err(|error| format!("native step {}: {error}", index + 1))?;
+        driver.poll()?;
     }
     if driver.dispatch(&[WindowEvent::CloseRequested])? != NativeFlow::Exit {
         return Err("native session did not close".into());
@@ -31,7 +99,7 @@ pub(crate) fn run(steps: &[Step], inputs: [String; 3]) -> Result<(), Box<dyn std
     Ok(())
 }
 
-fn apply<T: IpcTransport>(driver: &mut NativeDriver<NativeForm<T>>, step: &Step) -> io::Result<()> {
+fn apply<T: IpcTransport>(driver: &mut FormDriver<T>, step: &Step) -> io::Result<()> {
     let id = step.id();
     let tree = driver
         .application()
@@ -49,7 +117,7 @@ fn apply<T: IpcTransport>(driver: &mut NativeDriver<NativeForm<T>>, step: &Step)
         Step::SetValue { .. } if node.actions.contains(&SemanticAction::SetValue) => {
             AccessibilityAction::SetValue
         }
-        Step::Activate { .. }
+        Step::Activate { .. } | Step::Click { .. } | Step::PressEnter { .. }
             if node.actions.contains(&SemanticAction::Activate)
                 && id != ApplicationCommand::CopyResult.id() =>
         {
@@ -58,18 +126,49 @@ fn apply<T: IpcTransport>(driver: &mut NativeDriver<NativeForm<T>>, step: &Step)
         _ => return Err(io::Error::other("control does not admit this action")),
     };
     let previous_audit = audit_sequence(driver.application().app.state());
-    let request = AccessibilityActionRequest {
-        target_node: native_accessibility::control_identity(id),
-        action,
-        value: match step {
-            Step::SetValue { value, .. } => Some(value.clone()),
-            _ => None,
-        },
-        delta: None,
+    let flow = match step {
+        Step::Click { .. } => {
+            let rect = painted_rect(&driver.application().app, id).map_err(io::Error::other)?;
+            let frame = driver.application().framebuffer();
+            let x = center(rect.x, rect.width, frame.width())?;
+            let y = center(rect.y, rect.height, frame.height())?;
+            let button = MouseButton::Left;
+            driver.dispatch(&[
+                WindowEvent::PointerDown { x, y, button },
+                WindowEvent::PointerUp { x, y, button },
+            ])?
+        }
+        Step::PressEnter { .. } => {
+            check(
+                driver.application().app.focused_control() == id,
+                "target does not have focus",
+            )?;
+            let modifiers = ModifierState::NONE;
+            driver.dispatch(&[
+                WindowEvent::KeyDown {
+                    virtual_key: RETURN_KEY,
+                    repeated: false,
+                    modifiers,
+                },
+                WindowEvent::KeyUp {
+                    virtual_key: RETURN_KEY,
+                    modifiers,
+                },
+            ])?
+        }
+        _ => {
+            let request = AccessibilityActionRequest {
+                target_node: native_accessibility::control_identity(id),
+                action,
+                value: match step {
+                    Step::SetValue { value, .. } => Some(value.clone()),
+                    _ => None,
+                },
+                delta: None,
+            };
+            driver.dispatch(&[WindowEvent::AccessibilityAction { request }])?
+        }
     };
-    let flow = driver
-        .dispatch(&[WindowEvent::AccessibilityAction { request }])
-        .map_err(io::Error::other)?;
     check(flow != NativeFlow::Exit, "application exited during action")?;
     let app = &driver.application().app;
     match step {
@@ -80,6 +179,15 @@ fn apply<T: IpcTransport>(driver: &mut NativeDriver<NativeForm<T>>, step: &Step)
         }
         _ => check_activation(app, id, node.expanded, previous_audit),
     }
+}
+
+// A positive half-open span always contains its lower or upper middle
+// pixel. Refuse clipped centers instead of hitting an unrelated control.
+fn center(start: i32, extent: i32, limit: u32) -> io::Result<i32> {
+    start
+        .checked_add(extent / 2)
+        .filter(|&p| extent > 0 && u32::try_from(p).is_ok_and(|pixel| pixel < limit))
+        .ok_or_else(|| io::Error::other("control center is outside the client area"))
 }
 
 fn audit_sequence(state: &FormState) -> Option<u64> {

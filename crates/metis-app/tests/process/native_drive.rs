@@ -52,6 +52,8 @@ fn native_plan_fails_at_the_first_unmet_condition_before_submit() {
     for step in [
         r#"{"op":"activate","id":"command-theme-dark"}"#,
         r#"{"op":"activate","id":"not-a-control"}"#,
+        r#"{"op":"click","id":"command-theme-dark"}"#,
+        r#"{"op":"press_enter","id":"command-menu-toggle"}"#,
         r#"{"op":"activate","id":"label-patient"}"#,
         r#"{"op":"expect_value","id":"label-patient","value":"different"}"#,
         r#"{"op":"expect_expanded","id":"command-menu-toggle","expanded":true}"#,
@@ -91,14 +93,16 @@ fn invalid_plans_cannot_launch_a_session() {
         ]
     });
     for plan in plans {
-        let (status, report) = info_span!("act")
-            .in_scope(|| execute(&["--metis-native-drive", &plan, "60", "2", "0.2"]));
-        let _assert = info_span!("assert").entered();
-        assert!(
-            !status.success() && !report.contains("backend_pid="),
-            "{report}"
-        );
-        assert!(report.contains("usage: metis-app"), "{report}");
+        for role in ["--metis-native-drive", "--metis-native-window-drive"] {
+            let (status, report) =
+                info_span!("act").in_scope(|| execute(&[role, &plan, "60", "2", "0.2"]));
+            let _assert = info_span!("assert").entered();
+            assert!(
+                !status.success() && !report.contains("backend_pid="),
+                "{report}"
+            );
+            assert!(report.contains("usage: metis-app"), "{report}");
+        }
     }
 }
 

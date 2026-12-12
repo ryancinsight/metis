@@ -14,7 +14,7 @@ metis-backend.workspace = true
 metis-frontend.workspace = true
 metis-core.workspace = true
 metis-ipc.workspace = true
-metis-platform.workspace = true
+metis-platform = { workspace = true, features = ["desktop"] }
 metis-ui-lang.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -31,6 +31,12 @@ tracing-subscriber.workspace = true
 [features]
 clipboard = ["metis-backend/clipboard"]
 default = []
+# Exercise the real OS compositor in display-equipped jobs.
+desktop-tests = []
+
+[[test]]
+name = "window"
+required-features = ["desktop-tests"]
 
 [lints]
 workspace = true

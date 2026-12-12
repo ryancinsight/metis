@@ -1,11 +1,13 @@
-//! Shared native application and event contracts, with Windows surface adapters.
-//!
-//! Application and recording/offscreen surface drivers use the same retained
-//! frame lifecycle on native targets. Actual Win32 windows and `WebView2` remain
-//! available only on Windows.
+//! Shared native application and event contracts. Windows uses Moirai.
+//! Enable `desktop` for `AppKit`, X11 and Wayland windows.
 
-#[cfg(windows)]
+#[cfg(any(
+    windows,
+    all(feature = "desktop", any(target_os = "macos", target_os = "linux"))
+))]
 mod application;
+#[cfg(all(feature = "desktop", any(target_os = "macos", target_os = "linux")))]
+mod desktop;
 #[cfg(windows)]
 mod dialog;
 mod driver;
@@ -24,8 +26,16 @@ mod webview;
 mod window;
 
 pub use crate::native_lifecycle::NativeFlow;
-#[cfg(windows)]
+#[cfg(any(
+    windows,
+    all(feature = "desktop", any(target_os = "macos", target_os = "linux"))
+))]
 pub use application::run_native_application;
+#[cfg(all(feature = "desktop", any(target_os = "macos", target_os = "linux")))]
+pub use desktop::{
+    MAX_FRAME_DIMENSION, MAX_FRAME_PIXELS, MAX_TITLE_UNITS, MAX_WAIT_MILLISECONDS, NativeSurface,
+    WindowConfig,
+};
 #[cfg(windows)]
 pub use dialog::{
     DialogSelection, FileFilter, MAX_DIALOG_FILTERS, MAX_DIALOG_PATH_UNITS, SaveRequest, pick,
@@ -53,7 +63,9 @@ pub use moirai_pal::window_event::{
 pub use placement::{
     MAX_PLACEMENT_COORDINATE, WindowPlacement, placement_from_state, state_from_placement,
 };
-pub use session::{NativeApplication, NativeHostError, NativeSurfaceDriver, run_application_loop};
+pub use session::{
+    NativeApplication, NativeHostError, NativeSession, NativeSurfaceDriver, run_application_loop,
+};
 #[cfg(windows)]
 pub use tray::{
     MAX_NOTIFICATION_BODY_UNITS, MAX_NOTIFICATION_TITLE_UNITS, MAX_PENDING_TRAY_EVENTS,

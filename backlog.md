@@ -18,6 +18,7 @@
 - [ ] [patch] Reconcile package versions before release. Public metis-platform 0.5.0 still lacks the Eunomia derive feature. Repeat the [registry consumer](gap_audit.md#presentation-and-packaging-regressions) after the coordinated release.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
+- [x] [minor] Present and step native framebuffer windows on AppKit, Win32, X11 and Wayland through the [desktop provider](crates/metis-platform/src/native/desktop/design.md). See [platform verification status](gap_audit.md#desktop-window-sessions).
 - [ ] [minor] Compare the same form journey with installed window input under [#629](https://github.com/ryancinsight/metis/issues/629). Keep browser qualification independent.
 - [x] [minor] Qualify 0.6.0 clipped path geometry, label exclusion and original endpoints against [the raster audit](gap_audit.md#clipped-raster-paths).
 - [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
@@ -73,12 +74,12 @@
 - Coeus0.13 remains with its owner and separately blocks the prepared RITK
   cases. Miri stays deferred. Incoming RITK requirements already admit Metis0.5.
 
-Current framework version: Metis 0.5.0. Remaining capability work follows.
+The published platform is 0.5.0. The workspace targets 0.6.0.
 
 ## M-platform: restricted desktops on every host — needs: none
 - exit: Windows, macOS, and Linux hosts run the restricted desktop behind their OS boundaries; the mobile matrix is decided; the WebView page lifecycle is Rust-owned.
-- [Métis #629](https://github.com/ryancinsight/metis/issues/629) tracks standalone macOS and Linux hosts. The shared batch policy preserves Windows close, destruction and tick behavior; it does not add a window provider.
-- Remaining for #629: standalone presenter and input adapters, native redraw and shutdown qualification on macOS and Linux, then installed AsterSlice load, picker cancellation and fusion checks on all supported desktop hosts.
+- [Métis #629](https://github.com/ryancinsight/metis/issues/629) tracks standalone macOS and Linux hosts. The desktop feature adds framebuffer providers under the shared Windows close, destruction and tick policy.
+- [minor] Remaining for #629 includes installed input, redraw and shutdown evidence on all three systems, then AsterSlice load, picker cancellation and fusion checks on all supported desktop hosts.
 ## M-input: controls, text, and view machinery — needs: none
 - exit: shared UI state, IME, accessible controls, localized strings, virtualized lists, and bounded transitions hold in both hosts.
 ## M-content: reads, assets, graphics, and files — needs: none
@@ -216,7 +217,7 @@ Current framework version: Metis 0.5.0. Remaining capability work follows.
 - Demonstration: [V05](docs/VERIFICATION.md#V05), actual Windows window captures, keyboard journey and permission-denied results in the manual.
 - Decision: [ADR 0015](docs/adr/0015-native-window-provider.md) (accepted); [ADR 0032](docs/adr/0032-display-scale.md); the display-scale row of [gap_audit.md](gap_audit.md) holds the physical-mouse and monitor-transition trigger.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-desktop-001).
-- Open: file, network and process denial probes, installed IME and WebView2 composition, screen-reader traversal and native accessibility, broader OS permission enforcement, heterogeneous-DPI transitions, and the macOS and Linux providers (METIS-MACOS-001, METIS-LINUX-001).
+- Open: file, network and process denial probes, installed IME and WebView2 composition, screen-reader traversal and native accessibility, broader OS permission enforcement, heterogeneous-DPI transitions and full macOS and Linux host qualification (METIS-MACOS-001, METIS-LINUX-001).
 
 <a id="METIS-RELEASE-001"></a>
 ## METIS-RELEASE-001 — Publication readiness [patch]
@@ -264,6 +265,7 @@ Current framework version: Metis 0.5.0. Remaining capability work follows.
 <a id="METIS-MACOS-001"></a>
 ## METIS-MACOS-001 — macOS restricted desktop [arch] [minor]
 - Status: todo; priority: feature; owner: Metis macOS host + Moirai; dependencies: METIS-DESKTOP-001; risk: OS boundary
+- [minor] The [desktop framebuffer adapter](crates/metis-platform/src/native/desktop/design.md) supports AppKit. [Installed qualification](gap_audit.md#desktop-window-sessions) remains open.
 - milestone: M-platform.
 - Scope: native window/WebView events, accessibility/IME integration, process containment, sandbox restrictions and teardown; share broker semantics, not Windows implementation details.
 - Acceptance: host-native [V05](docs/VERIFICATION.md#V05) plus unauthorized file/network/process denial, child drain and positive IPC; cross compilation alone cannot close this item.
@@ -278,6 +280,7 @@ Current framework version: Metis 0.5.0. Remaining capability work follows.
 <a id="METIS-LINUX-001"></a>
 ## METIS-LINUX-001 — Linux restricted desktop [arch] [minor]
 - Status: todo; priority: feature; owner: Metis Linux host + Moirai; dependencies: METIS-DESKTOP-001; risk: OS/display boundary
+- [minor] The [desktop framebuffer adapter](crates/metis-platform/src/native/desktop/design.md) supports Wayland and X11. [Installed qualification](gap_audit.md#desktop-window-sessions) remains open.
 - milestone: M-platform.
 - Scope: native WebView hosting under Wayland and X11, input/accessibility/IME, process containment, permission restrictions and bounded teardown.
 - Acceptance: [V05](docs/VERIFICATION.md#V05) on both display paths, positive IPC and unauthorized file/network/process denial; unavailable prerequisites produce actionable errors, never sandbox bypass.
