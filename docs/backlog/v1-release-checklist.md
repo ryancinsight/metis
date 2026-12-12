@@ -25,7 +25,8 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Align the standalone fuzz graph to Moirai 2bb509c3 and compile all 14 targets on nightly-2026-08-01.
 - [x] [patch] Add the [Ubuntu package replay](../../scripts/linux_package.py) for both USTAR field limits, literal desktop arguments, relocation and uninstall. Require it on the Linux runner.
 - [x] [patch] Rehearse candidate metis-platform and metis-ui-lang archives with the Moirai PAL 0.12.1 archive in an isolated registry.
-- [ ] [patch] Repeat package verification with released window events and accessibility types, then run the installed-host lifecycle matrix. Retain the publisher reconciliation below before versioning.
+- [x] [patch] Verify both candidate archives against the [released PAL window types](https://github.com/ryancinsight/Moirai/releases/tag/crate-moirai-pal-v0.12.1) at [a9f4f27a](https://github.com/ryancinsight/metis/commit/a9f4f27a37dcab2d7d7a640bd0a615fd18f9cd03).
+- [ ] [patch] Reconcile the publisher and versions below, run the installed-host lifecycle matrix and verify the new public archives without overrides.
 
 ## Release baseline
 

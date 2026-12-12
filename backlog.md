@@ -13,7 +13,8 @@
 - [x] [patch] Verify 0.5.1 layout, image sampling, translucent transitions, browser input bounds, inventory validation and packaging regressions against the [recorded cases](gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Exercise input rejection through the native form and replay status recovery and explorer slot reuse in the browser. Qualify [independent raster readback](https://github.com/ryancinsight/metis/issues/664) and [clipboard rejection](scripts/browser_clipboard.py) on a disposable display for [#643](https://github.com/ryancinsight/metis/issues/643).
 - [x] [patch] Restore the standalone parser build with the workspace Moirai PAL revision.
-- [ ] [patch] Rehearse the package graph after the Moirai PAL release exposes the two native window modules.
+- [x] [patch] Verify the platform and markup candidate archives against [published Moirai PAL 0.12.1](https://crates.io/crates/moirai-pal/0.12.1).
+- [ ] [patch] Reconcile package versions before release. Public metis-platform 0.5.0 still lacks the Eunomia derive feature. Repeat the [registry consumer](gap_audit.md#presentation-and-packaging-regressions) after the coordinated release.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
 - [x] [minor] Qualify 0.6.0 clipped path geometry, label exclusion and original endpoints against [the raster audit](gap_audit.md#clipped-raster-paths).
 - [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
