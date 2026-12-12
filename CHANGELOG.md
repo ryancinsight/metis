@@ -37,6 +37,8 @@
 
 ### Fixed
 
+- [patch] Run browser engines and cross-engine comparisons after successful
+  prerequisites on manual and scheduled builds that skip path detection.
 - [patch] Validate native capture requests before checking Windows availability
   so an invalid shortcut delay reports the same input error on each host.
 - [patch] Preserve the Bresenham phase across viewport and damage clips.

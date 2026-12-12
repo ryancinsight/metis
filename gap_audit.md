@@ -1,5 +1,17 @@
 # Open capability and evidence risks
 
+## Browser dispatch
+
+[patch] On manual run [5b9e30d6](https://github.com/ryancinsight/metis/actions/runs/48999482002)
+the [assets](https://github.com/ryancinsight/metis/actions/runs/48999482002/job/150712518928)
+succeeded but the [engine matrix](https://github.com/ryancinsight/metis/actions/runs/48999482002/job/150714021527)
+and text comparison skipped. Manual and scheduled builds omit path detection.
+Both downstream jobs now check cancellation explicitly and require their own
+prerequisite to succeed. The two regression cases fail on the old conditions
+and pass with the fix. Keep the aggregate requirement for successful assets,
+all three engines and the comparison. Only a complete hosted run qualifies
+the browser path.
+
 ## Desktop window sessions
 
 [minor] 0.6.0, 2026-12-12. On base `217d6ed4` the interactive form

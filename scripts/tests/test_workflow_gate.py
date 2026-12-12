@@ -170,8 +170,18 @@ class RequiredGateTests(unittest.TestCase):
                 data = b"\0".join(paths) + (b"\0" if paths else b"")
                 self.assertEqual(self.outputs(data)["browser"], str(expected).lower())
         self.assertIn("needs.changes.outputs.browser == 'true'", self.source)
-        self.assertIn("if: needs.browser-assets.result == 'success'", self.source)
-        self.assertIn("if: needs.browser-runtime.result == 'success'", self.source)
+
+    def test_browser_jobs_continue_after_skipped_path_detection(self):
+        for job, prerequisite in (
+            ("browser-runtime", "browser-assets"),
+            ("browser-text-cross-engine", "browser-runtime"),
+        ):
+            with self.subTest(job=job):
+                block = self.source.split(f"\n  {job}:\n", 1)[1]
+                fields = re.split(r"(?m)^  [a-z][a-z0-9_-]*:$", block, maxsplit=1)[0].splitlines()
+                self.assertIn(f"    needs: {prerequisite}", fields)
+                condition = f"!cancelled() && needs.{prerequisite}.result == 'success'"
+                self.assertIn("    if: ${{ " + condition + " }}", fields)
 
     def test_failed_or_cancelled_dependencies_and_drafts_fail(self):
         passed = {job: {"result": "success"} for job in self.dependencies}

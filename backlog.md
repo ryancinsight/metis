@@ -25,6 +25,7 @@
 - [x] [patch] Check both submissions from the resized X11 window against [the shared transcript checks](scripts/native_input/submissions.py). Wire the same checks into the Win32 desktop job.
 - [x] [patch] Run [native-only and embedded form checks](gap_audit.md#desktop-window-sessions) on the same revision. Compare the backend calculation and verify native operation without browser bindings.
 - [x] [patch] Verify the [Win32 input run](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162) on a Windows desktop.
+- [x] [patch] Correct [manual and scheduled browser job conditions](gap_audit.md#browser-dispatch) while keeping the required matrix and aggregate gate intact.
 - [ ] [minor] Compare the same form journey with installed window input under [#629](https://github.com/ryancinsight/metis/issues/629). Keep browser qualification independent.
 - [x] [minor] Qualify fractional disk coverage for scientific markers in 0.6.0. See the [raster audit](gap_audit.md#fractional-disks).
 - [x] [minor] Qualify 0.6.0 clipped path geometry, label exclusion and original endpoints against [the raster audit](gap_audit.md#clipped-raster-paths).

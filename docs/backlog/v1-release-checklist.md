@@ -12,6 +12,7 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active additive target 0.6.0
 
+- [x] [patch] Test [browser job conditions](../../scripts/tests/test_workflow_gate.py) for skipped path detection, failed prerequisites and required results.
 - [x] [minor] Verify retained native pixels, semantic commands, rejected batches and repeat submission through the [driver](../../crates/metis-platform/src/native/driver/design.md). Run [browser checks separately](../../gap_audit.md#native-application-automation).
 - [x] [minor] Add live native sessions and run the [supervised window suite](../../crates/metis-app/tests/window.rs) on macOS and Linux under X11 and Wayland.
 - [x] [minor] Exclude the WebView2 host from a standalone native build and reject all eight embedded page roles before session creation.
