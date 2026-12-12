@@ -28,6 +28,8 @@
   environment keys and exercise unknown fields with valid JSON.
 - [patch] Require Moirai PAL 0.12.1 for portable window events and
   accessibility. Align the standalone fuzz lock with the workspace provider.
+- [patch] Exercise the Linux CLI and GLib desktop launch with literal
+  arguments, the USTAR name limit and an isolated installation prefix.
 - [patch] Quote desktop arguments, preflight Linux USTAR paths, repair zsh
   and PowerShell completions and request Eunomia layout derives explicitly.
 

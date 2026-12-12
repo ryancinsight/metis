@@ -358,7 +358,7 @@ Current framework version: Metis 0.5.0. Remaining capability work follows.
 - Scope: target-specific executable/bundle and installation formats using the same validated inventory; each target requires its native host for installation evidence.
 - Acceptance: build/install/run/uninstall on macOS and Linux preserves user files and application behavior; actual host evidence and platform manual instructions. [ADR 0005](docs/adr/0005-application-distribution.md), [V10](docs/VERIFICATION.md#V10).
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-distribution-003).
-- Active implementation branch: `feat/metis-linux-install`; scope is the Linux archive installer/uninstaller, relocatable desktop metadata, and the package/manual tests. Native Linux execution evidence remains host-dependent.
+- [patch] Replay [Linux installation and desktop launch](docs/manual/distribution.md#linux-ustar-archive) for [#648](https://github.com/ryancinsight/metis/issues/648) and [#652](https://github.com/ryancinsight/metis/issues/652) on Ubuntu. Keep interactive X11 and Wayland validation separate.
 
 <a id="METIS-DISTRIBUTION-004"></a>
 ## METIS-DISTRIBUTION-004 — Signed update and recovery [arch] [minor]

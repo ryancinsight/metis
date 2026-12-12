@@ -334,9 +334,22 @@ metis uninstall <id> "$HOME/.local"
 
 Removal verifies every recorded digest and refuses to delete a package file that
 the user changed or replaced. It removes only unchanged package files and
-empty directories, preserving unrelated files in the prefix. Native X11/Wayland
-installation, launch, permission and removal captures remain open under
-`METIS-DISTRIBUTION-003`.
+empty directories, preserving unrelated files in the prefix.
+
+On Linux with Cargo and GLib's `gio` on PATH, replay the installation from
+the repository root in an isolated temporary prefix.
+
+```sh
+cargo build --locked -p metis-cli
+python3 scripts/linux_package.py target/debug/metis
+```
+
+The test builds a small application, reads the USTAR archive independently,
+installs below a path containing a space and opens the installed desktop entry
+with `gio launch`. It compares the executable path and every argument, then
+uninstalls and checks the remaining files. A path one byte beyond the name
+field must fail before Cargo builds the application. Interactive X11 and
+Wayland window behavior remains open under `METIS-DISTRIBUTION-003`.
 
 ## Inspect the result
 
