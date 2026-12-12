@@ -36,6 +36,10 @@ mod controls;
 mod dom_cache;
 
 #[cfg(any(target_arch = "wasm32", test))]
+#[path = "browser/display_text.rs"]
+mod display_text;
+
+#[cfg(any(target_arch = "wasm32", test))]
 #[path = "browser/gesture_policy.rs"]
 mod gesture_policy;
 

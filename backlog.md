@@ -10,7 +10,15 @@
 - History: review 0.1.0–0.4.9 and 0.5.0 as source-version and reconstructed contract checkpoints. Enumerate .0–.9 with a .10+ trigger on each minor line. Active delivery begins at 0.5.1.
 - Order: confirm [provider and platform handoffs](docs/backlog/v1-release-checklist.md#dependency-and-delivery-gates) before counting an installed-host, consumer, or registry claim.
 - [x] Resolve the root and fuzz graphs to Moirai Crypto 0.12.1 and RSA 0.10.0 and remove the RSA advisory waiver ([PR #589](https://github.com/ryancinsight/metis/pull/589)).
+- [x] [patch] Verify 0.5.1 layout, image sampling, translucent transitions, browser input bounds, inventory validation and packaging regressions against the [recorded cases](gap_audit.md#presentation-and-packaging-regressions).
+- [x] [patch] Rebuild semantic references after a nested edit. Verify [role-specific names](https://github.com/ryancinsight/metis/issues/638) in the shared projection and native capture.
+- [x] [patch] Exercise keyboard, IME and [accessibility rejection](https://github.com/ryancinsight/metis/issues/655) through the native form and replay status recovery and explorer slot reuse in the browser. Qualify [independent raster readback](https://github.com/ryancinsight/metis/issues/664) and [clipboard rejection](scripts/browser_clipboard.py) on a disposable display for [#643](https://github.com/ryancinsight/metis/issues/643).
+- [patch] Verify the [Iris browser fixture](https://github.com/ryancinsight/metis/pull/660) with registry Iris 0.2.2 and the current native clipboard trace. Keep the [Safari control](https://github.com/ryancinsight/metis/issues/664) independent.
+- [x] [patch] Restore the standalone parser build with the workspace Moirai PAL revision.
+- [x] [patch] Verify the platform and markup candidate archives against [published Moirai PAL 0.12.1](https://crates.io/crates/moirai-pal/0.12.1).
+- [ ] [patch] Reconcile package versions before release. Public metis-platform 0.5.0 still lacks the Eunomia derive feature. Repeat the [registry consumer](gap_audit.md#presentation-and-packaging-regressions) after the coordinated release.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
+- [x] [minor] Qualify 0.6.0 clipped path geometry, label exclusion and original endpoints against [the raster audit](gap_audit.md#clipped-raster-paths).
 - [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
 - [ ] 0.7.0–0.7.9+: close input, text, accessibility and presentation behavior on the declared hosts.
 - [ ] 0.8.0–0.8.9+: close content, scoped services, migrations and distribution with a packaged host replay.
@@ -353,7 +361,7 @@ Current framework version: Metis 0.5.0. Remaining capability work follows.
 - Scope: target-specific executable/bundle and installation formats using the same validated inventory; each target requires its native host for installation evidence.
 - Acceptance: build/install/run/uninstall on macOS and Linux preserves user files and application behavior; actual host evidence and platform manual instructions. [ADR 0005](docs/adr/0005-application-distribution.md), [V10](docs/VERIFICATION.md#V10).
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-distribution-003).
-- Active implementation branch: `feat/metis-linux-install`; scope is the Linux archive installer/uninstaller, relocatable desktop metadata, and the package/manual tests. Native Linux execution evidence remains host-dependent.
+- [patch] Replay [Linux installation and desktop launch](docs/manual/distribution.md#linux-ustar-archive) for [#648](https://github.com/ryancinsight/metis/issues/648) and [#652](https://github.com/ryancinsight/metis/issues/652) on Ubuntu. Keep interactive X11 and Wayland validation separate.
 
 <a id="METIS-DISTRIBUTION-004"></a>
 ## METIS-DISTRIBUTION-004 — Signed update and recovery [arch] [minor]

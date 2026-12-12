@@ -114,7 +114,8 @@ The isolated supplement does not lift native QUIC promotion or service holds.
 
 ## Published Eunomia provider
 
-The Atlas migration uses the released Eunomia 0.12.1 from crates.io.
+The Atlas migration uses Eunomia 0.12.2 from crates.io. The framebuffer
+owner requests its derive feature explicitly for Pod and Zeroable.
 `metis-platform` and `metis-ui-lang` are the existing direct owners of
 this layout dependency. The executable source policy admits the crates.io
 Eunomia edge for those two crates. Root and standalone fuzz locks resolve

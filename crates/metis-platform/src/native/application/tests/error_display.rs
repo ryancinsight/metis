@@ -1,7 +1,7 @@
 //! Error display tests for native host.
 
-use crate::native::application::NativeHostError;
-use crate::native::application::tests::probe::ProbeError;
+use crate::native::NativeHostError;
+use crate::native::session::tests::probe::ProbeError;
 use std::io;
 
 #[test]

@@ -55,6 +55,7 @@ impl<T: IpcTransport> FrontendApp<T> {
             "command-focus-patient",
             "command-theme-dark",
             "command-theme-system",
+            "command-copy-result",
             "btn-calc",
         ] {
             self.set_gradient(id, &palette.control)?;

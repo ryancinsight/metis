@@ -25,6 +25,7 @@ moirai-http.workspace = true
 metis-platform.workspace = true
 
 [dev-dependencies]
+metis-platform.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

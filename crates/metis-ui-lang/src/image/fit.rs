@@ -152,40 +152,40 @@ mod tests {
                 ImageTransform::Identity,
                 Rect::new(0, 0, 3, 5),
                 [
-                    A, A, B, BACKGROUND, A, A, B, BACKGROUND, C, C, D, BACKGROUND, C, C, D,
-                    BACKGROUND, E, E, BLENDED_F, BACKGROUND,
+                    A, B, B, BACKGROUND, A, B, B, BACKGROUND, C, D, D, BACKGROUND, E, BLENDED_F,
+                    BLENDED_F, BACKGROUND, E, BLENDED_F, BLENDED_F, BACKGROUND,
                 ],
             ),
             (
                 ImageTransform::FlipHorizontal,
                 Rect::new(0, 0, 3, 5),
                 [
-                    B, B, A, BACKGROUND, B, B, A, BACKGROUND, D, D, C, BACKGROUND, D, D, C,
-                    BACKGROUND, BLENDED_F, BLENDED_F, E, BACKGROUND,
+                    B, A, A, BACKGROUND, B, A, A, BACKGROUND, D, C, C, BACKGROUND, BLENDED_F, E, E,
+                    BACKGROUND, BLENDED_F, E, E, BACKGROUND,
                 ],
             ),
             (
                 ImageTransform::FlipVertical,
                 Rect::new(0, 0, 3, 5),
                 [
-                    E, E, BLENDED_F, BACKGROUND, E, E, BLENDED_F, BACKGROUND, C, C, D, BACKGROUND,
-                    C, C, D, BACKGROUND, A, A, B, BACKGROUND,
+                    E, BLENDED_F, BLENDED_F, BACKGROUND, E, BLENDED_F, BLENDED_F, BACKGROUND, C, D,
+                    D, BACKGROUND, A, B, B, BACKGROUND, A, B, B, BACKGROUND,
                 ],
             ),
             (
                 ImageTransform::RotateClockwise,
                 Rect::new(0, 1, 4, 2),
                 [
-                    BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, E, E, C, A, BLENDED_F,
-                    BLENDED_F, D, B, BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND,
-                    BACKGROUND, BACKGROUND, BACKGROUND,
+                    BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, E, C, C, A, BLENDED_F, D, D, B,
+                    BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND,
+                    BACKGROUND, BACKGROUND,
                 ],
             ),
             (
                 ImageTransform::RotateCounterClockwise,
                 Rect::new(0, 1, 4, 2),
                 [
-                    BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, B, B, D, BLENDED_F, A, A, C, E,
+                    BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, B, D, D, BLENDED_F, A, C, C, E,
                     BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND, BACKGROUND,
                     BACKGROUND, BACKGROUND,
                 ],

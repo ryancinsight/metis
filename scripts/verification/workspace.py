@@ -20,6 +20,8 @@ REGISTRY_BOUNDARIES = {
     # Native entry logging and test span capture use the canonical tracing
     # crates; no Atlas provider supplies a tracing subscriber implementation.
     ("metis-host", "tracing-subscriber"),
+    ("metis-ui-lang", "tracing"),
+    ("metis-ui-lang", "tracing-subscriber"),
     ("metis-core", "tracing"),
     ("metis-core", "tracing-subscriber"),
     ("metis-web", "tracing"),

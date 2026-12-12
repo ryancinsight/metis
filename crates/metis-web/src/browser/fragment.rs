@@ -159,6 +159,9 @@ pub(crate) fn listeners(
                 let _ = task_cleanup.borrow_mut().take();
                 return;
             }
+            // Both a fragment and its rejection write outside the workbench
+            // render pass. Mark before applying even a partial provider write.
+            crate::dom_cache::external_write();
             match result {
                 Ok(patch_set) => {
                     if apply_patch_set::<WorkbenchTargets>(

@@ -8,12 +8,6 @@ mod round_rect;
 mod shadow;
 mod stroke;
 
-const LEFT: u8 = 1;
-const RIGHT: u8 = 2;
-const TOP: u8 = 4;
-const BOTTOM: u8 = 8;
-const CLIP_BOUNDARY_COUNT: usize = 4;
-
 use gradient::PlacedGradient;
 pub use gradient::{GradientStop, LinearGradient, MAX_GRADIENT_STOPS};
 pub use line::RasterLine;
@@ -153,106 +147,14 @@ pub fn draw_rect_outline(
 
 /// Draws a clipped one-pixel line with source-over compositing.
 ///
-/// Endpoints may be outside the framebuffer. Integer clipping happens before
-/// Bresenham traversal, so an adversarial segment cannot force work proportional
-/// to its off-screen length. The viewport is the inclusive pixel rectangle.
-///
-/// # Panics
-///
-/// Does not panic for a valid [`Framebuffer`]; the conversion checks encode the
-/// clipping invariant that every traversed coordinate fits the framebuffer's
-/// signed coordinate range.
+/// The visible pixels are the intersection of the original ordered
+/// Bresenham path with the active framebuffer clip. Work is logarithmic
+/// in the endpoint distance plus one visit per visible pixel.
 pub fn draw_line(fb: &mut Framebuffer, start: (i32, i32), end: (i32, i32), color: Color) {
-    let frame = Rect::new(
-        0,
-        0,
-        i32::try_from(fb.width()).expect("invariant: framebuffer width fits i32"),
-        i32::try_from(fb.height()).expect("invariant: framebuffer height fits i32"),
-    );
-    let Some(line) = RasterLine::clipped(start, end, frame) else {
+    let Some(line) = RasterLine::clipped(start, end, fb.clip().rect()) else {
         return;
     };
     line.for_each_pixel(|x, y| fb.blend_pixel(x, y, color));
-}
-
-fn clip_line(
-    mut x0: i64,
-    mut y0: i64,
-    mut x1: i64,
-    mut y1: i64,
-    max_x: i64,
-    max_y: i64,
-) -> Option<(i64, i64, i64, i64)> {
-    // Cohen-Sutherland endpoint clipping follows Newman and Sproull,
-    // Principles of Interactive Computer Graphics, 2nd ed., section 5-1.
-    // The clip window includes coordinates from zero through each finite
-    // maximum. An intersection fixes only its selected boundary coordinate;
-    // preserving the other coordinate lets the next outcode reject a line
-    // that misses the window beyond an adjacent edge. Each endpoint has at
-    // most one horizontal and one vertical outside bit, so it can cross at
-    // most two selected boundaries. Four updates cover both endpoints;
-    // acceptance is checked after every update, including the fourth.
-    let mut first = out_code(x0, y0, max_x, max_y);
-    let mut second = out_code(x1, y1, max_x, max_y);
-    for _ in 0..CLIP_BOUNDARY_COUNT {
-        if first | second == 0 {
-            return Some((x0, y0, x1, y1));
-        }
-        if first & second != 0 {
-            return None;
-        }
-        let outside = if first != 0 { first } else { second };
-        let (x, y) = if outside & TOP != 0 {
-            let y = 0;
-            (interpolate(y0, x0, y1, x1, y), y)
-        } else if outside & BOTTOM != 0 {
-            let y = max_y;
-            (interpolate(y0, x0, y1, x1, y), y)
-        } else if outside & RIGHT != 0 {
-            let x = max_x;
-            (x, interpolate(x0, y0, x1, y1, x))
-        } else {
-            let x = 0;
-            (x, interpolate(x0, y0, x1, y1, x))
-        };
-        if outside == first {
-            x0 = x;
-            y0 = y;
-            first = out_code(x0, y0, max_x, max_y);
-        } else {
-            x1 = x;
-            y1 = y;
-            second = out_code(x1, y1, max_x, max_y);
-        }
-        if first | second == 0 {
-            return Some((x0, y0, x1, y1));
-        }
-    }
-    None
-}
-
-fn out_code(x: i64, y: i64, max_x: i64, max_y: i64) -> u8 {
-    (if x < 0 {
-        LEFT
-    } else if x > max_x {
-        RIGHT
-    } else {
-        0
-    }) | (if y < 0 {
-        TOP
-    } else if y > max_y {
-        BOTTOM
-    } else {
-        0
-    })
-}
-
-fn interpolate(first_a: i64, first_b: i64, second_a: i64, second_b: i64, target: i64) -> i64 {
-    let numerator =
-        (i128::from(second_b) - i128::from(first_b)) * (i128::from(target) - i128::from(first_a));
-    let denominator = i128::from(second_a) - i128::from(first_a);
-    let value = i128::from(first_b) + numerator / denominator;
-    i64::try_from(value).expect("invariant: line interpolation remains in coordinate range")
 }
 
 #[cfg(test)]

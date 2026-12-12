@@ -164,7 +164,7 @@ fn line_rectangle_intersection_rejects_disjoint_axis_ranges() {
 }
 
 #[test]
-fn line_clipping_accepts_after_four_boundary_updates() {
+fn clipping_preserves_the_original_minor_axis_phase() {
     let rect = Rect::new(0, 0, 4, 3);
     let line = RasterLine::clipped((-10, -4), (6, 3), rect).expect("line crosses bounds");
     assert!(line.intersects(rect));
@@ -173,17 +173,17 @@ fn line_clipping_accepts_after_four_boundary_updates() {
     draw_line(&mut fb, (-10, -4), (6, 3), Color::BLUE);
     let expected = [
         ((0, 0), Color::BLUE),
-        ((1, 0), Color::BLUE),
+        ((1, 0), Color::TRANSPARENT),
         ((2, 0), Color::TRANSPARENT),
         ((3, 0), Color::TRANSPARENT),
         ((0, 1), Color::TRANSPARENT),
-        ((1, 1), Color::TRANSPARENT),
+        ((1, 1), Color::BLUE),
         ((2, 1), Color::BLUE),
-        ((3, 1), Color::BLUE),
+        ((3, 1), Color::TRANSPARENT),
         ((0, 2), Color::TRANSPARENT),
         ((1, 2), Color::TRANSPARENT),
         ((2, 2), Color::TRANSPARENT),
-        ((3, 2), Color::TRANSPARENT),
+        ((3, 2), Color::BLUE),
     ];
     for ((x, y), pixel) in expected {
         assert_eq!(fb.get_pixel(x, y), pixel);
@@ -233,7 +233,7 @@ fn clipped_raster_line_queries_keep_the_draw_phase() {
             );
         }
     }
-    assert_eq!(line.endpoints(), ((0, 0), (3, 1)));
+    assert_eq!(line.endpoints(), ((0, 0), (3, 2)));
 }
 
 #[test]

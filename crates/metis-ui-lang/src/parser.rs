@@ -17,7 +17,7 @@ pub const MAX_NODES: usize = 4096;
 /// Maximum attributes on a single element.
 pub const MAX_ATTRIBUTES: usize = 64;
 
-/// Parses one complete document, trimming text-node boundary whitespace.
+/// Parses one complete document, collapsing CSS whitespace within text nodes.
 ///
 /// # Errors
 /// Rejects malformed syntax, duplicate attributes, trailing content, mismatched or
@@ -60,6 +60,29 @@ pub(crate) fn copy_text(text: &str) -> Result<String> {
         .map_err(|_| limit_error("Text allocation failed"))?;
     result.push_str(text);
     Ok(result)
+}
+
+/// The markup subset has normal white space. Collapse segment breaks,
+/// spaces and tabs once so measurement, paint and semantic text agree.
+/// A non-breaking space is content, including at a node boundary.
+fn normal_text(input: &str) -> Result<String> {
+    let mut output = String::new();
+    output
+        .try_reserve_exact(input.len())
+        .map_err(|_| limit_error("Text allocation failed"))?;
+    let mut space = false;
+    for ch in input.chars() {
+        if matches!(ch, ' ' | '\t' | '\r' | '\n' | '\u{c}') {
+            space = !output.is_empty();
+        } else {
+            if space {
+                output.push(' ');
+            }
+            output.push(ch);
+            space = false;
+        }
+    }
+    Ok(output)
 }
 
 struct Parser<'input> {
@@ -127,12 +150,12 @@ impl Parser<'_> {
             } else {
                 let start = self.pos;
                 self.advance_until('<');
-                let text = self.input[start..self.pos].trim();
+                let text = normal_text(&self.input[start..self.pos])?;
                 if text.is_empty() {
                     continue;
                 }
                 self.add_node()?;
-                DomNode::Text(copy_text(text)?)
+                DomNode::Text(text)
             };
             element
                 .children

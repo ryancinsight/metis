@@ -163,6 +163,36 @@ fn info_plist(
 }
 
 #[cfg(any(not(windows), test))]
+fn linux_resource(id: &str, destination: &str) -> String {
+    format!("usr/share/{id}/{destination}")
+}
+
+/// Check Linux-only header constraints before invoking Cargo. A 100-byte
+/// binary name fits even with the usr/bin prefix, but a generated suffix
+/// or a nested resource can exceed a field independently of total length.
+#[cfg(any(target_os = "linux", test))]
+pub(super) fn check_linux_paths(application: &Application) -> Result<()> {
+    for resource in &application.resources {
+        split_tar_path(&linux_resource(&application.id, &resource.destination))?;
+    }
+    split_tar_path(&desktop_path(&application.id))?;
+    if !application.file_associations.is_empty() {
+        split_tar_path(&mime_path(&application.id))?;
+    }
+    Ok(())
+}
+
+#[cfg(any(not(windows), test))]
+fn desktop_path(id: &str) -> String {
+    format!("usr/share/applications/{id}.desktop")
+}
+
+#[cfg(any(not(windows), test))]
+fn mime_path(id: &str) -> String {
+    format!("usr/share/mime/packages/{id}.xml")
+}
+
+#[cfg(any(not(windows), test))]
 fn linux_archive(
     application: &Application,
     output: &Path,
@@ -182,7 +212,7 @@ fn linux_archive(
         let package_path = if binaries.contains(destination) {
             format!("usr/bin/{destination}")
         } else {
-            format!("usr/share/{}/{destination}", application.id)
+            linux_resource(&application.id, destination)
         };
         records.push(archive.add_file(
             source,
@@ -194,11 +224,11 @@ fn linux_archive(
             },
         )?);
     }
-    let desktop_path = format!("usr/share/applications/{}.desktop", application.id);
+    let desktop_path = desktop_path(&application.id);
     let desktop = desktop_entry(application, entry);
     records.push(archive.add_bytes(&desktop_path, desktop.as_bytes(), 0o644)?);
     if let Some(package) = file_associations::mime_package(application) {
-        let package_path = format!("usr/share/mime/packages/{}.xml", application.id);
+        let package_path = mime_path(&application.id);
         records.push(archive.add_bytes(&package_path, package.as_bytes(), 0o644)?);
     }
     let (bytes, sha256) = archive.finish()?;
@@ -373,12 +403,19 @@ fn split_tar_path(path: &str) -> Result<(&str, &str)> {
     if path.len() <= 100 {
         return Ok((path, ""));
     }
-    let Some(index) = path.rfind('/') else {
+    // Only the rightmost slash within 155 bytes can give the shortest
+    // legal name. Earlier slashes lengthen the suffix. Search by byte
+    // offset without slicing a UTF-8 code point at the prefix boundary.
+    let Some(index) = path
+        .rmatch_indices('/')
+        .map(|(i, _)| i)
+        .find(|&i| i <= 155 && i > 0 && i + 1 < path.len())
+    else {
         return Err("tar path exceeds the USTAR name field".into());
     };
     let (prefix, name) = path.split_at(index);
     let name = &name[1..];
-    if prefix.len() > 155 || name.len() > 100 {
+    if name.len() > 100 {
         return Err("tar path exceeds the USTAR prefix and name fields".into());
     }
     Ok((name, prefix))

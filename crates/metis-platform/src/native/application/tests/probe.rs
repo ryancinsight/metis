@@ -2,7 +2,7 @@
 
 use crate::Framebuffer;
 use crate::native::WindowEvent;
-use crate::native::application::{NativeApplication, NativeFlow};
+use crate::native::{NativeApplication, NativeFlow};
 use std::error::Error;
 use std::fmt;
 
