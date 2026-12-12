@@ -83,8 +83,12 @@ PUBLISHED_ATLAS_PROVIDERS = {
 }
 
 
-def registry_boundary(package, dependency, source):
+def registry_boundary(package, dependency, source, kind=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
+    # The browser readback fixture uses the scientific producer only as a
+    # development dependency. The production canvas host remains generic.
+    if package == "metis-web" and dependency == "iris-viz":
+        return kind == "dev" and source == "registry+https://github.com/rust-lang/crates.io-index"
     if dependency in PUBLISHED_ATLAS_PROVIDERS:
         return (source == "registry+https://github.com/rust-lang/crates.io-index"
                 and package in PUBLISHED_ATLAS_PROVIDERS[dependency])

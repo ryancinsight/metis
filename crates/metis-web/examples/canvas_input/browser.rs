@@ -1,5 +1,6 @@
 use crate::canvas::{CanvasEvent, CanvasPointerEvent, CanvasSurface};
-use crate::frames::{Frame, aspect_frame};
+use crate::frames::{Frame, aspect_frame, iris_heatmap_frame};
+use crate::interaction::InteractiveHeatmap;
 use moirai_pal::wasm::{WebDocument, WebEventListener};
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -16,6 +17,7 @@ thread_local! {
 
 struct Application {
     surface: Option<CanvasSurface>,
+    heatmap: Option<InteractiveHeatmap>,
     controls: [WebEventListener; 4],
 }
 
@@ -77,12 +79,20 @@ fn activate() -> io::Result<()> {
         let surface = CanvasSurface::from_current_document_with_input("canvas-input")?;
         surface.present(&Frame::new(WIDTH, HEIGHT, &COLOR.repeat(PIXELS)))?;
         application.surface = Some(surface);
+        application.heatmap = None;
         status("ready")
     })
 }
 
 fn present_aspect(case: &str) -> io::Result<()> {
-    let frame = aspect_frame(case)?;
+    if case == "iris-interactive" {
+        return activate_heatmap();
+    }
+    let mut pixels = [0; 16];
+    let frame = match case {
+        "iris-heatmap" | "iris-heatmap-zoom" => iris_heatmap_frame(case, &mut pixels)?,
+        _ => aspect_frame(case)?,
+    };
     APPLICATION.with_borrow_mut(|slot| {
         let application = slot.as_mut().ok_or_else(|| {
             io::Error::new(
@@ -90,6 +100,9 @@ fn present_aspect(case: &str) -> io::Result<()> {
                 "canvas application is not mounted",
             )
         })?;
+        if application.heatmap.take().is_some() {
+            application.surface = None;
+        }
         if application.surface.is_none() {
             application.surface = Some(CanvasSurface::from_current_document("canvas-input")?);
         }
@@ -107,15 +120,49 @@ fn present_aspect(case: &str) -> io::Result<()> {
     })
 }
 
+fn activate_heatmap() -> io::Result<()> {
+    APPLICATION.with_borrow_mut(|slot| {
+        let application = slot.as_mut().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotConnected,
+                "canvas application is not mounted",
+            )
+        })?;
+        application.surface = None;
+        application.heatmap = None;
+        let heatmap = InteractiveHeatmap::new()?;
+        let surface = CanvasSurface::from_current_document_with_input("canvas-input")?;
+        surface.present(&heatmap.frame())?;
+        status(&heatmap.status())?;
+        application.surface = Some(surface);
+        application.heatmap = Some(heatmap);
+        Ok(())
+    })
+}
+
 fn drain() -> io::Result<()> {
-    APPLICATION.with_borrow(|application| {
-        let Some(surface) = application
-            .as_ref()
-            .and_then(|application| application.surface.as_ref())
-        else {
+    APPLICATION.with_borrow_mut(|slot| {
+        let Some(application) = slot.as_mut() else {
             return status("stopped");
         };
-        let events = surface.take_events().map_err(io::Error::other)?;
+        let Some(surface) = application.surface.as_ref() else {
+            return status("stopped");
+        };
+        let events = match surface.take_events() {
+            Ok(events) => events,
+            Err(error) => {
+                if let Some(heatmap) = &mut application.heatmap {
+                    heatmap.cancel();
+                }
+                return Err(io::Error::other(error));
+            }
+        };
+        if let Some(heatmap) = &mut application.heatmap {
+            if heatmap.apply(&events)? {
+                surface.present(&heatmap.frame())?;
+            }
+            return status(&heatmap.status());
+        }
         let mut output = String::from("{\"events\":[");
         for (index, event) in events.into_iter().enumerate() {
             let CanvasEvent::Pointer(pointer) = event else {
@@ -143,6 +190,7 @@ fn stop() -> io::Result<()> {
             )
         })?;
         application.surface = None;
+        application.heatmap = None;
         status("stopped")
     })
 }
@@ -183,6 +231,7 @@ fn mount() -> io::Result<()> {
     APPLICATION.with_borrow_mut(|application| {
         *application = Some(Application {
             surface: None,
+            heatmap: None,
             controls,
         });
     });

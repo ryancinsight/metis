@@ -1,14 +1,8 @@
 # Open capability and evidence risks
 
-## Fractional disks
+## Browser canvas and clipboard [patch]
 
-[minor] [#668](https://github.com/ryancinsight/metis/pull/668) targets 0.6.0.
-For center (2.25, 2.75) and radius 1.25, independent horizontal chord
-intersections at 16 midpoints per row give all 25 expected alpha bytes.
-Their sum is 1,254. Translating the center to (−0.25, 0.75) leaves exactly
-239 and 170 in the first column. The existing compositor clips and blends
-each covered pixel once. These checks qualify the sampled raster only.
-The scientific browser fixture still needs independent engine evidence.
+[PR #660](https://github.com/ryancinsight/metis/pull/660) and main added independent jobs to the same browser step sequence. Run the canvas first, then the Chromium clipboard and workbench traces whenever their driver started successfully. Any failed trace still fails the browser job. The example uses registry Iris 0.2.2 as a development dependency. Local verification passed 85 web tests and 62 harness tests. [Safari qualification](https://github.com/ryancinsight/metis/issues/664) requires the real hosted traces.
 
 ## Clipped raster paths
 
@@ -31,6 +25,16 @@ compilation and all 12 visual comparisons pass. With a minor release
 assumption, cargo-semver-checks against 687e4b4c passes 196 checks per
 crate with 57 skipped each. This is source compatibility evidence only.
 The same checks pass against 687e4b4c on integrated `02edc7a5` with [hosted verification](https://github.com/ryancinsight/metis/actions/runs/48904766103).
+
+## Fractional disks
+
+[minor] [#668](https://github.com/ryancinsight/metis/pull/668) targets 0.6.0.
+For center (2.25, 2.75) and radius 1.25, independent horizontal chord
+intersections at 16 midpoints per row give all 25 expected alpha bytes.
+Their sum is 1,254. Translating the center to (−0.25, 0.75) leaves exactly
+239 and 170 in the first column. The existing compositor clips and blends
+each covered pixel once. These checks qualify the sampled raster only.
+Browser interaction is qualified separately by the canvas trace.
 
 ## Presentation and packaging regressions
 

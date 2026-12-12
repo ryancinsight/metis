@@ -12,3 +12,7 @@ mod browser;
 #[cfg(target_arch = "wasm32")]
 #[path = "canvas_input/frames.rs"]
 mod frames;
+
+#[cfg(target_arch = "wasm32")]
+#[path = "canvas_input/interaction.rs"]
+mod interaction;
