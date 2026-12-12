@@ -22,6 +22,7 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Replay error recovery, fragment restoration and group/row reuse in Chrome with the local service. Verify rejected keyboard, IME and accessibility edits through the native event loop, including same-batch recovery at 128 UTF-8 bytes.
 - [x] [patch] Verify every channel of an independent nonuniform Canvas2D bitmap and the application bitmap alongside the physical screenshot in the browser input trace.
+- [x] [patch] Resolve Iris 0.2.2 and Eunomia 0.12.2 in both locked graphs. Build the release canvas example for WebAssembly and test the workflow and browser harness.
 - [ ] [patch] Qualify native Safari file admission and scientific fixtures separately under [#664](https://github.com/ryancinsight/metis/issues/664).
 - [x] [patch] Add a Chromium replay of the 1 MiB clipboard boundary. Require unchanged note and selection, exact copy-back and a successful subsequent edit in the hosted browser workflow.
 - [x] [patch] Align the standalone fuzz graph to Moirai 2bb509c3 and compile all 14 targets on nightly-2026-08-01.
