@@ -9,6 +9,17 @@ the existing Win32 provider and target-specific AppKit, X11 and Wayland
 surfaces. `NativeSession::open` creates a real window or reports an error.
 The offscreen and browser commands remain independently selectable.
 
+**Hosted desktop runs at `eadf9218`.** [Windows](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162)
+passes both live window cases and the Win32 resize, Return, pointer, GDI
+and shutdown journey. Frontend 2836 submitted at 900 × 700 with sequences
+2 and 3. [macOS](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509164)
+and [Linux](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509133)
+also pass. The workflow identified a ShellCheck diagnostic for the Weston
+startup command and three module manifests over the Atlas implementation
+budget. The follow-up keeps the socket wait in the parent shell, moves the
+desktop and offscreen implementations to their own files and leaves the
+private Windows adapters in charge of their public exports.
+
 **After merging main.** Candidate `7dcb9640` integrates `d4f6fd59`. The
 commands below pass with 953 workspace tests, 57 doctests, both AppKit
 window cases, strict workspace and cross-target Clippy, formatting,
@@ -26,8 +37,7 @@ sessions each report 1600 × 1200 on first presentation and submission.
 The follow-up changes only tests, scripts, workflow and documentation.
 Its 492 Python tests pass, including rejection of stale owners, wrong
 rates, duplicate submissions and premature shutdown. Actionlint 1.7.12
-with ShellCheck 0.12.0 passes on the desktop workflow. A Windows host
-still needs to run the [Win32 journey](scripts/windows_native_input.py).
+with ShellCheck 0.12.0 passes on the desktop workflow. The [Win32 journey](scripts/windows_native_input.py) runs on the hosted desktop above.
 
 **Executed on Apple Silicon at `e6dfa3f3`.** Core Graphics listed the interactive
 child's visible window. The desktop suite below runs the real supervised
@@ -73,8 +83,7 @@ paths remain untested. Both displays are virtual.
 freestanding ring headers). These checks do not link or run an OS window.
 The [display jobs](.github/workflows/native-transport.yml) exercise AppKit,
 Win32, Xvfb and headless Weston. They include Linux display denial, X11
-server input and a Win32 focus, resize, SendInput and GDI readback test. Hosted execution and Windows runtime
-evidence remain pending. Collect unlocked input, IME, monitor, redraw and
+server input and a Win32 focus, resize, SendInput and GDI readback test. Collect additional installed-host IME, monitor, redraw and
 shutdown evidence, then
 qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancinsight/metis/issues/629).
 The macOS and Linux adapters retain accessibility projections locally.

@@ -109,7 +109,14 @@ jobs:
           weston --backend=headless-backend.so --width=1920 --height=1440 --scale=2 --socket="$WAYLAND_DISPLAY" --idle-time=0 &
           compositor=$!
           trap 'kill "$compositor"; wait "$compositor"' EXIT
-          timeout 10 bash -c 'until test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"; do sleep 0.1; done'
+          deadline=$((SECONDS + 10))
+          until test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"; do
+            if (( SECONDS >= deadline )) || ! kill -0 "$compositor"; then
+              echo "Weston did not open its Wayland display" >&2
+              exit 1
+            fi
+            sleep 0.1
+          done
           cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
           plan='[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]'
           target/debug/metis-app --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"

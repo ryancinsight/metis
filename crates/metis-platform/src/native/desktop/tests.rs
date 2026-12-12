@@ -1,9 +1,9 @@
 use super::{
+    MAX_TITLE_UNITS, WindowConfig,
     input::{Input, dpi},
     pixels::Pixels,
-    *,
 };
-use crate::{Color, Rect};
+use crate::{Color, Framebuffer, Rect, native::WindowEvent};
 use tracing::info_span;
 use winit::{
     dpi::PhysicalPosition,

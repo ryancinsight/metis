@@ -123,7 +123,7 @@ Use `--metis-native-drive` with the same plan for an offscreen run. See
 [the command reference](crates/metis-app/README.md#drive-the-native-form).
 For your own Métis application, enable the `metis-platform` feature
 `desktop` and use [`NativeSession::open`](crates/metis-platform/src/native/application.rs)
-on the main thread. [`NativeDriver::new`](crates/metis-platform/src/native/driver/mod.rs)
+on the main thread. [`NativeDriver::new`](crates/metis-platform/src/native/driver/offscreen.rs)
 provides an offscreen RGBA frame. Each driver owns its application and
 accepts the same native events. Neither attaches to other processes.
 
