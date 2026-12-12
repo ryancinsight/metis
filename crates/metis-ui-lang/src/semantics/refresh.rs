@@ -13,9 +13,9 @@
 //! that changed shape falls back to [`SemanticTree::from_document`].
 
 use super::{
-    MAX_SEMANTIC_TEXT_BYTES, SemanticNode, SemanticTree, actions_for, append_normalized,
-    boolean_attribute, bounded_id, limit_error, markup_error, normalize_text, optional_boolean,
-    role_for,
+    MAX_SEMANTIC_TEXT_BYTES, SemanticNode, SemanticRole, SemanticTree, actions_for,
+    append_normalized, boolean_attribute, bounded_id, limit_error, markup_error, normalize_text,
+    optional_boolean, role_for,
 };
 use crate::dom::{DomDocument, DomElement, DomNode};
 use crate::parser::{MAX_DEPTH, MAX_NODES};
@@ -71,6 +71,7 @@ impl SemanticTree {
 /// A new scan never reuses cached text from a previous document.
 struct Target<'a> {
     element: &'a DomElement,
+    hidden: bool,
     content: OnceCell<Result<String>>,
 }
 
@@ -93,7 +94,7 @@ impl<'a> Scan<'a> {
     fn index(document: &'a DomDocument, changed: &[String]) -> Result<Self> {
         let mut scan = Self::default();
         let mut path = Vec::new();
-        scan.element(&document.root, 1, &mut path, changed)?;
+        scan.element(&document.root, 1, &mut path, changed, false, false)?;
         scan.references(&document.root, &mut path)?;
         Ok(scan)
     }
@@ -105,33 +106,43 @@ impl<'a> Scan<'a> {
         depth: usize,
         path: &mut Vec<*const DomElement>,
         changed: &[String],
+        inherited_hidden: bool,
+        ancestor_edited: bool,
     ) -> Result<()> {
         if depth > MAX_DEPTH {
             return Err(limit_error("Semantic tree depth limit exceeded"));
         }
         self.count_node()?;
         let address = pointer(element);
+        let hidden = inherited_hidden || locally_hidden(element)?;
+        let mut edited = ancestor_edited;
         if let Some(id) = element.id() {
             bounded_id(id)?;
             let target = Target {
                 element,
+                hidden,
                 content: OnceCell::new(),
             };
             if self.ids.insert(id, target).is_some() {
                 return Err(markup_error("Semantic element IDs must be unique"));
             }
             if changed.iter().any(|changed| changed == id) {
-                // An ancestor's name aggregates its descendants' content, so
-                // every element on the path to an edit is rebuilt.
                 self.invalid.extend(path.iter().copied());
-                self.invalid.insert(address);
+                edited = true;
             }
+        }
+        // An edit above a referenced ID can change whether its descendants
+        // contribute via the hidden-target exception, even outside this branch.
+        if edited {
+            self.invalid.insert(address);
         }
         self.elements += 1;
         path.push(address);
         for child in &element.children {
             match child {
-                DomNode::Element(child) => self.element(child, depth + 1, path, changed)?,
+                DomNode::Element(child) => {
+                    self.element(child, depth + 1, path, changed, hidden, edited)?;
+                }
                 DomNode::Text(text) => {
                     if text.len() > MAX_SEMANTIC_TEXT_BYTES {
                         return Err(limit_error("Semantic text node exceeds its byte limit"));
@@ -215,20 +226,13 @@ fn rebuild(
         other => other,
     };
     let role = role_for(element)?;
-    let local_hidden = element.attributes.contains_key("hidden")
-        || boolean_attribute(element, "aria-hidden")?.unwrap_or(false);
-    // Visibility is inherited through the semantic subtree, so an edit that
-    // changes it here changes every descendant.
-    let hidden = inherited_hidden || local_hidden;
+    let hidden = inherited_hidden || locally_hidden(element)?;
     let disabled = element.attributes.contains_key("disabled")
         || boolean_attribute(element, "aria-disabled")?.unwrap_or(false);
-    let name = match element.attributes.get("aria-label") {
-        Some(value) => normalize_text(value)?,
-        None => match element.attributes.get("aria-labelledby") {
-            Some(value) => referenced_text(value, scan)?,
-            None => subtree_content(element)?,
-        },
-    };
+    let mut name = String::new();
+    if !hidden {
+        alternative(element, scan, Source::Name(role), &mut name)?;
+    }
     let description = match element.attributes.get("aria-description") {
         Some(value) => Some(normalize_text(value)?),
         None => element
@@ -320,39 +324,69 @@ fn element_elements(element: &DomElement) -> impl Iterator<Item = &DomElement> {
     })
 }
 
-/// The element's text content: its text nodes and its descendants' content,
-/// each normalized and joined by single spaces.
-fn subtree_content(element: &DomElement) -> Result<String> {
-    // One buffer sized for the text the element holds: normalization shortens
-    // each part and the join adds at most one separator per part, so this
-    // capacity is never exceeded and the join requests nothing further.
-    let (bytes, parts) = text_extent(element);
-    let capacity = bytes.saturating_add(parts).min(MAX_SEMANTIC_TEXT_BYTES);
-    let mut content = String::with_capacity(capacity);
-    append_content(element, &mut content)?;
-    Ok(content)
+fn locally_hidden(element: &DomElement) -> Result<bool> {
+    Ok(element.attributes.contains_key("hidden")
+        || boolean_attribute(element, "aria-hidden")?.unwrap_or(false))
 }
 
-/// The UTF-8 bytes of the text `element` holds, and how many text nodes hold
-/// them.
-fn text_extent(element: &DomElement) -> (usize, usize) {
-    element
-        .children
-        .iter()
-        .map(|child| match child {
-            DomNode::Element(child) => text_extent(child),
-            DomNode::Text(text) => (text.len(), 1),
-        })
-        .fold((0, 0), |(bytes, parts), (child_bytes, child_parts)| {
-            (bytes.saturating_add(child_bytes), parts + child_parts)
-        })
+#[derive(Clone, Copy)]
+enum Source {
+    Name(SemanticRole),
+    Descendant,
+    Reference { include_hidden: bool },
 }
 
-fn append_content(element: &DomElement, content: &mut String) -> Result<()> {
+/// [Text alternative computation](https://www.w3.org/TR/accname-1.2/#computation-steps) for the admitted roles.
+/// Only a direct ID reference can enter a hidden subtree. Once inside a
+/// reference traversal, further labelledby edges are ignored. Thus even a
+/// self-reference takes at most one ID edge and two bounded DOM descents.
+fn alternative(
+    element: &DomElement,
+    scan: &Scan<'_>,
+    source: Source,
+    output: &mut String,
+) -> Result<()> {
+    if !matches!(source, Source::Reference { .. })
+        && let Some(ids) = element.attributes.get("aria-labelledby")
+        && !ids.trim().is_empty()
+    {
+        return append_normalized(output, &referenced_text(ids, scan)?);
+    }
+    if let Some(label) = element.attributes.get("aria-label")
+        && !label.trim().is_empty()
+    {
+        return append_text(output, label);
+    }
+    let next = match source {
+        Source::Name(role)
+            if !matches!(
+                role,
+                SemanticRole::Text
+                    | SemanticRole::Button
+                    | SemanticRole::CheckBox
+                    | SemanticRole::Radio
+                    | SemanticRole::MenuItem
+            ) =>
+        {
+            return Ok(());
+        }
+        Source::Reference { .. } => source,
+        _ => Source::Descendant,
+    };
     for child in &element.children {
         match child {
-            DomNode::Element(child) => append_content(child, content)?,
-            DomNode::Text(text) => append_text(content, text)?,
+            DomNode::Element(child) => {
+                if matches!(
+                    next,
+                    Source::Reference {
+                        include_hidden: true
+                    }
+                ) || !locally_hidden(child)?
+                {
+                    alternative(child, scan, next, output)?;
+                }
+            }
+            DomNode::Text(text) => append_text(output, text)?,
         }
     }
     Ok(())
@@ -382,9 +416,18 @@ fn referenced_text(value: &str, scan: &Scan<'_>) -> Result<String> {
     let mut result = String::new();
     for id in value.split_whitespace() {
         let target = &scan.ids[id]; // Scan::references validated every token.
-        let part = target
-            .content
-            .get_or_init(|| subtree_content(target.element));
+        let part = target.content.get_or_init(|| {
+            let mut text = String::new();
+            alternative(
+                target.element,
+                scan,
+                Source::Reference {
+                    include_hidden: target.hidden,
+                },
+                &mut text,
+            )?;
+            Ok(text)
+        });
         append_normalized(&mut result, part.as_deref().map_err(Clone::clone)?)?;
     }
     Ok(result)

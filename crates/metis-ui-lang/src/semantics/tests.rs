@@ -197,13 +197,18 @@ fn reference_references(value: &str, root: &DomElement) -> String {
 }
 
 fn reference_name(element: &DomElement, root: &DomElement) -> String {
+    if let Some(ids) = element.attributes.get("aria-labelledby") {
+        return reference_references(ids, root);
+    }
     if let Some(label) = element.attributes.get("aria-label") {
         return label.split_whitespace().collect::<Vec<_>>().join(" ");
     }
-    element.attributes.get("aria-labelledby").map_or_else(
-        || reference_content(element),
-        |references| reference_references(references, root),
-    )
+    match element.tag.as_str() {
+        "label" | "text" | "button" | "radio" | "checkbox" | "menuitem" => {
+            reference_content(element)
+        }
+        _ => String::new(),
+    }
 }
 
 fn find<'a>(element: &'a DomElement, id: &str) -> Option<&'a DomElement> {
@@ -242,7 +247,7 @@ fn assert_names(element: &DomElement, node: &SemanticNode, root: &DomElement) ->
 }
 
 #[test]
-fn names_equal_the_text_content_of_their_subtree_or_references() {
+fn names_obey_role_and_reference_precedence() {
     let documents = [
         "<screen id='root'>  Lead \n\t text <group id='a'> one <text id='b'>two  <label id='c'>\u{2003}three\u{a0}four </label></text>  </group> tail </screen>",
         "<screen><text id='t1'>First</text><text id='t2'>  </text><text id='t3'>Third  part</text><button id='go' aria-labelledby='t3 t2  t1'>ignored</button><input id='in' aria-describedby='t1 t3' aria-label='  Entry   field '/></screen>",
@@ -267,13 +272,22 @@ fn over_long_content_fails_only_where_a_name_reads_it() {
     let tree = SemanticTree::from_document(&parse_markup(&named).expect("document"))
         .expect("labels replace the contents a name would read");
     assert_eq!(tree.root.children[0].name, "Log");
-    let unnamed = format!(
-        "<screen aria-label='Form'><group><text>{long}</text><text>{long}</text></group></screen>"
-    );
-    assert_eq!(
-        SemanticTree::from_document(&parse_markup(&unnamed).expect("document"))
-            .expect_err("the group's name reads both texts")
-            .code,
-        ErrorCode::LayoutOverflow
-    );
+    let unnamed = format!("<screen><group><text>{long}</text><text>{long}</text></group></screen>");
+    let tree = SemanticTree::from_document(&parse_markup(&unnamed).expect("document"))
+        .expect("neither container has a content-derived name");
+    assert_eq!(tree.root.name, "");
+    assert_eq!(tree.root.children[0].name, "");
+    for markup in [
+        format!("<screen><button><text>{long}</text><text>{long}</text></button></screen>"),
+        format!(
+            "<screen><group id='g'><text>{long}</text><text>{long}</text></group><input aria-labelledby='g'/></screen>"
+        ),
+    ] {
+        assert_eq!(
+            SemanticTree::from_document(&parse_markup(&markup).expect("document"))
+                .expect_err("the requested text alternative exceeds the budget")
+                .code,
+            ErrorCode::LayoutOverflow
+        );
+    }
 }

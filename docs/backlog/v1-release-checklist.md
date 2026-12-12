@@ -17,7 +17,7 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active patch 0.5.1
 
-- [x] [patch] Match fresh semantic names and descriptions when text inside a referenced group changes.
+- [x] [patch] Match fresh semantic names and descriptions after nested edits, visibility changes and self-references. Verify the native command status after a theme change.
 
 - [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Replay error recovery, fragment restoration and group/row reuse in Chrome with the local service. Verify rejected keyboard, IME and accessibility edits through the native event loop, including same-batch recovery at 128 UTF-8 bytes.

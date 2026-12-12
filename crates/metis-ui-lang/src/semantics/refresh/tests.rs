@@ -36,7 +36,7 @@ fn assert_refresh_matches(
 }
 
 #[test]
-fn an_edited_label_renames_its_ancestors() {
+fn an_edited_label_leaves_the_application_unnamed() {
     let (mut document, tree) = projected();
     assert_eq!(
         document.set_text_content("patient", "Patient: PT-2"),
@@ -44,8 +44,7 @@ fn an_edited_label_renames_its_ancestors() {
     );
     let tree = assert_refresh_matches(&mut document, tree, &["patient"]);
     assert_eq!(tree.root.children[1].name, "Patient: PT-2");
-    // The root aggregates every descendant's content, so its name moved too.
-    assert_eq!(tree.root.name, "Clinical study Patient: PT-2 Save");
+    assert_eq!(tree.root.name, "");
 }
 
 #[test]
@@ -149,12 +148,7 @@ fn a_document_that_changed_shape_is_projected_from_scratch() {
 
 #[test]
 fn edited_descendant_refreshes_references_to_its_ancestor() {
-    let _trace = tracing::subscriber::set_default(
-        tracing_subscriber::fmt()
-            .with_test_writer()
-            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
-            .finish(),
-    );
+    let _trace = trace();
     let arrange = tracing::info_span!("arrange").entered();
     let mut document = parse_markup(
         "<screen><button aria-labelledby='caption'/><input aria-describedby='caption'/><group id='caption'>Open <text id='record'>study</text> now</group></screen>"
@@ -179,6 +173,78 @@ fn edited_descendant_refreshes_references_to_its_ancestor() {
     );
     assert_eq!(
         updated,
+        SemanticTree::from_document(&document).expect("fresh")
+    );
+}
+
+fn trace() -> tracing::subscriber::DefaultGuard {
+    tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    )
+}
+
+#[test]
+fn names_follow_role_visibility_and_the_referenced_text_alternative() {
+    let _trace = trace();
+    let arrange = tracing::info_span!("arrange").entered();
+    let mut document = parse_markup(
+        "<screen><button>View <text aria-label='record'>raw</text><text hidden='true'>omit</text><text aria-labelledby='caption'>ignored</text></button>
+        <group id='wrapper'><group id='caption'>Study <text aria-hidden='true'>A</text></group></group>
+        <button aria-label='fallback' aria-labelledby='caption'>ignored</button>
+        <button id='self' aria-labelledby='self caption' aria-label='Show'/>
+        <nav>Menu</nav><dialog>Message</dialog><menu>Actions</menu><table>Data</table>
+        <toolbar>Tools</toolbar><checkbox>Ready</checkbox><menuitem>Open</menuitem><radio>One</radio></screen>"
+    ).expect("roles");
+    drop(arrange);
+    let tree = tracing::info_span!("act")
+        .in_scope(|| SemanticTree::from_document(&document))
+        .expect("projection");
+    let names = |tree: &SemanticTree| {
+        tree.root
+            .children
+            .iter()
+            .map(|node| node.name.clone())
+            .collect::<Vec<_>>()
+    };
+    tracing::info_span!("assert").in_scope(|| {
+        assert_eq!(tree.root.name, "");
+        assert_eq!(
+            names(&tree),
+            [
+                "View record Study",
+                "",
+                "Study",
+                "Show Study",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "Ready",
+                "Open",
+                "One"
+            ]
+        );
+    });
+    let act = tracing::info_span!("act").entered();
+    assert_eq!(
+        document.set_attribute("wrapper", "aria-hidden", "true"),
+        crate::Edit::Changed
+    );
+    let refreshed = tree
+        .refresh(&document, &["wrapper".into()])
+        .expect("refresh");
+    drop(act);
+    let _assert = tracing::info_span!("assert").entered();
+    assert_eq!(
+        names(&refreshed)[..4],
+        ["View record Study A", "", "Study A", "Show Study A"]
+    );
+    assert_eq!(
+        refreshed,
         SemanticTree::from_document(&document).expect("fresh")
     );
 }

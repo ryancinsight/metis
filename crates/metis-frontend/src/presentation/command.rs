@@ -51,6 +51,7 @@ impl<T: metis_ipc::IpcTransport> FrontendApp<T> {
             doc.restyle("command-menu", |style| style.display = display),
             || "Authored form is missing command menu".to_owned(),
         )?;
+        set_attribute(doc, "command-status", "aria-label", &self.command_status)?;
         set_text(doc, "command-status", &self.command_status)
     }
 }
