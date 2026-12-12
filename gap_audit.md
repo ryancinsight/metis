@@ -1,5 +1,14 @@
 # Open capability and evidence risks
 
+## Clipboard write admission [major]
+
+At `d4f6fd59` the advertised ceiling was 1 MiB. Both public regressions in
+[the frame test](crates/metis-core/tests/clipboard.rs) failed. The
+[approved contract](docs/adr/0064-clipboard-write-frame.md) reserves the
+110 bytes of envelope and text metadata. The registered command fills the
+frame at the limit and the first excess byte fails before dispatch.
+Installed clipboard access remains a separate host check.
+
 ## Browser dispatch
 
 [patch] On manual run [5b9e30d6](https://github.com/ryancinsight/metis/actions/runs/48999482002)
@@ -11,6 +20,15 @@ prerequisite to succeed. The two regression cases fail on the old conditions
 and pass with the fix. Keep the aggregate requirement for successful assets,
 all three engines and the comparison. Only a complete hosted run qualifies
 the browser path.
+
+On [d3de2ce0](https://github.com/ryancinsight/metis/actions/runs/49000352910),
+Chromium, Firefox and Safari each run the canvas, lifecycle and authenticated
+fragment traces. The [text comparison](https://github.com/ryancinsight/metis/actions/runs/49000352910/job/150717104669)
+passes five observations per engine. The three native jobs and the WebView2
+job pass on the same revision. An external Cargo application pinned to that
+commit passes the offscreen toggle and AppKit checks. It builds without
+embedded browser dependencies on the Mac and passes strict Clippy on all
+three target triples. These results precede the merge of the clipboard change.
 
 ## Desktop window sessions
 

@@ -2,6 +2,14 @@
 
 ## [0.6.0] - Unreleased
 
+### Breaking
+
+- [major] [Clipboard writes](docs/adr/0064-clipboard-write-frame.md) reject
+  more than 65,426 UTF-8 bytes at construction and decoding. Check
+  `text.len() <= MAX_CLIPBOARD_WRITE_BYTES` before requesting a nonempty
+  copy. Handle larger text in the application without truncating it. Direct
+  provider and browser limits remain 1 MiB.
+
 ### Added
 
 - [minor] Build `metis-app` with `--no-default-features` to omit the embedded

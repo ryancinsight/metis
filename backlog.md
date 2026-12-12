@@ -2,6 +2,7 @@
 
 <a id="METIS-STABLE-QUALIFICATION"></a>
 ## METIS-STABLE-QUALIFICATION — Metis stable-release qualification [patch]
+- [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
 - Status: todo; priority: verification
 - milestone: M-platform.
 - basis: 6e67f4c261a16be045ac667b277b8ea667a4c567
