@@ -13,7 +13,7 @@ use super::types::{
 /// Encode `inventory` to canonical bytes.
 ///
 /// Sorting is applied (providers by package id, tools by name, features
-/// sorted and deduplicated, environment by key then value, inputs by owner
+/// sorted and deduplicated, environment by unique key, inputs by owner
 /// then path, assets by destination), so equal inventories always produce
 /// equal bytes. The tool records identify `cargo`, `rustc`, and `wasm-bindgen`.
 /// The codec requires exactly one JavaScript plus one WASM asset, bounded counts,
@@ -44,14 +44,14 @@ pub fn encode(inventory: &EmbeddedModuleInventory) -> Result<Vec<u8>> {
     features.sort_unstable();
     features.dedup();
     let mut environment = inventory.config.environment.iter().collect::<Vec<_>>();
-    environment.sort_unstable();
+    environment.sort_unstable_by(|left, right| left.0.cmp(&right.0));
     let mut inputs = inventory.inputs.iter().collect::<Vec<_>>();
     inputs.sort_unstable_by(|a, b| (&a.owner, &a.path).cmp(&(&b.owner, &b.path)));
     let mut assets = inventory.assets.iter().collect::<Vec<_>>();
     assets.sort_unstable_by(|a, b| a.destination.cmp(&b.destination));
     check_providers(providers.iter().copied())?;
     check_tools(tools.iter().copied())?;
-    check_strict_order(environment.iter().copied())?;
+    check_strict_order(environment.iter().map(|(key, _)| key))?;
     check_assets(&assets)?;
 
     let mut out = Writer::default();
@@ -274,7 +274,7 @@ fn pull_config(cursor: &mut Cursor<'_>) -> Result<BuildConfiguration> {
         let value = cursor.string()?;
         environment.push((key, value));
     }
-    check_strict_order(environment.iter())?;
+    check_strict_order(environment.iter().map(|(key, _)| key))?;
     Ok(BuildConfiguration {
         profile,
         features,

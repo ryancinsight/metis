@@ -1,8 +1,41 @@
 # Changelog
 
+## [0.6.0] - Unreleased
+
+### Added
+
+- [minor] `RasterLine::source_endpoints` exposes the original ordered
+  endpoints. Use these for the line equation and `endpoints` for the visible
+  extent.
+
+### Fixed
+
+- [patch] Preserve the Bresenham phase across viewport and damage clips.
+  Draw, hit-test and exclude text anchors against the same visible pixels.
+
 ## [0.5.1] - Unreleased
 
 ### Fixed
+
+- [patch] Resolve whole percentages and margins against their containing
+  blocks, align overflowing children, collapse markup whitespace, sample
+  images at pixel centers, blend premultiplied colors and join reversed strokes.
+- [patch] Restrict content-derived names by role and visibility. Preserve explicit labels, referenced hidden content and the command status (#638).
+- [patch] Refresh labels and descriptions that reference an edited descendant’s parent. Preserve word boundaries after nested labels (#638).
+- [patch] Ignore invalid accessibility replacements and accept the next valid edit in the same event batch (#655).
+- [patch] Keep the native form alive on rejected edits, apply the active
+  palette to Copy result, clear stale explorer IDs, restore status after
+  external DOM writes and validate clipboard reads before updating controls.
+- [patch] Request readable Canvas2D storage in the browser input harness and verify both underlying bitmaps alongside the original screenshot (#664).
+- [patch] Verify the UTF-8 clipboard bound and recovery in the hosted Chromium workbench (#643).
+- [patch] Correct wheel direction and UTF-8 preview bounds. Validate unique
+  environment keys and exercise unknown fields with valid JSON.
+- [patch] Require Moirai PAL 0.12.1 for portable window events and
+  accessibility. Align the standalone fuzz lock with the workspace provider.
+- [patch] Exercise the Linux CLI and GLib desktop launch with literal
+  arguments, the USTAR name limit and an isolated installation prefix.
+- [patch] Quote desktop arguments, preflight Linux USTAR paths, repair zsh
+  and PowerShell completions and request Eunomia layout derives explicitly.
 
 - [patch] Use one browser transfer path for drops and picker selections.
   Rejected replacement input cancels the previous read. Transfer directly

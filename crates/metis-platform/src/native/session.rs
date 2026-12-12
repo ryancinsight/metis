@@ -1,6 +1,6 @@
 //! Application contract and window-independent retained-frame event loop.
 
-use super::{AccessibilityTree, WindowEvent};
+use super::{AccessibilityTree, MAX_WINDOW_EVENTS, WindowEvent};
 use crate::native_lifecycle::{
     BatchAction, NativeFlow, WindowLifetime, batch_action, wait_duration,
 };
@@ -85,17 +85,42 @@ pub enum NativeHostError<E> {
     Application(E),
 }
 
-pub(super) trait NativeSurfaceDriver {
+/// A native or offscreen surface consuming retained application frames.
+///
+/// The driver owns platform resources, translates input to the shared event
+/// contract, and releases resources on drop (including error paths).
+pub trait NativeSurfaceDriver {
+    /// Waits for input or a finite tick, returning at most `MAX_WINDOW_EVENTS`.
+    /// The driver is responsible for honoring the timeout.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if input cannot be collected.
     fn wait_events(&mut self, timeout: Duration) -> io::Result<Vec<WindowEvent>>;
 
+    /// Presents the complete borrowed frame before returning.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if presentation fails.
     fn present(&mut self, framebuffer: &Framebuffer) -> io::Result<()>;
 
+    /// Presents a damaged region of the borrowed complete frame.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if the region cannot be presented.
     fn present_region(&mut self, framebuffer: &Framebuffer, region: Rect) -> io::Result<()>;
 
+    /// Updates the host accessibility projection, if supported by the driver.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if an implemented update fails.
     fn update_accessibility(&mut self, _tree: AccessibilityTree) -> io::Result<()> {
         Ok(())
     }
 
+    /// Closes a live surface. A destroyed surface is not closed again.
+    ///
+    /// # Errors
+    /// Returns an I/O or platform error if the live surface cannot close.
     fn close(&mut self) -> io::Result<()>;
 }
 
@@ -123,7 +148,17 @@ where
     }
 }
 
-pub(super) fn run_application_loop<S, A>(
+/// Runs one application on a caller-owned native or offscreen surface.
+///
+/// The surface receives the initial frame and subsequent damage, and the
+/// application receives complete ordered event batches. The loop stops on
+/// application exit or terminal host events. Surface creation and initial
+/// accessibility installation, when needed, remain the caller's responsibility.
+///
+/// # Errors
+/// Returns a surface failure (including an oversized event batch) or the
+/// application's typed transition error. The surface is dropped on all exits.
+pub fn run_application_loop<S, A>(
     mut surface: S,
     application: A,
     wait: Duration,
@@ -146,6 +181,12 @@ where
         let events = surface
             .wait_events(timeout)
             .map_err(NativeHostError::Surface)?;
+        if events.len() > MAX_WINDOW_EVENTS {
+            return Err(NativeHostError::Surface(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "native surface exceeded the event batch bound",
+            )));
+        }
         let repaint = match batch_action(&events, window_lifetime, |batch| {
             application.handle_events(batch)
         })

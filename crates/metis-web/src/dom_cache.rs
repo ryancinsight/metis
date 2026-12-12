@@ -11,7 +11,19 @@
 //! that fails discards its cache for the same reason, since out-of-cache
 //! writes may have landed after the divergence.
 
+use std::cell::Cell;
 use std::collections::HashMap;
+
+// The browser owns one mounted workbench per thread. An error callback
+// can run while BrowserState is already borrowed. Mark the next pass
+// without borrowing it again. Multiple writes coalesce until that pass.
+thread_local! {
+    static EXTERNAL_WRITE: Cell<bool> = const { Cell::new(false) };
+}
+
+pub(crate) fn external_write() {
+    EXTERNAL_WRITE.set(true);
+}
 
 /// Target identifying document-level attributes in [`DomWriteCache`].
 ///
@@ -35,6 +47,12 @@ pub(crate) struct DomWriteCache {
 }
 
 impl DomWriteCache {
+    pub(crate) fn begin_render(&mut self) {
+        if EXTERNAL_WRITE.replace(false) {
+            self.invalidate();
+        }
+    }
+
     /// Reports whether `text` must be written to the element `id`.
     pub(crate) fn write_text(&mut self, id: &str, text: &str) -> bool {
         match self.text.get(id) {
@@ -80,6 +98,31 @@ impl DomWriteCache {
 #[cfg(test)]
 mod tests {
     use super::{DOCUMENT_BODY_TARGET, DomWriteCache};
+
+    #[test]
+    fn external_writes_require_one_fresh_pass() {
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let mut cache = tracing::info_span!("arrange").in_scope(DomWriteCache::default);
+        for expected in [true, false, true, false] {
+            tracing::info_span!("act").in_scope(|| cache.begin_render());
+            let _assert = tracing::info_span!("assert").entered();
+            assert_eq!(cache.write_text("metis-status", "Ready"), expected);
+            assert_eq!(
+                cache.write_attribute("metis-status", "aria-busy", "false"),
+                expected
+            );
+            assert_eq!(cache.write_disabled("submit-calculation", false), expected);
+            if !expected {
+                super::external_write();
+                super::external_write();
+            }
+        }
+    }
 
     #[test]
     fn redundant_text_write_elides_provider_call() {

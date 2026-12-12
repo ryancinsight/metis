@@ -1,5 +1,71 @@
 # Open capability and evidence risks
 
+## Clipped raster paths
+
+[minor] [Issue #647](https://github.com/ryancinsight/metis/issues/647)
+targets 0.6.0. The existing renderer intersects continuous endpoints and
+restarts Bresenham, losing midpoint decisions. In a 4 × 3 frame the path
+from (−10, −4) to (6, 3) must visit (0, 0), (1, 1), (2, 1) and (3, 2).
+[ADR 0028](docs/adr/0028-bounded-vector-stroke.md) derives the index
+interval and the entry error. Label exclusion retains the source equation
+while constraining its domain to the visible endpoints.
+
+All four discriminating tests fail on f7709a1f. On the branch stacked
+on 687e4b4c, `cargo nextest run --locked --workspace` passes 932 tests.
+The differential suites cover all 50,625 ordered paths on a 15 × 15
+surface against its central 5 × 5 crop, plus four glyph sizes on crossing
+paths from a 12 × 12 endpoint domain. They check exact anchor counts,
+pixel queries, direction and extreme signed coordinates. Both crates
+pass 34 doctests in total. Formatting, strict workspace Clippy, WASM
+compilation and all 12 visual comparisons pass. With a minor release
+assumption, cargo-semver-checks against 687e4b4c passes 196 checks per
+crate with 57 skipped each. This is source compatibility evidence only.
+The same checks pass against 687e4b4c on integrated `02edc7a5` with [hosted verification](https://github.com/ryancinsight/metis/actions/runs/48904766103).
+
+## Presentation and packaging regressions
+
+[patch] Base `f7709a1f`, targeting 0.5.1. Cases #630–632, #635–637 and
+#646 cover the public parser, geometry, sampling, alpha and stroke path.
+The ten captures move only four results text boxes each, down 10 px at
+unit scale for the previously uncounted actions margin. #639–641 and #644
+cover wheel direction, byte bounds, unique environment keys and manifest
+rejection. #648, #652 and #653 cover desktop escaping, archive field splits
+and command completion.
+[patch] Under [#638](https://github.com/ryancinsight/metis/issues/638), an edit below a referenced group left both its external name and description stale on `6fed0075`. The shared projection refreshes both and inserts one separator across nested text. On `43db9062` a 6,000-byte group still overflowed. Role-based naming now skips that aggregate while a button or an explicit reference still rejects the same oversized alternative. The 36-element capture preserves the command status. Chrome corroborated 16 role and name checks. Installed assistive technology remains unverified.
+#642, #643, #654 and #655 cover DOM write consistency, clipboard admission, reused explorer slots, the themed Copy result action and nonfatal native text rejection. For #655 the accessibility SetValue path propagated PayloadTooLarge beyond the event handler. An invalid replacement now preserves both identifier copies and the accessibility revision, and a 128-byte replacement in the same batch repaints. The native event tests run outside Windows by keeping the real form and limiting only the platform launcher to Windows. The dark menu correction changes 5,138 pixels inside the Copy result button.
+
+[Chromium clipboard](https://github.com/ryancinsight/metis/actions/runs/48908701445/job/150418848948) passed on `4d515905`. Both [Safari attempts](https://github.com/ryancinsight/metis/actions/runs/48908701445/job/150423760985) reported a white pixel and InvalidStateError on independent and application canvases. As in [RITK #1116](https://github.com/ryancinsight/ritk/pull/1116), the embedding harness now requests frequent reads at the first context acquisition. Chrome locally matched all 8,000 control and 8,000 application pixels. Keep the full screenshot comparison and the separate local-file and scientific requirements of [#664](https://github.com/ryancinsight/metis/issues/664).
+
+On Apple Silicon, `cargo nextest run --locked --workspace` passes 930 tests.
+Strict workspace and WASM Clippy pass. The workspace, browser asset and
+visual Python suites pass 41 tests. Running both presentation and image examples twice verifies all
+12 PNGs with the repository visual comparator. Interactive zsh and Bash
+complete `metis bu` to `build`. PowerShell 7.7.1 also completes the shell
+and dev option prefixes. The [Linux test](scripts/linux_package.py) sends ten arguments through GLib and compares the exact installed argv. USTAR preflight accepts a 100-byte name across a nonfinal slash and rejects 101 bytes before compilation. The macOS package replay checks only the fixture, resource and direct execution. Ubuntu owns desktop activation and removal.
+
+Chrome with the release WASM host and local Metis WebSocket service
+reproduces stale error text and retained result IDs on the base renderer.
+Replay a 1,048,577-byte input followed by valid text, submit two distinct
+references, select row 1, collapse and reopen group 0, then open Session
+details and trigger a render. The status recovers, reused slots expose
+only their current IDs, and the event message returns after the fragment.
+The fixture substitutes a free loopback port for occupied 8765 in its
+temporary HTML. The committed policy is unchanged. Chrome also reports an
+inline style restriction and ignores frame-ancestors in meta. Recheck
+with the deployed headers. For [#643](https://github.com/ryancinsight/metis/issues/643), the pinned Moirai PAL checks the same UTF-8 limit before returning text. The [hosted Chromium replay](scripts/browser_clipboard.py) requires 1,048,576 bytes to survive and one additional byte to leave both the control and model intact. It checks the next keystroke and both copies. The Rust regression separately checks model rejection. Windows IME integration remains unverified.
+
+At `a9f4f27a`, `cargo package --locked -p metis-platform -p metis-ui-lang` passed with the [published Moirai PAL 0.12.1](https://github.com/ryancinsight/Moirai/actions/runs/48916784489). Both Git graphs select `2bb509c3`. The public archive has the same source revision and SHA-256 `2e73a234a46a914da516ca0fa07744ae1f281b6a07853f01a0197c2722c98e1f`. The local registry supplied only the two Métis candidates in place of public archives. Fresh and locked consumers verified all 20 pixels of a six-pixel rectangle on a transparent surface, one layout command and malformed closing-tag rejection.
+
+The same consumer against crates.io alone resolved PAL 0.12.1 but failed with E0433. The published metis-platform 0.5.0 lacks the Eunomia 0.12.2 derive feature for `Pod` and `Zeroable`. Both candidates still share version numbers with different public archives. Reconcile versions and rerun after publication.
+
+The previous standalone fuzz graph used e3840319 and failed before
+execution. All 14 targets compile under the pinned nightly with
+`cargo +nightly-2026-08-01 check --locked --manifest-path fuzz/Cargo.toml --bins`.
+Nightly reports a pre-existing atomic method deprecation in output_reader.
+The Linux campaign remains a separate hosted check. Use isolated Cargo
+target directories when verifying these worktrees. A shared directory
+reused the earlier desktop argument encoder in a local rerun.
+
 ## Incremental release baseline
 
 Reviewed the [14-package 0.5.0 workspace](Cargo.toml) at

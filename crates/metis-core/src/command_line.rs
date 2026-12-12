@@ -56,28 +56,33 @@ where
 /// launcher does not read it as a field code.
 #[must_use]
 pub fn desktop_exec_word(value: &str) -> String {
-    let needs_quotes = value.is_empty()
-        || value.bytes().any(|byte| {
-            byte.is_ascii_whitespace()
-                || byte.is_ascii_control()
-                || matches!(byte, b'"' | b'`' | b'$' | b'\\' | b'%')
-        });
-    let mut escaped = String::with_capacity(value.len());
+    // Exec quoting is decoded after the Desktop Entry string escapes.
+    // Each backslash introduced by Exec therefore needs a second one.
+    let quoted = value.is_empty()
+        || value
+            .chars()
+            .any(|ch| ch.is_ascii_control() || " \"'\\><~|&;$*?#()%`".contains(ch));
+    if !quoted {
+        return value.to_owned();
+    }
+    let mut escaped = String::with_capacity(value.len() + 2);
+    escaped.push('"');
     for character in value.chars() {
         match character {
-            '\\' | '"' | '`' | '$' => {
-                escaped.push('\\');
+            '\\' => escaped.push_str(r"\\\\"),
+            '"' | '`' | '$' => {
+                escaped.push_str(r"\\");
                 escaped.push(character);
             }
+            '\n' => escaped.push_str(r"\n"),
+            '\t' => escaped.push_str(r"\t"),
+            '\r' => escaped.push_str(r"\r"),
             '%' => escaped.push_str("%%"),
             _ => escaped.push(character),
         }
     }
-    if needs_quotes {
-        format!("\"{escaped}\"")
-    } else {
-        escaped
-    }
+    escaped.push('"');
+    escaped
 }
 
 #[cfg(test)]
@@ -99,11 +104,26 @@ mod tests {
 
     #[test]
     fn desktop_words_escape_reserved_characters() {
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let reserved = tracing::info_span!("arrange").in_scope(|| "'><~|&;*?#()");
+        for symbol in reserved.chars() {
+            let word = format!("a{symbol}b");
+            let escaped = tracing::info_span!("act").in_scope(|| desktop_exec_word(&word));
+            tracing::info_span!("assert").in_scope(|| assert_eq!(escaped, format!("\"{word}\"")));
+        }
+        assert_eq!(desktop_exec_word(r"a\b"), r#""a\\\\b""#);
+        assert_eq!(desktop_exec_word("a\"b"), r#""a\\"b""#);
+        assert_eq!(desktop_exec_word("a\tb\nc\rd"), r#""a\tb\nc\rd""#);
         assert_eq!(desktop_exec_word("plain"), "plain");
         assert_eq!(desktop_exec_word(""), "\"\"");
         assert_eq!(desktop_exec_word("a b"), "\"a b\"");
-        assert_eq!(desktop_exec_word("$HOME"), "\"\\$HOME\"");
+        assert_eq!(desktop_exec_word("$HOME"), "\"\\\\$HOME\"");
         assert_eq!(desktop_exec_word("a%b"), "\"a%%b\"");
-        assert_eq!(desktop_exec_word("a`b"), "\"a\\`b\"");
+        assert_eq!(desktop_exec_word("a`b"), "\"a\\\\`b\"");
     }
 }

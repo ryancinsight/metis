@@ -14,7 +14,7 @@ pub mod event;
 pub mod framebuffer;
 mod memo;
 pub mod motion;
-#[cfg(any(windows, test))]
+#[cfg(any(not(target_arch = "wasm32"), test))]
 mod native_lifecycle;
 pub mod rasterizer;
 #[cfg(not(target_arch = "wasm32"))]
@@ -34,7 +34,7 @@ pub mod typeface;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window_state_file;
 
-#[cfg(windows)]
+#[cfg(not(target_arch = "wasm32"))]
 pub mod native;
 
 #[cfg(not(target_arch = "wasm32"))]

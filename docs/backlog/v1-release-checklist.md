@@ -10,6 +10,26 @@ manifest version on that line. Registry status is separate. An unchecked
 row is an active plan and closes only with exact-revision evidence. Record
 each external hold with an owner and an observable re-open condition.
 
+## Active additive target 0.6.0
+
+- [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
+- [x] [minor] Recheck compatibility against 687e4b4c and [hosted verification on integrated 02edc7a5](https://github.com/ryancinsight/metis/actions/runs/48904766103). Keep the independent 0.5.1 publication prerequisites below.
+
+## Active patch 0.5.1
+
+- [x] [patch] Match fresh semantic names and descriptions after nested edits, visibility changes and self-references. Verify the native command status after a theme change.
+
+- [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
+- [x] [patch] Replay error recovery, fragment restoration and group/row reuse in Chrome with the local service. Verify rejected keyboard, IME and accessibility edits through the native event loop, including same-batch recovery at 128 UTF-8 bytes.
+- [x] [patch] Verify every channel of an independent nonuniform Canvas2D bitmap and the application bitmap alongside the physical screenshot in the browser input trace.
+- [ ] [patch] Qualify native Safari file admission and scientific fixtures separately under [#664](https://github.com/ryancinsight/metis/issues/664).
+- [x] [patch] Add a Chromium replay of the 1 MiB clipboard boundary. Require unchanged note and selection, exact copy-back and a successful subsequent edit in the hosted browser workflow.
+- [x] [patch] Align the standalone fuzz graph to Moirai 2bb509c3 and compile all 14 targets on nightly-2026-08-01.
+- [x] [patch] Add the [Ubuntu package replay](../../scripts/linux_package.py) for both USTAR field limits, literal desktop arguments, relocation and uninstall. Require it on the Linux runner.
+- [x] [patch] Rehearse candidate metis-platform and metis-ui-lang archives with the Moirai PAL 0.12.1 archive in an isolated registry.
+- [x] [patch] Verify both candidate archives against the [released PAL window types](https://github.com/ryancinsight/Moirai/releases/tag/crate-moirai-pal-v0.12.1) at [a9f4f27a](https://github.com/ryancinsight/metis/commit/a9f4f27a37dcab2d7d7a640bd0a615fd18f9cd03).
+- [ ] [patch] Reconcile the publisher and versions below, run the installed-host lifecycle matrix and verify the new public archives without overrides.
+
 ## Release baseline
 
 - The [workspace manifest](../../Cargo.toml) puts all 14 packages at `0.5.0`.

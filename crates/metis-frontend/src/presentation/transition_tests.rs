@@ -87,7 +87,7 @@ fn a_sample_between_the_endpoints_moves_without_reaching_either() {
     let middle = badge_color(&next).expect("sampled badge");
     assert_ne!(middle, SOURCE);
     assert_ne!(middle, TARGET);
-    assert!(middle.r > 0 && middle.r < 255, "{middle:?}");
+    assert_eq!(middle, Color::rgb(128, 128, 128));
 
     // Sampling is a function of elapsed time, so the same instant repeats.
     let mut repeated = layout("#000000");

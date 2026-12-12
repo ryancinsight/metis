@@ -120,8 +120,9 @@ cargo run --locked -p metis-app -- --metis-semantic-capture $semantic 60 2 0.2
 
 The reviewed specimen is
 [`native-semantic.json`](images/native-semantic.json). It is schema `1`, has
-34 elements and 16,246 bytes, and has SHA-256
-`75b6c507df5cb1fb9619f837b169e409858eb668236a7b49e85cc35704968eab`.
+36 elements and 16,426 bytes, and has SHA-256
+`2a7b85234288daf146d9d5cb2d2d4730b78a6cebe169521b4c08576befbd26cd`.
+The application and unnamed groups have empty names. Command status has an explicit label that follows the visible message.
 The `main-screen` application root, the `label-patient` textbox and the
 `btn-calc` submit button are present. The textbox exposes its bounded current
 value and typed `set_value` action; the button is focusable, enabled and

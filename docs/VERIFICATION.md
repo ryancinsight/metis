@@ -2423,8 +2423,8 @@ cargo run --locked -p metis-app -- --metis-semantic-capture $semantic 60 2 0.2
 ```
 
 The reviewed [`native-semantic.json`](manual/images/native-semantic.json)
-artifact is schema `1`, contains 34 elements, is 16,333 bytes and hashes to
-`0bb048549b94aabfda01c34d1c1239a35b797e67640b1b690fd2a21889bc4bd1`. It is
+artifact is schema `1`, contains 36 elements, is 16,426 bytes and hashes to
+`2a7b85234288daf146d9d5cb2d2d4730b78a6cebe169521b4c08576befbd26cd`. It is
 regenerated from the production semantic capture command. Its value-semantic oracle finds the
 `main-screen` application root, the focusable `label-patient` textbox with its
 bounded current value and `set_value` action, and an enabled, focusable
