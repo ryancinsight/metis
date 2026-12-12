@@ -396,9 +396,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Manual and scheduled runs skip the changes job. An explicit status check
+  # lets both following jobs depend on the direct prerequisite in that case.
   browser-runtime:
     name: Browser runtime (${{ matrix.engine }})
-    if: needs.browser-assets.result == 'success'
+    if: ${{ !cancelled() && needs.browser-assets.result == 'success' }}
     needs: browser-assets
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
@@ -663,7 +665,7 @@ jobs:
 
   browser-text-cross-engine:
     name: Cross-engine text geometry
-    if: needs.browser-runtime.result == 'success'
+    if: ${{ !cancelled() && needs.browser-runtime.result == 'success' }}
     needs: browser-runtime
     runs-on: ubuntu-24.04
     timeout-minutes: 5
