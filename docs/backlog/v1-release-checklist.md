@@ -16,8 +16,9 @@ each external hold with an owner and an observable re-open condition.
 - [x] [minor] Add live native sessions and run the [supervised window suite](../../crates/metis-app/tests/window.rs) on macOS and Linux under X11 and Wayland.
 - [ ] [minor] Run the [desktop matrix](../../.github/workflows/native-transport.yml) and record interactive captures on unlocked desktops for [#629](https://github.com/ryancinsight/metis/issues/629).
 - [ ] [minor] Qualify installed hosts and authorize the workspace release before main integration. The pending publisher can select all eligible workspace crates.
-
+- [x] [minor] Check the [automatic canvas](https://github.com/ryancinsight/metis/pull/661) for idle stability, coalescing, reset and cancellation in Chrome at device scales 1 and 2.
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
+- [x] [minor] Check fractional markers against independent chord samples, translated clipping, opacity, integer disks and rejected geometry in [#668](https://github.com/ryancinsight/metis/pull/668).
 - [x] [minor] Recheck compatibility against 687e4b4c and [hosted verification on integrated 02edc7a5](https://github.com/ryancinsight/metis/actions/runs/48904766103). Keep the independent 0.5.1 publication prerequisites below.
 
 ## Active patch 0.5.1
@@ -27,6 +28,7 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Replay error recovery, fragment restoration and group/row reuse in Chrome with the local service. Verify rejected keyboard, IME and accessibility edits through the native event loop, including same-batch recovery at 128 UTF-8 bytes.
 - [x] [patch] Verify every channel of an independent nonuniform Canvas2D bitmap and the application bitmap alongside the physical screenshot in the browser input trace.
+- [x] [patch] Resolve Iris 0.2.2 and Eunomia 0.12.2 in both locked graphs. Build the release canvas example for WebAssembly and test the workflow and browser harness.
 - [ ] [patch] Qualify native Safari file admission and scientific fixtures separately under [#664](https://github.com/ryancinsight/metis/issues/664).
 - [x] [patch] Add a Chromium replay of the 1 MiB clipboard boundary. Require unchanged note and selection, exact copy-back and a successful subsequent edit in the hosted browser workflow.
 - [x] [patch] Align the standalone fuzz graph to Moirai 2bb509c3 and compile all 14 targets on nightly-2026-08-01.

@@ -32,7 +32,10 @@ jobs check workflow syntax, the standalone Cargo lock, the strict ADR index and
 public-API changes on ready pull requests.
 The Windows gate runs on `main`, ready pull requests, merge-queue events and
 manual dispatch. The browser-assets and cross-engine runtime jobs run on the
-schedule and manual dispatch, including the Linux subprocess-tree test.
+schedule, manual dispatch, and ready pull requests changing direct browser
+host, fixture, harness or verification workflow code. The aggregate gate
+requires successful browser assets, runtime and text-comparison jobs for
+those selected changes, including the Linux subprocess-tree test.
 
 The workflow contract is covered by the Python gate tests, including full
 revision pinning, draft suppression, guard references and the Windows target.

@@ -14,9 +14,17 @@
   offscreen and exposes its retained RGBA frame and accessibility projection.
   `metis-app --metis-native-drive` runs bounded JSON actions and assertions
   over the supervised form. Existing window and WebDriver callers need no migration.
+
+- [minor] `CanvasSurface` can notify the host after input admission and pointer
+  capture bookkeeping. The Iris example coalesces events into one pending
+  animation frame and cancels it before the surface closes.
+
 - [minor] `RasterLine::source_endpoints` exposes the original ordered
   endpoints. Use these for the line equation and `endpoints` for the visible
   extent.
+
+- [minor] `metis_platform::fill_circle` retains fractional disk centers and radii
+  through the existing clipped, antialiased source-over rasterizer.
 
 ### Fixed
 
@@ -32,6 +40,7 @@
 - [patch] Resolve whole percentages and margins against their containing
   blocks, align overflowing children, collapse markup whitespace, sample
   images at pixel centers, blend premultiplied colors and join reversed strokes.
+- [patch] Exercise the Iris heatmap and clipboard recovery in the browser matrix without dropping either trace when the other fails (#664).
 - [patch] Restrict content-derived names by role and visibility. Preserve explicit labels, referenced hidden content and the command status (#638).
 - [patch] Refresh labels and descriptions that reference an edited descendant’s parent. Preserve word boundaries after nested labels (#638).
 - [patch] Ignore invalid accessibility replacements and accept the next valid edit in the same event batch (#655).

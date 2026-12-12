@@ -84,9 +84,17 @@ PUBLISHED_ATLAS_PROVIDERS = {
 }
 
 
-def registry_boundary(package, dependency, source, *, kind=None):
+# Restrict fixture providers and test subscribers to development builds.
+DEVELOPMENT_BOUNDARIES = {
+    ("metis-platform", "tracing"),
+    ("metis-platform", "tracing-subscriber"),
+    ("metis-web", "iris-viz"),
+}
+
+
+def registry_boundary(package, dependency, source, kind=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
-    if package == "metis-platform" and dependency in {"tracing", "tracing-subscriber"}:
+    if (package, dependency) in DEVELOPMENT_BOUNDARIES:
         return kind == "dev" and source == "registry+https://github.com/rust-lang/crates.io-index"
     if dependency in PUBLISHED_ATLAS_PROVIDERS:
         return (source == "registry+https://github.com/rust-lang/crates.io-index"

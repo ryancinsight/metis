@@ -123,6 +123,39 @@ impl CanvasSurface {
     /// Returns a typed I/O error when the canvas cannot be resolved or the
     /// browser rejects one of the listener registrations.
     pub fn from_document_with_input(document: &WebDocument, id: &str) -> io::Result<Self> {
+        Self::from_document_with_input_notification(document, id, || {})
+    }
+
+    /// Resolve a raster canvas with bounded input and an input notification.
+    ///
+    /// The callback runs after event admission and pointer-capture bookkeeping,
+    /// including errors. It owns no event data and may schedule a consumer's
+    /// next presentation tick; it runs with no event-queue borrow held.
+    /// Dropping the surface detaches the callback with its input listeners.
+    /// The consumer must coalesce notifications and cancel its own scheduled work.
+    ///
+    /// # Errors
+    /// Returns the same typed I/O errors as the input-enabled constructor.
+    pub fn from_current_document_with_input_notification<F: Fn() + 'static>(
+        id: &str,
+        notify: F,
+    ) -> io::Result<Self> {
+        let document = WebDocument::current()?;
+        Self::from_document_with_input_notification(&document, id, notify)
+    }
+
+    /// Resolve a raster canvas in a given document with an input notification.
+    ///
+    /// See [`Self::from_current_document_with_input_notification`] for the
+    /// notification, ownership and coalescing contract.
+    ///
+    /// # Errors
+    /// Returns the same typed I/O errors as the input-enabled constructor.
+    pub fn from_document_with_input_notification<F: Fn() + 'static>(
+        document: &WebDocument,
+        id: &str,
+        notify: F,
+    ) -> io::Result<Self> {
         let element = document.get_element_by_id(id).ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::NotFound,
@@ -130,7 +163,7 @@ impl CanvasSurface {
             )
         })?;
         let canvas = WebCanvas::from_element(&element)?;
-        let input = CanvasInput::attach(element)?;
+        let input = CanvasInput::attach_with_notification(element, notify)?;
         Ok(Self {
             canvas: CanvasRenderer::Raster(canvas),
             input: Some(input),

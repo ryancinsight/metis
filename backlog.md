@@ -13,6 +13,8 @@
 - [x] [patch] Verify 0.5.1 layout, image sampling, translucent transitions, browser input bounds, inventory validation and packaging regressions against the [recorded cases](gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Rebuild semantic references after a nested edit. Verify [role-specific names](https://github.com/ryancinsight/metis/issues/638) in the shared projection and native capture.
 - [x] [patch] Exercise keyboard, IME and [accessibility rejection](https://github.com/ryancinsight/metis/issues/655) through the native form and replay status recovery and explorer slot reuse in the browser. Qualify [independent raster readback](https://github.com/ryancinsight/metis/issues/664) and [clipboard rejection](scripts/browser_clipboard.py) on a disposable display for [#643](https://github.com/ryancinsight/metis/issues/643).
+- [x] [minor] Verify 0.6.0 [canvas notifications](gap_audit.md#canvas-notifications-minor), coalesced frames and teardown against the manual heatmap control.
+- [x] [patch] Verify the [Iris browser fixture](https://github.com/ryancinsight/metis/pull/660) with registry Iris 0.2.2 and the current native clipboard trace. Keep the [Safari control](https://github.com/ryancinsight/metis/issues/664) independent.
 - [x] [patch] Restore the standalone parser build with the workspace Moirai PAL revision.
 - [x] [patch] Verify the platform and markup candidate archives against [published Moirai PAL 0.12.1](https://crates.io/crates/moirai-pal/0.12.1).
 - [ ] [patch] Reconcile package versions before release. Public metis-platform 0.5.0 still lacks the Eunomia derive feature. Repeat the [registry consumer](gap_audit.md#presentation-and-packaging-regressions) after the coordinated release.
@@ -20,6 +22,7 @@
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
 - [x] [minor] Present and step native framebuffer windows on AppKit, Win32, X11 and Wayland through the [desktop provider](crates/metis-platform/src/native/desktop/design.md). See [platform verification status](gap_audit.md#desktop-window-sessions).
 - [ ] [minor] Compare the same form journey with installed window input under [#629](https://github.com/ryancinsight/metis/issues/629). Keep browser qualification independent.
+- [x] [minor] Qualify fractional disk coverage for scientific markers in 0.6.0. See the [raster audit](gap_audit.md#fractional-disks).
 - [x] [minor] Qualify 0.6.0 clipped path geometry, label exclusion and original endpoints against [the raster audit](gap_audit.md#clipped-raster-paths).
 - [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
 - [ ] 0.7.0–0.7.9+: close input, text, accessibility and presentation behavior on the declared hosts.

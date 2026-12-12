@@ -30,12 +30,20 @@ pub(super) struct CanvasInput {
 
 impl CanvasInput {
     pub(super) fn attach(element: WebElement) -> io::Result<Self> {
+        Self::attach_with_notification(element, || {})
+    }
+
+    pub(super) fn attach_with_notification<F: Fn() + 'static>(
+        element: WebElement,
+        notify: F,
+    ) -> io::Result<Self> {
+        let notify = Rc::new(notify);
         let queue = Rc::new(RefCell::new(CanvasEventQueue::new()));
         let active = Rc::new(Cell::new([None; MAX_ACTIVE_POINTERS]));
         let mut listeners = Vec::with_capacity(7);
-        attach_pointer_listeners(&element, &queue, &active, &mut listeners)?;
-        attach_keyboard_listeners(&element, &queue, &mut listeners)?;
-        attach_wheel_listener(&element, &queue, &active, &mut listeners)?;
+        attach_pointer_listeners(&element, &queue, &active, &notify, &mut listeners)?;
+        attach_keyboard_listeners(&element, &queue, &notify, &mut listeners)?;
+        attach_wheel_listener(&element, &queue, &active, &notify, &mut listeners)?;
         Ok(Self {
             element,
             queue,
@@ -58,10 +66,11 @@ impl CanvasInput {
     }
 }
 
-fn attach_pointer_listeners(
+fn attach_pointer_listeners<F: Fn() + 'static>(
     element: &WebElement,
     queue: &Rc<RefCell<CanvasEventQueue>>,
     active: &Rc<Cell<[Option<i32>; MAX_ACTIVE_POINTERS]>>,
+    notify: &Rc<F>,
     listeners: &mut Vec<WebEventListener>,
 ) -> io::Result<()> {
     for (name, phase) in [
@@ -72,6 +81,7 @@ fn attach_pointer_listeners(
     ] {
         let listener_element = element.clone();
         let listener_queue = Rc::clone(queue);
+        let notify = Rc::clone(notify);
         let listener_active = Rc::clone(active);
         listeners.push(element.add_event_listener(name, move |event| {
             event.prevent_default();
@@ -80,6 +90,7 @@ fn attach_pointer_listeners(
                     .borrow_mut()
                     .fail(CanvasEventError::InvalidMetadata);
                 release_all(&listener_element, &listener_active);
+                notify();
                 return;
             };
             if phase == CanvasPointerPhase::Down
@@ -88,6 +99,7 @@ fn attach_pointer_listeners(
             {
                 listener_queue.borrow_mut().fail(error);
                 release_all(&listener_element, &listener_active);
+                notify();
                 return;
             }
             let Ok(point) =
@@ -97,6 +109,7 @@ fn attach_pointer_listeners(
                     .borrow_mut()
                     .fail(CanvasEventError::LocalCoordinates);
                 release_all(&listener_element, &listener_active);
+                notify();
                 return;
             };
             let canvas_event = CanvasEvent::Pointer(pointer_event(phase, metadata, point));
@@ -107,14 +120,16 @@ fn attach_pointer_listeners(
             if matches!(phase, CanvasPointerPhase::Up | CanvasPointerPhase::Cancel) {
                 release_one(&listener_element, &listener_active, metadata.pointer_id());
             }
+            notify();
         })?);
     }
     Ok(())
 }
 
-fn attach_keyboard_listeners(
+fn attach_keyboard_listeners<F: Fn() + 'static>(
     element: &WebElement,
     queue: &Rc<RefCell<CanvasEventQueue>>,
+    notify: &Rc<F>,
     listeners: &mut Vec<WebEventListener>,
 ) -> io::Result<()> {
     for (name, phase) in [
@@ -122,37 +137,43 @@ fn attach_keyboard_listeners(
         ("keyup", CanvasKeyboardPhase::Up),
     ] {
         let listener_queue = Rc::clone(queue);
+        let notify = Rc::clone(notify);
         listeners.push(element.add_event_listener(name, move |event| {
             event.prevent_default();
             let Ok(Some(metadata)) = event.keyboard_metadata() else {
                 listener_queue
                     .borrow_mut()
                     .fail(CanvasEventError::InvalidMetadata);
+                notify();
                 return;
             };
             let keyboard_event = match keyboard_event(phase, &metadata) {
                 Ok(event) => event,
                 Err(error) => {
                     listener_queue.borrow_mut().fail(error);
+                    notify();
                     return;
                 }
             };
             listener_queue
                 .borrow_mut()
                 .push(CanvasEvent::Keyboard(keyboard_event));
+            notify();
         })?);
     }
     Ok(())
 }
 
-fn attach_wheel_listener(
+fn attach_wheel_listener<F: Fn() + 'static>(
     element: &WebElement,
     queue: &Rc<RefCell<CanvasEventQueue>>,
     active: &Rc<Cell<[Option<i32>; MAX_ACTIVE_POINTERS]>>,
+    notify: &Rc<F>,
     listeners: &mut Vec<WebEventListener>,
 ) -> io::Result<()> {
     let listener_element = element.clone();
     let listener_queue = Rc::clone(queue);
+    let notify = Rc::clone(notify);
     let listener_active = Rc::clone(active);
     listeners.push(element.add_event_listener("wheel", move |event| {
         event.prevent_default();
@@ -160,6 +181,7 @@ fn attach_wheel_listener(
             listener_queue
                 .borrow_mut()
                 .fail(CanvasEventError::InvalidMetadata);
+            notify();
             return;
         };
         let Ok(point) =
@@ -169,6 +191,7 @@ fn attach_wheel_listener(
                 .borrow_mut()
                 .fail(CanvasEventError::LocalCoordinates);
             release_all(&listener_element, &listener_active);
+            notify();
             return;
         };
         let accepted = listener_queue
@@ -177,6 +200,7 @@ fn attach_wheel_listener(
         if !accepted {
             release_all(&listener_element, &listener_active);
         }
+        notify();
     })?);
     Ok(())
 }

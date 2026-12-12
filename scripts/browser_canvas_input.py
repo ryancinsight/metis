@@ -10,6 +10,7 @@ from typing import Any, Mapping, Sequence
 from browser import HOST_EXPORTS
 from browser_canvas import ensure_canvas_visible, settle_canvas_input
 from browser_canvas_aspect import verify_aspect_presentations
+from browser_canvas_heatmap import verify_heatmap_interaction
 from browser_canvas_capture import (
     READ_BACKING_PIXELS, READ_SCREENSHOT_PIXELS, capture_screenshot, pixel_observation,
     prepare_readback,
@@ -425,6 +426,12 @@ def run(
             trace_installed = False
             phase = "verify display aspect admission and rejected-frame readback"
             aspect_presentations = verify_aspect_presentations(client, CANVAS_ID, STATUS_ID)
+            phase = "verify Rust heatmap input and frame presentation"
+            heatmap_interaction = verify_heatmap_interaction(client, CANVAS_ID, STATUS_ID)
+            phase = "verify automatic Rust frame scheduling and cancellation"
+            automatic_heatmap = verify_heatmap_interaction(
+                client, CANVAS_ID, STATUS_ID, automatic=True,
+            )
             client.click(client.find("#canvas-stop"))
             _wait_for_text(client, STATUS_ID, "stopped", include=False, timeout_ms=10_000)
             return {
@@ -432,6 +439,8 @@ def run(
                 "url": url, "capabilities": dict(client.capabilities), "canvas": canvas,
                 "import_only": import_only,
                 "aspect_presentations": aspect_presentations,
+                "heatmap_interaction": heatmap_interaction,
+                "automatic_heatmap": automatic_heatmap,
                 "events": gesture, "callbacks": completed["observations"],
                 "screenshot": screenshot,
                 "device_scale": scale,

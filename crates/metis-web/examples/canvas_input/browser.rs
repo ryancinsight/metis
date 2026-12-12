@@ -1,6 +1,9 @@
 use crate::canvas::{CanvasEvent, CanvasPointerEvent, CanvasSurface};
-use crate::frames::{Frame, aspect_frame};
-use moirai_pal::wasm::{WebDocument, WebEventListener};
+use crate::frames::{Frame, aspect_frame, iris_heatmap_frame};
+use crate::interaction::InteractiveHeatmap;
+use moirai_pal::wasm::{
+    LocalTaskHandle, WebAnimationFrame, WebDocument, WebEventListener, spawn_local_with_handle,
+};
 use std::cell::RefCell;
 use std::fmt::Write;
 use std::io;
@@ -16,12 +19,29 @@ thread_local! {
 
 struct Application {
     surface: Option<CanvasSurface>,
+    heatmap: Option<InteractiveHeatmap>,
+    automatic: Option<AutomaticFrames>,
     controls: [WebEventListener; 4],
 }
 
+#[derive(Default)]
+struct AutomaticFrames {
+    task: Option<LocalTaskHandle>,
+    pending: bool,
+    ticks: u64,
+    uploads: u64,
+}
+
 impl Application {
-    fn close(mut self) -> io::Result<()> {
+    fn clear_scene(&mut self) {
+        // Cancel the scheduled frame before releasing the surface or its data.
+        self.automatic = None;
         self.surface = None;
+        self.heatmap = None;
+    }
+
+    fn close(mut self) -> io::Result<()> {
+        self.clear_scene();
         for control in &mut self.controls {
             control.close()?;
         }
@@ -74,6 +94,7 @@ fn activate() -> io::Result<()> {
                 "canvas application is not mounted",
             )
         })?;
+        application.clear_scene();
         let surface = CanvasSurface::from_current_document_with_input("canvas-input")?;
         surface.present(&Frame::new(WIDTH, HEIGHT, &COLOR.repeat(PIXELS)))?;
         application.surface = Some(surface);
@@ -82,7 +103,14 @@ fn activate() -> io::Result<()> {
 }
 
 fn present_aspect(case: &str) -> io::Result<()> {
-    let frame = aspect_frame(case)?;
+    if matches!(case, "iris-interactive" | "iris-automatic") {
+        return activate_heatmap(case == "iris-automatic");
+    }
+    let mut pixels = [0; 16];
+    let frame = match case {
+        "iris-heatmap" | "iris-heatmap-zoom" => iris_heatmap_frame(case, &mut pixels)?,
+        _ => aspect_frame(case)?,
+    };
     APPLICATION.with_borrow_mut(|slot| {
         let application = slot.as_mut().ok_or_else(|| {
             io::Error::new(
@@ -90,6 +118,9 @@ fn present_aspect(case: &str) -> io::Result<()> {
                 "canvas application is not mounted",
             )
         })?;
+        if application.heatmap.is_some() {
+            application.clear_scene();
+        }
         if application.surface.is_none() {
             application.surface = Some(CanvasSurface::from_current_document("canvas-input")?);
         }
@@ -107,14 +138,131 @@ fn present_aspect(case: &str) -> io::Result<()> {
     })
 }
 
+fn write_frame_counts(frames: &AutomaticFrames) -> io::Result<()> {
+    let element = WebDocument::current()?
+        .get_element_by_id("canvas-input-status")
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "fixture status is missing"))?;
+    element.set_attribute("data-iris-ticks", &frames.ticks.to_string())?;
+    element.set_attribute("data-iris-uploads", &frames.uploads.to_string())
+}
+
+fn activate_heatmap(automatic: bool) -> io::Result<()> {
+    APPLICATION.with_borrow_mut(|slot| {
+        let application = slot.as_mut().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotConnected,
+                "canvas application is not mounted",
+            )
+        })?;
+        application.clear_scene();
+        let heatmap = InteractiveHeatmap::new()?;
+        let surface = if automatic {
+            CanvasSurface::from_current_document_with_input_notification(
+                "canvas-input",
+                schedule_heatmap_frame,
+            )?
+        } else {
+            CanvasSurface::from_current_document_with_input("canvas-input")?
+        };
+        surface.present(&heatmap.frame())?;
+        status(&heatmap.status())?;
+        if automatic {
+            let frames = AutomaticFrames {
+                uploads: 1,
+                ..AutomaticFrames::default()
+            };
+            write_frame_counts(&frames)?;
+            application.automatic = Some(frames);
+        }
+        application.surface = Some(surface);
+        application.heatmap = Some(heatmap);
+        Ok(())
+    })
+}
+
+// The host calls this after releasing the queue borrow. Multiple events
+// before the next browser frame share one cancellable Moirai task. There
+// is no recurring idle animation loop.
+fn schedule_heatmap_frame() {
+    report(APPLICATION.with_borrow_mut(|slot| {
+        let Some(frames) = slot.as_mut().and_then(|app| app.automatic.as_mut()) else {
+            return Ok(());
+        };
+        if frames.pending {
+            return Ok(());
+        }
+        let frame = WebAnimationFrame::new()?;
+        frames.pending = true;
+        frames.task = Some(spawn_local_with_handle(async move {
+            report(animation_tick(frame.await));
+        }));
+        Ok(())
+    }));
+}
+
+fn animation_tick(timestamp: io::Result<f64>) -> io::Result<()> {
+    APPLICATION.with_borrow_mut(|slot| {
+        let Some(application) = slot.as_mut() else {
+            return Ok(());
+        };
+        let Some(frames) = &mut application.automatic else {
+            return Ok(());
+        };
+        frames.pending = false;
+        let result = timestamp.and_then(|_| {
+            let (Some(surface), Some(heatmap)) = (&application.surface, &mut application.heatmap)
+            else {
+                return Err(io::Error::other("automatic heatmap scene is missing"));
+            };
+            let uploaded = process_heatmap(surface, heatmap)?;
+            frames.ticks = frames.ticks.saturating_add(1);
+            if uploaded {
+                frames.uploads = frames.uploads.saturating_add(1);
+            }
+            write_frame_counts(frames)
+        });
+        if result.is_err() {
+            application.clear_scene();
+        }
+        result
+    })
+}
+
+fn process_heatmap(surface: &CanvasSurface, heatmap: &mut InteractiveHeatmap) -> io::Result<bool> {
+    let events = match surface.take_events() {
+        Ok(events) => events,
+        Err(error) => {
+            heatmap.cancel();
+            return Err(io::Error::other(error));
+        }
+    };
+    if events.is_empty() {
+        return Ok(false);
+    }
+    let uploaded = heatmap.apply(&events)?;
+    if uploaded {
+        surface.present(&heatmap.frame())?;
+    }
+    status(&heatmap.status())?;
+    Ok(uploaded)
+}
+
 fn drain() -> io::Result<()> {
-    APPLICATION.with_borrow(|application| {
-        let Some(surface) = application
-            .as_ref()
-            .and_then(|application| application.surface.as_ref())
-        else {
+    APPLICATION.with_borrow_mut(|slot| {
+        let Some(application) = slot.as_mut() else {
             return status("stopped");
         };
+        let Some(surface) = application.surface.as_ref() else {
+            return status("stopped");
+        };
+        if let Some(heatmap) = &mut application.heatmap {
+            // The automatic mode has exactly one owner of the bounded drain.
+            return if application.automatic.is_some() {
+                Ok(())
+            } else {
+                process_heatmap(surface, heatmap).map(|_| ())
+            };
+        }
         let events = surface.take_events().map_err(io::Error::other)?;
         let mut output = String::from("{\"events\":[");
         for (index, event) in events.into_iter().enumerate() {
@@ -142,7 +290,7 @@ fn stop() -> io::Result<()> {
                 "canvas application is not mounted",
             )
         })?;
-        application.surface = None;
+        application.clear_scene();
         status("stopped")
     })
 }
@@ -183,6 +331,8 @@ fn mount() -> io::Result<()> {
     APPLICATION.with_borrow_mut(|application| {
         *application = Some(Application {
             surface: None,
+            heatmap: None,
+            automatic: None,
             controls,
         });
     });

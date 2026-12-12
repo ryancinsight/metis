@@ -95,6 +95,28 @@ impl RoundRect {
         })
     }
 
+    /// Construct a disk without rounding its center or radius to integer pixels.
+    pub(crate) fn disk(center: [f64; 2], radius: f64) -> Option<Self> {
+        let [x, y] = center;
+        let coordinate_range = f64::from(i32::MIN)..=f64::from(i32::MAX);
+        if !coordinate_range.contains(&x)
+            || !coordinate_range.contains(&y)
+            || !radius.is_finite()
+            || radius <= 0.0
+            || radius > f64::from(i32::MAX)
+        {
+            return None;
+        }
+        let shape = Self {
+            left: x - radius,
+            top: y - radius,
+            right: x + radius,
+            bottom: y + radius,
+            radius,
+        };
+        (shape.left < shape.right && shape.top < shape.bottom).then_some(shape)
+    }
+
     /// Insets every side by `amount`, shrinking the radius with it.
     ///
     /// Returns `None` when the inset consumes the shape.

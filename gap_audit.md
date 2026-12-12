@@ -108,6 +108,22 @@ selection despite their absence from the named release list. Coordinate
 release approval before main integration. Refresh registry and consumer
 evidence after any authorized publication.
 
+## Browser canvas and clipboard [patch]
+
+[PR #660](https://github.com/ryancinsight/metis/pull/660) and main added independent jobs to the same browser step sequence. Run the canvas first, then the Chromium clipboard and workbench traces whenever their driver started successfully. Any failed trace still fails the browser job. The example uses registry Iris 0.2.2 as a development dependency. Local verification passed 85 web tests and 62 harness tests. The [hosted run](https://github.com/ryancinsight/metis/actions/runs/48935090140) produced equal initial, panned and reset values for Chromium, Firefox and Safari. The [separate local-file check](https://github.com/ryancinsight/metis/issues/664) remains open.
+
+## Canvas notifications [minor]
+
+[PR #661](https://github.com/ryancinsight/metis/pull/661) targets 0.6.0.
+A listener releases the event queue before notifying its consumer. The Iris
+example owns at most one pending Moirai frame and drops its task before
+the surface. In Chrome 158 at device scales 1 and 2, a trusted five-step
+drag moved the marker by 25 pixels. From a fresh scene, two synthetic wheel
+events in one task advanced the tick and upload counters from (0, 1) to
+(1, 2). A synthetic Home event restored the initial pixels at (2, 3).
+Stopping in the same task as a further burst left both counters unchanged.
+The cross-engine trace checks the manual and scheduled paths separately.
+
 ## Clipped raster paths
 
 [minor] [Issue #647](https://github.com/ryancinsight/metis/issues/647)
@@ -129,6 +145,16 @@ compilation and all 12 visual comparisons pass. With a minor release
 assumption, cargo-semver-checks against 687e4b4c passes 196 checks per
 crate with 57 skipped each. This is source compatibility evidence only.
 The same checks pass against 687e4b4c on integrated `02edc7a5` with [hosted verification](https://github.com/ryancinsight/metis/actions/runs/48904766103).
+
+## Fractional disks
+
+[minor] [#668](https://github.com/ryancinsight/metis/pull/668) targets 0.6.0.
+For center (2.25, 2.75) and radius 1.25, independent horizontal chord
+intersections at 16 midpoints per row give all 25 expected alpha bytes.
+Their sum is 1,254. Translating the center to (−0.25, 0.75) leaves exactly
+239 and 170 in the first column. The existing compositor clips and blends
+each covered pixel once. These checks qualify the sampled raster only.
+Browser interaction is qualified separately by the canvas trace.
 
 ## Presentation and packaging regressions
 

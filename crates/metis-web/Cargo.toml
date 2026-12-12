@@ -25,6 +25,7 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
 [dev-dependencies]
+iris.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
