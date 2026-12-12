@@ -55,9 +55,7 @@ only their current IDs, and the event message returns after the fragment.
 The fixture substitutes a free loopback port for occupied 8765 in its
 temporary HTML. The committed policy is unchanged. Chrome also reports an
 inline style restriction and ignores frame-ancestors in meta. Recheck
-with the deployed headers. The clipboard model rejects one byte over
-its bound before any control write. OS clipboard and Windows IME integration
-remain unverified.
+with the deployed headers. For [#643](https://github.com/ryancinsight/metis/issues/643), the pinned Moirai PAL checks the same UTF-8 limit before returning text. The [hosted Chromium replay](scripts/browser_clipboard.py) requires 1,048,576 bytes to survive and one additional byte to leave both the control and model intact. It checks the next keystroke and both copies. The Rust regression separately checks model rejection. Windows IME integration remains unverified.
 
 A registry-only consumer of `metis-ui-lang = "=0.5.0"` fails on the missing
 Eunomia 0.12.2 derive feature. Explicit feature ownership fixes that failure
