@@ -2,7 +2,19 @@
 
 ## Browser canvas and clipboard [patch]
 
-[PR #660](https://github.com/ryancinsight/metis/pull/660) and main added independent jobs to the same browser step sequence. Run the canvas first, then the Chromium clipboard and workbench traces whenever their driver started successfully. Any failed trace still fails the browser job. The example uses registry Iris 0.2.2 as a development dependency. Local verification passed 85 web tests and 62 harness tests. [Safari qualification](https://github.com/ryancinsight/metis/issues/664) requires the real hosted traces.
+[PR #660](https://github.com/ryancinsight/metis/pull/660) and main added independent jobs to the same browser step sequence. Run the canvas first, then the Chromium clipboard and workbench traces whenever their driver started successfully. Any failed trace still fails the browser job. The example uses registry Iris 0.2.2 as a development dependency. Local verification passed 85 web tests and 62 harness tests. The [hosted run](https://github.com/ryancinsight/metis/actions/runs/48935090140) produced equal initial, panned and reset values for Chromium, Firefox and Safari. The [separate local-file check](https://github.com/ryancinsight/metis/issues/664) remains open.
+
+## Canvas notifications [minor]
+
+[PR #661](https://github.com/ryancinsight/metis/pull/661) targets 0.6.0.
+A listener releases the event queue before notifying its consumer. The Iris
+example owns at most one pending Moirai frame and drops its task before
+the surface. In Chrome 158 at device scales 1 and 2, a trusted five-step
+drag moved the marker by 25 pixels. From a fresh scene, two synthetic wheel
+events in one task advanced the tick and upload counters from (0, 1) to
+(1, 2). A synthetic Home event restored the initial pixels at (2, 3).
+Stopping in the same task as a further burst left both counters unchanged.
+The cross-engine trace checks the manual and scheduled paths separately.
 
 ## Clipped raster paths
 

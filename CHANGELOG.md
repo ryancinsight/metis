@@ -4,6 +4,10 @@
 
 ### Added
 
+- [minor] `CanvasSurface` can notify the host after input admission and pointer
+  capture bookkeeping. The Iris example coalesces events into one pending
+  animation frame and cancels it before the surface closes.
+
 - [minor] `RasterLine::source_endpoints` exposes the original ordered
   endpoints. Use these for the line equation and `endpoints` for the visible
   extent.
