@@ -54,11 +54,9 @@ temporary HTML. The committed policy is unchanged. Chrome also reports an
 inline style restriction and ignores frame-ancestors in meta. Recheck
 with the deployed headers. For [#643](https://github.com/ryancinsight/metis/issues/643), the pinned Moirai PAL checks the same UTF-8 limit before returning text. The [hosted Chromium replay](scripts/browser_clipboard.py) requires 1,048,576 bytes to survive and one additional byte to leave both the control and model intact. It checks the next keystroke and both copies. The Rust regression separately checks model rejection. Windows IME integration remains unverified.
 
-A registry-only consumer of `metis-ui-lang = "=0.5.0"` fails on the missing
-Eunomia 0.12.2 derive feature. Explicit feature ownership fixes that failure
-in the candidate. The published Moirai PAL 0.12.0 lacks
-`window_event` and `window_accessibility`. Both Git graphs now select
-2bb509c3 and explicitly require PAL 0.12.1. A fresh local registry consumer passed drawing, hit testing and parsing with both candidate archives from 02edc7a5 and PAL 0.12.1. Reusing the published metis-platform 0.5.0 instead reproduced the missing derives. The candidates still share version numbers with different public archives. Repeat against crates.io after provider publication and version reconciliation.
+At `a9f4f27a`, `cargo package --locked -p metis-platform -p metis-ui-lang` passed with the [published Moirai PAL 0.12.1](https://github.com/ryancinsight/Moirai/actions/runs/48916784489). Both Git graphs select `2bb509c3`. The public archive has the same source revision and SHA-256 `2e73a234a46a914da516ca0fa07744ae1f281b6a07853f01a0197c2722c98e1f`. The local registry supplied only the two Métis candidates in place of public archives. Fresh and locked consumers verified all 20 pixels of a six-pixel rectangle on a transparent surface, one layout command and malformed closing-tag rejection.
+
+The same consumer against crates.io alone resolved PAL 0.12.1 but failed with E0433. The published metis-platform 0.5.0 lacks the Eunomia 0.12.2 derive feature for `Pod` and `Zeroable`. Both candidates still share version numbers with different public archives. Reconcile versions and rerun after publication.
 
 The previous standalone fuzz graph used e3840319 and failed before
 execution. All 14 targets compile under the pinned nightly with
