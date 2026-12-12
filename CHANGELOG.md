@@ -20,6 +20,7 @@
 - [patch] Resolve whole percentages and margins against their containing
   blocks, align overflowing children, collapse markup whitespace, sample
   images at pixel centers, blend premultiplied colors and join reversed strokes.
+- [patch] Ignore invalid accessibility replacements and accept the next valid edit in the same event batch (#655).
 - [patch] Keep the native form alive on rejected edits, apply the active
   palette to Copy result, clear stale explorer IDs, restore status after
   external DOM writes and validate clipboard reads before updating controls.

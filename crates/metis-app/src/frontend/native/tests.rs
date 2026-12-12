@@ -1,6 +1,5 @@
 use super::patient_field::{MAX_PATIENT_ID_BYTES, append_patient_character, append_patient_text};
 use super::{NativeForm, painted_rect};
-use metis_core::ErrorCode;
 use metis_frontend::{ApplicationTheme, FrontendApp};
 use metis_ipc::MemoryTransport;
 use metis_platform::DisplayScale;
@@ -181,43 +180,50 @@ fn native_accessibility_patient_input_accepts_focus_and_bounded_value() {
 
 #[test]
 fn native_accessibility_patient_input_rejects_invalid_values() {
-    let (transport, _peer) = MemoryTransport::pair();
-    let mut app = FrontendApp::new(transport, 800, 600).expect("form");
-    app.set_inputs("patient", 70.0, 4.0, 0.5)
-        .expect("patient value");
-    let mut form = NativeForm {
-        app,
-        pid: 1,
-        patient_id: "patient".to_owned(),
-        focused: true,
-        taken_accessibility: None,
-        started: std::time::Instant::now(),
+    let _trace = trace_patient_edits();
+    let set_value = |value: String| WindowEvent::AccessibilityAction {
+        request: AccessibilityActionRequest {
+            target_node: super::native_accessibility::patient_input_identity(),
+            action: AccessibilityAction::SetValue,
+            value: Some(value),
+            delta: None,
+        },
     };
-    let oversized = form
-        .handle_events(&[WindowEvent::AccessibilityAction {
-            request: AccessibilityActionRequest {
-                target_node: super::native_accessibility::patient_input_identity(),
-                action: AccessibilityAction::SetValue,
-                value: Some("x".repeat(MAX_PATIENT_ID_BYTES + 1)),
-                delta: None,
-            },
-        }])
-        .expect_err("oversized accessibility value");
-    assert_eq!(oversized.code, ErrorCode::PayloadTooLarge);
-    assert_eq!(form.patient_id, "patient");
-
-    let control = form
-        .handle_events(&[WindowEvent::AccessibilityAction {
-            request: AccessibilityActionRequest {
-                target_node: super::native_accessibility::patient_input_identity(),
-                action: AccessibilityAction::SetValue,
-                value: Some("patient\n".to_owned()),
-                delta: None,
-            },
-        }])
-        .expect_err("control accessibility value");
-    assert_eq!(control.code, ErrorCode::MalformedPayload);
-    assert_eq!(form.patient_id, "patient");
+    let (transport, _peer) = MemoryTransport::pair();
+    let mut form = tracing::info_span!("arrange").in_scope(|| {
+        let mut app = FrontendApp::new(transport, 800, 600).expect("form");
+        app.set_inputs("patient", 70.0, 4.0, 0.5).expect("patient");
+        NativeForm {
+            app,
+            pid: 1,
+            patient_id: "patient".to_owned(),
+            focused: true,
+            taken_accessibility: None,
+            started: std::time::Instant::now(),
+        }
+    });
+    let revision = form.app.accessibility_revision();
+    for invalid in [
+        "x".repeat(MAX_PATIENT_ID_BYTES + 1),
+        "界".repeat(43),
+        "patient\n".into(),
+    ] {
+        let flow =
+            tracing::info_span!("act").in_scope(|| form.handle_events(&[set_value(invalid)]));
+        let _assert = tracing::info_span!("assert").entered();
+        assert!(matches!(flow, Ok(NativeFlow::Continue { .. })), "{flow:?}");
+        assert_eq!(form.patient_id, "patient");
+        assert_eq!(form.app.inputs().patient_id, "patient");
+        assert_eq!(form.app.accessibility_revision(), revision);
+    }
+    let exact = "界".repeat(42) + "ab";
+    let flow = tracing::info_span!("act")
+        .in_scope(|| form.handle_events(&[set_value("a\rb".into()), set_value(exact.clone())]));
+    let _assert = tracing::info_span!("assert").entered();
+    assert!(matches!(flow, Ok(NativeFlow::Continue { repaint: true })));
+    assert_eq!(form.patient_id, exact);
+    assert_eq!(form.app.inputs().patient_id, exact);
+    assert_ne!(form.app.accessibility_revision(), revision);
 }
 
 #[test]
@@ -416,14 +422,18 @@ fn native_popover_dismisses_without_clicking_through_and_tracks_theme() {
     assert!(!form.app.command_menu_open());
 }
 
-#[test]
-fn rejected_patient_edits_leave_the_next_event_live() {
-    let _trace = tracing::subscriber::set_default(
+fn trace_patient_edits() -> tracing::subscriber::DefaultGuard {
+    tracing::subscriber::set_default(
         tracing_subscriber::fmt()
             .with_test_writer()
             .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
             .finish(),
-    );
+    )
+}
+
+#[test]
+fn rejected_patient_edits_leave_the_next_event_live() {
+    let _trace = trace_patient_edits();
     for event in [
         WindowEvent::TextInput { character: '界' },
         WindowEvent::TextComposition {
