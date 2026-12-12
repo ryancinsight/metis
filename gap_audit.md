@@ -20,7 +20,7 @@ pass 34 doctests in total. Formatting, strict workspace Clippy, WASM
 compilation and all 12 visual comparisons pass. With a minor release
 assumption, cargo-semver-checks against 687e4b4c passes 196 checks per
 crate with 57 skipped each. This is source compatibility evidence only.
-Recheck after integration, then qualify the registry provider graph.
+The same checks pass against 687e4b4c on integrated `02edc7a5` with [hosted verification](https://github.com/ryancinsight/metis/actions/runs/48904766103).
 
 ## Presentation and packaging regressions
 
@@ -43,8 +43,7 @@ Strict workspace and WASM Clippy pass. The workspace, browser asset and
 visual Python suites pass 41 tests. Running both presentation and image examples twice verifies all
 12 PNGs with the repository visual comparator. Interactive zsh and Bash
 complete `metis bu` to `build`. PowerShell 7.7.1 also completes the shell
-and dev option prefixes. Linux desktop activation and installation still
-require a Linux host.
+and dev option prefixes. The [Linux test](scripts/linux_package.py) sends ten arguments through GLib and compares the exact installed argv. USTAR preflight accepts a 100-byte name across a nonfinal slash and rejects 101 bytes before compilation. The macOS package replay checks only the fixture, resource and direct execution. Ubuntu owns desktop activation and removal.
 
 Chrome with the release WASM host and local Metis WebSocket service
 reproduces stale error text and retained result IDs on the base renderer.
@@ -63,8 +62,7 @@ A registry-only consumer of `metis-ui-lang = "=0.5.0"` fails on the missing
 Eunomia 0.12.2 derive feature. Explicit feature ownership fixes that failure
 in the candidate. The published Moirai PAL 0.12.0 lacks
 `window_event` and `window_accessibility`. Both Git graphs now select
-2bb509c3 and explicitly require PAL 0.12.1. Package verification stops
-at dependency resolution until the Moirai owner publishes that version.
+2bb509c3 and explicitly require PAL 0.12.1. A fresh local registry consumer passed drawing, hit testing and parsing with both candidate archives from 02edc7a5 and PAL 0.12.1. Reusing the published metis-platform 0.5.0 instead reproduced the missing derives. The candidates still share version numbers with different public archives. Repeat against crates.io after provider publication and version reconciliation.
 
 The previous standalone fuzz graph used e3840319 and failed before
 execution. All 14 targets compile under the pinned nightly with

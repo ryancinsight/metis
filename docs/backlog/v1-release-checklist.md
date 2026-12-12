@@ -13,13 +13,15 @@ each external hold with an owner and an observable re-open condition.
 ## Active additive target 0.6.0
 
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
-- [ ] [minor] Repeat compatibility and hosted checks on the integrated revision. Keep the independent 0.5.1 publication prerequisites below.
+- [x] [minor] Recheck compatibility against 687e4b4c and [hosted verification on integrated 02edc7a5](https://github.com/ryancinsight/metis/actions/runs/48904766103). Keep the independent 0.5.1 publication prerequisites below.
 
 ## Active patch 0.5.1
 
 - [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Replay error recovery, fragment restoration and group/row reuse in Chrome with the local service. Verify rejected edits through the native event loop.
 - [x] [patch] Align the standalone fuzz graph to Moirai 2bb509c3 and compile all 14 targets on nightly-2026-08-01.
+- [x] [patch] Add the [Ubuntu package replay](../../scripts/linux_package.py) for both USTAR field limits, literal desktop arguments, relocation and uninstall. Require it on the Linux runner.
+- [x] [patch] Rehearse candidate metis-platform and metis-ui-lang archives with the Moirai PAL 0.12.1 archive in an isolated registry.
 - [ ] [patch] Repeat package verification with released window events and accessibility types, then run the installed-host lifecycle matrix. Retain the publisher reconciliation below before versioning.
 
 ## Release baseline
