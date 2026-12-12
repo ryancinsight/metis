@@ -62,3 +62,34 @@ pub(super) fn aspect_frame(case: &str) -> io::Result<Frame<'static>> {
     frame.spacing = Some(DisplaySpacing::try_new(row, column)?);
     Ok(frame)
 }
+
+pub(super) fn iris_heatmap_frame<'a>(
+    case: &str,
+    pixels: &'a mut [u8; 16],
+) -> io::Result<Frame<'a>> {
+    use iris::{
+        color::map::Viridis,
+        plot::{Heatmap, PlotAxis, PlotRange, PlotViewport},
+        view::ScalarFieldView,
+    };
+
+    // Asymmetric nonuniform scientific field. The independent browser oracle
+    // checks both the corrected palette and the top-down frame convention.
+    let values = [0.0, 0.25, 0.5, 0.75, 1.0, f64::NAN];
+    let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "invalid Iris heatmap fixture");
+    let x = PlotAxis::new(&[1.0, 3.0, 9.0]).ok_or_else(invalid)?;
+    let y = PlotAxis::new(&[1.0, 3.0]).ok_or_else(invalid)?;
+    let field = ScalarFieldView::new(&values, [2, 3]).map_err(io::Error::other)?;
+    let heatmap = Heatmap::new(x, y, field, PlotRange::unit()).ok_or_else(invalid)?;
+    let view = match case {
+        "iris-heatmap" => PlotViewport::identity(),
+        "iris-heatmap-zoom" => PlotViewport::identity()
+            .zoomed_at([0.0; 2], 2.0)
+            .ok_or_else(invalid)?,
+        _ => return Err(invalid()),
+    };
+    heatmap
+        .render_rgba8(Viridis, view, [2, 2], pixels, &mut [None; 2])
+        .ok_or_else(invalid)?;
+    Ok(Frame::new(2, 2, pixels))
+}

@@ -89,11 +89,12 @@ class RequiredGateTests(unittest.TestCase):
             self.source,
         )
 
-    def run_gate(self, results, *, draft=False):
+    def run_gate(self, results, *, draft=False, browser_required=False):
         environment = os.environ.copy()
         environment["METIS_GATE_NEEDS"] = json.dumps(results)
         environment["METIS_GATE_EXPECTED_JOBS"] = json.dumps(self.expected_jobs)
         environment["METIS_GATE_DRAFT"] = str(draft).lower()
+        environment["METIS_GATE_BROWSER_REQUIRED"] = str(browser_required).lower()
         return subprocess.run(
             [sys.executable, "-c", self.script],
             check=False,
@@ -138,6 +139,39 @@ class RequiredGateTests(unittest.TestCase):
         skipped = dict(results)
         skipped[sorted(self.dependencies)[0]] = {"result": "skipped"}
         self.assertEqual(self.run_gate(skipped).returncode, 0)
+
+    def test_selected_browser_matrix_cannot_pass_on_skips(self):
+        passed = {job: {"result": "success"} for job in self.dependencies}
+        self.assertEqual(self.run_gate(passed, browser_required=True).returncode, 0)
+        for job in ("browser-assets", "browser-runtime", "browser-text-cross-engine"):
+            with self.subTest(job=job):
+                results = dict(passed)
+                results[job] = {"result": "skipped"}
+                outcome = self.run_gate(results, browser_required=True)
+                self.assertEqual(outcome.returncode, 1)
+                self.assertIn(job, outcome.stderr)
+                self.assertEqual(self.run_gate(results).returncode, 0)
+
+    def test_browser_matrix_follows_direct_browser_changes(self):
+        cases = (
+            ((b"crates/metis-web/examples/canvas_input/interaction.rs",), True),
+            ((b"crates/metis-web/Cargo.toml",), True),
+            ((b"crates/metis-starter/src/browser.rs",), True),
+            ((b"scripts/browser_canvas_input.py",), True),
+            ((b"scripts/tests/test_browser_canvas_input.py",), True),
+            ((b".github/workflows/ci.yml",), True),
+            ((b"crates/metis-web/README.md",), False),
+            ((b"docs/manual/browser.md",), False),
+            ((b"crates/metis-core/src/lib.rs",), False),
+            ((), False),
+        )
+        for paths, expected in cases:
+            with self.subTest(paths=paths):
+                data = b"\0".join(paths) + (b"\0" if paths else b"")
+                self.assertEqual(self.outputs(data)["browser"], str(expected).lower())
+        self.assertIn("needs.changes.outputs.browser == 'true'", self.source)
+        self.assertIn("if: needs.browser-assets.result == 'success'", self.source)
+        self.assertIn("if: needs.browser-runtime.result == 'success'", self.source)
 
     def test_failed_or_cancelled_dependencies_and_drafts_fail(self):
         passed = {job: {"result": "success"} for job in self.dependencies}

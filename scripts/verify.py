@@ -318,7 +318,9 @@ def run_gate():
             if package["name"].startswith("metis"):
                 for dependency in package["dependencies"]:
                     provider = dependency.get("source") or ""
-                    registry_boundary = workspace.registry_boundary(package["name"], dependency["name"], provider)
+                    registry_boundary = workspace.registry_boundary(
+                        package["name"], dependency["name"], provider, dependency.get("kind")
+                    )
                     if provider and not provider.startswith("git+https://github.com/ryancinsight/") and not registry_boundary:
                         raise SystemExit(f"Non-Atlas direct dependency: {dependency}")
         output_path("provider-dependencies.json").write_text(json.dumps(external, indent=2), encoding="utf-8")

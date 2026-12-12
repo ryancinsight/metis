@@ -1,5 +1,9 @@
 # Open capability and evidence risks
 
+## Browser canvas and clipboard [patch]
+
+[PR #660](https://github.com/ryancinsight/metis/pull/660) and main added independent jobs to the same browser step sequence. Run the canvas first, then the Chromium clipboard and workbench traces whenever their driver started successfully. Any failed trace still fails the browser job. The example uses registry Iris 0.2.2 as a development dependency. Local verification passed 85 web tests and 62 harness tests. [Safari qualification](https://github.com/ryancinsight/metis/issues/664) requires the real hosted traces.
+
 ## Clipped raster paths
 
 [minor] [Issue #647](https://github.com/ryancinsight/metis/issues/647)
