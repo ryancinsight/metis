@@ -18,6 +18,7 @@ use std::{
 pub(crate) mod artifacts;
 #[cfg(any(not(windows), test))]
 mod install;
+pub(crate) mod offline;
 mod platform;
 pub(crate) mod web;
 

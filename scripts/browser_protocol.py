@@ -320,6 +320,14 @@ class WebDriverClient:
             raise BrowserRuntimeError(f"browser URL must be an HTTP(S) origin: {url!r}")
         self._request("POST", self._session_path("url"), {"url": url})
 
+    def navigate_local_html(self, path: pathlib.Path) -> None:
+        """Open one explicit local HTML test artifact without changing HTTP navigation policy."""
+        if path.suffix.casefold() != ".html" or path.is_symlink() or not path.is_file():
+            raise BrowserRuntimeError("offline navigation requires a regular HTML file")
+        url = path.resolve(strict=True).as_uri()
+        _bounded_text(url, "local browser URL", MAX_URL_BYTES)
+        self._request("POST", self._session_path("url"), {"url": url})
+
     def find(self, css_selector: str) -> str:
         """Find one element by CSS selector and return its opaque driver id."""
         value = self._request("POST", self._session_path("element"), {"using": "css selector", "value": css_selector})

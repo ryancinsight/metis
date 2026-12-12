@@ -47,6 +47,12 @@ const COMMANDS: &[Command] = &[
         options: &[],
     },
     Command {
+        name: "pack-offline",
+        usage: "pack-offline SHELL LOADER WASM OUTPUT",
+        summary: "Embed a trusted single-module WASM page into one HTML file",
+        options: &[],
+    },
+    Command {
         name: "prepare",
         usage: "prepare MANIFEST OUTPUT",
         summary: "Build the embedded WASM page module and record its canonical inventory",
