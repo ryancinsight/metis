@@ -1,5 +1,14 @@
 # Open capability and evidence risks
 
+## Clipboard write admission [major]
+
+At `d4f6fd59` the advertised ceiling was 1 MiB. Both public regressions in
+[the frame test](crates/metis-core/tests/clipboard.rs) failed. The
+[approved contract](docs/adr/0064-clipboard-write-frame.md) reserves the
+110 bytes of envelope and text metadata. The registered command fills the
+frame at the limit and the first excess byte fails before dispatch.
+Installed clipboard access remains a separate host check.
+
 ## Browser canvas and clipboard [patch]
 
 [PR #660](https://github.com/ryancinsight/metis/pull/660) and main added independent jobs to the same browser step sequence. Run the canvas first, then the Chromium clipboard and workbench traces whenever their driver started successfully. Any failed trace still fails the browser job. The example uses registry Iris 0.2.2 as a development dependency. Local verification passed 85 web tests and 62 harness tests. The [hosted run](https://github.com/ryancinsight/metis/actions/runs/48935090140) produced equal initial, panned and reset values for Chromium, Firefox and Safari. The [separate local-file check](https://github.com/ryancinsight/metis/issues/664) remains open.

@@ -2,17 +2,38 @@
 //!
 //! The clipboard write is a trusted backend operation requested by an
 //! authorized session: the request carries bounded UTF-8 text and the
-//! response carries the carried byte count. The wire codec keeps the request
+//! response reports the byte count. The wire codec keeps the request
 //! inside [`MAX_CLIPBOARD_WRITE_BYTES`] so every clipboard journey has a
 //! finite, admission-checked size before the provider touch.
 
 use super::wire::{check_length, finish, malformed, take};
 use crate::error::Result;
 
-/// Maximum UTF-8 bytes one clipboard write request may carry. The value must
-/// stay equal to `metis_platform::MAX_CLIPBOARD_TEXT_BYTES`; the equality is
-/// pinned by a test there.
-pub const MAX_CLIPBOARD_WRITE_BYTES: usize = 1 << 20;
+const TEXT_LENGTH_BYTES: usize = size_of::<u32>();
+const WRITE_OVERHEAD: usize = super::payload::PLUGIN_INVOCATION_PREFIX
+    + "clipboard".len()
+    + "write".len()
+    + TEXT_LENGTH_BYTES;
+
+/// Maximum UTF-8 bytes that fit one `clipboard.write` invocation.
+///
+/// The outer frame header is separate. The invocation prefix, both identifiers
+/// and the text length share the payload with the text. Subtracting those fixed
+/// fields therefore gives the exact inclusive bound, independent of character count.
+pub const MAX_CLIPBOARD_WRITE_BYTES: usize = super::MAX_PAYLOAD_SIZE - WRITE_OVERHEAD;
+const _: () = assert!(MAX_CLIPBOARD_WRITE_BYTES > 0);
+
+fn check_text_length(length: usize) -> Result<()> {
+    if length == 0 {
+        return Err(malformed("Clipboard write text must not be empty"));
+    }
+    if length > MAX_CLIPBOARD_WRITE_BYTES {
+        return Err(malformed(
+            "Clipboard write text exceeds the request byte bound",
+        ));
+    }
+    Ok(())
+}
 
 /// One bounded clipboard text-write request.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,14 +48,7 @@ impl ClipboardWritePayload {
     /// Returns a malformed-payload error for empty or oversized text.
     pub fn new(text: impl AsRef<str>) -> Result<Self> {
         let text = text.as_ref();
-        if text.is_empty() {
-            return Err(malformed("Clipboard write text must not be empty"));
-        }
-        if text.len() > MAX_CLIPBOARD_WRITE_BYTES {
-            return Err(malformed(
-                "Clipboard write text exceeds the request byte bound",
-            ));
-        }
+        check_text_length(text.len())?;
         Ok(Self {
             text: text.to_owned(),
         })
@@ -52,7 +66,7 @@ impl ClipboardWritePayload {
     /// Returns a typed resource-bound error if the validated text cannot fit
     /// the wire length field, which a bounded request never can.
     pub fn encode(&self) -> Result<Vec<u8>> {
-        let mut encoded = Vec::with_capacity(4 + self.text.len());
+        let mut encoded = Vec::with_capacity(TEXT_LENGTH_BYTES + self.text.len());
         encoded.extend_from_slice(
             &u32::try_from(self.text.len())
                 .map_err(|_| malformed("Clipboard write length cannot fit its wire field"))?
@@ -71,22 +85,16 @@ impl ClipboardWritePayload {
         check_length(payload.len())?;
         let length = usize::try_from(u32::from_be_bytes(take(&mut payload)?))
             .map_err(|_| malformed("Clipboard write length cannot fit this target"))?;
-        if length > MAX_CLIPBOARD_WRITE_BYTES {
-            return Err(malformed(
-                "Clipboard write text exceeds the request byte bound",
-            ));
-        }
-        if payload.len() < length {
-            return Err(malformed("Clipboard write text is truncated"));
-        }
-        let Some(text) = payload.get(..length) else {
-            return Err(malformed("Clipboard write text is truncated"));
-        };
+        check_text_length(length)?;
+        let (text, remaining) = payload
+            .split_at_checked(length)
+            .ok_or_else(|| malformed("Clipboard write text is truncated"))?;
+        finish(remaining)?;
         let text = std::str::from_utf8(text)
             .map_err(|_| malformed("Clipboard write text is not UTF-8"))?;
-        let request = Self::new(text)?;
-        finish(&payload[length..])?;
-        Ok(request)
+        Ok(Self {
+            text: text.to_owned(),
+        })
     }
 }
 
@@ -155,16 +163,16 @@ mod tests {
         let overbound = "x".repeat(MAX_CLIPBOARD_WRITE_BYTES + 1);
         assert!(ClipboardWritePayload::new(overbound).is_err());
         let oversized = ClipboardWritePayload::new("y".repeat(MAX_CLIPBOARD_WRITE_BYTES))
-            .expect("hue bound text")
+            .expect("maximum length text")
             .encode()
             .expect("encode");
-        // One byte over the provider bound is refused at decode.
+        // One byte over the request bound is refused at decode.
         assert!(
             ClipboardWritePayload::decode(&{
                 let mut stretched = oversized;
                 stretched[0..4].copy_from_slice(
                     &u32::try_from(MAX_CLIPBOARD_WRITE_BYTES + 1)
-                        .expect("provider bound fits u32")
+                        .expect("request bound fits u32")
                         .to_be_bytes(),
                 );
                 stretched.extend_from_slice(b"z");
@@ -185,7 +193,7 @@ mod tests {
         );
         assert!(
             ClipboardWriteResponse::new(
-                u32::try_from(MAX_CLIPBOARD_WRITE_BYTES + 1).expect("provider bound fits u32")
+                u32::try_from(MAX_CLIPBOARD_WRITE_BYTES + 1).expect("request bound fits u32")
             )
             .is_err()
         );

@@ -61,6 +61,11 @@ body's codec. Unknown plugins, undeclared commands, malformed bodies and
 executor failures remain typed errors. Registration and invocation grant no
 operating-system authority.
 
+The [clipboard write contract](adr/0064-clipboard-write-frame.md) permits
+1 through 65,426 UTF-8 bytes per `clipboard.write` invocation. Use
+`MAX_CLIPBOARD_WRITE_BYTES` to preflight the request. The provider and
+browser retain their independent 1 MiB limits.
+
 `IpcClient::invoke_plugin` and `AsyncIpcClient::invoke_plugin` provide typed
 client entry points. Their `PluginInvocationError` preserves local transport or
 decode failures separately from the peer's `ErrorResponsePayload`.
