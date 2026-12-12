@@ -32,11 +32,9 @@ cover wheel direction, byte bounds, unique environment keys and manifest
 rejection. #648, #652 and #653 cover desktop escaping, archive field splits
 and command completion.
 
-#642, #643, #654 and #655 cover DOM write consistency, clipboard admission,
-reused explorer slots, the themed Copy result action and nonfatal native
-text rejection. The native event tests run outside Windows by keeping the
-real form and limiting only the platform launcher to Windows. The dark
-menu correction changes 5,138 pixels inside the Copy result button.
+#642, #643, #654 and #655 cover DOM write consistency, clipboard admission, reused explorer slots, the themed Copy result action and nonfatal native text rejection. The native event tests run outside Windows by keeping the real form and limiting only the platform launcher to Windows. The dark menu correction changes 5,138 pixels inside the Copy result button.
+
+[Chromium clipboard](https://github.com/ryancinsight/metis/actions/runs/48908701445/job/150418848948) passed on `4d515905`. Both [Safari attempts](https://github.com/ryancinsight/metis/actions/runs/48908701445/job/150423760985) reported a white pixel and InvalidStateError on independent and application canvases. As in [RITK #1116](https://github.com/ryancinsight/ritk/pull/1116), the embedding harness now requests frequent reads at the first context acquisition. Chrome locally matched all 8,000 control and 8,000 application pixels. Keep the full screenshot comparison and the separate local-file and scientific requirements of [#664](https://github.com/ryancinsight/metis/issues/664).
 
 On Apple Silicon, `cargo nextest run --locked --workspace` passes 930 tests.
 Strict workspace and WASM Clippy pass. The workspace, browser asset and
