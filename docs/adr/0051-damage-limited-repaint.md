@@ -29,9 +29,8 @@ Render repaints only the region the change can affect.
   `clear`) honors the clip. The fills, rounded shapes, shadows, strokes,
   glyph runs and images bound their visible rows and columns by it, so work
   shrinks with the region: a glyph outside the clip is skipped before its
-  outline is rasterized. Lines keep clipping to the surface, because a
-  Bresenham segment clipped to a smaller rectangle would start on different
-  pixels; the write paths clip them.
+  outline is rasterized. Lines restrict the original Bresenham index range
+  to the damage rectangle and restore its exact entry error per ADR 0028.
 - Each primitive reports a conservative extent: `BoxShadow::extent`,
   `polyline_extent`, `TextStyle::extent` (the face's `head` box at the first
   and last pen positions, plus one pixel for antialiasing), and the rectangle

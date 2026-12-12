@@ -15,6 +15,7 @@
 - [x] [patch] Restore the standalone parser build with the workspace Moirai PAL revision.
 - [ ] [patch] Rehearse the package graph after the Moirai PAL release exposes the two native window modules.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
+- [x] [minor] Qualify 0.6.0 clipped path geometry, label exclusion and original endpoints against [the raster audit](gap_audit.md#clipped-raster-paths).
 - [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
 - [ ] 0.7.0–0.7.9+: close input, text, accessibility and presentation behavior on the declared hosts.
 - [ ] 0.8.0–0.8.9+: close content, scoped services, migrations and distribution with a packaged host replay.

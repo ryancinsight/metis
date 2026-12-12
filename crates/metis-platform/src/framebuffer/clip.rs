@@ -66,7 +66,7 @@ impl Clip {
         x >= self.left && x < self.right && y >= self.top && y < self.bottom
     }
     /// The clip as a [`Rect`].
-    pub(super) fn rect(self) -> Rect {
+    pub(crate) fn rect(self) -> Rect {
         let edge = |value: u32| {
             i32::try_from(value)
                 .expect("invariant: Framebuffer::new bounds each dimension by i32::MAX")

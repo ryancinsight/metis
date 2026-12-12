@@ -10,6 +10,11 @@ manifest version on that line. Registry status is separate. An unchecked
 row is an active plan and closes only with exact-revision evidence. Record
 each external hold with an owner and an observable re-open condition.
 
+## Active additive target 0.6.0
+
+- [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
+- [ ] [minor] Repeat compatibility and hosted checks on the integrated revision. Keep the independent 0.5.1 publication prerequisites below.
+
 ## Active patch 0.5.1
 
 - [x] [patch] Compare the layout, image, transition and input regressions and run generated shell completions. See the [evidence](../../gap_audit.md#presentation-and-packaging-regressions).

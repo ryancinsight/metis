@@ -167,7 +167,7 @@ impl Polygon {
     }
 
     fn line(line: RasterLine, width: i32, height: i32) -> Self {
-        let (start, end) = line.endpoints();
+        let (start, end) = line.source_endpoints();
         let sx = if end.0 >= start.0 { 1 } else { -1 };
         let sy = if end.1 >= start.1 { 1 } else { -1 };
         let mut x = axis_transform(sx, width, (1, 0));
@@ -180,9 +180,19 @@ impl Polygon {
             i128::from(sy) * i128::from(start.1),
             i128::from(sy) * i128::from(end.1),
         );
+        let ((ax, ay), (bx, by)) = line.endpoints();
+        let mut visible_x = (
+            i128::from(sx) * i128::from(ax),
+            i128::from(sx) * i128::from(bx),
+        );
+        let mut visible_y = (
+            i128::from(sy) * i128::from(ay),
+            i128::from(sy) * i128::from(by),
+        );
         let (mut w, mut h) = (i128::from(width), i128::from(height));
         if x1 - x0 < y1 - y0 {
             std::mem::swap(&mut x, &mut y);
+            std::mem::swap(&mut visible_x, &mut visible_y);
             std::mem::swap(&mut x0, &mut y0);
             std::mem::swap(&mut x1, &mut y1);
             std::mem::swap(&mut w, &mut h);
@@ -191,10 +201,12 @@ impl Polygon {
         // Endpoint reflection has no glyph-size shift; reflected origins use
         // `1 - extent`. The two sloped planes encode midpoint tie direction.
         let normalized = [
-            Plane(-1, 0, -x0 + w - 1),
-            Plane(1, 0, x1),
-            Plane(0, -1, -y0 + h - 1),
-            Plane(0, 1, y1),
+            // Clip only the axis bounds. Recomputing the sloped planes
+            // from the visible endpoints would move Bresenham midpoint ties.
+            Plane(-1, 0, -visible_x.0 + w - 1),
+            Plane(1, 0, visible_x.1),
+            Plane(0, -1, -visible_y.0 + h - 1),
+            Plane(0, 1, visible_y.1),
             Plane(
                 2 * minor,
                 -2 * major,

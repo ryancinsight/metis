@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0] - Unreleased
+
+### Added
+
+- [minor] `RasterLine::source_endpoints` exposes the original ordered
+  endpoints. Use these for the line equation and `endpoints` for the visible
+  extent.
+
+### Fixed
+
+- [patch] Preserve the Bresenham phase across viewport and damage clips.
+  Draw, hit-test and exclude text anchors against the same visible pixels.
+
 ## [0.5.1] - Unreleased
 
 ### Fixed

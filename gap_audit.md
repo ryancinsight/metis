@@ -1,5 +1,27 @@
 # Open capability and evidence risks
 
+## Clipped raster paths
+
+[minor] [Issue #647](https://github.com/ryancinsight/metis/issues/647)
+targets 0.6.0. The existing renderer intersects continuous endpoints and
+restarts Bresenham, losing midpoint decisions. In a 4 × 3 frame the path
+from (−10, −4) to (6, 3) must visit (0, 0), (1, 1), (2, 1) and (3, 2).
+[ADR 0028](docs/adr/0028-bounded-vector-stroke.md) derives the index
+interval and the entry error. Label exclusion retains the source equation
+while constraining its domain to the visible endpoints.
+
+All four discriminating tests fail on f7709a1f. On the branch stacked
+on 687e4b4c, `cargo nextest run --locked --workspace` passes 932 tests.
+The differential suites cover all 50,625 ordered paths on a 15 × 15
+surface against its central 5 × 5 crop, plus four glyph sizes on crossing
+paths from a 12 × 12 endpoint domain. They check exact anchor counts,
+pixel queries, direction and extreme signed coordinates. Both crates
+pass 34 doctests in total. Formatting, strict workspace Clippy, WASM
+compilation and all 12 visual comparisons pass. With a minor release
+assumption, cargo-semver-checks against 687e4b4c passes 196 checks per
+crate with 57 skipped each. This is source compatibility evidence only.
+Recheck after integration, then qualify the registry provider graph.
+
 ## Presentation and packaging regressions
 
 [patch] Base `f7709a1f`, targeting 0.5.1. Cases #630–632, #635–637 and
