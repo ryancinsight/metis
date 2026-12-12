@@ -30,6 +30,30 @@ commit passes the offscreen toggle and AppKit checks. It builds without
 embedded browser dependencies on the Mac and passes strict Clippy on all
 three target triples. These results precede the merge of the clipboard change.
 
+## Native controls
+
+[minor] 0.6.0, 2026-12-12. On `d13a48e0`, importing
+`metis_platform::native::controls` fails with E0432. The new
+[panel](crates/metis-platform/src/native/controls/design.md) uses the
+existing native application contract. Ten driver cases pass locally.
+The first full redraw lost the hover state of a stationary pointer.
+Recomputing its hit after layout restores the same bytes across a resize
+round trip. With a full signed integer slider, a stationary click at
+the first column also reset the first keyboard step to the minimum.
+The repaired hit test distinguishes that column from dragging past it.
+
+```sh
+cargo nextest run --locked -p metis-platform --no-default-features --test native_controls
+cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls -- --check-window
+```
+
+The AppKit example exercises drag, left arrow, lock, disabled input,
+switch, Tab and reset. The [desktop jobs](.github/workflows/native-transport.yml)
+run the same example on Win32, AppKit, X11 and Wayland. Check each job on
+the candidate revision before claiming host coverage. The portable
+projection checks are separate from operating-system assistive client tests.
+The 0.7 shared software and DOM lifecycle remains open.
+
 ## Desktop window sessions
 
 [minor] 0.6.0, 2026-12-12. On base `217d6ed4` the interactive form

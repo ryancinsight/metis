@@ -18,6 +18,54 @@ latter presents the initial frame. Call `pump` to process readiness and
 between actions, `dispatch` to deliver a batch and `application` to inspect
 state. Stop on `NativeFlow::Exit`. A `CloseRequested` batch ends the session.
 
+## Native controls
+
+A `native::controls::Panel` implements `NativeApplication` for an ordered,
+scrollable column of controls. Every control has a stable, nonzero ID
+other than `u64::MAX`. The panel reserves that ID for the accessibility root.
+A callback runs once per button activation or user value change. It can
+change other values or enablement before the next event. Such programmatic
+changes do not trigger callbacks.
+
+```rust
+# #[cfg(not(target_arch = "wasm32"))]
+# fn run() -> Result<(), Box<dyn std::error::Error>> {
+use metis_platform::native::{NativeDriver, controls::{Control, Panel, Slider, Value}};
+
+let panel = Panel::new(400, 320, "Preferences", [
+    Control::switch(1, "Enable adjustments", true),
+    Control::slider(2, "Level", Slider::new(0, 100, 5, 60)?),
+], |controls, change| {
+    if change.id == 1 {
+        controls.set_enabled(2, change.value == Value::Checked(true))?;
+    }
+    Ok(())
+})?;
+let mut driver = NativeDriver::new(panel)?;
+let row = driver.application().controls().bounds(1).expect("switch");
+driver.click(row.x + row.width / 2, row.y + row.height / 2)?;
+assert_eq!(driver.application().controls().is_enabled(2), Some(false));
+# Ok(())
+# }
+# #[cfg(not(target_arch = "wasm32"))]
+# run().expect("native controls");
+```
+
+Pass the same panel to `native::run_native_application` for a desktop
+window. The `native_controls` example includes a checkbox and button.
+Its `--check-window` mode drives a real window and exits. Its `--rgba`
+mode writes the initial 448 × 400 frame to stdout, four bytes per pixel.
+
+The slider accepts increasing integer endpoints, a positive step that
+divides their difference and an initial value on that grid. Arrows move
+one step and Home and End reach the extrema. Space toggles a checkbox or
+switch. Space and Enter invoke a button. Tab traverses enabled controls,
+Shift+Tab reverses the order and Escape cancels a press or exits. Labels
+are single-line text clipped to the available space. The native tree retains
+their full names. See the [input and repaint contract](src/native/controls/design.md).
+
+## Choose a native host
+
 For an application that needs native components only, depend on
 `metis-platform` with `default-features = false` and `features = ["desktop"]`.
 The default `webview2` feature keeps the Windows embedded page API available

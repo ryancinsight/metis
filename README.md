@@ -108,6 +108,20 @@ demonstration inputs the rate is 0.36 mL/hour and drug rate is 0.72 mg/hour.
 During a session, standard output carries IPC bytes on the private child pipes;
 human-readable results go to standard error. `--help` writes usage to standard output.
 
+## Compose native controls
+
+Run the [settings panel](crates/metis-platform/examples/native_controls.rs)
+on a graphical desktop. It combines a switch, checkbox, stepped slider
+and reset button. Use Tab and Shift+Tab to move focus. Try locking the
+level and restoring the defaults.
+
+```sh
+cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls
+```
+
+The [controls API](crates/metis-platform/README.md#native-controls)
+uses the same Rust application in a live window and the offscreen driver.
+
 ## Automate a native application
 
 Launch the supervised form in a real macOS, Windows or Linux window. The

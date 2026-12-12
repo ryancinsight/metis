@@ -6,6 +6,7 @@
     all(feature = "desktop", any(target_os = "macos", target_os = "linux"))
 ))]
 mod application;
+pub mod controls;
 #[cfg(all(feature = "desktop", any(target_os = "macos", target_os = "linux")))]
 mod desktop;
 #[cfg(windows)]

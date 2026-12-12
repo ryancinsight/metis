@@ -12,6 +12,11 @@
 
 ### Added
 
+- [minor] Compose native buttons, checkboxes, switches and stepped sliders in
+  `metis_platform::native::controls::Panel`. The panel routes pointer,
+  keyboard and accessibility actions, repaints changed rows and works with
+  the existing offscreen driver and desktop window hosts.
+
 - [minor] Build `metis-app` with `--no-default-features` to omit the embedded
   Windows runtime bindings and packaged page. The default `webview2` feature
   preserves the existing embedded form and CLI. Native controls and web

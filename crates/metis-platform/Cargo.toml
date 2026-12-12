@@ -22,6 +22,10 @@ tracing-subscriber.workspace = true
 criterion = { workspace = true }
 moirai-executor = { workspace = true }
 
+[[example]]
+name = "native_controls"
+required-features = ["desktop"]
+
 [[bench]]
 name = "rasterizer"
 harness = false
