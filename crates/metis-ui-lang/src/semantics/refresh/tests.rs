@@ -146,3 +146,39 @@ fn a_document_that_changed_shape_is_projected_from_scratch() {
     let tree = assert_refresh_matches(&mut document, tree, &["patient"]);
     assert_eq!(tree.element_count, 6);
 }
+
+#[test]
+fn edited_descendant_refreshes_references_to_its_ancestor() {
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let arrange = tracing::info_span!("arrange").entered();
+    let mut document = parse_markup(
+        "<screen><button aria-labelledby='caption'/><input aria-describedby='caption'/><group id='caption'>Open <text id='record'>study</text> now</group></screen>"
+    ).expect("forward references");
+    let tree = SemanticTree::from_document(&document).expect("initial tree");
+    assert_eq!(tree.root.children[0].name, "Open study now");
+    drop(arrange);
+    let act = tracing::info_span!("act").entered();
+    assert_eq!(
+        document.set_text_content("record", "series"),
+        crate::Edit::Changed
+    );
+    let updated = tree
+        .refresh(&document, &["record".into()])
+        .expect("edited tree");
+    drop(act);
+    let _assert = tracing::info_span!("assert").entered();
+    assert_eq!(updated.root.children[0].name, "Open series now");
+    assert_eq!(
+        updated.root.children[1].description.as_deref(),
+        Some("Open series now")
+    );
+    assert_eq!(
+        updated,
+        SemanticTree::from_document(&document).expect("fresh")
+    );
+}
