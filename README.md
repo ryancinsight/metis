@@ -108,6 +108,22 @@ demonstration inputs the rate is 0.36 mL/hour and drug rate is 0.72 mg/hour.
 During a session, standard output carries IPC bytes on the private child pipes;
 human-readable results go to standard error. `--help` writes usage to standard output.
 
+## Automate a native application
+
+Use [`NativeDriver`](crates/metis-platform/src/native/driver/mod.rs) to send
+events to a Métis `NativeApplication` and inspect its state and RGBA frame
+without a browser, system window or WebDriver. The [demo command](crates/metis-app/README.md#drive-the-native-form)
+also runs the supervised backend. This example opens the menu and verifies
+that the control reports it open.
+
+```sh
+cargo run --locked -p metis-app -- --metis-native-drive '[{"op":"activate","id":"command-menu-toggle"},{"op":"expect_expanded","id":"command-menu-toggle","expanded":true}]' 60 2 0.2
+```
+
+For web apps, keep the [browser workbench](docs/manual/browser.md) and its
+[WebDriver runner](scripts/browser_runtime.py). A native run has no DOM or
+browser permission state. A browser failure remains visible in its own run.
+
 ## Build executables and installers
 
 The `metis` CLI builds declared Cargo binaries and bundles explicitly named

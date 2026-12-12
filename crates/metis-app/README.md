@@ -28,6 +28,47 @@ and handles resize, DPI, focus and close events. The interactive session has a
 finite five-minute supervisor budget; it does not grant file, network or device
 permissions.
 
+## Drive the native form
+
+From the workspace root, supply a JSON array as one argument followed by the
+usual three numeric inputs. Use synthetic values only. Command arguments can
+appear in process listings and shell history.
+
+```sh
+cargo run --locked -p metis-app -- --metis-native-drive '[
+  {"op":"focus","id":"label-patient"},
+  {"op":"set_value","id":"label-patient","value":"demo-界"},
+  {"op":"expect_value","id":"label-patient","value":"demo-界"},
+  {"op":"activate","id":"btn-calc"},
+  {"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}
+]' 60 2 0.2
+```
+
+The demonstration runs the same native form and private backend session
+offscreen. It neither opens a desktop window nor registers the clipboard
+plugin. Both roles validate the entire plan before execution. The array must
+be nonempty and fit in 4,096 UTF-8 bytes including JSON syntax. Unknown fields
+are errors. Every step resolves its authored `id` in the current semantic tree.
+Use `--metis-semantic-capture` to inspect the initial document.
+
+| Operation | Additional field | Condition for success |
+| --- | --- | --- |
+| `focus` | None | The enabled, focusable control has focus. |
+| `set_value` | `value` string | The editable control exposes the requested value after delivery. The demo field accepts up to 128 UTF-8 bytes and rejects control characters. |
+| `activate` | None | A menu toggles, a local command reaches its expected state or submission returns a fresh audit sequence. Copy result is unavailable. |
+| `expect_value` | `value` string | The accessible value matches exactly. |
+| `expect_name` | `name` string | The accessible name matches exactly. |
+| `expect_expanded` | `expanded` boolean | The disclosure reports the specified state. |
+
+A hidden or missing target, rejected input or failed assertion ends the
+command with a nonzero exit and a one-based step number. Earlier actions
+remain applied. Check the exit status, even if a prior submission succeeded.
+The successful example reports `native_steps=5` and two verified audit records
+on stderr. Stdout stays reserved for IPC. The supervisor applies its normal
+ten-second noninteractive session limit.
+
+## Run the Windows `WebView`
+
 On Windows with the `WebView2` runtime installed, the same executable can host
 the packaged HTML5/CSS form. The page-to-host bridge forwards bounded typed
 JSON to the unprivileged presentation process, which submits through the same

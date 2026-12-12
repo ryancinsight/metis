@@ -17,6 +17,8 @@
 - [x] [patch] Verify the platform and markup candidate archives against [published Moirai PAL 0.12.1](https://crates.io/crates/moirai-pal/0.12.1).
 - [ ] [patch] Reconcile package versions before release. Public metis-platform 0.5.0 still lacks the Eunomia derive feature. Repeat the [registry consumer](gap_audit.md#presentation-and-packaging-regressions) after the coordinated release.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
+- [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
+- [ ] [minor] Compare the same form journey with installed window input under [#629](https://github.com/ryancinsight/metis/issues/629). Keep browser qualification independent.
 - [x] [minor] Qualify 0.6.0 clipped path geometry, label exclusion and original endpoints against [the raster audit](gap_audit.md#clipped-raster-paths).
 - [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
 - [ ] 0.7.0–0.7.9+: close input, text, accessibility and presentation behavior on the declared hosts.

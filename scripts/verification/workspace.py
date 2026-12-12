@@ -81,8 +81,10 @@ PUBLISHED_ATLAS_PROVIDERS = {
 }
 
 
-def registry_boundary(package, dependency, source):
+def registry_boundary(package, dependency, source, *, kind=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
+    if package == "metis-platform" and dependency in {"tracing", "tracing-subscriber"}:
+        return kind == "dev" and source == "registry+https://github.com/rust-lang/crates.io-index"
     if dependency in PUBLISHED_ATLAS_PROVIDERS:
         return (source == "registry+https://github.com/rust-lang/crates.io-index"
                 and package in PUBLISHED_ATLAS_PROVIDERS[dependency])

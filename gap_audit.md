@@ -1,5 +1,49 @@
 # Open capability and evidence risks
 
+## Native application automation
+
+[minor] 0.6.0 candidate on `a003307c`. Four of the five new process tests
+fail on that base at argument parsing. Invalid plans already fail there.
+The [driver](crates/metis-platform/src/native/driver/design.md) shares the
+native lifecycle. The [command](crates/metis-app/README.md#drive-the-native-form)
+runs the form on its existing private pipes. A menu check reads the disclosure
+state. Repeat submissions require a new audit sequence. Only explicit steps
+run. A failed check ends the plan before the next dispatch.
+
+On Apple Silicon, `cargo nextest run --locked --workspace` passes 944 tests
+including ten driver and command tests. The pixel comparison unpacks every
+ARGB word independently and checks a 600 × 800 resize from 800 × 600.
+A separate coverage case changes every source pixel and presents two.
+Boundary cases include 1,024 and 1,025 events, Unicode input, 4,096 and 4,097
+plan bytes, and invalid operations before submission. Intermediate Nextest
+runs flagged open output handles in the HTTP and invalid-plan tests. The
+full run reports none. The cause remains unconfirmed.
+
+`cargo test --locked --workspace --doc` passes 57 tests. Strict all-target
+Clippy passes. `cargo semver-checks -p metis-platform --baseline-rev a003307c --release-type minor`
+passes 196 checks with 57 skipped. With Python 3.13 and
+`scripts/requirements-release.txt`, all 485 script tests pass. The native
+capture script now validates portable arguments before requiring Windows.
+Actual Windows input still needs an installed desktop.
+
+Run `python3 scripts/browser.py build` and the separate Chromium
+workbench and canvas commands in the [browser workflow](.github/workflows/ci.yml).
+Chrome 158 exercises four disconnected remounts, accessibility, assets and
+text geometry at scale two. Canvas verification covers the two 100 × 80
+bitmaps and a 200 × 160 element screenshot. These results leave Firefox,
+WebKit, installed native windows and [Safari file admission](https://github.com/ryancinsight/metis/issues/664)
+open.
+
+**Publication hold.** A clean consumer requiring `metis-platform = "=0.6.0"`
+finds only 0.5.0 on crates.io. All twelve publishable manifests advance
+together. The [main and scheduled jobs](.github/workflows/rust-release.yml)
+use Atlas [selection](https://github.com/ryancinsight/atlas/blob/0e074f34e4ca63423c4e4ba86a39734269492555/.github/actions/crates-pending/crates_pending.py#L95-L131).
+The sparse index lacks 0.6.0 for all twelve. The owners API lists ryancinsight
+for both metis-starter and metis-webview-page, so those two qualify for
+selection despite their absence from the named release list. Coordinate
+release approval before main integration. Refresh registry and consumer
+evidence after any authorized publication.
+
 ## Clipped raster paths
 
 [minor] [Issue #647](https://github.com/ryancinsight/metis/issues/647)

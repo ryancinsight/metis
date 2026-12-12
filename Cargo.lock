@@ -1128,7 +1128,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "metis-app"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-backend",
  "metis-core",
@@ -1147,7 +1147,7 @@ dependencies = [
 
 [[package]]
 name = "metis-backend"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-core",
  "metis-ipc",
@@ -1165,7 +1165,7 @@ dependencies = [
 
 [[package]]
 name = "metis-cli"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-core",
  "metis-platform",
@@ -1184,7 +1184,7 @@ dependencies = [
 
 [[package]]
 name = "metis-core"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "moirai-crypto",
  "tracing",
@@ -1193,7 +1193,7 @@ dependencies = [
 
 [[package]]
 name = "metis-frontend"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
  "iris-viz",
@@ -1205,7 +1205,7 @@ dependencies = [
 
 [[package]]
 name = "metis-host"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "moirai-webview",
  "tracing-subscriber",
@@ -1213,7 +1213,7 @@ dependencies = [
 
 [[package]]
 name = "metis-ipc"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-core",
  "moirai-async",
@@ -1225,7 +1225,7 @@ dependencies = [
 
 [[package]]
 name = "metis-platform"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
  "eunomia",
@@ -1236,11 +1236,13 @@ dependencies = [
  "moirai-http",
  "moirai-pal",
  "moirai-transport",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
 name = "metis-python"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-backend",
  "metis-core",
@@ -1251,7 +1253,7 @@ dependencies = [
 
 [[package]]
 name = "metis-starter"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "moirai-pal",
  "wasm-bindgen",
@@ -1259,7 +1261,7 @@ dependencies = [
 
 [[package]]
 name = "metis-ui"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "consus-compression",
  "gaia-mesh",
@@ -1277,7 +1279,7 @@ dependencies = [
 
 [[package]]
 name = "metis-ui-lang"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "consus-raster",
  "criterion",
@@ -1294,7 +1296,7 @@ dependencies = [
 
 [[package]]
 name = "metis-web"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-core",
  "metis-frontend",
@@ -1308,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "metis-webview-page"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "moirai-pal",
  "serde",

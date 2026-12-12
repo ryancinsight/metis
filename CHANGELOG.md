@@ -4,12 +4,18 @@
 
 ### Added
 
+- [minor] `metis_platform::native::NativeDriver` steps a native application
+  offscreen and exposes its retained RGBA frame and accessibility projection.
+  `metis-app --metis-native-drive` runs bounded JSON actions and assertions
+  over the supervised form. Existing window and WebDriver callers need no migration.
 - [minor] `RasterLine::source_endpoints` exposes the original ordered
   endpoints. Use these for the line equation and `endpoints` for the visible
   extent.
 
 ### Fixed
 
+- [patch] Validate native capture requests before checking Windows availability
+  so an invalid shortcut delay reports the same input error on each host.
 - [patch] Preserve the Bresenham phase across viewport and damage clips.
   Draw, hit-test and exclude text anchors against the same visible pixels.
 

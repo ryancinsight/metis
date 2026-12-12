@@ -51,13 +51,7 @@ where
     // The first tree is taken through the same accounting as every later one,
     // so an application that tracks a revision does not project the tree twice
     // at startup and an idle first batch projects nothing.
-    let initial_accessibility = if application.take_accessibility_damage() {
-        application
-            .accessibility_tree()
-            .map_err(NativeHostError::Application)?
-    } else {
-        None
-    };
+    let initial_accessibility = super::session::take_accessibility(&mut application)?;
     let surface = NativeSurface::new_with_accessibility(config, initial_accessibility)
         .map_err(NativeHostError::Surface)?;
     run_application_loop(surface, application, wait)

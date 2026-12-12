@@ -4,7 +4,7 @@ use crate::{
     invocation::{
         BrowserResponseDelay, FRONTEND_ROLE, NATIVE_FRONTEND_ROLE, WEBVIEW_FRONTEND_ROLE,
         WEBVIEW_PERMISSION_PROBE_CAPTURE_FRONTEND_ROLE, WEBVIEW_PERMISSION_PROBE_FRONTEND_ROLE,
-        WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE, WebViewTheme,
+        WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE, WebViewTheme, drive::DRIVE_FRONTEND_ROLE,
     },
 };
 use metis_backend::service::SystemClock;
@@ -25,6 +25,15 @@ use std::{path::PathBuf, time::Duration};
 
 pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
     run_with_mode(inputs, &FrontendMode::Headless)
+}
+
+/// Reuse the isolated pipe session without advertising a window or installing clipboard access.
+pub(crate) fn run_drive(
+    plan: String,
+    inputs: [String; 3],
+) -> Result<(), Box<dyn std::error::Error>> {
+    // Process entry point erases the distinct setup and supervision errors.
+    run_with_mode(inputs, &FrontendMode::Drive(plan))
 }
 
 /// Runs the same supervised workflow with the Windows native frontend.
@@ -110,6 +119,7 @@ pub(crate) fn run_webview_theme_capture(
 )]
 enum FrontendMode {
     Headless,
+    Drive(String),
     NativeWindow,
     WebView,
     WebViewPermissionProbe,
@@ -127,10 +137,13 @@ fn run_with_mode(
     // Binary reporter boundary erases errors; no hot-path dispatch.
     let executable = std::env::current_exe()?;
     let mut service = BackendService::new(entropy::session_key()?, SafetyEnvelope::default());
-    service.register_plugin(ClipboardPlugin)?;
+    if !matches!(mode, FrontendMode::Drive(_)) {
+        service.register_plugin(ClipboardPlugin)?;
+    }
     service.add_target_capability(TargetCapability::PrivateProcessIpc)?;
     let (frontend_role, native_capability, deadline, capture_output) = match mode {
         FrontendMode::Headless => (FRONTEND_ROLE, None, SESSION_DEADLINE, None),
+        FrontendMode::Drive(_) => (DRIVE_FRONTEND_ROLE, None, SESSION_DEADLINE, None),
         FrontendMode::NativeWindow => (
             NATIVE_FRONTEND_ROLE,
             Some(TargetCapability::NativeWindow),
@@ -166,8 +179,12 @@ fn run_with_mode(
         service.add_target_capability(capability)?;
     }
     let [weight, concentration, dose] = inputs;
-    let mut arguments = Vec::with_capacity(if capture_output.is_some() { 6 } else { 4 });
+    // Role, at most two mode arguments and the three numeric inputs.
+    let mut arguments = Vec::with_capacity(6);
     arguments.push(frontend_role.to_owned());
+    if let FrontendMode::Drive(plan) = mode {
+        arguments.push(plan.clone());
+    }
     if let Some((output, theme)) = capture_output {
         arguments.push(output.to_string_lossy().into_owned());
         if let Some(theme) = theme {
@@ -181,7 +198,9 @@ fn run_with_mode(
         | FrontendMode::WebViewPermissionProbe
         | FrontendMode::WebViewPermissionProbeCapture(_)
         | FrontendMode::WebViewThemeCapture { .. } => ProcessEnvironment::Runtime,
-        FrontendMode::Headless | FrontendMode::NativeWindow => ProcessEnvironment::Isolated,
+        FrontendMode::Headless | FrontendMode::Drive(_) | FrontendMode::NativeWindow => {
+            ProcessEnvironment::Isolated
+        }
     };
     run_session_with_deadline_and_environment(
         &executable,

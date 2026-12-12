@@ -17,6 +17,8 @@ moirai-async = { workspace = true }
 moirai-transport = { workspace = true }
 
 [dev-dependencies]
+tracing.workspace = true
+tracing-subscriber.workspace = true
 criterion = { workspace = true }
 moirai-executor = { workspace = true }
 

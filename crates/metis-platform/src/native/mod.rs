@@ -8,6 +8,7 @@
 mod application;
 #[cfg(windows)]
 mod dialog;
+mod driver;
 #[cfg(windows)]
 mod global_shortcut;
 #[cfg(windows)]
@@ -29,6 +30,7 @@ pub use application::run_native_application;
 pub use dialog::{
     DialogSelection, FileFilter, MAX_DIALOG_FILTERS, MAX_DIALOG_PATH_UNITS, SaveRequest, pick,
 };
+pub use driver::{NativeDriver, NativeFrame};
 #[cfg(windows)]
 pub use global_shortcut::{
     GlobalHotkey, GlobalShortcuts, HotkeyHost, HotkeyId, MAX_GLOBAL_HOTKEYS,

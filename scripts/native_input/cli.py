@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
-import sys
 from native_input import workflow
 
 
@@ -72,8 +71,6 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    if sys.platform != "win32":
-        raise SystemExit("python_native_input_capture.py requires a Windows desktop")
     arguments = parser().parse_args()
     try:
         result = workflow.capture_input(

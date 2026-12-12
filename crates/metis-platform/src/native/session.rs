@@ -168,10 +168,8 @@ where
     A: NativeApplication,
 {
     let mut application = application;
-    // The first presentation is whole whatever the application reports;
-    // taking its damage starts the accounting from this frame.
-    let initial = application.take_damage().merge(Damage::Full);
-    present_damage(&mut surface, application.framebuffer(), initial)
+    surface
+        .present(initial_frame(&mut application))
         .map_err(NativeHostError::Surface)?;
 
     loop {
@@ -181,50 +179,91 @@ where
         let events = surface
             .wait_events(timeout)
             .map_err(NativeHostError::Surface)?;
-        if events.len() > MAX_WINDOW_EVENTS {
-            return Err(NativeHostError::Surface(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "native surface exceeded the event batch bound",
-            )));
-        }
-        let repaint = match batch_action(&events, window_lifetime, |batch| {
-            application.handle_events(batch)
-        })
-        .map_err(NativeHostError::Application)?
-        {
-            BatchAction::AlreadyDestroyed => return Ok(()),
-            BatchAction::Close => {
+        admit(&events).map_err(NativeHostError::Surface)?;
+        match advance(&mut application, &events, |tree| {
+            surface.update_accessibility(tree)
+        })? {
+            Presentation::Destroyed => return Ok(()),
+            Presentation::Close => {
                 surface.close().map_err(NativeHostError::Surface)?;
                 return Ok(());
             }
-            BatchAction::Continue { repaint } => repaint,
-        };
-        if application.take_accessibility_damage()
-            && let Some(tree) = application
-                .accessibility_tree()
-                .map_err(NativeHostError::Application)?
-        {
-            surface
-                .update_accessibility(tree)
-                .map_err(NativeHostError::Surface)?;
-        }
-        if repaint {
-            let damage = application.take_damage();
-            present_damage(&mut surface, application.framebuffer(), damage)
-                .map_err(NativeHostError::Surface)?;
+            Presentation::Live(damage) => {
+                present_damage(&mut surface, &application, damage)
+                    .map_err(NativeHostError::Surface)?;
+            }
         }
     }
 }
 
+pub(super) fn initial_frame<A: NativeApplication>(application: &mut A) -> &Framebuffer {
+    // The first presentation is always full. Start damage accounting here.
+    application.take_damage();
+    application.framebuffer()
+}
+
+pub(super) fn admit(events: &[WindowEvent]) -> io::Result<()> {
+    if events.len() > MAX_WINDOW_EVENTS {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "native surface exceeded the event batch bound",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn take_accessibility<A: NativeApplication>(
+    application: &mut A,
+) -> Result<Option<AccessibilityTree>, NativeHostError<A::Error>> {
+    if application.take_accessibility_damage() {
+        application
+            .accessibility_tree()
+            .map_err(NativeHostError::Application)
+    } else {
+        Ok(None)
+    }
+}
+
+pub(super) enum Presentation {
+    Destroyed,
+    Close,
+    Live(Damage),
+}
+
+/// The shared transition for one admitted batch, independent of how it arrived.
+pub(super) fn advance<A: NativeApplication>(
+    application: &mut A,
+    events: &[WindowEvent],
+    install: impl FnOnce(AccessibilityTree) -> io::Result<()>,
+) -> Result<Presentation, NativeHostError<A::Error>> {
+    let repaint = match batch_action(events, window_lifetime, |batch| {
+        application.handle_events(batch)
+    })
+    .map_err(NativeHostError::Application)?
+    {
+        BatchAction::AlreadyDestroyed => return Ok(Presentation::Destroyed),
+        BatchAction::Close => return Ok(Presentation::Close),
+        BatchAction::Continue { repaint } => repaint,
+    };
+    if let Some(tree) = take_accessibility(application)? {
+        install(tree).map_err(NativeHostError::Surface)?;
+    }
+    Ok(Presentation::Live(if repaint {
+        application.take_damage()
+    } else {
+        Damage::Unchanged
+    }))
+}
+
 fn present_damage<S: NativeSurfaceDriver>(
     surface: &mut S,
-    framebuffer: &Framebuffer,
+    application: &impl NativeApplication,
     damage: Damage,
 ) -> io::Result<()> {
     match damage {
         Damage::Unchanged => Ok(()),
-        Damage::Region(region) => surface.present_region(framebuffer, region),
-        Damage::Full => surface.present(framebuffer),
+        Damage::Region(region) => surface.present_region(application.framebuffer(), region),
+        Damage::Full => surface.present(application.framebuffer()),
     }
 }
 

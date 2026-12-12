@@ -19,9 +19,9 @@ const RETURN_KEY: u32 = super::RETURN_KEY;
 /// Authored id of the patient reference, the form's one text control.
 pub(super) const PATIENT_INPUT: &str = "label-patient";
 /// Authored id of the command-menu button.
-const MENU_BUTTON: &str = "command-menu-toggle";
+pub(super) const MENU_BUTTON: &str = "command-menu-toggle";
 /// Authored id of the submit control.
-const SUBMIT: &str = "btn-calc";
+pub(super) const SUBMIT: &str = "btn-calc";
 
 /// The accelerator a key press forms, or `None` for keys outside the
 /// shared vocabulary, such as a bare modifier.

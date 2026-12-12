@@ -1,5 +1,7 @@
 //! Closed process roles; argument selection never grants session authority.
 
+pub(crate) mod drive;
+
 use std::{path::PathBuf, time::Duration};
 
 pub(crate) const FRONTEND_ROLE: &str = "--metis-frontend";
@@ -22,7 +24,7 @@ pub(crate) const BROWSER_SERVICE_ROLE: &str = "--metis-browser-service";
 pub(crate) const HTTP_SERVICE_ROLE: &str = "--metis-http-service";
 pub(crate) const RESPONSE_DELAY_FLAG: &str = "--response-delay-ms";
 const MAX_RESPONSE_DELAY_MILLISECONDS: u64 = 30_000;
-pub(crate) const USAGE: &str = "usage: metis-app WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-native-window WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-permission-probe WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-permission-probe-capture OUTPUT_PNG WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-theme-capture OUTPUT_PNG THEME WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-semantic-capture OUTPUT_JSON WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-browser-service ORIGIN PORT PRINCIPAL_HEX [--response-delay-ms MILLISECONDS]\n       metis-app --metis-http-service ORIGIN PORT PRINCIPAL_HEX [--response-delay-ms MILLISECONDS]\n       metis-app --help";
+pub(crate) const USAGE: &str = "usage: metis-app WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-native-drive PLAN_JSON WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-native-window WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-permission-probe WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-permission-probe-capture OUTPUT_PNG WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-theme-capture OUTPUT_PNG THEME WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-semantic-capture OUTPUT_JSON WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-browser-service ORIGIN PORT PRINCIPAL_HEX [--response-delay-ms MILLISECONDS]\n       metis-app --metis-http-service ORIGIN PORT PRINCIPAL_HEX [--response-delay-ms MILLISECONDS]\n       metis-app --help";
 
 /// Presentation mode requested by the packaged `WebView2` capture command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,6 +80,14 @@ pub(crate) enum Invocation {
     Backend([String; 3]),
     Frontend([String; 3]),
     NativeWindow([String; 3]),
+    NativeDrive {
+        plan: String,
+        inputs: [String; 3],
+    },
+    NativeDriveFrontend {
+        steps: Vec<drive::Step>,
+        inputs: [String; 3],
+    },
     NativeFrontend([String; 3]),
     WebView([String; 3]),
     WebViewFrontend([String; 3]),
@@ -135,8 +145,7 @@ impl Invocation {
     pub(crate) fn parse(
         arguments: impl IntoIterator<Item = impl Into<std::ffi::OsString>>,
     ) -> Result<Self, InvocationError> {
-        // At most one role selector and three values are admitted. Stop reading
-        // after the fifth argument so an arbitrary iterator cannot grow storage.
+        // Each role consumes only its fixed fields and one excess argument.
         let mut arguments = arguments
             .into_iter()
             .map(|value| value.into().into_string().map_err(|_| InvocationError));
@@ -150,6 +159,12 @@ impl Invocation {
         }
         if first == BROWSER_SERVICE_ROLE || first == HTTP_SERVICE_ROLE {
             return parse_service(&first, &mut arguments);
+        }
+        if matches!(
+            first.as_str(),
+            drive::DRIVE_ROLE | drive::DRIVE_FRONTEND_ROLE
+        ) {
+            return drive::parse(&first, &mut arguments);
         }
         parse_role(first, &mut arguments)
     }
@@ -197,6 +212,19 @@ fn parse_service(
             response_delay,
         })
     }
+}
+
+fn parse_inputs(
+    weight: String,
+    arguments: &mut impl Iterator<Item = Result<String, InvocationError>>,
+) -> Result<[String; 3], InvocationError> {
+    let concentration = arguments.next().ok_or(InvocationError)??;
+    let dose = arguments.next().ok_or(InvocationError)??;
+    let inputs = [weight, concentration, dose];
+    if arguments.next().is_some() || inputs.iter().any(|input| input.starts_with("--")) {
+        return Err(InvocationError);
+    }
+    Ok(inputs)
 }
 
 fn parse_role(
@@ -252,12 +280,7 @@ fn parse_role(
     } else {
         arguments.next().ok_or(InvocationError)??
     };
-    let concentration = arguments.next().ok_or(InvocationError)??;
-    let dose = arguments.next().ok_or(InvocationError)??;
-    let inputs = [weight, concentration, dose];
-    if arguments.next().is_some() || inputs.iter().any(|input| input.starts_with("--")) {
-        return Err(InvocationError);
-    }
+    let inputs = parse_inputs(weight, arguments)?;
     Ok(match role {
         InputRole::Backend => Invocation::Backend(inputs),
         InputRole::Frontend => Invocation::Frontend(inputs),

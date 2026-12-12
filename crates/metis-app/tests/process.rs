@@ -161,3 +161,6 @@ fn child_failure(input: &[u8], expected_error: &str) {
         &request.client_process_id.to_be_bytes()
     );
 }
+
+#[path = "process/native_drive.rs"]
+mod native_drive;

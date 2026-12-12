@@ -12,6 +12,9 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active additive target 0.6.0
 
+- [x] [minor] Verify retained native pixels, semantic commands, rejected batches and repeat submission through the [driver](../../crates/metis-platform/src/native/driver/design.md). Run [browser checks separately](../../gap_audit.md#native-application-automation).
+- [ ] [minor] Qualify installed hosts and authorize the workspace release before main integration. The pending publisher can select all eligible workspace crates.
+
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
 - [x] [minor] Recheck compatibility against 687e4b4c and [hosted verification on integrated 02edc7a5](https://github.com/ryancinsight/metis/actions/runs/48904766103). Keep the independent 0.5.1 publication prerequisites below.
 
@@ -32,7 +35,7 @@ each external hold with an owner and an observable re-open condition.
 
 ## Release baseline
 
-- The [workspace manifest](../../Cargo.toml) puts all 14 packages at `0.5.0`.
+- The [workspace manifest](../../Cargo.toml) puts all 14 packages at the local `0.6.0` candidate.
   The root integration package is [published at 0.5.0](https://crates.io/crates/metis-ui/0.5.0)
   and retains the `metis` import. The [manifest history](https://github.com/ryancinsight/metis/commits/main/Cargo.toml)
   starts at `0.1.0`. First-parent snapshots then show `0.2.0`, `0.2.1`,
@@ -100,9 +103,9 @@ integration package owns cross-crate checks at each minor boundary.
 
 The [Rust caller](../../.github/workflows/rust-release.yml) explicitly lists ten
 packages for named validation/tag release. The registry baseline also contains
-`metis-starter` and `metis-webview-page` at `0.5.0`. Reconcile those two
-packages against the separate push/scheduled pending-publisher path before
-committing a release-version bump. The
+`metis-starter` and `metis-webview-page` at `0.5.0`. Both also meet the version and ownership criteria of
+the [pending publisher](../../gap_audit.md#native-application-automation).
+Keep main integration separate from local version qualification. The
 [Python caller](../../.github/workflows/python-release.yml) uses
 `metis-ui-v<version>` and the PyPI `metis-ui` distribution. Confirm first-upload
 status and the existing publisher binding from primary evidence. A

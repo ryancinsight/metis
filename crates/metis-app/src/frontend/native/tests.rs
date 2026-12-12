@@ -422,7 +422,7 @@ fn native_popover_dismisses_without_clicking_through_and_tracks_theme() {
     assert!(!form.app.command_menu_open());
 }
 
-fn trace_patient_edits() -> tracing::subscriber::DefaultGuard {
+pub(super) fn trace_patient_edits() -> tracing::subscriber::DefaultGuard {
     tracing::subscriber::set_default(
         tracing_subscriber::fmt()
             .with_test_writer()

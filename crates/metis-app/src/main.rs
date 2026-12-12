@@ -23,6 +23,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Select the child before constructing any parent authority or secret state.
     match Invocation::parse(std::env::args_os().skip(1))? {
         Invocation::Backend(inputs) => backend::run(inputs),
+        Invocation::NativeDrive { plan, inputs } => backend::run_drive(plan, inputs),
+        Invocation::NativeDriveFrontend { steps, inputs } => {
+            frontend::native::drive::run(&steps, inputs)
+        }
         Invocation::NativeWindow(inputs) => backend::run_native(inputs),
         Invocation::WebView(inputs) => backend::run_webview(inputs),
         Invocation::Frontend(inputs) => frontend::run(inputs),

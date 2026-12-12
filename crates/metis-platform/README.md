@@ -10,6 +10,14 @@ framebuffer without bringing unsafe operating-system code into this crate.
 The virtual `PlatformSurface` remains application-supplied and does not create
 an operating-system window or provide a GUI isolation boundary.
 
+On native Rust targets, pass any `native::NativeApplication` to
+`native::NativeDriver::new`. Use `dispatch` for a window event batch,
+`click` for a primary press and release, or `type_text` for Unicode text.
+Inspect `application()`, `accessibility_tree()` and `frame()` between steps.
+The [driver contract](src/native/driver/design.md) describes retained pixels,
+terminal events and clock ownership. An offscreen run exercises the
+application's own code, including any real I/O it performs.
+
 ```rust
 use metis_platform::rasterizer::CornerRadius;
 
