@@ -9,7 +9,27 @@ the existing Win32 provider and target-specific AppKit, X11 and Wayland
 surfaces. `NativeSession::open` creates a real window or reports an error.
 The offscreen and browser commands remain independently selectable.
 
-**Executed on Apple Silicon.** Core Graphics listed the interactive
+**After merging main.** Candidate `7dcb9640` integrates `d4f6fd59`. The
+commands below pass with 953 workspace tests, 57 doctests, both AppKit
+window cases, strict workspace and cross-target Clippy, formatting,
+lock verification and offline cargo-deny. The platform comparison against
+`d4f6fd59` passes 196 SemVer checks and skips 57. An 80 kg AppKit plan
+submits at 1600 × 1200 and verifies 0.480 mL/hr and 0.96 mg/hr.
+Chromium 158 passes the rebuilt canvas and four-cycle lifecycle traces
+at both 1× and 2×. The Mac session remains locked.
+
+The rebuilt Linux ARM64 executable and integration binary pass all three
+cases on each of Xvfb and Weston in a fresh offline guest. The X11
+session at 900 × 700 passes the [ordered transcript check](scripts/native_input/submissions.py)
+with two submissions from the same frontend. Four independent Weston
+sessions each report 1600 × 1200 on first presentation and submission.
+The follow-up changes only tests, scripts, workflow and documentation.
+Its 492 Python tests pass, including rejection of stale owners, wrong
+rates, duplicate submissions and premature shutdown. Actionlint 1.7.12
+with ShellCheck 0.12.0 passes on the desktop workflow. A Windows host
+still needs to run the [Win32 journey](scripts/windows_native_input.py).
+
+**Executed on Apple Silicon at `e6dfa3f3`.** Core Graphics listed the interactive
 child's visible window. The desktop suite below runs the real supervised
 form and validates a Unicode edit, activation, menu state, theme, painted
 hit tests, keyboard activation and fresh submissions. One poll initially
@@ -33,7 +53,7 @@ The locked metadata, build-link review and offline cargo-deny checks
 pass. The 485 Python tests pass. The rebuilt browser bundle passes the
 Chromium lifecycle and canvas probes at scale two on Chrome 158.
 
-**Executed in Linux.** An isolated ARM64 Alpine 3.23.8 guest with kernel
+**Executed in Linux at `e6dfa3f3`.** An isolated ARM64 Alpine 3.23.8 guest with kernel
 6.18.60 runs the same executable and test binary on Xvfb 21.1.23 and
 Weston 14.0.2. Each passes three tests, including denial with both displays
 absent. X11 server events resize the live window to 900 × 700, enter
@@ -52,8 +72,8 @@ paths remain untested. Both displays are virtual.
 0.14.1 C compiler) and `x86_64-pc-windows-msvc` (Clang CL, LLVM librarian,
 freestanding ring headers). These checks do not link or run an OS window.
 The [display jobs](.github/workflows/native-transport.yml) exercise AppKit,
-Win32, Xvfb and headless Weston. They include Linux display denial and X11
-server resize, submit and close checks. Hosted execution and Windows runtime
+Win32, Xvfb and headless Weston. They include Linux display denial, X11
+server input and a Win32 focus, resize, SendInput and GDI readback test. Hosted execution and Windows runtime
 evidence remain pending. Collect unlocked input, IME, monitor, redraw and
 shutdown evidence, then
 qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancinsight/metis/issues/629).

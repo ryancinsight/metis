@@ -15,6 +15,10 @@
   `metis-app --metis-native-drive` runs bounded JSON actions and assertions
   over the supervised form. Existing window and WebDriver callers need no migration.
 
+- [patch] Add checks for keyboard and pointer submissions on resized X11 and
+  Win32 windows. The desktop jobs check both rates, the submitting process,
+  the physical frame and the complete audit sequence.
+
 - [minor] `CanvasSurface` can notify the host after input admission and pointer
   capture bookkeeping. The Iris example coalesces events into one pending
   animation frame and cancels it before the surface closes.

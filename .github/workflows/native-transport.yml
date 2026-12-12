@@ -68,6 +68,10 @@ jobs:
       - name: Drive AppKit or Win32
         if: runner.os != 'Linux'
         run: cargo test --locked -p metis-app --features desktop-tests --test window -- --test-threads=1
+      - name: Verify Win32 client resize, keyboard, pointer, pixels and orderly close
+        if: runner.os == 'Windows'
+        timeout-minutes: 2
+        run: python -S scripts/windows_native_input.py target/debug/metis-app.exe
       - name: Install private Linux display servers
         if: runner.os == 'Linux'
         run: |
@@ -93,7 +97,7 @@ jobs:
           timeout 10 bash -c 'until grep -q "audit_sequence=3 frame=900x700" "$1"; do sleep 0.1; done' bash "$log"
           xdotool key Escape
           wait "$app"
-          grep -q '3 audit records verified' "$log"
+          python3 scripts/native_input/submissions.py "$log"
           SH
       - name: Drive Wayland without an X11 display
         if: runner.os == 'Linux'
