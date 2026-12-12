@@ -40,7 +40,7 @@ on a headless worker.
 ## Select the desktop runtime
 
 Use `cargo build --locked -p metis-app --no-default-features` for the
-native executable without WebView2. This package keeps its interactive
+native executable without `WebView2`. This package keeps its interactive
 and driven native windows, offscreen rendering and browser service roles.
 Only the embedded Windows page needs the default `webview2` feature.
 Requests for that page in the native-only build fail before starting a

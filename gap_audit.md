@@ -18,6 +18,28 @@ all 61 native-only app tests pass locally with `desktop-tests`. The
 [workflow](.github/workflows/native-transport.yml) checks the native-only
 executable separately from the packaged form and browser runtime.
 
+**Hosted feature comparison at `0b88f89d`.** The standalone native build
+passes all 11 process cases per OS, including refusal of disabled page
+roles. The window suites pass on [AppKit](https://github.com/ryancinsight/metis/actions/runs/48998814199/job/150710343034)
+(2), [Win32](https://github.com/ryancinsight/metis/actions/runs/48998814199/job/150710343120)
+(2), [X11 and Wayland](https://github.com/ryancinsight/metis/actions/runs/48998814199/job/150710343094)
+(3 each). Win32 and X11 report the expected 900 × 700 frame, 0.36 mL/hr
+and 0.72 mg/hr on both audit sequences. Weston presents at 1600 × 1200.
+The [default WebView2 job](https://github.com/ryancinsight/metis/actions/runs/48998814199/job/150710342769)
+changes the field from `demo` to `A11Y-V03` through UI Automation, invokes
+the button, reads both rates and audit sequence 2, then exits successfully.
+The separate transport and Apple lint jobs flagged missing backticks around
+the runtime name in Rustdoc. The documentation fix passes local strict
+Clippy. These results concern the named desktop jobs only.
+
+A fresh external Cargo consumer pinned the Git revision above, disabled
+default features and enabled `desktop`. A toggle control rejected a click
+at its exclusive right edge, changed only pixels inside its damage region,
+restored the full frame on its second click and accepted the same transition
+in an AppKit session. A standalone app copy also ran a Unicode edit and
+calculation with only its own directory on the executable search path.
+No WebKit framework appeared in its direct dynamic dependencies.
+
 **Hosted desktop runs at `eadf9218`.** [Windows](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162)
 passes both live window cases and the Win32 resize, Return, pointer, GDI
 and shutdown journey. Frontend 2836 submitted at 900 × 700 with sequences

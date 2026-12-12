@@ -196,6 +196,13 @@ on a desktop with a display.
 cargo nextest run --locked -p metis-app --features desktop-tests --test window --test-threads=1
 ```
 
+Each native job inspects the dependency graph and runs `metis-app` with
+`--no-default-features`. Add that flag to the command above for the same
+configuration. The separate default Windows build exercises the packaged
+WebView2 form through UI Automation, checking the edited value, the returned
+rates, the audit sequence and process exit. The [workflow](../.github/workflows/native-transport.yml)
+owns the commands for both configurations.
+
 The X11 and Windows jobs also start the interactive form. They resize the
 client to 900 × 700 logical pixels, submit with Return, wait for the first
 result, then click the center of Submit. The [shared check](../scripts/native_input/submissions.py)
