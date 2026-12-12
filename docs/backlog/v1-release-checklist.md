@@ -12,6 +12,8 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active additive target 0.6.0
 
+- [x] [minor] Check fractional markers against independent chord samples, translated clipping, opacity, integer disks and rejected geometry in [#668](https://github.com/ryancinsight/metis/pull/668).
+
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
 - [x] [minor] Recheck compatibility against 687e4b4c and [hosted verification on integrated 02edc7a5](https://github.com/ryancinsight/metis/actions/runs/48904766103). Keep the independent 0.5.1 publication prerequisites below.
 

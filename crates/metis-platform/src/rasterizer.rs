@@ -174,6 +174,9 @@ pub fn draw_line(fb: &mut Framebuffer, start: (i32, i32), end: (i32, i32), color
 }
 
 #[cfg(test)]
+mod circle_tests;
+
+#[cfg(test)]
 #[path = "rasterizer_tests.rs"]
 mod tests;
 

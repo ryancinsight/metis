@@ -1,5 +1,15 @@
 # Open capability and evidence risks
 
+## Fractional disks
+
+[minor] [#668](https://github.com/ryancinsight/metis/pull/668) targets 0.6.0.
+For center (2.25, 2.75) and radius 1.25, independent horizontal chord
+intersections at 16 midpoints per row give all 25 expected alpha bytes.
+Their sum is 1,254. Translating the center to (−0.25, 0.75) leaves exactly
+239 and 170 in the first column. The existing compositor clips and blends
+each covered pixel once. These checks qualify the sampled raster only.
+The scientific browser fixture still needs independent engine evidence.
+
 ## Clipped raster paths
 
 [minor] [Issue #647](https://github.com/ryancinsight/metis/issues/647)

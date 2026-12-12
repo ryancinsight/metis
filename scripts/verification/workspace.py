@@ -22,6 +22,8 @@ REGISTRY_BOUNDARIES = {
     ("metis-host", "tracing-subscriber"),
     ("metis-ui-lang", "tracing"),
     ("metis-ui-lang", "tracing-subscriber"),
+    ("metis-platform", "tracing"),
+    ("metis-platform", "tracing-subscriber"),
     ("metis-core", "tracing"),
     ("metis-core", "tracing-subscriber"),
     ("metis-web", "tracing"),

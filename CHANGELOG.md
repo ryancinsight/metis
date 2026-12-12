@@ -4,6 +4,9 @@
 
 ### Added
 
+- [minor] `metis_platform::fill_circle` retains fractional disk centers and radii
+  through the existing clipped, antialiased source-over rasterizer.
+
 - [minor] `RasterLine::source_endpoints` exposes the original ordered
   endpoints. Use these for the line equation and `endpoints` for the visible
   extent.
