@@ -37,7 +37,7 @@ supervised private IPC and returns the backend result to the page:
 cargo run --locked -p metis-app -- --metis-webview 60 2 0.2
 ```
 
-At startup, the WebView2 host rounds system DPI to the same thousandth of
+At startup, the `WebView2` host rounds system DPI to the same thousandth of
 a device pixel per CSS pixel as native layout. A probe that returns zero
 or the standard 96 DPI leaves the browser scale unchanged.
 
