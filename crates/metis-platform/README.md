@@ -68,8 +68,10 @@ their full names. See the [input and repaint contract](src/native/controls/desig
 
 For an application that needs native components only, depend on
 `metis-platform` with `default-features = false` and `features = ["desktop"]`.
-The default `webview2` feature keeps the Windows embedded page API available
-to existing consumers. Native windows always use the framebuffer directly.
+The default `webview2` feature exposes the Windows embedded page API.
+When upgrading from 0.5 with defaults disabled, add `"webview2"` to the
+feature list if you import `native::WebViewSurface` or its related types.
+Native windows always use the framebuffer directly.
 Only a `WebView2` session needs the Microsoft runtime.
 
 `AppKit` and Linux support one main-thread window session per process.

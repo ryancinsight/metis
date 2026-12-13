@@ -245,9 +245,9 @@ through the same borrowed frame and bounded input contract. A missing adapter
 or device is reported as an unsupported/setup error; the host does not silently
 switch a requested GPU surface to raster presentation. Real GPU browser output
 and measurements remain consumer evidence owned by RITK.
-`metis-platform` enables
-`moirai-pal`'s `webview2` feature only for its Windows target; the provider's
-default graph remains free of the optional COM binding for other targets. The
+The default `metis-platform/webview2` feature forwards to Moirai. The
+COM bindings build only on Windows. [Native-only applications](crates/metis-platform/README.md#choose-a-native-host)
+can omit this feature. The
 browser CSP admits only the
 `blob:` source required for those local response streams; network endpoints stay
 explicit. The provider and Metis adapter pass the installed WebView2

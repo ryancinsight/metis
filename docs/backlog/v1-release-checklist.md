@@ -19,7 +19,7 @@ each external hold with an owner and an observable re-open condition.
 - [x] [minor] Drive the [native controls](../../crates/metis-platform/tests/native_controls.rs) offscreen and run the [panel example](../../crates/metis-platform/examples/native_controls.rs) on AppKit. Include the same example in every desktop job.
 - [x] [minor] Verify retained native pixels, semantic commands, rejected batches and repeat submission through the [driver](../../crates/metis-platform/src/native/driver/design.md). Run [browser checks separately](../../gap_audit.md#native-application-automation).
 - [x] [minor] Add live native sessions and run the [supervised window suite](../../crates/metis-app/tests/window.rs) on macOS and Linux under X11 and Wayland.
-- [x] [minor] Exclude the WebView2 host from a standalone native build and reject all eight embedded page roles before session creation.
+- [x] [major] Exclude WebView2 in native-only builds, reject all eight embedded page roles before session creation and verify the [explicit Windows feature migration](../../gap_audit.md#native-integration-review).
 - [x] [patch] Verify [native-only builds on three platforms and the default Windows WebView2 calculation](../../gap_audit.md#desktop-window-sessions) at `0b88f89d`.
 - [x] [patch] Verify a resized X11 form with keyboard and pointer input, two ordered calculations and three audit records. Recheck Wayland at 2× and Chromium at both scales after integrating main.
 - [x] [patch] Execute [Win32 input verification](../../scripts/windows_native_input.py) on [eadf9218](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162) and confirm active window ownership, changed pixels and the same ordered results.

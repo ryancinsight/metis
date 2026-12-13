@@ -4,6 +4,13 @@
 
 ### Breaking
 
+- [major] Windows applications that set `default-features = false` on
+  `metis-platform` must add `features = ["webview2"]` to keep using
+  `native::WebViewSurface` and the associated types and limits. For
+  `metis-app` builds with defaults off, pass `--features webview2` to
+  retain the embedded page roles. Default builds require no change.
+  Native windows remain available without WebView2.
+
 - [major] [Clipboard writes](docs/adr/0064-clipboard-write-frame.md) reject
   more than 65,426 UTF-8 bytes at construction and decoding. Check
   `text.len() <= MAX_CLIPBOARD_WRITE_BYTES` before requesting a nonempty

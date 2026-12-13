@@ -75,6 +75,17 @@ cargo clippy --locked -p metis-app --target x86_64-pc-windows-msvc --no-default-
 cargo clippy --locked -p metis-app --target x86_64-pc-windows-msvc --all-targets -- -D warnings
 ```
 
+[major] Compare the locked Rustdoc APIs for `metis-platform` on Windows
+between `e7d48da3` and `4c6f3a50`. All features pass 196 checks. Disabling
+defaults on both revisions reports `struct_missing` for `WebViewSurface`.
+A separate consumer importing all eleven WebView exports and `NativeSurface`
+compiles on the base, fails with E0432 on the native-only build and compiles
+again with defaults or with `--no-default-features --features webview2`.
+The explicit migration passes 196 API checks against the original Windows
+configuration. Keep this [breaking change](CHANGELOG.md) in 0.6.0 and
+review it before publication. The migration does not make the original
+feature selection compatible.
+
 The [main and scheduled publisher](.github/workflows/rust-release.yml)
 [selects](https://github.com/ryancinsight/atlas/blob/0e074f34e4ca63423c4e4ba86a39734269492555/.github/actions/crates-pending/crates_pending.py#L95-L131)
 missing versions of eligible packages. Comparing Cargo metadata against
