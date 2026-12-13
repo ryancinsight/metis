@@ -115,8 +115,9 @@ resources from one [application manifest](metis.json). The demonstration ships
 one `metis-app` executable; optional sidecars remain explicit manifest targets.
 The `metis` build tool is not part of the application payload. `metis build`
 stages a host-native portable application on Windows, macOS or Linux. On
-Windows x64 it also authors a per-user MSI with a Start Menu shortcut and
-registered uninstall.
+Windows x64, `metis package` adds a per-user MSI. The
+[Windows identity guide](docs/manual/windows-identity.md) covers the executable
+and title-bar icon, Installed Apps and optional Authenticode signing.
 See the [distribution manual](docs/manual/distribution.md) for the complete
 workflow, host prerequisites and current limits. The bundled example is a
 console application; the native and WebView2 desktop hosts are explicit
@@ -173,8 +174,9 @@ describing it as dependency-free. The Atlas development overlay resolves first-p
 trees. The Metis launcher omits dependency patches and retains the canonical Git
 lock through metadata and compilation. Standalone builds use the corresponding pushed provider revisions recorded
 in Cargo.lock. Metis consumes Moirai through git-plus-version requirements;
-the current standalone lock records merged Moirai revision
-`17a680ffebda11bf344fd06138dfc58c73c745be`, which includes exact host-authorized HTTPS popup links, Rust-owned AppKit menus, bounded Fetch and bodyless response
+the current standalone lock records [Moirai #823](https://github.com/ryancinsight/Moirai/pull/823)
+at `d5b22e7e8187b3d5473b80ac497ff6d94df8f668`, which adds Windows caption and
+task-switcher artwork. It includes exact host-authorized HTTPS popup links, Rust-owned AppKit menus, bounded Fetch and bodyless response
 semantics, the Apple Fetch-status correction and Darwin process cleanup. It includes the Windows
 AccessKit accessibility provider, the UI Automation value-action mapping,
 WebView2 0.39.1 bindings, POSIX process-group tree containment,

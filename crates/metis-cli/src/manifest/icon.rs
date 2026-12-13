@@ -1,179 +1,78 @@
 //! Bounded PNG-in-ICO validation for native application shell branding.
 //!
-//! The installer consumes an ICO stream rather than a browser asset. Restricting
-//! the accepted entries to complete PNG chunks keeps decoding out of the trusted
-//! packaging path while still rejecting malformed, overlapping or mismatched
-//! images before Windows Installer persistence.
+//! Verify the chunk envelope and decode each bounded image before passing
+//! unchanged PNG bytes to the Windows linker and installer.
 use crate::Result;
 #[cfg(windows)]
 use crate::manifest;
 #[cfg(windows)]
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::ICON_LIMIT;
 
-const HEADER_SIZE: usize = 6;
-const ENTRY_SIZE: usize = 16;
-const ENTRY_LIMIT: usize = 16;
+mod resource;
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
-/// Resolves and validates the manifest icon the Windows installer embeds.
+/// Take one snapshot before Cargo runs. Both linker and installer use it.
 #[cfg(windows)]
-pub(crate) fn source(root: &Path, relative_path: &str) -> Result<PathBuf> {
-    let path = manifest::source(root, relative_path)?;
-    validate_file(&path)?;
-    Ok(path)
+pub(crate) fn source(root: &Path, relative_path: &str) -> Result<(Vec<u8>, Vec<u8>)> {
+    let bytes = read(&manifest::source(root, relative_path)?)?;
+    let resources = encode(&bytes)?;
+    Ok((bytes, resources))
 }
 
 #[cfg(windows)]
 pub(crate) fn validate_file(path: &Path) -> Result<()> {
-    let bytes = crate::bounded_read::read_file(
+    validate(&read(path)?)?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn read(path: &Path) -> Result<Vec<u8>> {
+    crate::bounded_read::read_file(
         path,
         ICON_LIMIT,
         "application icon exceeds the 1 MiB budget",
-    )?;
-    validate(&bytes)
+    )
 }
 
-pub(crate) fn validate(bytes: &[u8]) -> Result<()> {
+fn encode(bytes: &[u8]) -> Result<Vec<u8>> {
+    validate(bytes)?.encode()
+}
+
+fn validate(bytes: &[u8]) -> Result<resource::Directory<'_>> {
     if u64::try_from(bytes.len())? > ICON_LIMIT {
         return Err("application icon exceeds the 1 MiB budget".into());
     }
-    let header = bytes.get(..HEADER_SIZE).ok_or("ICO header is truncated")?;
-    if u16::from_le_bytes([header[0], header[1]]) != 0
-        || u16::from_le_bytes([header[2], header[3]]) != 1
-    {
-        return Err("ICO header must identify an icon resource".into());
-    }
-    let count = usize::from(u16::from_le_bytes([header[4], header[5]]));
-    if !(1..=ENTRY_LIMIT).contains(&count) {
-        return Err("ICO must contain 1..=16 image entries".into());
-    }
-    let table_size = HEADER_SIZE
-        .checked_add(
-            count
-                .checked_mul(ENTRY_SIZE)
-                .ok_or("ICO entry table overflows")?,
-        )
-        .ok_or("ICO entry table overflows")?;
-    if bytes.len() < table_size {
-        return Err("ICO entry table is truncated".into());
-    }
-
-    let mut ranges = [(0_u64, 0_u64); ENTRY_LIMIT];
-    for index in 0..count {
-        let start = HEADER_SIZE + index * ENTRY_SIZE;
-        let entry = bytes
-            .get(start..start + ENTRY_SIZE)
-            .ok_or("ICO entry is truncated")?;
+    let directory = resource::directory(bytes)?;
+    for &(entry, payload) in &directory.images {
         let width = dimension(entry[0]);
         let height = dimension(entry[1]);
-        if entry[3] != 0 {
-            return Err("ICO entry reserved byte must be zero".into());
-        }
-        let payload_size = u64::from(little_endian(
-            entry.get(8..12).ok_or("ICO payload size is truncated")?,
-        )?);
-        let payload_offset = u64::from(little_endian(
-            entry.get(12..16).ok_or("ICO payload offset is truncated")?,
-        )?);
-        let table_size = u64::try_from(table_size)?;
-        let payload_end = payload_offset
-            .checked_add(payload_size)
-            .ok_or("ICO image range overflows")?;
-        if payload_size == 0
-            || payload_offset < table_size
-            || payload_end > u64::try_from(bytes.len())?
+        // Check IHDR before allocating a decoded grid. ICO bounds the
+        // dimensions to 256 per axis, hence at most 256² RGBA pixels.
+        if payload.get(..8) != Some(PNG_SIGNATURE.as_slice())
+            || payload.get(12..16) != Some(b"IHDR".as_slice())
         {
-            return Err("ICO image range is outside the file".into());
+            return Err("ICO entries must contain PNG images".into());
         }
-        for &(previous_start, previous_end) in ranges.iter().take(index) {
-            if payload_offset < previous_end && previous_start < payload_end {
-                return Err("ICO image ranges overlap".into());
-            }
-        }
-        ranges[index] = (payload_offset, payload_end);
-        let payload = bytes
-            .get(usize::try_from(payload_offset)?..usize::try_from(payload_end)?)
-            .ok_or("ICO image range is not addressable")?;
-        let (png_width, png_height) = png_dimensions(payload)?;
-        if png_width != width || png_height != height {
+        let (Some(w), Some(h)) = (payload.get(16..20), payload.get(20..24)) else {
+            return Err("truncated icon dimensions".into());
+        };
+        if (big_endian(w)?, big_endian(h)?) != (width, height) {
             return Err("ICO entry dimensions differ from its PNG image".into());
         }
+        // ADR 0029 owns chunk CRCs, exact zlib termination, scanline
+        // extent, supported metadata and complete static PNG decoding.
+        let image = metis_ui_lang::RasterImage::decode(payload)?;
+        if (image.width(), image.height()) != (width, height) {
+            return Err("decoded dimensions differ from the ICO entry".into());
+        }
     }
-    Ok(())
+    Ok(directory)
 }
 
 fn dimension(value: u8) -> u32 {
     if value == 0 { 256 } else { u32::from(value) }
-}
-
-fn png_dimensions(bytes: &[u8]) -> Result<(u32, u32)> {
-    if bytes.get(..PNG_SIGNATURE.len()) != Some(PNG_SIGNATURE.as_slice()) {
-        return Err("ICO images must use PNG encoding".into());
-    }
-    let mut cursor = PNG_SIGNATURE.len();
-    let mut dimensions = None;
-    let mut saw_data = false;
-    loop {
-        let chunk_header = bytes
-            .get(cursor..cursor.checked_add(8).ok_or("PNG chunk offset overflows")?)
-            .ok_or("PNG chunk header is truncated")?;
-        let length = usize::try_from(big_endian(
-            chunk_header
-                .get(..4)
-                .ok_or("PNG chunk length is truncated")?,
-        )?)?;
-        let data_start = cursor.checked_add(8).ok_or("PNG data offset overflows")?;
-        let data_end = data_start
-            .checked_add(length)
-            .ok_or("PNG chunk length overflows")?;
-        let chunk_end = data_end.checked_add(4).ok_or("PNG CRC offset overflows")?;
-        if chunk_end > bytes.len() {
-            return Err("PNG chunk is truncated".into());
-        }
-        let chunk_type = bytes
-            .get(cursor + 4..cursor + 8)
-            .ok_or("PNG chunk type is truncated")?;
-        let crc = big_endian(
-            bytes
-                .get(data_end..chunk_end)
-                .ok_or("PNG CRC is truncated")?,
-        )?;
-        if metis_core::crc32(&bytes[cursor + 4..data_end]) != crc {
-            return Err("PNG chunk CRC does not match its data".into());
-        }
-        if cursor == PNG_SIGNATURE.len() {
-            if chunk_type != b"IHDR" || length != 13 {
-                return Err("PNG must begin with a 13-byte IHDR chunk".into());
-            }
-            let ihdr = bytes
-                .get(data_start..data_end)
-                .ok_or("PNG IHDR is truncated")?;
-            let width = big_endian(ihdr.get(..4).ok_or("PNG width is truncated")?)?;
-            let height = big_endian(ihdr.get(4..8).ok_or("PNG height is truncated")?)?;
-            if !(1..=256).contains(&width) || !(1..=256).contains(&height) {
-                return Err("PNG icon dimensions must be 1..=256".into());
-            }
-            dimensions = Some((width, height));
-        } else if chunk_type == b"IHDR" {
-            return Err("PNG contains a duplicate IHDR chunk".into());
-        }
-        if chunk_type == b"IDAT" {
-            saw_data = true;
-        }
-        if chunk_type == b"IEND" {
-            if length != 0 || chunk_end != bytes.len() || !saw_data {
-                return Err("PNG IEND chunk is invalid or not final".into());
-            }
-            return dimensions.ok_or_else(|| "PNG is missing its IHDR chunk".into());
-        }
-        cursor = chunk_end;
-    }
-}
-
-fn little_endian(bytes: &[u8]) -> Result<u32> {
-    Ok(u32::from_le_bytes(bytes.try_into()?))
 }
 
 fn big_endian(bytes: &[u8]) -> Result<u32> {
@@ -186,6 +85,90 @@ mod tests {
 
     const PROJECT_MARK: &[u8] =
         include_bytes!("../../../../examples/browser/assets/metis-mark.ico");
+
+    #[test]
+    fn resources_match_llvm_and_follow_the_icon_directory() {
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let _test = tracing::info_span!("resource_layout").entered();
+        let reversed = tracing::info_span!("arrange").in_scope(|| {
+            let mut ico = PROJECT_MARK.to_vec();
+            for index in 0..16 {
+                ico.swap(6 + index, 6 + 6 * 16 + index);
+            }
+            ico
+        });
+        let (original, reordered) = tracing::info_span!("act").in_scope(|| {
+            (
+                super::encode(PROJECT_MARK).expect("project mark"),
+                super::encode(&reversed).expect("reordered mark"),
+            )
+        });
+        let _assert = tracing::info_span!("assert").entered();
+        // llvm-rc /FO mark.res mark.rc, where mark.rc declares 1 ICON "metis-mark.ico".
+        let mut hash = moirai_crypto::Sha256::new();
+        hash.update(&original);
+        assert_eq!(
+            crate::build::hex(&hash.finalize()),
+            "03d5a8296d0858c357abb6b9f7378f83eef268b7f92a26a4e91bdb66950c8452"
+        );
+        let start = usize::try_from(u32::from_le_bytes(
+            reversed[18..22].try_into().expect("offset"),
+        ))
+        .expect("addressable icon");
+        let last_image = &PROJECT_MARK[start..];
+        assert_eq!(&reordered[64..64 + last_image.len()], last_image);
+        assert_ne!(original, reordered);
+        let error = super::encode(&reversed[..start]).expect_err("missing final payload");
+        assert_eq!(error.to_string(), "ICO image range is outside the file");
+    }
+
+    #[test]
+    fn rejects_undecodable_pixels_even_with_valid_chunk_checksums() {
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let _test = tracing::info_span!("image_decode").entered();
+        let cases = tracing::info_span!("arrange").in_scope(|| {
+            let mut damaged = PROJECT_MARK.to_vec();
+            let tag = damaged.windows(4).position(|s| s == b"IDAT").expect("IDAT");
+            let len = super::big_endian(&damaged[tag - 4..tag]).expect("chunk size");
+            let end = tag + 4 + usize::try_from(len).expect("addressable chunk");
+            damaged[tag + 4] = 0; // Illegal zlib compression method.
+            let checksum = metis_core::crc32(&damaged[tag..end]);
+            damaged[end..end + 4].copy_from_slice(&checksum.to_be_bytes());
+
+            // Shorten only the first PNG by its four-byte Adler trailer.
+            // Leave the next entry at its original offset, with a four-byte gap.
+            let mut truncated = PROJECT_MARK.to_vec();
+            let size = u32::from_le_bytes(truncated[14..18].try_into().expect("image length"));
+            truncated[14..18].copy_from_slice(&(size - 4).to_le_bytes());
+            truncated[tag - 4..tag].copy_from_slice(&(len - 4).to_be_bytes());
+            let checksum = metis_core::crc32(&truncated[tag..end - 4]);
+            truncated[end - 4..end].copy_from_slice(&checksum.to_be_bytes());
+            truncated.copy_within(end + 4..end + 16, end); // IEND
+            [damaged, truncated]
+        });
+        for input in cases {
+            let result = tracing::info_span!("act").in_scope(|| super::encode(&input));
+            let _assert = tracing::info_span!("assert").entered();
+            let error = result.expect_err("undecodable PNG");
+            let asset = error
+                .downcast_ref::<metis_ui_lang::asset::AssetError>()
+                .expect("error originated in the shared image decoder");
+            assert_eq!(
+                asset.kind(),
+                metis_ui_lang::asset::AssetErrorKind::Malformed
+            );
+        }
+    }
 
     #[test]
     fn validates_project_mark() {

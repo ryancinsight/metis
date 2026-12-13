@@ -111,7 +111,8 @@ variables and this SVG in their own browser asset directory. The browser build
 also carries a PNG alternate for user agents that do not select SVG sources.
 
 The package demonstration derives `metis-mark.ico` from the same local artwork
-for the Windows Start Menu shortcut; `python3 scripts/windows_icon.py`
+for the Windows executable, title bar, task switcher and installer.
+`python3 scripts/windows_icon.py`
 regenerates it and `scripts/tests/test_windows_icon.py` pins its seven
 embedded PNG resolutions, spot pixels, and container. Its seven embedded PNG
 resolutions are validated by `metis-cli` before the MSI is written; the

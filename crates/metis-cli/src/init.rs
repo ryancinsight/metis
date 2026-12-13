@@ -23,7 +23,7 @@ pub(crate) fn create(directory: &Path) -> Result<()> {
         upgrade_code: new_upgrade_code(&root)?,
         cargo_manifest: "Cargo.toml".to_owned(),
         entry: "metis-app".to_owned(),
-        icon: None,
+        icon: Some("application.ico".to_owned()),
         arguments: Vec::new(),
         url_schemes: Vec::new(),
         file_associations: Vec::new(),
@@ -37,6 +37,10 @@ pub(crate) fn create(directory: &Path) -> Result<()> {
     application.validate()?;
 
     fs::create_dir(&root)?;
+    write_new(
+        &root.join("application.ico"),
+        include_bytes!("../../../examples/browser/assets/metis-mark.ico"),
+    )?;
     fs::create_dir(root.join("app"))?;
     fs::create_dir(root.join("app/src"))?;
     write_new(

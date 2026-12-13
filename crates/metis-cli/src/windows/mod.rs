@@ -9,6 +9,7 @@
 //! and [standard action ordering](https://learn.microsoft.com/en-us/windows/win32/msi/installexecutesequence-table).
 //! Native database/cabinet tests establish authored values; the separate bounded
 //! install/run/uninstall workflow establishes actual Windows Installer behavior.
+mod artwork;
 mod database;
 mod encoding;
 mod ffi;
@@ -20,6 +21,7 @@ mod schema;
 mod shortcut;
 mod url_schemes;
 
+pub(crate) use artwork::with_artwork;
 pub(crate) use package::{InstallerSpec, build, inspect};
 
 #[cfg(test)]

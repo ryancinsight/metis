@@ -145,15 +145,23 @@ fn write_icon_fixture(directory: &std::path::Path) -> std::path::PathBuf {
 fn assert_embedded_icon(database: &super::database::Database) {
     assert_eq!(
         database
-            .strings("SELECT `Name` FROM `Icon`")
-            .expect("embedded application icon"),
-        ["MetisIcon"]
+            .strings("SELECT `Value` FROM `Property` WHERE `Property`='ARPPRODUCTICON'")
+            .expect("Installed Apps icon"),
+        ["MetisIcon.ico"]
     );
     assert_eq!(
         database
-            .strings("SELECT `Icon_` FROM `Shortcut`")
-            .expect("shortcut icon reference"),
-        ["MetisIcon"]
+            .strings("SELECT `Name` FROM `Icon`")
+            .expect("embedded application icon"),
+        ["MetisIcon.ico"]
+    );
+    assert_eq!(
+        database
+            .strings(
+                "SELECT `Target` FROM `Shortcut` WHERE `Icon_` IS NULL AND `IconIndex` IS NULL"
+            )
+            .expect("shortcut inherits the entry executable icon"),
+        ["[#F0]"]
     );
 }
 
