@@ -58,6 +58,9 @@ REGISTRY_BOUNDARIES = {
     # Optional AppKit / X11 / Wayland event and software presentation providers.
     ("metis-platform", "winit"),
     ("metis-platform", "softbuffer"),
+    # Native AX and AT-SPI on the existing winit host.
+    ("metis-platform", "accesskit"),
+    ("metis-platform", "accesskit_winit"),
     ("metis-frontend", "criterion"),
     # The layout benches measure relayout and reprojection reuse; same
     # development-only instrument, never in a shipped artifact.

@@ -80,7 +80,7 @@ jobs:
         shell: bash
         run: |
           cargo test --locked -p metis-platform --no-default-features --features desktop --test native_controls
-          cargo build --locked -p metis-platform --no-default-features --features desktop --example native_controls --example native_form
+          cargo build --locked -p metis-platform --no-default-features --features desktop --example native_controls --example native_form --example native_ime
       - name: Exercise native controls on AppKit or Win32
         if: runner.os != 'Linux'
         run: cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls -- --check-window
@@ -96,6 +96,11 @@ jobs:
         if: runner.os == 'Windows'
         timeout-minutes: 2
         run: python -S scripts/windows_native_input.py target/debug/metis-app.exe
+      - name: Verify native UI Automation and installed Japanese IME
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
+        timeout-minutes: 4
+        shell: pwsh
+        run: ./scripts/native_input/windows/verify.ps1
       - name: Install private Linux display servers
         if: runner.os == 'Linux'
         run: |
@@ -150,6 +155,22 @@ jobs:
           target/debug/metis-app --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_window_presented=1600x1200' "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_submission=success.*frame=1600x1200' "$XDG_RUNTIME_DIR/session.log"
+
+      - name: Install Linux input and accessibility clients
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
+        run: sudo apt-get install -y dbus-x11 at-spi2-core python3-gi gir1.2-atspi-2.0 ibus ibus-anthy orca
+      - name: Verify native AT-SPI actions and page traversal
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
+        timeout-minutes: 2
+        run: |
+          xvfb-run -a dbus-run-session -- bash -eu <<'SH'
+          gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Set org.a11y.Status IsEnabled '<true>'
+          timeout 40 /usr/bin/python3 scripts/native_input/linux_atspi.py target/debug/examples/native_form
+          SH
+      - name: Verify native XIM composition with IBus and Anthy
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && !cancelled()
+        timeout-minutes: 2
+        run: xvfb-run -a dbus-run-session -- timeout 70 bash scripts/native_input/linux_ime.sh target/debug/examples/native_ime
 
   webview:
     name: Windows WebView2 form

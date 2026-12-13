@@ -59,3 +59,23 @@ The two runs use the same input values and verify the same computed rates.
   Limit input by the shared event and IME budgets. Keep the desktop test
   separate from headless builds. Run the same real process test on AppKit,
   Win32, X11 and Wayland, plus negative and conversion tests and web gates.
+
+## Installed accessibility and input
+
+The desktop host needs an independent system observer. A window-local event
+or a retained tree alone cannot demonstrate the AX or AT-SPI contract.
+Install AccessKit on the hidden winit window and forward each window event
+before processing it. Share the provider's existing conversion. No separate
+render tree, polling loop or browser process participates.
+
+The activation callback reads the latest immutable snapshot, even when
+activation follows a change to the visible page. Only the application thread
+mutates control state. A typed action wakes that thread through winit. Queue
+at most the PAL action budget and coalesce wakes. Poison, overflow and a failed
+wake are errors. Drop the adapter before its borrowed native window.
+
+Acceptance requires a client outside the application to locate a named field,
+observe its committed value, activate a control and observe a changed tree.
+An input method must visibly preedit without changing the committed value,
+commit exactly once and support cancellation. Client API checks and actual
+screen-reader speech are separate results.
