@@ -64,6 +64,14 @@
 
 ### Fixed
 
+- [patch] Round linear transition colors and the symmetric ease-in-out
+  midpoint using exact elapsed nanoseconds. Preserve premultiplied alpha
+  until the final byte rounding ([#634](https://github.com/ryancinsight/metis/issues/634)).
+
+- [patch] WebView2 now uses the native display scale for pointer input and
+  rasterization at startup. At 102 DPI both hosts use 1.063 device pixels
+  per CSS pixel ([#634](https://github.com/ryancinsight/metis/issues/634)).
+
 - [patch] Resolve whole percentages and margins against their containing
   blocks, align overflowing children, collapse markup whitespace, sample
   images at pixel centers, blend premultiplied colors and join reversed strokes.

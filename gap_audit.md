@@ -1,5 +1,35 @@
 # Open capability and evidence risks
 
+## Transition timing [patch]
+
+At `896d7904` the [public sampler](crates/metis-ui-lang/src/transition.rs)
+returns 25 for black to white after 10 of 100 ms. The exact channel is
+25.5. At half duration, red 0 to 182 with alpha 109 to 255 returns 127
+instead of 128. Store a bounded nanosecond count and round the integer
+ratios once for linear timing and the symmetric ease-in-out midpoint.
+The [tests](crates/metis-ui-lang/tests/presentation.rs) check each output
+byte against its half-open rounding interval, including 393,216 alpha and
+time combinations. The other cubic samples retain the existing seconds
+quotient and bounded bisection. Four pivot cases guard their rounding.
+[Issue 634](https://github.com/ryancinsight/metis/issues/634) remains open
+for angles, timeout units and coordinate types.
+
+## WebView display scale [patch]
+
+The [WebView2 argument](crates/metis-app/src/frontend/webview/scale.rs)
+previously rounded DPI / 96 to four decimal places. At 97 DPI its regression
+returned 1.0104 while the native layout used 1.010. Both now call
+`DisplayScale::from_dpi`. Since 1000 / 96 = 125 / 12, the twelve consecutive
+inputs 96 through 107 cover every possible remainder. At 102 and 114 DPI
+the half-thousandth ties round up to 1.063 and 1.188. A zero probe and
+unity scale leave the browser arguments unchanged. Values above 412,316,860
+DPI exceed the native representation and fail before browser creation.
+
+The production argument test runs on macOS. Windows startup and the
+installed WebView2 input check remain separate from conversion evidence.
+[Issue #634](https://github.com/ryancinsight/metis/issues/634) also tracks
+angle, duration and pixel-space typing.
+
 ## Clipboard write admission [major]
 
 At `d4f6fd59` the advertised ceiling was 1 MiB. Both public regressions in

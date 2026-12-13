@@ -40,7 +40,7 @@ pub(super) fn run(
     run_with_page(inputs, page, output.as_deref(), theme)
 }
 
-/// Pins the `WebView2` browser's device scale factor to the display scale.
+/// Pins the `WebView2` browser to the native host's rounded display scale.
 ///
 /// Chromium maps physical pointer input to CSS coordinates with its device
 /// scale factor while the host rasterizes the page at the monitor scale. On
@@ -59,7 +59,7 @@ pub(super) fn run(
     unsafe_code,
     reason = "Minimal user32 DPI probe and loader env boundary"
 )]
-fn force_webview_input_scale() {
+fn force_webview_input_scale() -> Result<()> {
     use std::ffi::c_void;
 
     // Windows pseudo-handle for DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.
@@ -77,7 +77,7 @@ fn force_webview_input_scale() {
     // every return path below.
     let previous = unsafe { SetThreadDpiAwarenessContext(PER_MONITOR_AWARE_V2) };
     if previous.is_null() {
-        return;
+        return Ok(());
     }
     // SAFETY: GetDpiForSystem only reads the thread context set above.
     let dpi = unsafe { GetDpiForSystem() };
@@ -85,11 +85,9 @@ fn force_webview_input_scale() {
     // remains valid for restoration here.
     unsafe { SetThreadDpiAwarenessContext(previous) };
 
-    let scale = if dpi == 0 { 1.0 } else { f64::from(dpi) / 96.0 };
-    if (scale - 1.0).abs() <= f64::EPSILON {
-        return;
-    }
-    let argument = format!("--force-device-scale-factor={scale:.4}");
+    let Some(argument) = super::webview_scale::argument(dpi)? else {
+        return Ok(());
+    };
     let existing = std::env::var(VARIABLE).unwrap_or_default();
     let joined = if existing.is_empty() {
         argument
@@ -100,6 +98,7 @@ fn force_webview_input_scale() {
     // process spawns any other reader of the environment, so the write
     // cannot race a concurrent environment read.
     unsafe { std::env::set_var(VARIABLE, joined) };
+    Ok(())
 }
 
 fn run_with_page(
@@ -136,7 +135,9 @@ fn run_with_page(
         Ok(config) => config,
         Err(error) => return Err(package_failure(package, error).into()),
     };
-    force_webview_input_scale();
+    if let Err(error) = force_webview_input_scale() {
+        return Err(package_failure(package, std::io::Error::other(error)).into());
+    }
     let mut surface = match WebViewSurface::new(&window, config) {
         Ok(surface) => surface,
         Err(error) => return Err(package_failure(package, error).into()),

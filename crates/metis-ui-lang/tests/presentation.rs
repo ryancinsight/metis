@@ -280,3 +280,145 @@ fn fractional_percent_neighbors_and_overflow_are_not_snapped() {
         }
     }
 }
+
+fn triplet(easing: Easing, ms: u32, at: u64, from: Color, to: Color) -> [Color; 3] {
+    let transition = tracing::info_span!("arrange", ?easing, ms, at)
+        .in_scope(|| Transition::new(TransitionProperty::Color, ms, easing).expect("bounded"));
+    tracing::info_span!("act").in_scope(|| {
+        [at - 1, at, at + 1].map(|ns| transition.sample(from, to, Duration::from_nanos(ns)))
+    })
+}
+
+#[test]
+fn transition_linear_rounds_exact_time_ties_once() {
+    let _trace = trace();
+    let black = Color::rgb(0, 0, 0);
+    // 255/10 = 25.5 and 11 * 15/22 = 7.5. The second ratio is
+    // inexact even if both operands are converted directly from nanos.
+    for (ms, at, end, below) in [(100, 10_000_000, 255, 25), (22, 15_000_000, 11, 7)] {
+        let target = Color::rgb(end, end, end);
+        let up = triplet(Easing::Linear, ms, at, black, target);
+        let down = triplet(
+            Easing::Linear,
+            ms,
+            u64::from(ms) * 1_000_000 - at,
+            target,
+            black,
+        );
+        let _assert = tracing::info_span!("assert").entered();
+        let expected = [below, below + 1, below + 1].map(|x| Color::rgb(x, x, x));
+        assert_eq!(up, expected);
+        assert_eq!(down, [expected[2], expected[1], expected[0]]);
+    }
+}
+
+#[test]
+fn transition_unrounded_alpha_preserves_a_channel_tie() {
+    let _trace = trace();
+    let from = Color::rgba(0, 0, 0, 109);
+    let to = Color::rgba(182, 0, 0, 255);
+    // Midpoint red = 182 * 255 / (109 + 255) = 127.5.
+    let samples = triplet(Easing::Linear, 2000, 1_000_000_000, from, to);
+    let _assert = tracing::info_span!("assert").entered();
+    assert_eq!(samples, [127, 128, 128].map(|r| Color::rgba(r, 0, 0, 182)));
+}
+
+#[test]
+fn transition_ease_in_out_has_exact_midpoint() {
+    let _trace = trace();
+    let samples = triplet(
+        Easing::EaseInOut,
+        100,
+        50_000_000,
+        Color::rgb(0, 0, 0),
+        Color::rgb(255, 255, 255),
+    );
+    let _assert = tracing::info_span!("assert").entered();
+    assert_eq!(samples, [127, 128, 128].map(|c| Color::rgb(c, c, c)));
+    assert_eq!(Easing::EaseInOut.progress(0.5).to_bits(), 0.5_f64.to_bits());
+}
+
+#[test]
+fn transition_linear_bytes_own_their_half_open_rounding_cells() {
+    let _trace = trace();
+    let transition = tracing::info_span!("arrange").in_scope(|| {
+        Transition::new(TransitionProperty::BorderColor, 2000, Easing::Linear).expect("maximum")
+    });
+    assert_eq!(transition.duration(), Duration::from_secs(2));
+    assert_eq!(transition.duration_millis(), 2000);
+    // A reported byte k owns [k-1/2,k+1/2). Check the cell with
+    // signed cross-products, independently of the sampler's rounding.
+    let check = |byte: u8, p: i128, q: i128| {
+        let residual = 2 * (p - i128::from(byte) * q);
+        assert!(
+            (-q..q).contains(&residual),
+            "{byte} outside the cell for {p}/{q}"
+        );
+    };
+    let total = 2_000_000_000_i128;
+    for ns in [
+        1_u64,
+        200_000_000,
+        999_999_999,
+        1_000_000_000,
+        1_000_000_001,
+        1_999_999_999,
+    ] {
+        let elapsed = Duration::from_nanos(ns);
+        let start = total - i128::from(ns);
+        let end = i128::from(ns);
+        let samples = tracing::info_span!("act", ns).in_scope(|| {
+            (0..=255)
+                .flat_map(|a| {
+                    (0..=255).map(move |b| {
+                        let result = transition.sample(
+                            Color::rgba(0, 255, 113, a),
+                            Color::rgba(255, 0, 113, b),
+                            elapsed,
+                        );
+                        (a, b, result)
+                    })
+                })
+                .collect::<Vec<_>>()
+        });
+        let _assert = tracing::info_span!("assert", ns).entered();
+        for (a, b, out) in samples {
+            let mass = start * i128::from(a) + end * i128::from(b);
+            check(out.a, mass, total);
+            if mass == 0 {
+                assert_eq!(out, Color::TRANSPARENT);
+            } else {
+                check(out.r, 255 * end * i128::from(b), mass);
+                check(out.g, 255 * start * i128::from(a), mass);
+                assert_eq!(out.b, 113);
+            }
+        }
+    }
+}
+
+#[test]
+fn transition_cubic_pivot_rounding_survives_duration_conversion() {
+    let _trace = trace();
+    // Evaluate x(u), y(u) at u = 1/2 for the first two curves and
+    // u = 1/4 for the last two. The corresponding y values are
+    // 1/2, 43/80, 5/32 and 5/32, all giving a half-byte tie here.
+    for (curve, ms, at, end, below) in [
+        (Easing::EaseIn, 1200, 789_000_000, 255, 127),
+        (Easing::Ease, 235, 73_437_500, 40, 21),
+        (Easing::EaseInOut, 9, 2_469_375, 16, 2),
+        (Easing::EaseOut, 14, 1_360_625, 16, 2),
+    ] {
+        let samples = triplet(
+            curve,
+            ms,
+            at,
+            Color::rgb(0, 0, 0),
+            Color::rgb(end, end, end),
+        );
+        let _assert = tracing::info_span!("assert", ?curve).entered();
+        assert_eq!(
+            samples,
+            [below, below + 1, below + 1].map(|v| Color::rgb(v, v, v))
+        );
+    }
+}
