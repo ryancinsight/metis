@@ -233,6 +233,7 @@ pub(super) fn component_guid(application_id: &str, destination: &str) -> String 
 
 fn write_icon(database: &Database, spec: &InstallerSpec<'_>) -> Result<(), Box<dyn Error>> {
     if let Some(icon) = spec.icon {
+        schema::property(database, "ARPPRODUCTICON", "MetisIcon")?;
         database.execute(
             "INSERT INTO `Icon` (`Name`,`Data`) VALUES (?,?)",
             &[Text("MetisIcon"), Stream(icon)],

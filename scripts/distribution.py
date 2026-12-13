@@ -17,6 +17,8 @@ import subprocess
 import time
 from fractions import Fraction
 
+from windows_identity import verify_icon, verify_signature
+
 PHYSICAL_ROOT = pathlib.Path(__file__).resolve().parents[1]
 ROOT = pathlib.Path(os.environ.get("METIS_NEUTRAL_ROOT", PHYSICAL_ROOT))
 OUTPUT = ROOT / "output" / "distribution"
@@ -336,6 +338,8 @@ class Workflow:
             if product_state(product) != 5:
                 raise ValueError("Windows Installer did not register the installed product")
             verify_application(installed, inventory)
+            self.report["installed_icon_sizes"] = verify_icon(
+                destination(installed, inventory["entry"]), destination(ROOT, inventory["application"]["icon"]))
             if not shortcut.is_file() or shortcut.stat().st_size == 0:
                 raise ValueError("Installer did not create its Start Menu shortcut")
             quoted_shortcut = str(shortcut).replace("'", "''")
@@ -389,14 +393,20 @@ def main():
     parser.add_argument("--tool", required=True, type=pathlib.Path)
     parser.add_argument("--output", required=True, type=pathlib.Path)
     parser.add_argument("--install", action="store_true", help="Install and uninstall the generated per-user MSI")
+    parser.add_argument("--sign", help="Opt into the Windows certificate test using this thumbprint")
     args = parser.parse_args()
+    if args.sign is not None and not re.fullmatch(r"[a-fA-F0-9]{40}", args.sign):
+        parser.error("--sign requires a certificate thumbprint")
     if not args.tool.is_absolute() or not unredirected(args.tool).is_file():
         parser.error("--tool must name an absolute built Metis executable")
     directory = prepare(args.output)
     workflow = Workflow(directory)
     try:
         package = directory / "package"
-        workflow.run("package", [args.tool, "package", ROOT / "metis.json", package], 300)
+        command = [args.tool, "package", ROOT / "metis.json", package]
+        if args.sign:
+            command.extend(["--sign", args.sign])
+        workflow.run("package", command, 300)
         inventory = read_json(package / "inventory.json")
         source = read_json(ROOT / "metis.json")
         if inventory["schema"] != 1 or inventory["application"] != source:
@@ -410,6 +420,13 @@ def main():
             raise ValueError("Invalid installer ProductCode")
         if digest(destination(package, installer["file"])) != installer["sha256"]:
             raise ValueError("Installer hash differs from its inventory")
+        entry = destination(package / "app", inventory["entry"])
+        workflow.report["portable_icon_sizes"] = verify_icon(entry, destination(ROOT, source["icon"]))
+        if args.sign:
+            workflow.report["signed_by"] = {
+                "executable": verify_signature(workflow, "executable", entry, args.sign),
+                "installer": verify_signature(workflow, "installer", destination(package, installer["file"]), args.sign),
+            }
         workflow.report["inventory"] = inventory
         workflow.report["artifact_sizes"] = artifact_sizes(package, inventory)
         workflow.applications(package / "app", inventory, "portable")

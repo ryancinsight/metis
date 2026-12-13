@@ -12,6 +12,9 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active target 0.6.0
 
+- [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).
+- [ ] [minor] Run the [Windows identity workflow](../manual/windows-identity.md#verify-on-windows) against an authorized certificate and verify the released PAL 0.12.2 dependency.
+
 - [x] [major] Verify [clipboard frame admission](../adr/0064-clipboard-write-frame.md) at 65,426 and 65,427 UTF-8 bytes with the registered command and a complete frame round trip.
 
 - [x] [minor] Check the [automatic canvas](https://github.com/ryancinsight/metis/pull/661) for idle stability, coalescing, reset and cancellation in Chrome at device scales 1 and 2.
@@ -40,7 +43,8 @@ each external hold with an owner and an observable re-open condition.
 
 ## Release baseline
 
-- The [workspace manifest](../../Cargo.toml) puts all 14 packages at `0.5.0`.
+- The [workspace manifest](../../Cargo.toml) keeps the library cohort at `0.5.0`.
+  The unpublished `metis-cli` targets `0.6.0` independently.
   The root integration package is [published at 0.5.0](https://crates.io/crates/metis-ui/0.5.0)
   and retains the `metis` import. The [manifest history](https://github.com/ryancinsight/metis/commits/main/Cargo.toml)
   starts at `0.1.0`. First-parent snapshots then show `0.2.0`, `0.2.1`,

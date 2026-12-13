@@ -12,6 +12,11 @@
 
 ### Added
 
+- [minor] `metis-cli` 0.6.0 supports explicit Windows Authenticode signing
+  for staged binaries and the MSI with `--sign THUMBPRINT`. The CLI verifies
+  signatures before recording final hashes. New native projects include an
+  editable `application.ico`.
+
 - [minor] `CanvasSurface` can notify the host after input admission and pointer
   capture bookkeeping. The Iris example coalesces events into one pending
   animation frame and cancels it before the surface closes.
@@ -24,6 +29,10 @@
   through the existing clipped, antialiased source-over rasterizer.
 
 ### Fixed
+
+- [patch] Embed the manifest icon in Windows entry executables. Moirai PAL
+  0.12.2 sets the caption and switcher artwork. Installed Apps uses the
+  same embedded MSI icon as the Start Menu shortcut.
 
 - [patch] Preserve the Bresenham phase across viewport and damage clips.
   Draw, hit-test and exclude text anchors against the same visible pixels.

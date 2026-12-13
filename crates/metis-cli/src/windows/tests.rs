@@ -145,6 +145,12 @@ fn write_icon_fixture(directory: &std::path::Path) -> std::path::PathBuf {
 fn assert_embedded_icon(database: &super::database::Database) {
     assert_eq!(
         database
+            .strings("SELECT `Value` FROM `Property` WHERE `Property`='ARPPRODUCTICON'")
+            .expect("Installed Apps icon"),
+        ["MetisIcon"]
+    );
+    assert_eq!(
+        database
             .strings("SELECT `Name` FROM `Icon`")
             .expect("embedded application icon"),
         ["MetisIcon"]

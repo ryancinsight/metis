@@ -139,7 +139,7 @@ metis dev .\sample-app\metis.json --once
 ```
 
 `init` refuses an existing directory and writes `Cargo.toml`, a complete
-dependency-free `Cargo.lock`, `app/Cargo.toml`, `app/src/main.rs` and
+dependency-free `Cargo.lock`, `app/Cargo.toml`, `app/src/main.rs`, `application.ico` and
 `metis.json`. The generated entry is intentionally format-neutral: it prints
 one supplied argument and has no DICOM, image or clinical-domain behavior.
 Replace that entry with the application you own, then keep the manifest's
@@ -381,16 +381,11 @@ reports distinct backend/frontend process identifiers. It also checks the
 shortcut's executable, arguments and working directory,
 removes the installed application and retains its user-created test file.
 
-The manifest's explicit SVG, PNG and ICO resources are copied into the portable
-and MSI payloads, so browser and native branding remain available after
-installation. Set `icon` to the ICO source when packaging an application. Métis
-validates the SVG and ICO before staging them; the SVG validator admits one
-fixed viewport with literal path geometry and colors, while the ICO validator
-checks its bounded PNG entries. The Start Menu shortcut's `Icon_` field
-references the embedded `MetisIcon` row. The starter ICO contains seven PNG
-resolutions from 16×16 through 256×256 and is generated from the local project
-mark; replace the SVG, PNG and ICO with project-owned artwork that meets the
-same bounded format contracts.
+Both payloads include the declared SVG, PNG and ICO files. The CLI validates
+SVG geometry and the ICO's bounded PNG entries. The `icon` field supplies the
+Windows executable, title bar, task switcher, shortcut and Installed Apps.
+See [Windows icons and code signing](windows-identity.md) for the resource
+contract, optional `--sign` argument and host checks.
 
 The report at `output/distribution/latest/workflow.json` records exact inventory,
 commands, calculated values and install/uninstall outcomes. Its
@@ -499,6 +494,5 @@ Windows x64 MSI remains the only package with a committed native install/run/
 uninstall workflow. The Linux archive now has a committed prefix installer and
 hash-checked uninstall implementation with user-file preservation tests; native
 Linux launch, permission and removal captures are still open. The macOS bundle
-emitter, other Windows architectures, signing, authenticated updates and browser
-deployment remain separate target work. This command does not sign, publish or
-release an application.
+emitter, other Windows architectures, authenticated updates and browser
+deployment remain separate target work. Publication requires a separate step.

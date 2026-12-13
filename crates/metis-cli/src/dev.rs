@@ -147,42 +147,86 @@ fn launch(
     root: &Path,
     baseline: &mut Snapshot,
 ) -> Result<RunOutcome> {
+    let started = std::time::Instant::now();
     let binary = application
         .binaries
         .iter()
         .find(|binary| binary.bin == application.entry)
         .ok_or("entry binary is not declared")?;
-    let mut arguments = vec![
-        OsString::from("run"),
-        OsString::from("--locked"),
-        OsString::from("--manifest-path"),
-        manifest.as_os_str().to_owned(),
-        OsString::from("--package"),
-        OsString::from(&binary.package),
-        OsString::from("--bin"),
-        OsString::from(&binary.bin),
-        OsString::from("--"),
-    ];
+    #[cfg(windows)]
+    let branded = if application.icon.is_some() {
+        use crate::build::compiler::{Profile, compile};
+        let result = crate::windows::with_artwork(application, root, |art| {
+            let mut paths = compile(
+                manifest,
+                application,
+                art.map(|files| files.resource.as_path()),
+                Profile::Dev {
+                    started,
+                    limit: SINGLE_RUN_DEADLINE,
+                },
+            )?;
+            paths
+                .remove(&binary.bin)
+                .ok_or_else(|| "compiler omitted the development entry".into())
+        });
+        match result {
+            Ok(path) => Some(path),
+            Err(error) if watcher.is_some() => {
+                eprintln!("metis dev: cannot build window application: {error}");
+                return Ok(RunOutcome::Exited(ProcessOutcome::Failed));
+            }
+            Err(error) => return Err(error),
+        }
+    } else {
+        None
+    };
+    #[cfg(not(windows))]
+    let branded: Option<PathBuf> = None;
+    let (program, mut arguments) = if let Some(executable) = branded.as_deref() {
+        (executable, Vec::new())
+    } else {
+        (
+            cargo,
+            vec![
+                OsString::from("run"),
+                OsString::from("--locked"),
+                OsString::from("--manifest-path"),
+                manifest.as_os_str().to_owned(),
+                OsString::from("--package"),
+                OsString::from(&binary.package),
+                OsString::from("--bin"),
+                OsString::from(&binary.bin),
+                OsString::from("--"),
+            ],
+        )
+    };
     arguments.extend(application.arguments.iter().map(OsString::from));
     let containment = if cfg!(windows) {
         Containment::Required
     } else {
         Containment::Uncontained
     };
-    let mut child = process::spawn(cargo, &arguments, containment)?;
+    let mut child = process::spawn(program, &arguments, containment)?;
     if watcher.is_none() {
         let status = child
-            .wait_timeout(SINGLE_RUN_DEADLINE)?
+            .wait_timeout(SINGLE_RUN_DEADLINE.saturating_sub(started.elapsed()))?
             .ok_or("dev application exceeded its 300-second deadline")?;
         if status.outcome == ProcessOutcome::Failed {
-            eprintln!("metis dev: cargo run exited with status {:?}", status.code);
+            eprintln!(
+                "metis dev: application exited with status {:?}",
+                status.code
+            );
         }
         return Ok(RunOutcome::Exited(status.outcome));
     }
     loop {
         if let Some(status) = child.wait_timeout(PROCESS_OBSERVATION)? {
             if status.outcome == ProcessOutcome::Failed {
-                eprintln!("metis dev: cargo run exited with status {:?}", status.code);
+                eprintln!(
+                    "metis dev: application exited with status {:?}",
+                    status.code
+                );
             }
             return Ok(RunOutcome::Exited(status.outcome));
         }

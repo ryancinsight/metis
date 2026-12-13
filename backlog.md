@@ -2,6 +2,8 @@
 
 <a id="METIS-STABLE-QUALIFICATION"></a>
 ## METIS-STABLE-QUALIFICATION — Metis stable-release qualification [patch]
+- [x] [minor] Implement [Windows icons and opt-in signing](docs/manual/windows-identity.md) in the CLI. Verify the resource bytes and reject invalid certificate selectors.
+- [ ] [minor] Qualify native and WebView2 windows, the installed MSI and both Authenticode signatures on Windows with PAL 0.12.2. Keep trusted timestamps and public distribution separate.
 - [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
 - Status: todo; priority: verification
 - milestone: M-platform.

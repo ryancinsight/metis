@@ -48,6 +48,15 @@ the ICO's entry table, PNG chunks, CRCs, dimensions and ranges before an MSI is
 written. The MSI `Icon` table and `Shortcut.Icon_` reference the validated
 stream. No browser or installer asset is fetched from a remote origin.
 
+On Windows the native CLI snapshots the declared ICO, links group 1 only
+into the entry executable and supplies that snapshot to both MSI shell
+references. Windows resource records preserve the PNG bytes and replace
+each offset with an ordinal. A separate linker input keeps global Rust
+flags and companion binaries unchanged. Conflicting resource IDs are
+link errors. Moirai PAL owns both window handles and icon lifetimes.
+The [verification path](../manual/windows-identity.md) compares the linked
+resources with the ICO and observes both icon roles after reopening.
+
 ## Alternatives
 
 Per-application hardcoded colors would duplicate the palette contract and make

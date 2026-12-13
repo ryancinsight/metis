@@ -63,27 +63,7 @@ fn main() -> Result<()> {
                 .ok_or("application identity must be valid Unicode")?;
             build::uninstall(application_id, Path::new(prefix))
         }
-        Some("build") => {
-            let (manifest, output) = match &args[1..] {
-                [] => (Path::new(DEFAULT_MANIFEST), None),
-                [manifest] => (Path::new(manifest), None),
-                [manifest, output] => (Path::new(manifest), Some(Path::new(output))),
-                _ => return Err(usage_error("build takes at most MANIFEST and OUTPUT")),
-            };
-            match Manifest::read(manifest)? {
-                (Manifest::Native(application), root) => {
-                    let output = output.ok_or_else(|| {
-                        usage_error("building a native application requires OUTPUT")
-                    })?;
-                    build::application(*application, &root, output, build::OutputKind::Portable)
-                }
-                (Manifest::Web(application), root) => {
-                    let served = build::web::application(&application, &root, output)?;
-                    println!("{}", served.display());
-                    Ok(())
-                }
-            }
-        }
+        Some("build") => build_command(&args[1..]),
         Some("prepare") => {
             let [_, manifest, output] = args.as_slice() else {
                 return Err(usage_error("prepare requires MANIFEST and OUTPUT"));
@@ -91,15 +71,17 @@ fn main() -> Result<()> {
             prepare::run(Path::new(manifest), Path::new(output))
         }
         Some("package") => {
-            let [_, input, output] = args.as_slice() else {
+            let (paths, signer) = build::signing::arguments(&args[1..])?;
+            let [input, output] = paths else {
                 return Err(usage_error("package requires MANIFEST and OUTPUT"));
             };
             let (application, root) = Application::read(Path::new(input))?;
             build::application(
-                application,
+                &application,
                 &root,
                 Path::new(output),
                 build::OutputKind::Installer,
+                signer.as_ref(),
             )
         }
         Some("serve") => {
@@ -114,6 +96,37 @@ fn main() -> Result<()> {
             serve::serve(serve::Site::load(&served)?, &application.name, port)
         }
         _ => Err(usage_error("unknown command")),
+    }
+}
+
+fn build_command(args: &[OsString]) -> Result<()> {
+    let (paths, signer) = build::signing::arguments(args)?;
+    let (manifest, output) = match paths {
+        [] => (Path::new(DEFAULT_MANIFEST), None),
+        [manifest] => (Path::new(manifest), None),
+        [manifest, output] => (Path::new(manifest), Some(Path::new(output))),
+        _ => return Err(usage_error("build takes at most MANIFEST and OUTPUT")),
+    };
+    match Manifest::read(manifest)? {
+        (Manifest::Native(application), root) => {
+            let output = output
+                .ok_or_else(|| usage_error("building a native application requires OUTPUT"))?;
+            build::application(
+                &application,
+                &root,
+                output,
+                build::OutputKind::Portable,
+                signer.as_ref(),
+            )
+        }
+        (Manifest::Web(application), root) => {
+            if signer.is_some() {
+                return Err(usage_error("--sign requires a native application"));
+            }
+            let served = build::web::application(&application, &root, output)?;
+            println!("{}", served.display());
+            Ok(())
+        }
     }
 }
 

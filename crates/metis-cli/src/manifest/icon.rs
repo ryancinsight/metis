@@ -8,100 +8,54 @@ use crate::Result;
 #[cfg(windows)]
 use crate::manifest;
 #[cfg(windows)]
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::ICON_LIMIT;
 
-const HEADER_SIZE: usize = 6;
-const ENTRY_SIZE: usize = 16;
-const ENTRY_LIMIT: usize = 16;
+mod resource;
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
-/// Resolves and validates the manifest icon the Windows installer embeds.
+/// Take one snapshot before Cargo runs. Both linker and installer use it.
 #[cfg(windows)]
-pub(crate) fn source(root: &Path, relative_path: &str) -> Result<PathBuf> {
-    let path = manifest::source(root, relative_path)?;
-    validate_file(&path)?;
-    Ok(path)
+pub(crate) fn source(root: &Path, relative_path: &str) -> Result<(Vec<u8>, Vec<u8>)> {
+    let bytes = read(&manifest::source(root, relative_path)?)?;
+    let resources = encode(&bytes)?;
+    Ok((bytes, resources))
 }
 
 #[cfg(windows)]
 pub(crate) fn validate_file(path: &Path) -> Result<()> {
-    let bytes = crate::bounded_read::read_file(
+    validate(&read(path)?)?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn read(path: &Path) -> Result<Vec<u8>> {
+    crate::bounded_read::read_file(
         path,
         ICON_LIMIT,
         "application icon exceeds the 1 MiB budget",
-    )?;
-    validate(&bytes)
+    )
 }
 
-pub(crate) fn validate(bytes: &[u8]) -> Result<()> {
+fn encode(bytes: &[u8]) -> Result<Vec<u8>> {
+    validate(bytes)?.encode()
+}
+
+fn validate(bytes: &[u8]) -> Result<resource::Directory<'_>> {
     if u64::try_from(bytes.len())? > ICON_LIMIT {
         return Err("application icon exceeds the 1 MiB budget".into());
     }
-    let header = bytes.get(..HEADER_SIZE).ok_or("ICO header is truncated")?;
-    if u16::from_le_bytes([header[0], header[1]]) != 0
-        || u16::from_le_bytes([header[2], header[3]]) != 1
-    {
-        return Err("ICO header must identify an icon resource".into());
-    }
-    let count = usize::from(u16::from_le_bytes([header[4], header[5]]));
-    if !(1..=ENTRY_LIMIT).contains(&count) {
-        return Err("ICO must contain 1..=16 image entries".into());
-    }
-    let table_size = HEADER_SIZE
-        .checked_add(
-            count
-                .checked_mul(ENTRY_SIZE)
-                .ok_or("ICO entry table overflows")?,
-        )
-        .ok_or("ICO entry table overflows")?;
-    if bytes.len() < table_size {
-        return Err("ICO entry table is truncated".into());
-    }
-
-    let mut ranges = [(0_u64, 0_u64); ENTRY_LIMIT];
-    for index in 0..count {
-        let start = HEADER_SIZE + index * ENTRY_SIZE;
-        let entry = bytes
-            .get(start..start + ENTRY_SIZE)
-            .ok_or("ICO entry is truncated")?;
+    let directory = resource::directory(bytes)?;
+    for &(entry, payload) in &directory.images {
         let width = dimension(entry[0]);
         let height = dimension(entry[1]);
-        if entry[3] != 0 {
-            return Err("ICO entry reserved byte must be zero".into());
-        }
-        let payload_size = u64::from(little_endian(
-            entry.get(8..12).ok_or("ICO payload size is truncated")?,
-        )?);
-        let payload_offset = u64::from(little_endian(
-            entry.get(12..16).ok_or("ICO payload offset is truncated")?,
-        )?);
-        let table_size = u64::try_from(table_size)?;
-        let payload_end = payload_offset
-            .checked_add(payload_size)
-            .ok_or("ICO image range overflows")?;
-        if payload_size == 0
-            || payload_offset < table_size
-            || payload_end > u64::try_from(bytes.len())?
-        {
-            return Err("ICO image range is outside the file".into());
-        }
-        for &(previous_start, previous_end) in ranges.iter().take(index) {
-            if payload_offset < previous_end && previous_start < payload_end {
-                return Err("ICO image ranges overlap".into());
-            }
-        }
-        ranges[index] = (payload_offset, payload_end);
-        let payload = bytes
-            .get(usize::try_from(payload_offset)?..usize::try_from(payload_end)?)
-            .ok_or("ICO image range is not addressable")?;
         let (png_width, png_height) = png_dimensions(payload)?;
         if png_width != width || png_height != height {
             return Err("ICO entry dimensions differ from its PNG image".into());
         }
     }
-    Ok(())
+    Ok(directory)
 }
 
 fn dimension(value: u8) -> u32 {
@@ -172,10 +126,6 @@ fn png_dimensions(bytes: &[u8]) -> Result<(u32, u32)> {
     }
 }
 
-fn little_endian(bytes: &[u8]) -> Result<u32> {
-    Ok(u32::from_le_bytes(bytes.try_into()?))
-}
-
 fn big_endian(bytes: &[u8]) -> Result<u32> {
     Ok(u32::from_be_bytes(bytes.try_into()?))
 }
@@ -186,6 +136,46 @@ mod tests {
 
     const PROJECT_MARK: &[u8] =
         include_bytes!("../../../../examples/browser/assets/metis-mark.ico");
+
+    #[test]
+    fn resources_match_llvm_and_follow_the_icon_directory() {
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let _test = tracing::info_span!("resource_layout").entered();
+        let reversed = tracing::info_span!("arrange").in_scope(|| {
+            let mut ico = PROJECT_MARK.to_vec();
+            for index in 0..16 {
+                ico.swap(6 + index, 6 + 6 * 16 + index);
+            }
+            ico
+        });
+        let (original, reordered) = tracing::info_span!("act").in_scope(|| {
+            (
+                super::encode(PROJECT_MARK).expect("project mark"),
+                super::encode(&reversed).expect("reordered mark"),
+            )
+        });
+        let _assert = tracing::info_span!("assert").entered();
+        // llvm-rc /FO mark.res mark.rc, where mark.rc declares 1 ICON "metis-mark.ico".
+        let mut hash = moirai_crypto::Sha256::new();
+        hash.update(&original);
+        assert_eq!(
+            crate::build::hex(&hash.finalize()),
+            "03d5a8296d0858c357abb6b9f7378f83eef268b7f92a26a4e91bdb66950c8452"
+        );
+        let start = usize::try_from(u32::from_le_bytes(
+            reversed[18..22].try_into().expect("offset"),
+        ))
+        .expect("addressable icon");
+        let last_image = &PROJECT_MARK[start..];
+        assert_eq!(&reordered[64..64 + last_image.len()], last_image);
+        assert_ne!(original, reordered);
+        assert!(super::encode(&reversed[..start]).is_err());
+    }
 
     #[test]
     fn validates_project_mark() {
