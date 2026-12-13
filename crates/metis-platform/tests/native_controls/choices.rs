@@ -253,3 +253,57 @@ fn large_dropdown_scrolls_to_preview_and_an_outside_press_cannot_click_through()
     assert_eq!(rows.value(1), Some(Value::Selection(49)));
     assert_eq!(rows.is_expanded(1), Some(false));
 }
+
+#[test]
+fn focus_loss_during_suspension_cancels_the_dropdown_before_restore() {
+    let _trace = trace();
+    let _case = info_span!("suspended_dropdown").entered();
+    let mut driver = info_span!("arrange").in_scope(|| {
+        NativeDriver::new(
+            Panel::new(
+                400,
+                310,
+                "Preferences",
+                [Control::dropdown(1, "Region", ["West", "East"], 0)],
+                reset,
+            )
+            .expect("valid dropdown"),
+        )
+        .expect("install panel")
+    });
+    let initial = driver
+        .accessibility_tree()
+        .expect("initial dropdown")
+        .clone();
+    let plain = |code| key(code, ModifierState::NONE, false);
+    driver
+        .dispatch(&[plain(9), plain(13), plain(40)])
+        .expect("preview east");
+    assert_eq!(driver.application().controls().is_expanded(1), Some(true));
+    info_span!("act").in_scope(|| {
+        driver
+            .dispatch(&[
+                WindowEvent::Resized {
+                    width: 0,
+                    height: 0,
+                },
+                WindowEvent::FocusLost,
+            ])
+            .expect("minimize and blur");
+        driver
+            .dispatch(&[
+                WindowEvent::Resized {
+                    width: 400,
+                    height: 310,
+                },
+                plain(13),
+            ])
+            .expect("restore and send enter");
+    });
+    let _check = info_span!("assert").entered();
+    let controls = driver.application().controls();
+    assert_eq!(controls.selected_label(1), Some("West"));
+    assert_eq!(controls.focused(), None);
+    assert_eq!(controls.is_expanded(1), Some(false));
+    assert_eq!(driver.accessibility_tree(), Some(&initial));
+}

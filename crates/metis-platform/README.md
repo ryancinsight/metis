@@ -104,13 +104,16 @@ assert_eq!(panel.controls().selected_label(4), Some("Weekly"));
 - `Control::text_input` edits a single UTF-8 line of up to 4,096 bytes.
   Click or drag, use arrows, Home and End with optional Shift, select all
   with Command+A or Ctrl+A and remove whole graphemes with Backspace or
-  Delete. IME previews remain separate until commit. `text_selection`
+  Delete. IME previews remain separate until commit. An invalid update
+  keeps the last valid preview until commit or cancellation. `text_selection`
   returns a UTF-8 byte range. The embedded font determines glyph coverage.
 - A choice list needs at least one nonblank label and a zero-based
   selection. Arrows wrap and Home and End go to the first and last
   choices. A dropdown previews changes until click, Enter or Space.
   Escape cancels a preview or composition. Leaving a dropdown discards
   the preview. Radio buttons and tabs commit on navigation.
+- A zero-sized window cancels pending input and pauses painting. Committed
+  values survive restoration. Focus loss still applies while suspended.
 - `Layout::tabs` keeps every page's values but excludes inactive controls
   from layout, input and the accessibility tree. `Control::tabs` provides
   just the strip. `Value::Selection(index)` identifies a committed choice.

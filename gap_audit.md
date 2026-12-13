@@ -227,7 +227,16 @@ on unmodified `a21d6287` because the CLI file limit is missing from its
 manifest module. [PR #685](https://github.com/ryancinsight/metis/pull/685)
 fixes the archive build and is included in main at `341af3f8`.
 
-On that base the local desktop suite passes 207 cases, including 23 control tests.
+Review of [PR #687](https://github.com/ryancinsight/metis/pull/687) at
+`1b02cc7b` found four failing driver cases. Focus loss during suspension
+left a pending dropdown choice active. An IME cancellation during suspension
+blocked typing on restore. With one byte remaining, a two-byte preview let
+Backspace delete committed text. Starting an empty composition hid the
+selection. The panel now cancels transient state on suspension and preserves
+focus-loss handling. Rejected previews keep the IME active. The same four
+cases pass, including exact pixels before and after cancellation.
+
+The local desktop suite passes 211 cases, including 27 control tests.
 The [form](crates/metis-platform/examples/native_form.rs) opens an AppKit
 window, edits text, previews and commits a choice, changes a radio button,
 switches pages by pointer and resets an inactive field. The existing

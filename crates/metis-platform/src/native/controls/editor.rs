@@ -140,7 +140,13 @@ impl Editor {
             }
             WindowEvent::TextComposition { phase, text } => match phase {
                 CompositionPhase::Started | CompositionPhase::Updated => {
-                    self.preedit = self.admits(text).then(|| text.clone());
+                    // Invalid updates do not end the IME transaction. Keep
+                    // the last valid preview and let the IME own edit keys.
+                    if self.admits(text) {
+                        self.preedit = Some(text.clone());
+                    } else {
+                        self.preedit.get_or_insert_with(String::new);
+                    }
                 }
                 CompositionPhase::Canceled => self.preedit = None,
                 CompositionPhase::Committed => return self.replace(text),

@@ -314,3 +314,140 @@ fn joining_clusters_and_drag_release_keep_valid_byte_offsets() {
     driver.type_text("X").expect("replace selection");
     assert_eq!(driver.application().controls().text(1), Some("X"));
 }
+
+#[test]
+fn rejected_preedit_keeps_the_transaction_active_until_escape() {
+    let _trace = trace();
+    let _case = info_span!("reject_preedit").entered();
+    let initial = "x".repeat(MAX_ACCESSIBILITY_TEXT_BYTES - 1);
+    let mut driver = info_span!("arrange").in_scope(|| {
+        NativeDriver::new(
+            Panel::new(
+                320,
+                210,
+                "Editor",
+                [Control::text_input(1, "Name", &initial)],
+                reset,
+            )
+            .expect("one remaining byte"),
+        )
+        .expect("install panel")
+    });
+    driver
+        .dispatch(&[key(9, ModifierState::NONE, false)])
+        .expect("focus field");
+    let original = driver.frame().rgba.to_vec();
+    driver
+        .dispatch(&[ime(Phase::Started, ""), ime(Phase::Updated, "a")])
+        .expect("preview final byte");
+    let preview = driver.frame().rgba.to_vec();
+    assert_ne!(original, preview);
+    info_span!("act").in_scope(|| {
+        driver
+            .dispatch(&[ime(Phase::Updated, "á"), key(8, ModifierState::NONE, false)])
+            .expect("composition owns backspace");
+    });
+    let _check = info_span!("assert").entered();
+    assert_eq!(
+        driver.application().controls().text(1),
+        Some(initial.as_str())
+    );
+    assert_eq!(driver.frame().rgba, preview);
+    driver
+        .dispatch(&[key(27, ModifierState::NONE, false)])
+        .expect("cancel composition");
+    assert_eq!(driver.frame().rgba, original);
+    driver.type_text("!").expect("editor still active");
+    assert_eq!(
+        driver.application().controls().text(1),
+        Some(format!("{initial}!").as_str())
+    );
+}
+
+#[test]
+fn composition_canceled_while_suspended_cannot_block_input_after_restore() {
+    let _trace = trace();
+    let _case = info_span!("suspended_ime").entered();
+    let mut driver = info_span!("arrange").in_scope(|| {
+        NativeDriver::new(
+            Panel::new(
+                320,
+                210,
+                "Editor",
+                [Control::text_input(1, "Name", "seed")],
+                reset,
+            )
+            .expect("valid field"),
+        )
+        .expect("install panel")
+    });
+    info_span!("act").in_scope(|| {
+        driver
+            .dispatch(&[
+                key(9, ModifierState::NONE, false),
+                ime(Phase::Updated, "draft"),
+            ])
+            .expect("preview");
+        driver
+            .dispatch(&[
+                WindowEvent::Resized {
+                    width: 0,
+                    height: 210,
+                },
+                ime(Phase::Canceled, ""),
+                WindowEvent::TextInput { character: '?' },
+            ])
+            .expect("suspended cancellation");
+        assert_eq!(driver.frame().damage, Damage::Unchanged);
+        driver
+            .dispatch(&[WindowEvent::Resized {
+                width: 320,
+                height: 210,
+            }])
+            .expect("restore");
+        assert_eq!(driver.frame().damage, Damage::Full);
+        driver.type_text("!").expect("resume typing");
+    });
+    let _check = info_span!("assert").entered();
+    assert_eq!(driver.application().controls().text(1), Some("seed!"));
+    assert_eq!(driver.application().controls().focused(), Some(1));
+}
+
+#[test]
+fn empty_and_invalid_previews_leave_selected_text_visible() {
+    let _trace = trace();
+    let _case = info_span!("pending_composition").entered();
+    let mut driver = info_span!("arrange").in_scope(|| {
+        NativeDriver::new(
+            Panel::new(
+                300,
+                190,
+                "Editor",
+                [Control::text_input(1, "Name", "seed")],
+                reset,
+            )
+            .expect("valid field"),
+        )
+        .expect("install panel")
+    });
+    driver
+        .dispatch(&[
+            key(9, ModifierState::NONE, false),
+            key(65, ModifierState::CONTROL, false),
+        ])
+        .expect("select all");
+    let selected = driver.frame().rgba.to_vec();
+    for event in [ime(Phase::Started, ""), ime(Phase::Updated, "bad\nline")] {
+        info_span!("act").in_scope(|| driver.dispatch(&[event]).expect("composition"));
+        let _check = info_span!("assert").entered();
+        assert_eq!(
+            driver.application().controls().text_selection(1),
+            Some(0..4)
+        );
+        assert_eq!(driver.frame().rgba, selected);
+    }
+    driver
+        .dispatch(&[ime(Phase::Committed, "new")])
+        .expect("commit replacement");
+    assert_eq!(driver.application().controls().text(1), Some("new"));
+}

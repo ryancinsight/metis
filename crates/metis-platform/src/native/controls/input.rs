@@ -110,7 +110,7 @@ impl Controls {
         true
     }
 
-    pub(super) fn escape(&mut self) -> bool {
+    pub(super) fn cancel_interaction(&mut self) -> bool {
         let pressed = self.capture.is_some();
         self.cancel();
         self.focus.is_some_and(|i| self.dismiss(i)) || pressed
@@ -226,10 +226,7 @@ impl Controls {
             return None;
         }
         if key == Key::Tab {
-            self.cancel();
-            if let Some(i) = self.focus {
-                self.dismiss(i);
-            }
+            self.cancel_interaction();
             self.traverse(modifiers.shift());
             return None;
         }

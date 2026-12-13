@@ -80,7 +80,9 @@ impl Editor {
             return Ok(());
         }
         let mut range = self.selection();
-        let (line, cursor) = if let Some(preedit) = &self.preedit {
+        // Starting a composition has no visible replacement yet.
+        let preview = self.preedit.as_deref().filter(|text| !text.is_empty());
+        let (line, cursor) = if let Some(preedit) = preview {
             let mut line = self.text.clone();
             line.replace_range(range.clone(), preedit);
             range.end = range.start + preedit.len();
@@ -91,7 +93,7 @@ impl Editor {
         let caret = advance(font, &line[..cursor]);
         // Only the preview viewport is temporary. Cancel restores the exact scroll.
         let x = b.x
-            - if self.preedit.is_some() {
+            - if preview.is_some() {
                 offset(self.offset, b, u, font, &line, caret)
             } else {
                 self.offset
@@ -101,7 +103,7 @@ impl Editor {
             if focused && !range.is_empty() {
                 let left = advance(font, &line[..range.start]);
                 let right = advance(font, &line[..range.end]);
-                if self.preedit.is_some() {
+                if preview.is_some() {
                     fill(
                         fb,
                         Rect::new(x + left, b.y + 4 * u, right - left, (u / 4).max(1)),

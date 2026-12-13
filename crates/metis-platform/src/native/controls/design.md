@@ -70,7 +70,14 @@ dependency belongs to the non-WASM platform target. The browser retains
 its own UTF-16 selection policy. Native offsets count UTF-8 bytes. Re-segment
 after replacement because adjacent clusters may join across a splice.
 Composition previews leave the value unchanged until commit. Reject
-invalid edits atomically. The copyable change carries a text marker.
+invalid edits atomically. An empty composition keeps the selection visible.
+A rejected update keeps both the last accepted preview and the IME's
+ownership of editing keys until commit or cancellation. A zero-sized
+window cancels the pending press, preview and composition. While suspended,
+focus loss still clears focus. Ordinary input and presentation resume
+only after a positive resize, which redraws the whole panel.
+
+The copyable change carries a text marker.
 The callback reads the committed value by reference. The caret and
 pointer use the same font advances as text painting.
 

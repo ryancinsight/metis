@@ -13,7 +13,7 @@ use std::io;
 ///
 /// Tab and Shift+Tab traverse enabled controls. Space toggles a binary
 /// choice, Space or Enter invokes a button, and arrows, Home and End set
-/// a slider. Escape cancels a press or exits an idle panel.
+/// a slider. Escape cancels a press, preview or composition before exiting an idle panel.
 pub struct Panel<F> {
     controls: Controls,
     frame: Framebuffer,
@@ -80,7 +80,9 @@ where
     fn resize(&mut self, width: u32, height: u32) -> io::Result<()> {
         if width == 0 || height == 0 {
             self.suspended = true;
-            self.controls.cancel();
+            // A zero-sized host may swallow the terminal IME event. Discard
+            // uncommitted interaction state without synthesizing a focus loss.
+            self.controls.cancel_interaction();
             return Ok(());
         }
         let changed = (self.frame.width(), self.frame.height()) != (width, height);
@@ -125,7 +127,7 @@ where
                 }
                 WindowEvent::Resized { width, height } => self.resize(*width, *height)?,
                 WindowEvent::DpiChanged { dpi } => self.controls.scale(*dpi)?,
-                _ if self.suspended => {}
+                _ if self.suspended && !matches!(event, WindowEvent::FocusLost) => {}
                 WindowEvent::KeyDown {
                     virtual_key,
                     repeated: false,
@@ -133,7 +135,7 @@ where
                 } if *modifiers == ModifierState::NONE
                     && Key::from_windows_virtual_key(*virtual_key) == Some(Key::Escape) =>
                 {
-                    if !self.controls.escape() {
+                    if !self.controls.cancel_interaction() {
                         return Ok(NativeFlow::Exit);
                     }
                 }
@@ -143,6 +145,9 @@ where
                     }
                 }
             }
+        }
+        if self.suspended {
+            return Ok(NativeFlow::Continue { repaint: false });
         }
         let damage = self.controls.paint(&mut self.frame)?;
         self.damage = self.damage.merge(damage);

@@ -77,6 +77,9 @@
 
 ### Fixed
 
+- [patch] Preserve committed native form values when a window suspends
+  or an IME preview exceeds the field limit. Keep selected text visible
+  until the IME provides a replacement.
 - [patch] Compile the Windows display-scale argument only for WebView2
   builds and tests. Native-only binaries omit the unused helper.
 - [patch] Resolve fresh Git consumers of `metis-platform` against the verified
