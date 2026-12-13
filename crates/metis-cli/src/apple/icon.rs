@@ -15,8 +15,7 @@ use std::{
 
 pub(super) const FILE_NAME: &str = "application.icns";
 
-/// An absent icon retains the OS default. A declared icon must decode; it never
-/// falls back to a framework mark or a generic image on validation failure.
+/// Only omission selects the built-in ICNS. Declared artwork must decode.
 pub(super) fn read(
     application: &WebApplication,
     root: &Path,
@@ -26,11 +25,15 @@ pub(super) fn read(
         return Ok(None);
     }
     let Some(relative) = &application.icon else {
-        return Ok(None);
+        return Ok(Some(crate::branding::MACOS.to_vec()));
     };
-    let source = manifest::source(root, relative)?;
+    read_declared(&manifest::source(root, relative)?).map(Some)
+}
+
+/// Both native and web bundles enforce the same ICNS admission rule.
+pub(crate) fn read_declared(source: &Path) -> Result<Vec<u8>> {
     let bytes = bounded_read::read_file(
-        &source,
+        source,
         manifest::ICON_LIMIT,
         "application icon exceeds the 1 MiB budget",
     )?;
@@ -64,7 +67,7 @@ pub(super) fn read(
     })().map_err(|error| { format!("cannot decode application icon {}: {error}", source.display()).into() });
     let cleanup = fs::remove_dir_all(&directory);
     match (decoded, cleanup) {
-        (Ok(()), Ok(())) => Ok(Some(bytes)),
+        (Ok(()), Ok(())) => Ok(bytes),
         (Err(error), Ok(())) => Err(error),
         (Ok(()), Err(error)) => Err(format!("icon validation cleanup failed: {error}").into()),
         (Err(error), Err(cleanup)) => {

@@ -1,7 +1,7 @@
 //! Apple application compilation, inventory and simulator launch.
 
 mod bundle;
-mod icon;
+pub(crate) mod icon;
 mod target;
 
 use crate::{

@@ -3,9 +3,7 @@
 //! Verify the chunk envelope and decode each bounded image before passing
 //! unchanged PNG bytes to the Windows linker and installer.
 use crate::Result;
-#[cfg(windows)]
 use crate::manifest;
-#[cfg(windows)]
 use std::path::Path;
 
 use super::ICON_LIMIT;
@@ -14,9 +12,11 @@ mod resource;
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
 /// Take one snapshot before Cargo runs. Both linker and installer use it.
-#[cfg(windows)]
-pub(crate) fn source(root: &Path, relative_path: &str) -> Result<(Vec<u8>, Vec<u8>)> {
-    let bytes = read(&manifest::source(root, relative_path)?)?;
+pub(crate) fn source(root: &Path, relative_path: Option<&str>) -> Result<(Vec<u8>, Vec<u8>)> {
+    let bytes = match relative_path {
+        Some(relative) => read(&manifest::source(root, relative)?)?,
+        None => crate::branding::WINDOWS.to_vec(),
+    };
     let resources = encode(&bytes)?;
     Ok((bytes, resources))
 }
@@ -27,7 +27,6 @@ pub(crate) fn validate_file(path: &Path) -> Result<()> {
     Ok(())
 }
 
-#[cfg(windows)]
 fn read(path: &Path) -> Result<Vec<u8>> {
     crate::bounded_read::read_file(
         path,
@@ -85,6 +84,54 @@ mod tests {
 
     const PROJECT_MARK: &[u8] =
         include_bytes!("../../../../examples/browser/assets/metis-mark.ico");
+
+    #[test]
+    fn omitted_icon_uses_the_mark_but_explicit_artwork_is_authoritative() {
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let _case = tracing::info_span!("icon_selection").entered();
+        let (root, custom) = tracing::info_span!("arrange").in_scope(|| {
+            let root = std::env::temp_dir().join(format!("metis-override-{}", std::process::id()));
+            std::fs::create_dir(&root).expect("isolated project");
+            let mut custom = PROJECT_MARK.to_vec();
+            for byte in 0..16 {
+                custom.swap(6 + byte, 6 + 6 * 16 + byte);
+            }
+            std::fs::write(root.join("brand.ico"), &custom).expect("override");
+            std::fs::write(root.join("invalid.ico"), b"bad").expect("invalid icon");
+            (root, custom)
+        });
+        let (default, supplied, invalid, missing) = tracing::info_span!("act").in_scope(|| {
+            (
+                super::source(&root, None).expect("implicit icon"),
+                super::source(&root, Some("brand.ico")).expect("override"),
+                super::source(&root, Some("invalid.ico")).expect_err("invalid override"),
+                super::source(&root, Some("absent.ico")).expect_err("missing override"),
+            )
+        });
+        let _assert = tracing::info_span!("assert").entered();
+        std::fs::remove_dir_all(root).expect("remove isolated project");
+        assert_eq!(default.0, PROJECT_MARK);
+        assert_eq!(
+            default.1,
+            super::encode(PROJECT_MARK).expect("reference stream")
+        );
+        assert_eq!(supplied.0, custom);
+        assert_eq!(supplied.1, super::encode(&custom).expect("custom stream"));
+        assert_ne!(default.1, supplied.1);
+        assert_eq!(invalid.to_string(), "ICO header is truncated");
+        assert_eq!(
+            missing
+                .downcast_ref::<std::io::Error>()
+                .expect("input IO error")
+                .kind(),
+            std::io::ErrorKind::NotFound
+        );
+    }
 
     #[test]
     fn resources_match_llvm_and_follow_the_icon_directory() {

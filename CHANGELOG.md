@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1] - Unreleased (metis-cli)
+
+### Fixed
+
+- [patch] Supply the Métis mark when desktop artwork is omitted. Preserve
+  application-owned Windows icon groups, macOS ICNS overrides and Linux
+  launcher resources. Resolve spaces in installed Linux icon paths.
+
 ## [0.6.0] - Unreleased
 
 ### Breaking

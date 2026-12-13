@@ -206,8 +206,8 @@ bytes at `Contents/Resources/application.icns` and declare `CFBundleIconFile`.
 The packager accepts the standard 16/32/128/256/512 point representations at
 normal and double scale, with a 1 MiB source budget. Each supplied representation
 must survive native decoding. A declared missing, linked, malformed or oversized
-icon rejects before any owned output changes. An omitted icon uses the OS's
-default application artwork. This field currently applies to macOS; iOS icon
+icon rejects before any owned output changes. Omit `icon` to use the built-in
+Métis mark in development and packaged macOS bundles. iOS icon
 catalogs remain under the mobile capability work.
 
 Regenerate the starter icon on macOS from its canonical SVG:

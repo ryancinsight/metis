@@ -97,6 +97,11 @@ class LinuxPackage(unittest.TestCase):
             executable = prefix / "bin" / ENTRY
             desktop = prefix / f"share/applications/{APP}.desktop"
             self.assertEqual((prefix / resource).read_bytes(), PAYLOAD)
+            icon = prefix / f"share/{APP}/metis-mark.png"
+            mark = Path(__file__).resolve().parents[1] / "examples/browser/assets/metis-mark.png"
+            self.assertEqual(icon.read_bytes(), mark.read_bytes())
+            escaped = str(icon).replace(" ", r"\s")
+            self.assertIn(f"Icon={escaped}", desktop.read_text(encoding="utf-8").splitlines())
             self.assertTrue(os.access(executable, os.X_OK))
             receipt = root / "argv"
             subprocess.run(

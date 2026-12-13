@@ -41,6 +41,27 @@ count, SHA-256 digest and each archived or bundled file. The generated metadata
 does not add signing, notarization, a package-manager registration or an update
 channel.
 
+### Desktop icons
+
+The CLI carries the Métis mark. An application can omit its icon and ship
+without a project copy of the artwork. Rebuild to pick up the default.
+
+- On Windows, `metis dev`, `build` and `package` use the native manifest's
+  `icon` override, then an icon already linked by the application, then the
+  built-in ICO. See [Windows identity](windows-identity.md) for the title
+  bar, development runner and MSI rules.
+- For a native macOS package, declare a resource with destination
+  `application.icns` to replace the default. For WebKit apps, set the
+  [frontend ICNS path](apple.md#macos-dock-icon). Both paths validate
+  declared ICNS files with Apple's decoder.
+- A Linux launcher retains the first PNG or SVG in resource order.
+  Without one, the package adds the built-in PNG. Installation rewrites
+  the launcher icon path for the chosen prefix.
+
+The package inventory includes generated macOS and Linux artwork. The
+portable payload still lists only declared files. Website favicons, iOS
+asset catalogs and notification-area icons remain separate.
+
 ### Register URL schemes
 
 List custom URL schemes in `url_schemes` to have the installers open your
@@ -382,8 +403,9 @@ shortcut's executable, arguments and working directory,
 removes the installed application and retains its user-created test file.
 
 Both payloads include the declared SVG, PNG and ICO files. The CLI validates
-SVG geometry and the ICO's bounded PNG entries. The `icon` field supplies the
-Windows executable, title bar, task switcher, shortcut and Installed Apps.
+SVG geometry and the ICO's bounded PNG entries. The optional `icon` field
+overrides the mark for the Windows executable, title bar, task switcher,
+shortcut and Installed Apps.
 See [Windows icons and code signing](windows-identity.md) for the resource
 contract, optional `--sign` argument and host checks.
 

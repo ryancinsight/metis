@@ -146,8 +146,7 @@ fn apple_bundle_preserves_asset_bytes_and_protects_modified_outputs() {
     let mut application: WebApplication =
         serde_json::from_str(include_str!("../../../metis-starter/metis.json"))
             .expect("starter manifest");
-    // This portable payload oracle covers the admitted manifest without an
-    // icon. Native icon decoding and inclusion use real macOS tests below.
+    // An omitted override selects the built-in mark on desktop only.
     application.icon = None;
     let executable = std::env::current_exe().expect("real executable");
     drop(arrange);

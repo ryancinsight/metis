@@ -1,5 +1,34 @@
 # Open capability and evidence risks
 
+## Default desktop icons [patch]
+
+CLI 0.6.1 builds on `9f0cd8dc`. The starter already had artwork but native
+Windows manifests without `icon` bypassed resource linking. Both macOS
+bundle paths and the Linux launcher could omit icon metadata. Three
+package regressions failed on that base. The CLI now carries its own mark.
+
+- The Windows resource test checks the default and a distinct override,
+  plus missing and malformed declared files. The 8,676-byte default stream
+  and a 1,172-byte application-owned group 101 match LLVM RC byte for byte.
+  LLD links both into resource-only x64 images with eight and three records.
+- For the same unchanged scaffold manifest without an icon, `metis package`
+  on `9f0cd8dc` omits `CFBundleIconFile`. CLI 0.6.1 sets it to
+  `application.icns` and the bundle bytes equal the starter mark.
+- A fresh macOS scaffold with the ICO and field removed passes `dev`,
+  `build` and `package`. The bundled executable runs. Its ICNS and every
+  inventory length and digest match disk contents. A distinct ICNS replaces
+  the mark and a malformed override prevents inventory completion.
+- On macOS, `cargo nextest run --locked -p metis-cli --test-threads 2`
+  passes 97 tests in both debug and release. Python discovery under
+  `scripts/tests` passes 494 tests. The Linux archive tests install into
+  an isolated prefix and exercise spaces, a conflicting directory and the
+  ID `applications`.
+  The Windows and Linux CLI targets pass cross-target Clippy on macOS.
+  The [Windows workflow](docs/manual/windows-identity.md#verify-on-windows)
+  still needs native execution for the new default EXE, launcher, MSI
+  stream and preserved project-owned resource. Observe the title bar and
+  switcher separately. The Linux launcher still needs its native Gio run.
+
 ## Windows application identity [minor]
 
 At `896d7904` the CLI copied an ICO and wrote a shortcut but never linked

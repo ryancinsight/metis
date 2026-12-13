@@ -17,7 +17,7 @@ import subprocess
 import time
 from fractions import Fraction
 
-from windows_identity import verify_icon, verify_shortcut_icon, verify_signature
+from windows_identity import verify_default_icon, verify_icon, verify_shortcut_icon, verify_signature
 
 PHYSICAL_ROOT = pathlib.Path(__file__).resolve().parents[1]
 ROOT = pathlib.Path(os.environ.get("METIS_NEUTRAL_ROOT", PHYSICAL_ROOT))
@@ -401,6 +401,8 @@ def main():
     directory = prepare(args.output)
     workflow = Workflow(directory)
     try:
+        workflow.report["default_icon_sizes"] = verify_default_icon(
+            args.tool, ROOT / "examples/browser/assets/metis-mark.ico")
         package = directory / "package"
         command = [args.tool, "package", ROOT / "metis.json", package]
         if args.sign:

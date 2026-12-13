@@ -1,6 +1,7 @@
 //! Build and distribute applications from a single validated manifest.
 mod apple;
 mod bounded_read;
+mod branding;
 mod build;
 mod commands;
 mod dev;

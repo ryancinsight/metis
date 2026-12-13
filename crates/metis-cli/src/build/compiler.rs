@@ -24,12 +24,18 @@ pub(crate) enum Profile {
     Release,
 }
 
+pub(crate) struct Compilation {
+    pub(crate) binaries: BTreeMap<String, PathBuf>,
+    #[cfg(windows)]
+    pub(crate) linked_icon: bool,
+}
+
 pub(crate) fn compile(
     cargo_manifest: &Path,
     application: &Application,
     resource: Option<&Path>,
     profile: Profile,
-) -> Result<BTreeMap<String, PathBuf>> {
+) -> Result<Compilation> {
     let cargo = process::tool("cargo")?;
     let metadata_args = [
         OsString::from("metadata"),
@@ -46,10 +52,18 @@ pub(crate) fn compile(
         #[cfg(windows)]
         Profile::Dev { started, limit } => (started, limit),
     };
-    let mut result = BTreeMap::new();
-    // cargo rustc forwards linker inputs to exactly one target. Keep the
-    // original single cargo build for unbranded packages and for companions.
+    let mut result = BTreeMap::<String, PathBuf>::new();
+    // Only an omitted override can inherit project-supplied artwork.
+    // Build that entry normally first. If it has no icon, only the entry
+    // needs a second link. Both passes share the original deadline.
+    let implicit = resource.is_some() && application.icon.is_none();
+    #[cfg(windows)]
+    let mut linked_icon = false;
     for link_icon in [false, true] {
+        #[cfg(windows)]
+        if link_icon && implicit && crate::windows::has_entry_icon(&result[&application.entry])? {
+            break;
+        }
         let mut owners = BTreeMap::new();
         let mut args = vec![
             OsString::from(if link_icon { "rustc" } else { "build" }),
@@ -66,8 +80,14 @@ pub(crate) fn compile(
         }
         for binary in &application.binaries {
             let entry = binary.bin == application.entry;
-            if (!entry && profile != Profile::Release) || (entry && resource.is_some()) != link_icon
-            {
+            let selected_for_pass = if link_icon {
+                entry && resource.is_some()
+            } else if entry {
+                resource.is_none() || implicit
+            } else {
+                profile == Profile::Release
+            };
+            if !selected_for_pass {
                 continue;
             }
             owners.insert(binary.bin.clone(), selected[&binary.bin].clone());
@@ -91,6 +111,14 @@ pub(crate) fn compile(
             .ok_or("application build exceeded its deadline")?;
         let messages = process::capture(&cargo, &args, remaining, &[])?;
         result.extend(artifacts(&messages, &owners)?);
+        #[cfg(windows)]
+        {
+            linked_icon = link_icon;
+        }
     }
-    Ok(result)
+    Ok(Compilation {
+        binaries: result,
+        #[cfg(windows)]
+        linked_icon,
+    })
 }

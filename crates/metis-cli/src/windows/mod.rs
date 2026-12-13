@@ -21,7 +21,7 @@ mod schema;
 mod shortcut;
 mod url_schemes;
 
-pub(crate) use artwork::with_artwork;
+pub(crate) use artwork::{has_entry_icon, with_artwork};
 pub(crate) use package::{InstallerSpec, build, inspect};
 
 #[cfg(test)]

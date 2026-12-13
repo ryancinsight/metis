@@ -184,12 +184,16 @@ fn remove_installation(application_id: &str, prefix: &Path) -> Result<()> {
 #[cfg(any(not(windows), test))]
 fn application_identity(entries: &[ArchiveEntry<'_>]) -> Result<(String, usize)> {
     let mut identity = None;
+    let mut shares_launcher_directory = false;
     for (index, entry) in entries.iter().enumerate() {
         let Some(name) = entry.path.strip_prefix("usr/share/applications/") else {
             continue;
         };
         let Some(id) = name.strip_suffix(".desktop") else {
-            return Err("Linux archive desktop entry has an invalid name".into());
+            // The valid application ID "applications" shares this directory
+            // with its own packaged resources, including the default icon.
+            shares_launcher_directory = true;
+            continue;
         };
         if id.is_empty() || id.contains('/') {
             return Err("Linux archive desktop identity is invalid".into());
@@ -199,7 +203,11 @@ fn application_identity(entries: &[ArchiveEntry<'_>]) -> Result<(String, usize)>
             return Err("Linux archive contains multiple desktop entries".into());
         }
     }
-    identity.ok_or_else(|| "Linux archive has no desktop entry".into())
+    let identity = identity.ok_or("Linux archive has no desktop entry")?;
+    if shares_launcher_directory && identity.0 != "applications" {
+        return Err("Linux archive desktop entry has an invalid name".into());
+    }
+    Ok(identity)
 }
 
 #[cfg(any(not(windows), test))]
@@ -212,7 +220,6 @@ fn rewrite_desktop(
     let text = std::str::from_utf8(bytes).map_err(|_| "desktop entry is not UTF-8")?;
     let mut output = String::new();
     let mut executable = None;
-    let mut icon = None;
     for line in text.lines() {
         let line = if let Some(value) = line.strip_prefix("Exec=") {
             let (program, suffix) = value
@@ -233,12 +240,14 @@ fn rewrite_desktop(
             let relative = value
                 .strip_prefix(&format!("/usr/share/{application_id}/"))
                 .ok_or("desktop icon is outside the package resource directory")?;
-            manifest::relative(relative)?;
+            // Spaces are the only desktop string escape admitted in a
+            // manifest path. Validate the decoded name against the archive.
+            let relative = relative.replace(r"\s", " ");
+            manifest::relative(&relative)?;
             let package_path = format!("usr/share/{application_id}/{relative}");
             if !entries.iter().any(|entry| entry.path == package_path) {
                 return Err("desktop icon is absent from the package".into());
             }
-            icon = Some(relative.to_owned());
             let path = prefix.join("share").join(application_id).join(relative);
             format!("Icon={}", desktop_icon(&path.to_string_lossy()))
         } else {
@@ -249,9 +258,6 @@ fn rewrite_desktop(
     }
     if executable.is_none() {
         return Err("desktop entry has no executable".into());
-    }
-    if icon.is_some() && !text.lines().any(|line| line.starts_with("Icon=")) {
-        return Err("desktop icon state is inconsistent".into());
     }
     Ok(output.into_bytes())
 }

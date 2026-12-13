@@ -37,10 +37,7 @@ pub(crate) fn create(directory: &Path) -> Result<()> {
     application.validate()?;
 
     fs::create_dir(&root)?;
-    write_new(
-        &root.join("application.ico"),
-        include_bytes!("../../../examples/browser/assets/metis-mark.ico"),
-    )?;
+    write_new(&root.join("application.ico"), crate::branding::WINDOWS)?;
     fs::create_dir(root.join("app"))?;
     fs::create_dir(root.join("app/src"))?;
     write_new(
