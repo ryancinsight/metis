@@ -137,20 +137,34 @@ IME command defaults to Japanese and fails when that journey cannot run.
 
 ### Executed evidence
 
-- On the Mac with the U.S. input source the external AX probe edits
-  `Québec 東京`, selects the radio and Europe, resets the form and changes
-  pages. The dead-key probe observes a visible preview and `Testeré` with
-  the caret at byte 8. VoiceOver and an installed Japanese input method
-  remain untested on this host.
-- The [Windows run](https://github.com/ryancinsight/metis/actions/runs/49101018550/job/151038925496)
-  records four exact Unicode fixture values and changed pixels. NVDA queues
-  Workspace, Notifications, Enable notifications and Restore defaults.
-  Only en-US was installed. Leave CJK preedit and cancellation open.
-- [Linux adapter and XIM checks](https://github.com/ryancinsight/metis/actions/runs/49101564689/job/151040637051)
-  pass AT-SPI on X11 and Wayland and Japanese preedit, one commit and
-  cancellation on X11. The Wayland input-method path needs a separate
-  compositor-driven test. This run failed the Orca speech check.
-- NVDA and Orca speech logs can arrive before or after an application
-  update. Require independent UI Automation or AT-SPI focus before
-  consuming the speech records starting at the preceding key. Use a
-  private, line-buffered terminal for Orca's diagnostic output.
+The [desktop matrix](https://github.com/ryancinsight/metis/actions/runs/49102271842)
+runs the implementation at `c268da1b` with [Moirai PAL](https://github.com/ryancinsight/Moirai/commit/aa96063424b290725d18c72be31843052162bcce).
+The OS input and reader checks use these separate witnesses.
+
+- [Hosted AppKit](https://github.com/ryancinsight/metis/actions/runs/49102271842/job/151042896583)
+  runs the control and window tests. On the unlocked Mac the external AX
+  probe at `a8e2e0a3` edits `Québec 東京`, selects the radio and Europe,
+  resets the form and changes pages. The U.S. dead-key probe observes a
+  visible preview and `Testeré` with the caret at byte 8. The application,
+  provider and Swift probes are unchanged at `c268da1b`. A locked screen
+  prevented a repeat. VoiceOver and a Japanese input source remain untested.
+- [Windows](https://github.com/ryancinsight/metis/actions/runs/49102271842/job/151042896573)
+  records exact values and changed pixels for all four direct Unicode
+  fixtures. The runner reports only en-US. Leave CJK preedit, commit and
+  cancellation open on Windows.
+- [Linux](https://github.com/ryancinsight/metis/actions/runs/49102271842/job/151042896605)
+  passes AT-SPI on X11 and Wayland. X11 with IBus KKC shows Japanese
+  preedit, one commit, another preedit and cancellation. The Wayland
+  input-method path needs a separate compositor-driven test.
+- NVDA on Windows and Orca on X11 each queue Workspace, Notifications,
+  Enable notifications and Restore defaults. The OS confirms focus at
+  each step. Space disables the Delivery group before the final Tab.
+  The reader probe correlates events with speech from the preceding key
+  and uses a private, line-buffered terminal for Orca diagnostics.
+- The Windows native and [WebView2](https://github.com/ryancinsight/metis/actions/runs/49102271842/job/151042896633)
+  fixtures use 800 × 600 clients at 96 DPI. UI Automation changes `demo`
+  to `A11Y-V03` and submits. Both report 0.72 mg/hour (60 × 0.2 × 60 ÷ 1,000)
+  and 0.36 mL/hour (0.72 ÷ 2). Native exposes 20 named or identified
+  nodes before the edit. WebView2 exposes 29, including editable numeric
+  fields and a theme selector. A node count measures neither speed nor
+  accessibility quality.

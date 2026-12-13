@@ -21,6 +21,7 @@ each external hold with an owner and an observable re-open condition.
 ### Workspace 0.6.0
 
 - [x] [minor] Connect native component actions to [desktop accessibility](../../crates/metis-platform/src/native/desktop/design.md#installed-accessibility-and-input) and exercise live macOS AX editing, choices and page navigation.
+- [x] [patch] Check Japanese composition on X11, Windows Unicode fixtures, AX, UI Automation and AT-SPI actions, and [NVDA and Orca focus speech](../../scripts/native_input/design.md#executed-evidence).
 - [ ] [patch] Complete [installed input and screen-reader verification](../../scripts/native_input/design.md#installed-desktop-checks) on each host. Keep the 0.7.3 and 0.7.4 acceptance gates open until all journeys have evidence.
 
 - [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).

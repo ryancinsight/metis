@@ -275,9 +275,9 @@ for the unreleased native controls.
 - Acceptance: Unicode fixture strings/selection ranges and caret/line geometry match the contract; native IME exercised per OS, including CJK, combining marks, emoji and mixed-direction input.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), editing specimen with actual composition and committed captures, locale/font details and keyboard instructions.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-text-001).
-- [patch] [Installed desktop checks](scripts/native_input/design.md#installed-desktop-checks) separate committed Unicode, preedit, commit and cancellation. Retain the installed-method gate for each supported desktop.
+- [patch] [Installed desktop checks](scripts/native_input/design.md#executed-evidence) cover Japanese commit and cancellation on X11, Mac dead-key commit and four Windows Unicode fixtures.
 - Lease discharged: `scripts/browser_text_geometry.py`, `scripts/browser_text_stability.py`, `scripts/browser_text_font.py`, `scripts/tests/test_browser_text_geometry.py`, `scripts/tests/test_browser_text_stability.py`, `docs/manual/browser.md`, `docs/VERIFICATION.md` and `backlog.md`.
-- Residuals: selected fallback-face identity, cross-engine and native bidi/line/font geometry, trusted clipboard contents/permissions, an installed CJK or other native IME journey and assistive-technology acceptance remain open.
+- Residuals: selected fallback-face identity, cross-engine and native bidi/line/font geometry, trusted clipboard contents/permissions, installed CJK composition on Windows, macOS and Wayland and complete assistive-technology acceptance remain open.
 
 <a id="METIS-A11Y-001"></a>
 ## METIS-A11Y-001 — Accessible application interaction [minor]
@@ -287,8 +287,8 @@ for the unreleased native controls.
 - Acceptance: semantic tree identity/actions and keyboard-only completion pass; actual supported screen readers traverse and operate the application; document platform limits instead of claiming certification from tree presence.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), readable focus/contrast/zoom captures plus semantic/action and assistive-technology evidence.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-a11y-001).
-- [minor] Expose validated component trees and actions through AX, UI Automation and AT-SPI. Track [system-client and reader results](scripts/native_input/design.md#installed-desktop-checks) separately.
-- Residuals: supported screen-reader speech, host-specific forced-colors/reduced-motion acceptance and installed-client traversal remain open.
+- [minor] Expose validated component trees and actions through AX, UI Automation and AT-SPI. [NVDA and Orca](scripts/native_input/design.md#executed-evidence) queue the four focused controls on the native preferences path.
+- Residuals: VoiceOver, Wayland reader traversal, audible output, full application journeys and host-specific forced-colors/reduced-motion acceptance remain open.
 
 <a id="METIS-MACOS-001"></a>
 ## METIS-MACOS-001 — macOS restricted desktop [arch] [minor]

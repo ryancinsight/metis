@@ -4,10 +4,11 @@
 
 At `c8692b93` the macOS preferences window exposed no AX field. The
 [desktop probes](scripts/native_input/design.md#installed-desktop-checks)
-now verify AppKit actions and U.S. dead-key preedit and commit. Direct
-Unicode input, CJK composition and screen-reader speech are independent
-gates. Windows exposes static results as labels. Linux needs a top-level
-frame to expose activation. Keep full desktop qualification open.
+verify AppKit AX and U.S. dead-key commit on an unlocked desktop.
+At [c268da1b](scripts/native_input/design.md#executed-evidence), X11 passes
+Japanese composition and cancellation. NVDA and Orca queue the four
+expected labels. Keep VoiceOver, Windows and Mac CJK input, Wayland
+composition and reader output, and audible acceptance open.
 
 ## Default desktop icons [patch]
 
