@@ -58,9 +58,6 @@ REGISTRY_BOUNDARIES = {
     # Optional AppKit / X11 / Wayland event and software presentation providers.
     ("metis-platform", "winit"),
     ("metis-platform", "softbuffer"),
-    # Native AX and AT-SPI on the existing winit host.
-    ("metis-platform", "accesskit"),
-    ("metis-platform", "accesskit_winit"),
     ("metis-frontend", "criterion"),
     # The layout benches measure relayout and reprojection reuse; same
     # development-only instrument, never in a shipped artifact.
@@ -97,6 +94,9 @@ DEVELOPMENT_BOUNDARIES = {
 
 def registry_boundary(package, dependency, source, kind=None, *, target=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
+    if package == "metis-platform" and dependency in ("accesskit", "accesskit_winit"):
+        return (kind is None and target == 'cfg(any(target_os = "macos", target_os = "linux"))'
+                and source == "registry+https://github.com/rust-lang/crates.io-index")
     # ADR 0014's UAX #29 segmenter also owns caret boundaries in native
     # fields. Keep this platform edge out of WASM, build and test dependencies.
     if (package, dependency) == ("metis-platform", "unicode-segmentation"):

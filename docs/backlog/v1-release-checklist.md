@@ -20,6 +20,9 @@ each external hold with an owner and an observable re-open condition.
 
 ### Workspace 0.6.0
 
+- [x] [minor] Connect native component actions to [desktop accessibility](../../crates/metis-platform/src/native/desktop/design.md#installed-accessibility-and-input) and exercise live macOS AX editing, choices and page navigation.
+- [ ] [patch] Complete [installed input and screen-reader verification](../../scripts/native_input/design.md#installed-desktop-checks) on each host. Keep the 0.7.3 and 0.7.4 acceptance gates open until all journeys have evidence.
+
 - [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).
 - [x] [patch] Reject unreadable PNG data with valid CRCs and reject shortcut icon overrides.
 - [ ] [minor] Run the [Windows identity workflow](../manual/windows-identity.md#verify-on-windows) against an authorized certificate and verify the released PAL 0.12.2 dependency.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Use only under xvfb-run and dbus-run-session. All input targets the test display.
 set -euo pipefail
+trap 'echo "IBus verification failed at line $LINENO" >&2' ERR
 [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 2
 export XMODIFIERS=@im=ibus
 # The KKC engine consults the IBus config service when it starts.
@@ -27,8 +28,15 @@ await_phase() {
     done
 }
 await_phase 1 ready
-ibus engine kkc
-[[ "$(ibus engine)" == kkc ]]
+deadline=$((SECONDS+15))
+until ibus engine kkc && [[ "$(ibus engine)" == kkc ]]; do
+    if (( SECONDS >= deadline )); then
+        echo "KKC could not be activated on the focused field. Active engine $(ibus engine)" >&2
+        exit 1
+    fi
+    sleep 0.2
+done
+echo "Input engine $(ibus engine)"
 xdotool key a
 await_phase 2 preview
 xdotool key Return

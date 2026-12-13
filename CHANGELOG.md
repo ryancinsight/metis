@@ -29,6 +29,11 @@
 
 ### Added
 
+- [minor] Publish native component trees through macOS Accessibility and
+  Linux AT-SPI. Expose tab lists with selected tabs. Use the shared
+  Moirai projection and return bounded actions
+  to the window thread. Keep Windows UI Automation and web hosting separate.
+
 - [minor] Add single-line text inputs, dropdowns, radio groups and tabs
   to the native panel. Compose responsive rows, columns, grids and tab
   pages with `Layout` and `Panel::with_layout`. The `native_form` example
@@ -76,6 +81,9 @@
   through the existing clipped, antialiased source-over rasterizer.
 
 ### Fixed
+
+- [patch] Handle the default accessibility press on native dropdowns and
+  expose static results to UI Automation. Preserve explicit text values.
 
 - [patch] Preserve committed native form values when a window suspends
   or an IME preview exceeds the field limit. Keep selected text visible

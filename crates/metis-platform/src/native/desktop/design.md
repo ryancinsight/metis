@@ -13,7 +13,8 @@ existing packed pixels. This avoids per-OS unsafe bindings and a browser or
 second UI toolkit. Keep those dependencies behind the desktop feature on
 these two targets. Windows-only WebView2 and browser roles stay independent.
 The portable semantic projection remains available for driving the form.
-Only Windows exports it through the OS accessibility bridge.
+Moirai owns the shared AccessKit conversion. Windows keeps its UI Automation
+provider. Attach the winit adapter only on macOS and Linux.
 
 ## Independent web runtime selection
 
@@ -72,7 +73,11 @@ The activation callback reads the latest immutable snapshot, even when
 activation follows a change to the visible page. Only the application thread
 mutates control state. A typed action wakes that thread through winit. Queue
 at most the PAL action budget and coalesce wakes. Poison, overflow and a failed
-wake are errors. Drop the adapter before its borrowed native window.
+wake are errors. With n pending requests and m window events, delivery
+requires n ≤ MAX_ACCESSIBILITY_ACTIONS and n + m ≤ MAX_WINDOW_EVENTS.
+Check both bounds before adding the first action. The empty-to-nonempty
+transition owns the wake, and draining restores the empty state. Drop the
+adapter before its borrowed native window.
 
 Acceptance requires a client outside the application to locate a named field,
 observe its committed value, activate a control and observe a changed tree.

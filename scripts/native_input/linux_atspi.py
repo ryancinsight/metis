@@ -68,9 +68,9 @@ def main(executable):
                 time.sleep(0.05)
             else:
                 raise RuntimeError("Radio selection did not change")
-            press(expect(form, "Notifications", Atspi.Role.PUSH_BUTTON))
+            press(expect(form, "Notifications", Atspi.Role.PAGE_TAB))
             expect(form, "Enable notifications", Atspi.Role.CHECK_BOX, ("Workspace name",))
-            press(expect(form, "Workspace", Atspi.Role.PUSH_BUTTON))
+            press(expect(form, "Workspace", Atspi.Role.PAGE_TAB))
             expect(form, "Workspace name", Atspi.Role.ENTRY, ("Enable notifications",))
             print("AT-SPI passed: entry, checked radio, page actions and hidden controls")
         finally:

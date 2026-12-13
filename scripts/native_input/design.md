@@ -95,3 +95,42 @@ Sources: [Windows data types](https://learn.microsoft.com/en-us/windows/win32/wi
 [RECT](https://learn.microsoft.com/en-us/windows/win32/api/windef/ns-windef-rect),
 [aggregate alignment](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions),
 [message signature](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendmessagetimeoutw).
+
+## Installed desktop checks
+
+Build the browser-free examples with the pinned workspace toolchain.
+
+```sh
+cargo build --locked -p metis-platform --no-default-features --features desktop --example native_form --example native_ime
+swift scripts/native_input/macos.swift "$PWD/target/debug/examples/native_form"
+swift scripts/native_input/macos_ime.swift "$PWD/target/debug/examples/native_ime"
+```
+
+Run the Swift probes only with existing AX and event access, a U.S. layout
+and an available desktop. The client locates its own child by PID, edits
+the visible field, changes a radio and dropdown, resets and changes pages.
+Option-E starts marked text and E commits U+00E9. The test supplies no
+composition events. It requires changed preview pixels, the original value
+until commit, one callback and the exact UTF-8 insertion point. A full
+cancellation journey must restore the previous committed frame and caret.
+The current Mac run covers dead-key preedit and commit only. It leaves
+VoiceOver and enabled input sources unchanged.
+
+A manual dispatch of [Metis verification](../../.github/workflows/ci.yml)
+runs the [desktop matrix](../../.github/workflows/native-transport.yml).
+Use private display sessions for X11 and Wayland. Check the live AT-SPI
+frame and editable role, radio state after activation, and both page
+transitions. The XIM test sends A, Return, A, Escape through IBus and
+checks U+3042. Run screen readers on disposable desktops only. The reader
+client checks fresh speech output for each focused control and uses Space
+to disable delivery options. Tab must then reach Restore defaults. Only
+known fixture labels and counts leave the reader's private diagnostics.
+Queued speech does not establish speaker output or user acceptance.
+
+On Windows both forms receive the same UI Automation edit and calculation
+inputs. Check the committed identifier and the two rates independently of
+display precision. Direct Win32 Unicode delivery tests CJK, a combining
+sequence, a joined emoji and mixed Hebrew and Latin. The inventory selects
+the installed Japanese or Simplified Chinese IME when available. A
+`unicode_only` record leaves installed composition unverified. The standalone
+IME command defaults to Japanese and fails when that journey cannot run.

@@ -275,6 +275,7 @@ for the unreleased native controls.
 - Acceptance: Unicode fixture strings/selection ranges and caret/line geometry match the contract; native IME exercised per OS, including CJK, combining marks, emoji and mixed-direction input.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), editing specimen with actual composition and committed captures, locale/font details and keyboard instructions.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-text-001).
+- [patch] [Installed desktop checks](scripts/native_input/design.md#installed-desktop-checks) separate committed Unicode, preedit, commit and cancellation. Retain the installed-method gate for each supported desktop.
 - Lease discharged: `scripts/browser_text_geometry.py`, `scripts/browser_text_stability.py`, `scripts/browser_text_font.py`, `scripts/tests/test_browser_text_geometry.py`, `scripts/tests/test_browser_text_stability.py`, `docs/manual/browser.md`, `docs/VERIFICATION.md` and `backlog.md`.
 - Residuals: selected fallback-face identity, cross-engine and native bidi/line/font geometry, trusted clipboard contents/permissions, an installed CJK or other native IME journey and assistive-technology acceptance remain open.
 
@@ -286,6 +287,7 @@ for the unreleased native controls.
 - Acceptance: semantic tree identity/actions and keyboard-only completion pass; actual supported screen readers traverse and operate the application; document platform limits instead of claiming certification from tree presence.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), readable focus/contrast/zoom captures plus semantic/action and assistive-technology evidence.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-a11y-001).
+- [minor] Expose validated component trees and actions through AX, UI Automation and AT-SPI. Track [system-client and reader results](scripts/native_input/design.md#installed-desktop-checks) separately.
 - Residuals: supported screen-reader speech, host-specific forced-colors/reduced-motion acceptance and installed-client traversal remain open.
 
 <a id="METIS-MACOS-001"></a>

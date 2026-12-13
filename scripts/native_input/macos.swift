@@ -76,12 +76,12 @@ func verify() throws {
     try wait("confirmed dropdown") { attribute(dropdown,"AXValue") as? String == "Europe" ? () : nil }
     try press("Restore defaults")
     try value("Field notes")
-    try press("Notifications")
+    try press("Notifications", "AXRadioButton")
     try wait("page traversal") {
         find(app,"Enable notifications","AXCheckBox") != nil &&
         find(app,"Workspace name","AXTextField") == nil ? () : nil
     }
-    try press("Workspace")
+    try press("Workspace", "AXRadioButton")
     try wait("restored tab") { find(app, "Workspace name", "AXTextField") != nil ? () : nil }
     print("AppKit AX passed: discovery, focus, Unicode value, radio selection, dropdown, reset and page traversal")
 }

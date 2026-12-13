@@ -154,6 +154,12 @@ cargo run --locked -p metis-app --no-default-features -- --metis-native-window 6
 
 On Windows, the default build also offers the [embedded WebView2 form](crates/metis-app/README.md#run-the-windows-webview).
 That command requires the WebView2 Runtime. The native window does not.
+Both forms submit to the same backend. The packaged page uses a DOM,
+CSS and Rust/WASM. The native form paints custom controls and handles
+composition, focus and accessibility through the desktop host. Formatting,
+layout and input behavior can differ even with identical calculation results.
+The [desktop checks](scripts/native_input/design.md#installed-desktop-checks)
+exercise both paths independently. Browser apps keep their WebDriver route.
 
 Use `--metis-native-drive` with the same plan for an offscreen run. See
 [the command reference](crates/metis-app/README.md#drive-the-native-form).
@@ -219,26 +225,27 @@ dependency closure excludes `metis-backend`; the application entry composes both
 libraries. A shared executable image does not remove backend code from the child
 or establish broader OS permission restrictions. See [application entry design](docs/adr/0006-application-entry.md).
 Software-rendered hosts validate the bounded `SemanticTree` from the same
-markup before painting. Windows native hosts now project that tree into
-Moirai's bounded AccessKit bridge before showing the HWND and dispatch typed
-focus/activation actions back to the application; the implementation does not
-claim spoken output or screen-reader acceptance without an installed-device
-journey.
+markup before painting. Moirai translates the native tree into AccessKit nodes and
+validates requests from assistive clients. Win32 owns the UI Automation
+adapter. The winit host installs the macOS AX or Linux AT-SPI adapter
+before showing the window. Only the application thread applies actions.
+OS client checks and screen-reader journeys have separate acceptance criteria.
 
 Runtime crates keep direct third-party dependencies at bounded contract
 surfaces: `metis-cli` and `metis-app` use Serde and `serde_json` for manifests
 and IPC, `metis-ui-lang` uses `png`, `flate2` and `jpeg-encoder` for bounded
 image assets, `metis-web` uses `unicode-segmentation` for browser text policy,
-`metis-platform` uses winit and softbuffer for macOS and Linux desktop windows,
+`metis-platform` uses winit, softbuffer, accesskit and accesskit_winit for
+macOS and Linux desktop windows,
 and `metis-python` uses PyO3. Atlas providers
 have transitive dependencies; the gate records the actual graph instead of
 describing it as dependency-free. The Atlas development overlay resolves first-party code to local
 trees. The Metis launcher omits dependency patches and retains the canonical Git
 lock through metadata and compilation. Standalone builds use the corresponding pushed provider revisions recorded
 in Cargo.lock. Metis consumes Moirai through git-plus-version requirements;
-the current standalone lock records [Moirai #823](https://github.com/ryancinsight/Moirai/pull/823)
-at `d5b22e7e8187b3d5473b80ac497ff6d94df8f668`, which adds Windows caption and
-task-switcher artwork. It includes exact host-authorized HTTPS popup links, Rust-owned AppKit menus, bounded Fetch and bodyless response
+this branch pins [Moirai's desktop provider](https://github.com/ryancinsight/Moirai/commit/d24d071910cced024a89a6e86e225be129837f93)
+with unreleased `moirai-pal` 0.13.0. It includes the shared AccessKit
+translation and Windows caption and task-switcher artwork. It includes exact host-authorized HTTPS popup links, Rust-owned AppKit menus, bounded Fetch and bodyless response
 semantics, the Apple Fetch-status correction and Darwin process cleanup. It includes the Windows
 AccessKit accessibility provider, the UI Automation value-action mapping,
 WebView2 0.39.1 bindings, POSIX process-group tree containment,

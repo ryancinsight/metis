@@ -42,9 +42,9 @@ fn coalesced_actions_keep_order_and_rearm_after_drain() {
 #[test]
 fn overflow_rejects_the_whole_action_batch_and_recovers() {
     let _trace = trace();
-    for (queued, existing) in [
-        (MAX_ACCESSIBILITY_ACTIONS + 1, 0),
-        (2, MAX_WINDOW_EVENTS - 1),
+    for (queued, existing, error_kind) in [
+        (MAX_ACCESSIBILITY_ACTIONS + 1, 0, std::io::ErrorKind::Other),
+        (2, MAX_WINDOW_EVENTS - 1, std::io::ErrorKind::InvalidData),
     ] {
         let (mut state, mut input) = info_span!("arrange", queued, existing).in_scope(|| {
             let mut input = Input::default();
@@ -58,7 +58,7 @@ fn overflow_rejects_the_whole_action_batch_and_recovers() {
             state.drain(&mut input)
         });
         info_span!("assert").in_scope(|| {
-            assert!(result.is_err());
+            assert_eq!(result.expect_err("reject overflow").kind(), error_kind);
             assert_eq!(input.events, vec![WindowEvent::FocusGained; existing]);
             assert!(state.enqueue(request(1)));
             state.drain(&mut input).expect("complete batch fits");

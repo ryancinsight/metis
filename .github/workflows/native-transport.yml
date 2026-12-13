@@ -217,7 +217,7 @@ jobs:
         shell: pwsh
         run: |
           $folder = New-Item -ItemType Directory -Force output/webview
-          python -S scripts/python_native_accessibility.py --surface webview2 `
+          python -S scripts/python_native_accessibility.py --screen --surface webview2 `
             --command target/debug/metis-app.exe --argument=--metis-webview `
             --argument=60 --argument=2 --argument=0.2 --patient-value A11Y-V03 `
             --initial-output "$folder/initial.png" --output "$folder/after.png" `

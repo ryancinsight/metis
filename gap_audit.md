@@ -1,5 +1,14 @@
 # Open capability and evidence risks
 
+## Desktop accessibility and text input [minor]
+
+At `c8692b93` the macOS preferences window exposed no AX field. The
+[desktop probes](scripts/native_input/design.md#installed-desktop-checks)
+now verify AppKit actions and U.S. dead-key preedit and commit. Direct
+Unicode input, CJK composition and screen-reader speech are independent
+gates. Windows exposes static results as labels. Linux needs a top-level
+frame to expose activation. Keep full desktop qualification open.
+
 ## Default desktop icons [patch]
 
 CLI 0.6.1 builds on `9f0cd8dc`. The starter already had artwork but native
@@ -396,8 +405,9 @@ Win32, Xvfb and headless Weston. They include Linux display denial, X11
 server input and a Win32 focus, resize, SendInput and GDI readback test. Collect additional installed-host IME, monitor, redraw and
 shutdown evidence, then
 qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancinsight/metis/issues/629).
-The macOS and Linux adapters retain accessibility projections locally.
-System accessibility, WebView parity and sandbox qualification remain open.
+These early macOS and Linux adapters retained projections locally. See
+[installed desktop checks](scripts/native_input/design.md#installed-desktop-checks)
+for subsequent OS integration. Full WebView parity and sandbox qualification remain open.
 
 A fresh external Cargo consumer of `metis-platform = "=0.6.0"` with
 `desktop` still resolves no such release. The registry offers 0.5.0.

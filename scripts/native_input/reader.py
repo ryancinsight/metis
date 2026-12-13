@@ -18,7 +18,6 @@ def speech_lines(data, windows):
 
 
 def windows_input(process):
-    import ctypes
     from native_capture.windows import processes
     from native_input.windows import focus, keyboard
 
@@ -27,8 +26,7 @@ def windows_input(process):
         raise RuntimeError("Cannot focus the test window")
 
     def send(key):
-        if ctypes.windll.user32.GetForegroundWindow() != handle:
-            raise RuntimeError("The test window does not own keyboard input")
+        focus.require_foreground(handle)
         code = {"Tab": 9, "Right": 39, "space": 32}[key]
         keyboard.send_virtual_key(code, key_up=False, extended=key == "Right")
         keyboard.send_virtual_key(code, key_up=True, extended=key == "Right")
@@ -40,7 +38,7 @@ def x11_input(process):
     from linux_atspi import Atspi, expect
 
     Atspi.init()
-    expect(process, "Workspace", Atspi.Role.PUSH_BUTTON)
+    expect(process, "Workspace", Atspi.Role.PAGE_TAB)
     handle = subprocess.check_output([
         "xdotool", "search", "--sync", "--onlyvisible", "--all",
         "--pid", str(process.pid), "--name", "preferences",

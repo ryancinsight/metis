@@ -84,6 +84,18 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
             self.assertFalse(admits("metis-platform", name, source, kind=kind, target=target))
         self.assertFalse(admits("metis-platform", name, "registry+https://example.invalid", target=target))
 
+    def test_accessibility_is_a_desktop_only_platform_dependency(self):
+        admits = self.verify["workspace"].registry_boundary
+        target = 'cfg(any(target_os = "macos", target_os = "linux"))'
+        registry = "registry+https://github.com/rust-lang/crates.io-index"
+        for name in ("accesskit", "accesskit_winit"):
+            self.assertTrue(admits("metis-platform", name, registry, target=target))
+            self.assertFalse(admits("metis-platform", name, registry))
+            self.assertFalse(admits("metis-platform", name, registry, target="cfg(windows)"))
+            self.assertFalse(admits("metis-platform", name, registry, "build", target=target))
+            self.assertFalse(admits("metis-platform", name, "registry+https://example.invalid", target=target))
+            self.assertFalse(admits("metis-web", name, registry, target=target))
+
     def test_native_driver_tracing_is_development_only(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"

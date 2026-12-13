@@ -43,6 +43,11 @@ class NativeAccessibilityTests(unittest.TestCase):
         )
         self.assertEqual(parsed.command_arguments, ["--metis-native-window", "60"])
         self.assertEqual(parsed.surface, "webview2")
+        self.assertFalse(parsed.screen)
+        self.assertTrue(capture._parser().parse_args([
+            "--surface", "webview2", "--screen", "--command", "metis-app.exe",
+            "--initial-output", "before.png", "--output", "after.png", "--manifest", "trace.json",
+        ]).screen)
         self.assertEqual(parsed.patient_value, "UIA-PATIENT")
         self.assertEqual(parsed.initial_output, pathlib.Path("before.png"))
         self.assertEqual(parsed.output, pathlib.Path("after.png"))

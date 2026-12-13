@@ -30,7 +30,7 @@ impl Choice {
         let role = match self.style {
             Style::Dropdown => Role::MenuItem,
             Style::Radio => Role::Radio,
-            Style::Tabs => Role::Button,
+            Style::Tabs => Role::Tab,
         };
         for (index, (&id, label)) in self.ids.iter().zip(&self.labels).enumerate() {
             let mut child = AccessibilityNode::new(id, role, label)?;
@@ -66,7 +66,7 @@ impl Controls {
                 Kind::Field(_) => (Role::TextInput, Some(Action::SetValue)),
                 Kind::Choice(c) => match c.style {
                     Style::Radio => (Role::Group, None),
-                    Style::Tabs => (Role::Navigation, None),
+                    Style::Tabs => (Role::TabList, None),
                     Style::Dropdown => (Role::ComboBox, Some(Action::Open)),
                 },
             };

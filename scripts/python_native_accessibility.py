@@ -9,12 +9,14 @@ import json
 import pathlib
 import subprocess
 import sys
+import time
 from typing import Any
 
 from native_capture import limits, model
 from native_capture.images import files
 from native_capture.windows import gdi, processes, window
-from native_input.windows import focus, keyboard, queue
+from native_input import frames
+from native_input.windows import focus, keyboard, pointer, queue
 
 
 MAX_VALUE_BYTES = 128
@@ -48,6 +50,8 @@ def _parser() -> argparse.ArgumentParser:
         default="UIA-PATIENT",
         help="bounded value delivered through ValuePattern.SetValue",
     )
+    parser.add_argument("--screen", action="store_true",
+                        help="capture the visible window rectangle on an unobstructed desktop")
     parser.add_argument("--initial-output", type=pathlib.Path, required=True)
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--manifest", type=pathlib.Path, required=True)
@@ -281,6 +285,25 @@ def _run_uia(handle: int, value: str, surface: str = "native") -> dict[str, Any]
     return result
 
 
+def _frame(handle: int, screen: bool, previous: bytes | None = None) -> tuple[model.WindowObservation, bytes]:
+    """Read native WM_PRINT or the explicitly requested composited desktop."""
+    if not screen:
+        observation = window.window_observation(handle)
+        return observation, gdi.capture_window(observation.bounds)
+    last = None
+    for _ in range(frames.SETTLE_ROUNDS):
+        focus.require_foreground(handle)
+        pointer.guard_surface_visible(handle)
+        observation = window.window_observation(handle)
+        bounds = observation.bounds
+        pixels = gdi.capture_screen_window(bounds)
+        if pixels != previous and pixels == last and not frames.blank_frame(pixels, bounds.width, bounds.height):
+            return observation, pixels
+        last = pixels
+        time.sleep(frames.SETTLE_WAIT_SECONDS)
+    raise RuntimeError("Visible window did not present a stable, nonblank response")
+
+
 def _capture(
     command: pathlib.Path,
     command_arguments: list[str],
@@ -290,6 +313,7 @@ def _capture(
     initial_output: pathlib.Path,
     output: pathlib.Path,
     manifest: pathlib.Path,
+    screen: bool = False,
 ) -> dict[str, Any]:
     if sys.platform != "win32":
         raise RuntimeError("native accessibility capture requires Windows")
@@ -309,15 +333,15 @@ def _capture(
     bounds: model.WindowBounds | None = None
     try:
         bounds = processes.wait_for_process_window(process)
-        initial_observation = window.window_observation(bounds.handle)
-        initial_pixels = gdi.capture_window(initial_observation.bounds)
+        if screen and not focus.focus_window(bounds.handle)[1]:
+            raise RuntimeError("Cannot focus the visible surface")
+        initial_observation, initial_pixels = _frame(bounds.handle, screen)
         initial_digest = files.write_capture(
             initial_output, initial_observation.bounds, initial_pixels
         )
         focus_primer_tabs = _prepare_surface(bounds.handle, surface)
         trace = _run_uia(bounds.handle, value, surface)
-        after_observation = window.window_observation(bounds.handle)
-        after_pixels = gdi.capture_window(after_observation.bounds)
+        after_observation, after_pixels = _frame(bounds.handle, screen, initial_pixels)
         after_digest = files.write_capture(output, after_observation.bounds, after_pixels)
         window.close_window(bounds.handle)
         return_code = process.wait(timeout=limits.PROCESS_EXIT_TIMEOUT_SECONDS)
@@ -337,6 +361,7 @@ def _capture(
             "focus_primer_tabs": focus_primer_tabs,
             "initial": {"image": initial_output.as_posix(), "sha256": initial_digest},
             "after": {"image": output.as_posix(), "sha256": after_digest},
+            "capture": "screen BitBlt" if screen else "PrintWindow WM_PRINT",
             "pixels_changed": initial_pixels != after_pixels,
             "uia": trace,
         }
@@ -368,6 +393,7 @@ def main() -> None:
             arguments.initial_output.resolve(),
             arguments.output.resolve(),
             arguments.manifest.resolve(),
+            arguments.screen,
         )
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error)) from error
