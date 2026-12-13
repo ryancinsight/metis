@@ -21,7 +21,7 @@ state. Stop on `NativeFlow::Exit`. A `CloseRequested` batch ends the session.
 ## Native controls
 
 A `native::controls::Panel` implements `NativeApplication` for an ordered,
-scrollable column of controls. Every control has a stable, nonzero ID
+scrollable layout of controls. `Panel::new` supplies a single column. Every control has a stable, nonzero ID
 other than `u64::MAX`. The panel reserves that ID for the accessibility root.
 A callback runs once per button activation or user value change. It can
 change other values or enablement before the next event. Such programmatic
@@ -63,6 +63,67 @@ switch. Space and Enter invoke a button. Tab traverses enabled controls,
 Shift+Tab reverses the order and Escape cancels a press or exits. Labels
 are single-line text clipped to the available space. The native tree retains
 their full names. See the [input and repaint contract](src/native/controls/design.md).
+
+### Forms and layouts
+
+Use `Panel::with_layout` for responsive forms. `Layout::row` wraps cells,
+`Layout::column` stacks them and `Layout::grid` sets a maximum column
+count. Nested layouts accept controls via `.into()`. Clone a declaration
+to create independent panels. Containers need at least one cell and
+support 32 levels of nesting.
+
+```rust
+# #[cfg(not(target_arch = "wasm32"))]
+# fn run() -> Result<(), Box<dyn std::error::Error>> {
+use metis_platform::native::controls::{Control, Layout, Panel, Value};
+
+let details = Layout::row([
+    Control::text_input(2, "Name", "Ada"),
+    Control::dropdown(3, "Theme", ["System", "Light", "Dark"], 0),
+]);
+let alerts = Control::radio_group(4, "Frequency", ["Daily", "Weekly"], 1);
+let pages = Layout::tabs(1, "Preferences", [
+    ("Details", details),
+    ("Alerts", alerts.into()),
+], 0);
+let panel = Panel::with_layout(640, 360, "Settings", pages, |controls, change| {
+    if change.id == 2 && change.value == Value::Text {
+        let has_name = controls.text(2).is_some_and(|s| !s.trim().is_empty());
+        controls.set_enabled(4, has_name)?;
+    }
+    Ok(())
+})?;
+assert_eq!(panel.controls().bounds(4), None);
+assert_eq!(panel.controls().selected_label(4), Some("Weekly"));
+# Ok(())
+# }
+# #[cfg(not(target_arch = "wasm32"))]
+# run().expect("native form");
+```
+
+- `Control::text_input` edits a single UTF-8 line of up to 4,096 bytes.
+  Click or drag, use arrows, Home and End with optional Shift, select all
+  with Command+A or Ctrl+A and remove whole graphemes with Backspace or
+  Delete. IME previews remain separate until commit. An invalid update
+  keeps the last valid preview until commit or cancellation. `text_selection`
+  returns a UTF-8 byte range. The embedded font determines glyph coverage.
+- A choice list needs at least one nonblank label and a zero-based
+  selection. Arrows wrap and Home and End go to the first and last
+  choices. A dropdown previews changes until click, Enter or Space.
+  Escape cancels a preview or composition. Leaving a dropdown discards
+  the preview. Radio buttons and tabs commit on navigation.
+- A zero-sized window cancels pending input and pauses painting. Committed
+  values survive restoration. Focus loss still applies while suspended.
+- `Layout::tabs` keeps every page's values but excludes inactive controls
+  from layout, input and the accessibility tree. `Control::tabs` provides
+  just the strip. `Value::Selection(index)` identifies a committed choice.
+  `set_selected` and `set_text` also work on inactive pages.
+- `option_bounds` locates visible choices and `option_id` returns stable
+  accessibility IDs. All controls and options across all pages plus the
+  root must fit the 4,096-node budget. Traversal uses one stop per group.
+
+Run `native_form` interactively, pass `--check-window` for a live session
+check, or `--rgba` for the initial 640 × 576 straight RGBA frame.
 
 ## Choose a native host
 

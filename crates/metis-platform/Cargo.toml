@@ -26,6 +26,10 @@ moirai-executor = { workspace = true }
 name = "native_controls"
 required-features = ["desktop"]
 
+[[example]]
+name = "native_form"
+required-features = ["desktop"]
+
 [[bench]]
 name = "rasterizer"
 harness = false
@@ -46,6 +50,7 @@ softbuffer = { version = "0.4.8", optional = true, default-features = false, fea
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 moirai-http = { workspace = true }
+unicode-segmentation.workspace = true
 
 [lints]
 workspace = true

@@ -4,8 +4,10 @@
 //! receives ordered changes and may update dependent controls synchronously.
 
 mod accessibility;
+mod choice;
 mod collection;
 mod control;
+mod editor;
 mod input;
 mod layout;
 mod paint;
@@ -14,5 +16,6 @@ mod slider;
 
 pub use collection::Controls;
 pub use control::{Change, Control, Value};
+pub use layout::Layout;
 pub use panel::Panel;
 pub use slider::Slider;

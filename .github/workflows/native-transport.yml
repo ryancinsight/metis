@@ -76,14 +76,17 @@ jobs:
             exit 1
           fi
           cargo test --locked -p metis-app --no-default-features --features desktop-tests --test process
-      - name: Check native controls and build the browser-free example
+      - name: Check native controls and build both browser-free examples
         shell: bash
         run: |
           cargo test --locked -p metis-platform --no-default-features --features desktop --test native_controls
-          cargo build --locked -p metis-platform --no-default-features --features desktop --example native_controls
+          cargo build --locked -p metis-platform --no-default-features --features desktop --example native_controls --example native_form
       - name: Exercise native controls on AppKit or Win32
         if: runner.os != 'Linux'
         run: cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls -- --check-window
+      - name: Exercise native form on AppKit or Win32
+        if: runner.os != 'Linux'
+        run: cargo run --locked -p metis-platform --no-default-features --features desktop --example native_form -- --check-window
       - name: Build the supervised executable and desktop tests
         run: cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window --no-run
       - name: Drive AppKit or Win32
@@ -103,6 +106,7 @@ jobs:
         run: |
           unset WAYLAND_DISPLAY WAYLAND_SOCKET
           xvfb-run -a timeout 30 target/debug/examples/native_controls --check-window
+          xvfb-run -a timeout 30 target/debug/examples/native_form --check-window
           xvfb-run -a cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
           xvfb-run -a timeout 30 bash -eu <<'SH'
           log=$(mktemp)
@@ -140,6 +144,7 @@ jobs:
             sleep 0.1
           done
           timeout 30 target/debug/examples/native_controls --check-window
+          timeout 30 target/debug/examples/native_form --check-window
           cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
           plan='[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]'
           target/debug/metis-app --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"

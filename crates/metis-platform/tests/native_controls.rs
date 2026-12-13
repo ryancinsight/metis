@@ -295,3 +295,10 @@ fn invalid_callback_writes_preserve_values_and_abort_publication_on_error() {
         matches!(driver.dispatch(&[]), Err(NativeHostError::Surface(error)) if error.kind() == io::ErrorKind::BrokenPipe)
     );
 }
+
+#[path = "native_controls/choices.rs"]
+mod choices;
+#[path = "native_controls/fields.rs"]
+mod fields;
+#[path = "native_controls/layouts.rs"]
+mod layouts;

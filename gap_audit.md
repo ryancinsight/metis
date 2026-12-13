@@ -217,6 +217,35 @@ WebView2 for Windows development and uses the same UI language dependency
 as main for validating application icons.
 The 0.6.0 changes are available from Git until the separate release.
 
+## Native forms
+
+[minor] 0.6.0, 2026-12-13. [PR #687](https://github.com/ryancinsight/metis/pull/687)
+adds [form controls](crates/metis-platform/src/native/controls/design.md) missing at
+`a21d6287` (E0432 and E0599). Stable horizontal scrolling keeps a stationary caret at
+byte 83 instead of selecting 76..83. Drag release works without intermediate moves.
+
+Review at `1b02cc7b` reproduced four failures. A minimized panel lost focus and IME
+cancellation events, leaving a dropdown ready to commit or blocking typing after
+restore. Empty composition hid selected text. With one byte free, a two-byte preview
+let Backspace delete committed text. At `836dafbe` suspension clears transient state
+and retains focus-loss handling. Invalid previews keep the IME active. All 27 driver
+tests pass, including exact cancellation pixels, within 211 desktop platform tests.
+
+```sh
+cargo nextest run --locked -p metis-platform --no-default-features --features desktop
+cargo run --locked -p metis-platform --no-default-features --features desktop --example native_form -- --check-window
+```
+
+The [first run](https://github.com/ryancinsight/metis/actions/runs/49075894257) passed
+AppKit, Win32, X11, Wayland, WebView2 and three browser engines. The non-WASM
+Unicode dependency rule and [#685](https://github.com/ryancinsight/metis/pull/685)
+archive fix resolved both build failures in [combined verification](https://github.com/ryancinsight/metis/actions/runs/49076335791).
+A Git consumer checked layout at 31 widths and four DPI levels and matched all
+1,474,560 form bytes. The original panel retained its RGBA SHA-256
+`648fdba4c352d67439ee2048417ff2d0fa791b4581c1aa688874fbaaad25a182`.
+Live sessions dispatch window-local events. System IME, screen readers, unlocked
+desktop captures, shared DOM lifecycle and release authorization remain separate.
+
 ## Native controls
 
 [minor] 0.6.0, 2026-12-12. On `d13a48e0`, importing

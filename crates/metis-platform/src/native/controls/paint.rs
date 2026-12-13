@@ -8,6 +8,8 @@ use crate::{
 };
 use std::io;
 
+mod choice;
+mod field;
 mod indicator;
 
 const PAPER: Color = Color::rgb(240, 244, 249);
@@ -75,13 +77,16 @@ impl Controls {
         }
         for i in std::mem::take(&mut self.pending) {
             let row = &mut self.rows[i];
-            if !self.full && !row.dirty {
+            if !row.visible || (!self.full && !row.dirty) {
                 continue;
             }
             row.dirty = false;
             let bounds = row.bounds;
             if bounds.y >= self.viewport.height || bounds.y + bounds.height <= 0 {
                 continue;
+            }
+            if let Kind::Field(field) = &mut row.kind {
+                field.follow(bounds, self.unit);
             }
             let hovered = self.hover == Some(i);
             let pressed =
@@ -124,7 +129,23 @@ impl Control {
         let tint = if self.enabled { ACCENT } else { DIM };
         let text = style(ink, 2 * u);
         let left = b.x + 2 * u;
+        if matches!(self.kind, Kind::Field(_) | Kind::Choice(_))
+            && !self
+                .choice()
+                .is_some_and(|c| c.style == super::choice::Style::Tabs)
+        {
+            let caption = style(DIM, 7 * u / 4).with_weight(GlyphWeight::Bold);
+            label(
+                fb,
+                Rect::new(left, b.y + u, b.width - 4 * u, 4 * u),
+                &self.label,
+                caption,
+                false,
+            )?;
+        }
         match self.kind {
+            Kind::Field(ref editor) => editor.paint(fb, b, u, text, focused)?,
+            Kind::Choice(ref choice) => choice.paint(fb, b, u, text, tint)?,
             Kind::Button => {
                 label(
                     fb,

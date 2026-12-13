@@ -320,7 +320,8 @@ def run_gate():
                 for dependency in package["dependencies"]:
                     provider = dependency.get("source") or ""
                     registry_boundary = workspace.registry_boundary(
-                        package["name"], dependency["name"], provider, kind=dependency["kind"]
+                        package["name"], dependency["name"], provider, kind=dependency["kind"],
+                        target=dependency["target"],
                     )
                     if provider and not provider.startswith("git+https://github.com/ryancinsight/") and not registry_boundary:
                         raise SystemExit(f"Non-Atlas direct dependency: {dependency}")

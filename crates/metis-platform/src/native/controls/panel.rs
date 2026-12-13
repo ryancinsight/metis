@@ -1,5 +1,5 @@
 //! Bounded presentation policy shared by native windows and the headless driver.
-use super::{Change, Control, Controls};
+use super::{Change, Control, Controls, Layout};
 use crate::{
     Damage, Framebuffer,
     native::{AccessibilityTree, ModifierState, NativeApplication, NativeFlow, WindowEvent},
@@ -13,7 +13,7 @@ use std::io;
 ///
 /// Tab and Shift+Tab traverse enabled controls. Space toggles a binary
 /// choice, Space or Enter invokes a button, and arrows, Home and End set
-/// a slider. Escape cancels a press or exits an idle panel.
+/// a slider. Escape cancels a press, preview or composition before exiting an idle panel.
 pub struct Panel<F> {
     controls: Controls,
     frame: Framebuffer,
@@ -41,7 +41,24 @@ where
         controls: impl IntoIterator<Item = Control>,
         on_change: F,
     ) -> io::Result<Self> {
-        let mut controls = Controls::new(title.into(), controls)?;
+        Self::with_layout(width, height, title, Layout::column(controls), on_change)
+    }
+
+    /// Construct a panel with responsive cells and persistent tab pages.
+    /// Traversal follows declaration order, skipping hidden and disabled controls.
+    ///
+    /// # Errors
+    /// In addition to [`Self::new`] requirements, containers and choice lists must
+    /// be nonempty, indices in range and layout nesting at most 32 containers.
+    /// Every page and option counts towards the native node budget.
+    pub fn with_layout(
+        width: u32,
+        height: u32,
+        title: impl Into<String>,
+        layout: Layout,
+        on_change: F,
+    ) -> io::Result<Self> {
+        let mut controls = Controls::new(title.into(), layout)?;
         let mut frame = Framebuffer::new(width, height).map_err(io::Error::other)?;
         controls.layout(frame.clip().rect());
         let damage = controls.paint(&mut frame)?;
@@ -63,7 +80,9 @@ where
     fn resize(&mut self, width: u32, height: u32) -> io::Result<()> {
         if width == 0 || height == 0 {
             self.suspended = true;
-            self.controls.cancel();
+            // A zero-sized host may swallow the terminal IME event. Discard
+            // uncommitted interaction state without synthesizing a focus loss.
+            self.controls.cancel_interaction();
             return Ok(());
         }
         let changed = (self.frame.width(), self.frame.height()) != (width, height);
@@ -108,7 +127,7 @@ where
                 }
                 WindowEvent::Resized { width, height } => self.resize(*width, *height)?,
                 WindowEvent::DpiChanged { dpi } => self.controls.scale(*dpi)?,
-                _ if self.suspended => {}
+                _ if self.suspended && !matches!(event, WindowEvent::FocusLost) => {}
                 WindowEvent::KeyDown {
                     virtual_key,
                     repeated: false,
@@ -116,10 +135,9 @@ where
                 } if *modifiers == ModifierState::NONE
                     && Key::from_windows_virtual_key(*virtual_key) == Some(Key::Escape) =>
                 {
-                    if self.controls.capture.is_none() {
+                    if !self.controls.cancel_interaction() {
                         return Ok(NativeFlow::Exit);
                     }
-                    self.controls.cancel();
                 }
                 _ => {
                     if let Some(change) = self.controls.input(event) {
@@ -127,6 +145,9 @@ where
                     }
                 }
             }
+        }
+        if self.suspended {
+            return Ok(NativeFlow::Continue { repaint: false });
         }
         let damage = self.controls.paint(&mut self.frame)?;
         self.damage = self.damage.merge(damage);
