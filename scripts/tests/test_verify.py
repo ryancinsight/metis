@@ -70,6 +70,20 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
         self.assertIn(("metis-web", "unicode-segmentation"), boundaries)
         self.assertNotIn(("metis-core", "unicode-segmentation"), boundaries)
 
+    def test_native_grapheme_policy_is_a_non_wasm_platform_dependency(self):
+        admits = self.verify["workspace"].registry_boundary
+        source = "registry+https://github.com/rust-lang/crates.io-index"
+        target = 'cfg(not(target_arch = "wasm32"))'
+        name = "unicode-segmentation"
+        self.assertTrue(admits("metis-platform", name, source, target=target))
+        for owner in ("metis-core", "metis-host"):
+            self.assertFalse(admits(owner, name, source, target=target))
+        for other in (None, 'cfg(target_arch = "wasm32")'):
+            self.assertFalse(admits("metis-platform", name, source, target=other))
+        for kind in ("dev", "build"):
+            self.assertFalse(admits("metis-platform", name, source, kind=kind, target=target))
+        self.assertFalse(admits("metis-platform", name, "registry+https://example.invalid", target=target))
+
     def test_native_driver_tracing_is_development_only(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"

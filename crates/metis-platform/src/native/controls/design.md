@@ -64,7 +64,10 @@ group. Allocate stable child IDs outside the application's set, counting
 all options and all pages against the provider's node limit.
 
 Text fields hold a single UTF-8 line within the accessible value limit.
-Both selection endpoints are extended grapheme boundaries. Re-segment
+Both selection endpoints use the same UAX #29 segmenter as
+[ADR 0014](../../../../../docs/adr/0014-input-controls.md). The direct
+dependency belongs to the non-WASM platform target. The browser retains
+its own UTF-16 selection policy. Native offsets count UTF-8 bytes. Re-segment
 after replacement because adjacent clusters may join across a splice.
 Composition previews leave the value unchanged until commit. Reject
 invalid edits atomically. The copyable change carries a text marker.

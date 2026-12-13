@@ -92,8 +92,13 @@ DEVELOPMENT_BOUNDARIES = {
 }
 
 
-def registry_boundary(package, dependency, source, kind=None):
+def registry_boundary(package, dependency, source, kind=None, *, target=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
+    # ADR 0014's UAX #29 segmenter also owns caret boundaries in native
+    # fields. Keep this platform edge out of WASM, build and test dependencies.
+    if (package, dependency) == ("metis-platform", "unicode-segmentation"):
+        return (kind is None and target == 'cfg(not(target_arch = "wasm32"))'
+                and source == "registry+https://github.com/rust-lang/crates.io-index")
     if (package, dependency) in DEVELOPMENT_BOUNDARIES:
         return kind == "dev" and source == "registry+https://github.com/rust-lang/crates.io-index"
     if dependency in PUBLISHED_ATLAS_PROVIDERS:

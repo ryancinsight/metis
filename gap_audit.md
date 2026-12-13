@@ -177,6 +177,14 @@ the existing retained host. A stationary pointer initially selected bytes
 drag also lost the release position. Keeping the text viewport stable
 and accepting the release coordinate repairs both driver regressions.
 
+The first [Windows gate](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725583)
+rejected the platform dependency on the browser's Unicode segmenter.
+The gate now checks the owning package, registry, normal dependency kind
+and non-WASM Cargo target. The standalone archive build separately fails
+on unmodified `a21d6287` because the CLI file limit is missing from its
+manifest module. [PR #685](https://github.com/ryancinsight/metis/pull/685)
+owns that repair.
+
 The local desktop suite passes 202 cases, including 23 control tests.
 The [form](crates/metis-platform/examples/native_form.rs) opens an AppKit
 window, edits text, previews and commits a choice, changes a radio button,
@@ -189,9 +197,14 @@ cargo nextest run --locked -p metis-platform --no-default-features --features de
 cargo run --locked -p metis-platform --no-default-features --features desktop --example native_form -- --check-window
 ```
 
-The [desktop matrix](.github/workflows/native-transport.yml) runs the
-same session on AppKit, Win32, X11 and Wayland. Check the exact candidate
-jobs alongside WebView2 and browser verification. The session drives
+On [`2ded709b`](https://github.com/ryancinsight/metis/actions/runs/49075894257)
+the form passes on [AppKit](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725455),
+[Win32](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725356),
+and [X11 and Wayland](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725402).
+WebView2, Chromium, Firefox, Safari and cross-engine text geometry also
+pass in that run. The two build failures above block the overall gate.
+A clean Git consumer renders the same 1,474,560 bytes as the local form.
+The registry still offers 0.5.0. The session drives
 window-local events. System IME interaction, screen reader clients and
 unlocked desktop captures remain separate host checks. The shared DOM
 lifecycle and release authorization remain separate work.
