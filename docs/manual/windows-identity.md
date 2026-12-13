@@ -53,6 +53,39 @@ metis package metis.json installer
   custom Cargo runner. Put required runtime DLLs beside the executable
   or on PATH. Cargo's extra runtime search directories do not apply.
 
+## Inspect the Windows icons
+
+For the repository demo, open two terminals in the packaged `app`
+directory. Run one command in each terminal.
+
+```powershell
+.\metis-app.exe --metis-native-window 60 2 0.2
+```
+
+```powershell
+.\metis-app.exe --metis-webview 60 2 0.2
+```
+
+Look for the Métis mark to the left of each title.
+These [Windows captures](https://github.com/ryancinsight/metis/actions/runs/49075120061)
+show the native and WebView2 forms at 96 DPI.
+
+![Métis mark beside the native window title](images/windows-native-caption.png)
+
+![Métis mark beside the WebView2 title](images/windows-webview-caption.png)
+
+Hold Alt and press Tab to inspect both previews. Check the running app
+on the taskbar and the EXE in File Explorer. For a default-icon check,
+save a copy of the demo's `metis.json` beside the original as
+`implicit.json`. In the copy, remove the top-level `icon` field and set
+`resources` to `[]`. From the repository root, build into a new directory.
+
+```powershell
+metis build implicit.json implicit
+```
+
+Repeat the checks from `implicit\app`.
+
 ## Sign an application
 
 Signing is optional. It records publisher identity and protects file

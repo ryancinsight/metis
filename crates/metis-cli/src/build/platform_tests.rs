@@ -358,6 +358,48 @@ fn ustar_searches_all_legal_byte_boundaries() {
 }
 
 #[test]
+fn linux_file_budget_counts_only_generated_artwork_as_an_extra_entry() {
+    let _trace = capture();
+    let _case = tracing::info_span!("linux_file_budget").entered();
+    // One binary and the generated desktop entry leave 4,094 slots.
+    // The built-in PNG costs one more slot than a declared image.
+    for (resources, supplied, fits) in [
+        (4093, false, true),
+        (4094, false, false),
+        (4094, true, true),
+        (4095, true, false),
+    ] {
+        let app = tracing::info_span!("arrange", resources, supplied).in_scope(|| {
+            let mut app = crate::manifest::tests::fixture();
+            app.icon = None;
+            app.resources = (0..resources)
+                .map(|index| crate::manifest::Resource {
+                    source: "docs/manual/applications.md".into(),
+                    destination: format!("manual/{index}.md"),
+                })
+                .collect();
+            if supplied {
+                app.resources[0] = crate::manifest::Resource {
+                    source: "examples/browser/assets/metis-mark.png".into(),
+                    destination: "app.png".into(),
+                };
+            }
+            app
+        });
+        let result = tracing::info_span!("act").in_scope(|| check_linux_paths(&app));
+        let _assert = tracing::info_span!("assert", resources, supplied, fits).entered();
+        if fits {
+            result.expect("exactly 4096 package files");
+        } else {
+            assert_eq!(
+                result.expect_err("4097 package files").to_string(),
+                "generated Linux package exceeds the installer file limit"
+            );
+        }
+    }
+}
+
+#[test]
 fn linux_archive_preflight_and_written_headers_share_path_limits() {
     let _trace = tracing::subscriber::set_default(
         tracing_subscriber::fmt()

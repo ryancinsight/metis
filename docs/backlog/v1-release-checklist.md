@@ -15,7 +15,8 @@ each external hold with an owner and an observable re-open condition.
 ### CLI 0.6.1
 
 - [x] [patch] Verify the default [desktop icon](../manual/distribution.md#desktop-icons) and custom artwork in the Windows resource writer, macOS bundles and Linux launcher.
-- [ ] [patch] Run the Windows distribution workflow for the implicit group, MSI stream and application-owned group, then observe the caption and Alt+Tab icons.
+- [x] [patch] Verify the default Windows group, MSI stream and application-owned group. Inspect both [window titles and Alt+Tab previews](../../gap_audit.md#default-desktop-icons-patch).
+- [x] [patch] Compile all [parser targets](../../fuzz/README.md) and verify the 4,096-file Linux archive boundary after including generated artwork.
 
 ### Workspace 0.6.0
 
