@@ -4,6 +4,7 @@
 ## METIS-STABLE-QUALIFICATION — Metis stable-release qualification [patch]
 - [x] [patch] Supply the [default desktop icon](docs/manual/distribution.md#desktop-icons) in CLI 0.6.1 and preserve custom artwork.
 - [x] [patch] Verify the default Windows EXE and MSI artwork and inspect the [title bars and shell icons](gap_audit.md#default-desktop-icons-patch).
+- [x] [patch] Share the package file limit with the Linux archive reader and its standalone test build.
 - [x] [minor] Implement [Windows icons and opt-in signing](docs/manual/windows-identity.md) in the CLI. Verify the resource bytes and reject invalid certificate selectors.
 - [x] [patch] Decode every PNG before linking and let nonadvertised Start Menu shortcuts inherit the installed EXE artwork.
 - [ ] [minor] Qualify custom Cargo runners and Cargo-provided DLL directories for branded Windows development launches.

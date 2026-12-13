@@ -44,6 +44,17 @@ package regressions failed on that base. The CLI now carries its own mark.
   appears in both title bars and both Alt+Tab previews. Both builds
   return distinct small and large icon handles for each window.
   Visual inspection covers the standard light Windows frame at 96 DPI.
+- The [full verification run](https://github.com/ryancinsight/metis/actions/runs/49075483501/job/150958413272)
+  exposed a compile error from the Linux icon change. The archive reader
+  began using `manifest::FILE_LIMIT` but its standalone build imported
+  only the byte limit and path validator. Both builds now use the same
+  payload module. On `nightly-2026-08-01`, `cargo check --locked
+  --manifest-path fuzz/Cargo.toml --all-targets` reproduced E0425 before
+  the fix and passes afterward. For USTAR archives generated with Python
+  `tarfile`, `archive_file_count` returns 4,095 and 4,096 for the two
+  accepted counts and rejects 4,097 entries. The CLI preflight test
+  checks 4,096 and 4,097 total entries for each icon source. The
+  generated PNG needs one extra slot. All 98 CLI tests pass on macOS.
 
 ## Windows application identity [minor]
 

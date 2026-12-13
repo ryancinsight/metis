@@ -76,9 +76,15 @@ show the native and WebView2 forms at 96 DPI.
 
 Hold Alt and press Tab to inspect both previews. Check the running app
 on the taskbar and the EXE in File Explorer. For a default-icon check,
-build a copy of the manifest without the top-level `icon` field. Keep
-the copy beside the original so relative paths still resolve. Use a new
-output directory and run that copy of the executable.
+save a copy of the demo's `metis.json` beside the original as
+`implicit.json`. In the copy, remove the top-level `icon` field and set
+`resources` to `[]`. From the repository root, build into a new directory.
+
+```powershell
+metis build implicit.json implicit
+```
+
+Repeat the checks from `implicit\app`.
 
 ## Sign an application
 

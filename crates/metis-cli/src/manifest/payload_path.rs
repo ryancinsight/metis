@@ -3,7 +3,11 @@
 use crate::Result;
 use std::path::{Component, Path};
 
-/// Committed tool resource budget: the payload fits one cabinet.
+/// Maximum file count for the declared payload and the finished package,
+/// including any desktop artwork and launcher files added during packaging.
+pub(crate) const FILE_LIMIT: usize = 4096;
+
+/// The payload fits one cabinet.
 pub(crate) const PAYLOAD_LIMIT: u64 = 1024 * 1024 * 1024;
 
 /// Admits `value` as a bounded relative path without platform syntax.
