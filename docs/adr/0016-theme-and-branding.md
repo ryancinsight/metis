@@ -44,13 +44,16 @@ build copies the SVG, PNG alternate and multi-resolution ICO; `metis.json`
 declares all three destinations so portable and MSI payloads retain the
 resources. The optional manifest `icon` identifies the ICO used for native
 shell branding. The CLI validates the SVG's bounded root and path grammar and
-the ICO's entry table, PNG chunks, CRCs, dimensions and ranges before an MSI is
-written. The MSI `Icon` table and `Shortcut.Icon_` reference the validated
-stream. No browser or installer asset is fetched from a remote origin.
+the ICO's entry table, PNG chunks, CRCs, dimensions and ranges. A bounded
+decoder reads every static image before linking to catch invalid compressed
+data with valid CRCs. No browser or installer asset comes from a remote origin.
 
 On Windows the native CLI snapshots the declared ICO, links group 1 only
-into the entry executable and supplies that snapshot to both MSI shell
-references. Windows resource records preserve the PNG bytes and replace
+into the entry executable and supplies the ICO to Installed Apps as
+`MetisIcon.ico`. The nonadvertised Start Menu shortcut inherits the EXE's
+icon. An explicit shortcut entry in the [MSI Icon table](https://learn.microsoft.com/windows/win32/msi/icon-table)
+would require an EXE-format stream with a matching extension.
+Windows resource records preserve the PNG bytes and replace
 each offset with an ordinal. A separate linker input keeps global Rust
 flags and companion binaries unchanged. Conflicting resource IDs are
 link errors. Moirai PAL owns both window handles and icon lifetimes.
@@ -109,7 +112,8 @@ and other host presentation settings remain separate Windows evidence items.
 vector path. The local mark is emitted as a scriptless fixed-viewport SVG, a PNG
 alternate and a seven-resolution PNG-in-ICO asset; the manifest and MSI
 packaging path validate each format before persistence, and the Start Menu
-shortcut points to the embedded `MetisIcon` row. The acceptance evidence is the
+shortcut originally pointed to the embedded `MetisIcon` row. The executable
+icon decision above supersedes that shortcut override. The acceptance evidence is the
 focused CLI suite, the browser asset tests and the full gate at the delivery
 revision.
 

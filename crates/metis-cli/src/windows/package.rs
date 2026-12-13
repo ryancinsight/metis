@@ -233,10 +233,11 @@ pub(super) fn component_guid(application_id: &str, destination: &str) -> String 
 
 fn write_icon(database: &Database, spec: &InstallerSpec<'_>) -> Result<(), Box<dyn Error>> {
     if let Some(icon) = spec.icon {
-        schema::property(database, "ARPPRODUCTICON", "MetisIcon")?;
+        const PRODUCT_ICON: &str = "MetisIcon.ico";
+        schema::property(database, "ARPPRODUCTICON", PRODUCT_ICON)?;
         database.execute(
             "INSERT INTO `Icon` (`Name`,`Data`) VALUES (?,?)",
-            &[Text("MetisIcon"), Stream(icon)],
+            &[Text(PRODUCT_ICON), Stream(icon)],
         )?;
     }
     Ok(())
@@ -285,12 +286,18 @@ fn write_shortcut(
     file: &str,
     arguments: &str,
 ) -> Result<(), Box<dyn Error>> {
-    let (icon_name, icon_index) = if spec.icon.is_some() {
-        (Text("MetisIcon"), Number(0))
-    } else {
-        (Null, Null)
-    };
-    database.execute("INSERT INTO `Shortcut` (`Shortcut`,`Directory_`,`Name`,`Component_`,`Target`,`Arguments`,`Description`,`Hotkey`,`Icon_`,`IconIndex`,`ShowCmd`,`WkDir`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", &[Text("ApplicationShortcut"), Text("APPLICATIONMENU"), Text(&format!("{}|{}.lnk", &product[1..9], spec.name)), Text(component), Text(&format!("[#{file}]")), Text(arguments), Text(spec.name), Null, icon_name, icon_index, Number(1), Text("INSTALLDIR")])
+    // A nonadvertised shortcut inherits the installed EXE's first icon.
+    // An explicit MSI shortcut icon would require an EXE-format stream.
+    // https://learn.microsoft.com/windows/win32/msi/icon-table
+    database.execute(
+        "INSERT INTO `Shortcut` (`Shortcut`,`Directory_`,`Name`,`Component_`,`Target`,`Arguments`,`Description`,`ShowCmd`,`WkDir`) VALUES (?,?,?,?,?,?,?,?,?)",
+        &[
+            Text("ApplicationShortcut"), Text("APPLICATIONMENU"),
+            Text(&format!("{}|{}.lnk", &product[1..9], spec.name)),
+            Text(component), Text(&format!("[#{file}]")), Text(arguments),
+            Text(spec.name), Number(1), Text("INSTALLDIR"),
+        ],
+    )
 }
 
 fn make_directories(

@@ -1,9 +1,7 @@
 //! Bounded PNG-in-ICO validation for native application shell branding.
 //!
-//! The installer consumes an ICO stream rather than a browser asset. Restricting
-//! the accepted entries to complete PNG chunks keeps decoding out of the trusted
-//! packaging path while still rejecting malformed, overlapping or mismatched
-//! images before Windows Installer persistence.
+//! Verify the chunk envelope and decode each bounded image before passing
+//! unchanged PNG bytes to the Windows linker and installer.
 use crate::Result;
 #[cfg(windows)]
 use crate::manifest;
@@ -54,8 +52,39 @@ fn validate(bytes: &[u8]) -> Result<resource::Directory<'_>> {
         if png_width != width || png_height != height {
             return Err("ICO entry dimensions differ from its PNG image".into());
         }
+        decode(payload, width, height)?;
     }
     Ok(directory)
+}
+
+/// The envelope already limits each axis to 256. A PNG contains at most
+/// four 16-bit channels per pixel. Decode one entry at a time and ignore
+/// text and profile metadata, which do not participate in icon selection.
+fn decode(payload: &[u8], width: u32, height: u32) -> Result<()> {
+    const MAX_PIXELS_BYTES: usize = 256 * 256 * 4 * 2;
+    let mut options = png::DecodeOptions::default();
+    options.set_ignore_checksums(false);
+    options.set_skip_ancillary_crc_failures(false);
+    let mut decoder = png::Decoder::new_with_options(std::io::Cursor::new(payload), options);
+    decoder.set_ignore_text_chunk(true);
+    decoder.set_ignore_iccp_chunk(true);
+    decoder.set_limits(png::Limits {
+        bytes: usize::try_from(ICON_LIMIT)?,
+    });
+    let mut reader = decoder.read_info()?;
+    if reader.info().animation_control.is_some() {
+        return Err("ICO entries must be static PNG images".into());
+    }
+    let size = reader
+        .output_buffer_size()
+        .filter(|&size| size <= MAX_PIXELS_BYTES)
+        .ok_or("decoded icon exceeds the PNG pixel limit")?;
+    let frame = reader.next_frame(&mut vec![0; size])?;
+    if (frame.width, frame.height, frame.buffer_size()) != (width, height, size) {
+        return Err("decoded image differs from its ICO entry".into());
+    }
+    reader.finish()?;
+    Ok(())
 }
 
 fn dimension(value: u8) -> u32 {
@@ -175,6 +204,30 @@ mod tests {
         assert_eq!(&reordered[64..64 + last_image.len()], last_image);
         assert_ne!(original, reordered);
         assert!(super::encode(&reversed[..start]).is_err());
+    }
+
+    #[test]
+    fn rejects_undecodable_pixels_even_with_valid_chunk_checksums() {
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let _test = tracing::info_span!("image_decode").entered();
+        let damaged = tracing::info_span!("arrange").in_scope(|| {
+            let mut bytes = PROJECT_MARK.to_vec();
+            let tag = bytes.windows(4).position(|s| s == b"IDAT").expect("IDAT");
+            let len = super::big_endian(&bytes[tag - 4..tag]).expect("chunk size");
+            let end = tag + 4 + usize::try_from(len).expect("addressable chunk");
+            bytes[tag + 4] = 0; // Illegal zlib compression method.
+            let checksum = metis_core::crc32(&bytes[tag..end]);
+            bytes[end..end + 4].copy_from_slice(&checksum.to_be_bytes());
+            bytes
+        });
+        let result = tracing::info_span!("act").in_scope(|| super::encode(&damaged));
+        let _assert = tracing::info_span!("assert").entered();
+        assert!(result.is_err(), "unreadable icon admitted for linking");
     }
 
     #[test]

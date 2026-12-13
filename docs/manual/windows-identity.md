@@ -5,7 +5,7 @@
 For a native project created by `metis init`, replace `application.ico`.
 For an existing native project, set the top-level `icon` field in
 `metis.json` to a relative file path. For example, use
-`"icon": "assets/application.ico"`. The ICO can hold up to 16 PNG
+`"icon": "assets/application.ico"`. The ICO can hold up to 16 static PNG
 representations and must fit in 1 MiB. The project mark supplies 16, 24,
 32, 48, 64, 128 and 256 pixel images.
 
@@ -25,13 +25,18 @@ metis package metis.json installer
   icon and large Alt+Tab icon. Both the native surface and the WebView2
   parent use this path. Windows chooses the taskbar presentation. The
   notification area has a separate tray API.
-- The MSI uses the same ICO for the Start Menu shortcut and Installed Apps.
+- The Start Menu shortcut inherits the installed EXE's first icon.
+  Installed Apps uses a copy of the original ICO in the MSI.
   A program that opens only a console has no Métis window frame.
 - Rebuild the application with the updated dependencies. Installing a new CLI
   alone cannot change a window already compiled with the previous PAL.
   A bare Cargo command does not read `metis.json`. Browser projects opened
   by `metis dev` use the Windows CLI host's own Métis mark. Their page
   favicon and macOS ICNS settings remain independent.
+- With a native Windows `icon`, `metis dev` runs the linked executable
+  directly. It supports apps that run from the Windows shell without a
+  custom Cargo runner. Put required runtime DLLs beside the executable
+  or on PATH. Cargo's extra runtime search directories do not apply.
 
 ## Sign an application
 

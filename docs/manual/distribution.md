@@ -394,9 +394,9 @@ total bytes, application executable bytes and declared-resource bytes;
 `artifact_sizes.installer` records the MSI byte count when an installer was built.
 These are artifact-size measurements for this package and do not compare
 frameworks or imply a runtime memory result. With `--install`,
-the shortcut probe also records `IconLocation` and requires the Windows
-Installer cache reference to end in `MetisIcon,0`; this is the shell-visible
-proof that the MSI `Icon` row is used. The gate preserves only the latest
+the shortcut probe records `IconLocation` and rejects any override of the
+verified target EXE's first icon. It compares every embedded PNG in both
+the portable and installed EXEs with the source ICO. The gate preserves only the latest
 marked test run and refuses to replace a still-registered test installation.
 Local verification without `--install` exercises packaging and portable
 execution. The Windows gate invokes `python scripts/verify.py --install`, so

@@ -1788,6 +1788,10 @@ suite and distribution workflow cover those rows.
 
 ## Native icon asset evidence — 2026-09-08
 
+The following records the original installer wiring. The
+[current Windows workflow](manual/windows-identity.md#verify-on-windows)
+supersedes the shortcut override and verifies the executable resources.
+
 `examples/browser/assets/metis-mark.ico` is a local seven-entry PNG-in-ICO
 asset generated from the project mark. Entries cover 16×16, 24×24, 32×32,
 48×48, 64×64, 128×128 and 256×256 resolutions. `metis-cli` reads at most the

@@ -5,10 +5,10 @@
 At `896d7904` the CLI copied an ICO and wrote a shortcut but never linked
 an executable icon. The public scaffold regression received a missing icon
 value. The signing regression received the old positional argument error.
-With PAL `aef05769` the CLI supplies both resources and rejects invalid
+With PAL `d5b22e7e` the CLI supplies both resources and rejects invalid
 certificate selectors before opening the manifest.
 
-- The CLI test suite runs 93 cases on macOS. A two-thread rerun passes
+- The CLI test suite runs 94 cases on macOS. A two-thread rerun passes
   without the process leak indication seen once in the Apple link test.
   The generated project runs through init, dev, build and package. Both
   staged executables match their recorded size, SHA-256 and input echo.
@@ -16,6 +16,12 @@ certificate selectors before opening the manifest.
   resource stream. LLD and llvm-readobj recover seven images and a
   104-byte group directory in a resource-only x64 PE. Reordering entries
   changes the linked data. Truncating the last image fails validation.
+- Review reproduced acceptance of corrupted IDAT data with a valid chunk
+  CRC. The unchanged regression now rejects it during bounded PNG decode.
+  The Start Menu shortcut inherits the verified EXE icon. All 15 distribution
+  tests pass, including rejection of the obsolete shortcut override. Branded
+  Windows dev launches the executable directly and requires its runtime
+  DLLs on the search path. Custom Cargo runner support remains open.
 - The Windows MSVC Clippy gate passes for the CLI and its tests, platform
   library and upstream PAL targets. Broader app and platform test builds
   require Windows C headers for ring and alloca. No Windows desktop, MSI
@@ -24,13 +30,14 @@ certificate selectors before opening the manifest.
   to check title-bar pixels, Alt+Tab, native reopen, WebView2, installed
   resources, selected signer and final hashes. Inspect the visible surfaces
   separately from the automated hidden-window handle checks.
-- Python discovery with `packaging` installed passes 486 of 487 tests.
+- Python discovery with `packaging` installed passes 487 of 488 tests.
   The follow-wait input test reaches the Windows-only capture guard on
   macOS. It also fails at `896d7904` with that same error.
-- Both locks use the paired PAL commit. A fresh external consumer requesting
+- Both locks resolve the paired [PAL commit](https://github.com/ryancinsight/Moirai/pull/823)
+  from GitHub. A fresh external consumer requesting
   exact PAL 0.12.2 finds only 0.12.1 and earlier in the crates.io index.
-  Clean network builds need the upstream commit. Registry builds need the
-  PAL release. Public trust, timestamps and SmartScreen remain independent.
+  Registry builds need the PAL release. Public trust, timestamps and
+  SmartScreen remain independent.
 
 ## WebView display scale [patch]
 

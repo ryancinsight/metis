@@ -30,9 +30,10 @@
 
 ### Fixed
 
-- [patch] Embed the manifest icon in Windows entry executables. Moirai PAL
-  0.12.2 sets the caption and switcher artwork. Installed Apps uses the
-  same embedded MSI icon as the Start Menu shortcut.
+- [patch] Decode and embed the manifest icon in Windows entry executables.
+  Moirai PAL 0.12.2 sets the caption and switcher artwork. The Start Menu
+  shortcut inherits the installed executable's icon. Installed Apps uses
+  the original ICO from the MSI.
 
 - [patch] Preserve the Bresenham phase across viewport and damage clips.
   Draw, hit-test and exclude text anchors against the same visible pixels.

@@ -13,6 +13,7 @@ each external hold with an owner and an observable re-open condition.
 ## Active target 0.6.0
 
 - [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).
+- [x] [patch] Reject unreadable PNG data with valid CRCs and reject shortcut icon overrides.
 - [ ] [minor] Run the [Windows identity workflow](../manual/windows-identity.md#verify-on-windows) against an authorized certificate and verify the released PAL 0.12.2 dependency.
 
 - [x] [major] Verify [clipboard frame admission](../adr/0064-clipboard-write-frame.md) at 65,426 and 65,427 UTF-8 bytes with the registered command and a complete frame round trip.

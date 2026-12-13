@@ -1,9 +1,21 @@
 """Independent Windows checks for the actual portable and installed images."""
 
 import ctypes
+import pathlib
 import struct
 
 from windows_icon import validate_ico
+
+
+def verify_shortcut_icon(location, target):
+    """Accept shell inheritance or an explicit first icon of the verified EXE."""
+    if location in ("", ",0"):
+        return
+    if isinstance(location, str):
+        path, separator, index = location.rpartition(",")
+        if separator and index == "0" and pathlib.PureWindowsPath(path) == target:
+            return
+    raise ValueError("Start Menu shortcut overrides the verified application icon")
 
 
 def verify_icon(executable, source):

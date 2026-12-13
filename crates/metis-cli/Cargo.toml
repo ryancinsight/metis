@@ -31,8 +31,10 @@ toml.workspace = true
 [target.'cfg(windows)'.dependencies]
 # The WebView2 window `metis dev` opens for a browser application.
 metis-platform.workspace = true
+png.workspace = true
 
 [dev-dependencies]
+png.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

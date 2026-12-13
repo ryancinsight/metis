@@ -17,7 +17,7 @@ import subprocess
 import time
 from fractions import Fraction
 
-from windows_identity import verify_icon, verify_signature
+from windows_identity import verify_icon, verify_shortcut_icon, verify_signature
 
 PHYSICAL_ROOT = pathlib.Path(__file__).resolve().parents[1]
 ROOT = pathlib.Path(os.environ.get("METIS_NEUTRAL_ROOT", PHYSICAL_ROOT))
@@ -349,12 +349,11 @@ class Workflow:
                 "@{target=$shortcut.TargetPath; arguments=$shortcut.Arguments; working_directory=$shortcut.WorkingDirectory; "
                 "icon_location=$shortcut.IconLocation} | ConvertTo-Json -Compress")
             shortcut_fields = json.loads(self.run("shortcut", ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", shortcut_script]))
-            icon_location = shortcut_fields.get("icon_location")
-            if (pathlib.Path(shortcut_fields["target"]) != destination(installed, inventory["entry"])
+            target = destination(installed, inventory["entry"])
+            verify_shortcut_icon(shortcut_fields.get("icon_location"), target)
+            if (pathlib.Path(shortcut_fields["target"]) != target
                     or shortcut_fields["arguments"] != '"60" "2" "0.2"'
-                    or pathlib.Path(shortcut_fields["working_directory"]) != installed
-                    or not isinstance(icon_location, str)
-                    or not icon_location.casefold().endswith("\\metisicon,0")):
+                    or pathlib.Path(shortcut_fields["working_directory"]) != installed):
                 raise ValueError("Start Menu shortcut fields do not match the declared application")
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as registry:
                 values = {winreg.EnumValue(registry, index)[0]: winreg.EnumValue(registry, index)[1]
