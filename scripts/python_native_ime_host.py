@@ -45,6 +45,7 @@ IME_LAYOUTS: dict[str, dict[str, Any]] = {
 }
 
 UNICODE_FIXTURES = {
+    "cjk-direct": "東京",
     "combining": "e\u0301",
     "emoji": "👩‍🔬",
     "mixed-direction": "ABC אבג 123",

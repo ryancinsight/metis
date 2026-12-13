@@ -24,6 +24,9 @@ try {
     python -S -m native_input.reader target/debug/examples/native_form.exe $log
     if ($LASTEXITCODE -ne 0) { throw 'NVDA traversal failed' }
 } finally {
-    if (!$reader.HasExited) { Stop-Process -Id $reader.Id }
+    if (!$reader.HasExited) {
+        Start-Process -FilePath $exe -ArgumentList '--quit' -Wait
+        if (!$reader.WaitForExit(10000)) { Stop-Process -Id $reader.Id -Force; $reader.WaitForExit() }
+    }
     Remove-Item -LiteralPath $temp -Recurse -Force
 }

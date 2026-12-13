@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Use only under xvfb-run and dbus-run-session. All input targets the test display.
 set -euo pipefail
+[[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 2
 export XMODIFIERS=@im=ibus
-ibus-daemon --daemonize --xim --panel disable --config disable
-deadline=$((SECONDS+15))
-until ibus engine kkc && [[ "$(ibus engine)" == kkc ]]; do
-    if (( SECONDS >= deadline )); then echo 'Kana Kanji is unavailable' >&2; exit 1; fi
+# The KKC engine consults the IBus config service when it starts.
+ibus-daemon --daemonize --xim --panel disable
+deadline=$((SECONDS+12))
+until ibus list-engine 2>/dev/null | grep 'kkc ' && xprop -root XIM_SERVERS | grep '@server=ibus'; do
+    if (( SECONDS >= deadline )); then echo 'IBus XIM is unavailable' >&2; exit 1; fi
     sleep 0.1
 done
 log=$(mktemp)
@@ -26,6 +28,7 @@ await_phase() {
 }
 await_phase 1 ready
 ibus engine kkc
+[[ "$(ibus engine)" == kkc ]]
 xdotool key a
 await_phase 2 preview
 xdotool key Return

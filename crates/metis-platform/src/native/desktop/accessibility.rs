@@ -1,7 +1,8 @@
 //! A bounded crossing from native accessibility callbacks to the window thread.
 use super::input::Input;
 use crate::native::{
-    AccessibilityActionRequest, AccessibilityTree, MAX_ACCESSIBILITY_ACTIONS, WindowEvent,
+    AccessibilityActionRequest, AccessibilityTree, MAX_ACCESSIBILITY_ACTIONS, MAX_WINDOW_EVENTS,
+    WindowEvent,
 };
 use accesskit::{ActionHandler, ActionRequest, ActivationHandler, DeactivationHandler, TreeUpdate};
 use accesskit_winit::Adapter;
@@ -75,11 +76,38 @@ impl Bridge {
             .state
             .lock()
             .map_err(|_| io::Error::other("accessibility lock poisoned"))?;
-        if let Some(error) = state.failure.take() {
-            state.pending.clear();
+        state.drain(input)
+    }
+}
+
+impl State {
+    /// Only the transition from empty to nonempty needs a wake.
+    fn enqueue(&mut self, request: AccessibilityActionRequest) -> bool {
+        if self.failure.is_some() {
+            return false;
+        }
+        if self.pending.len() == MAX_ACCESSIBILITY_ACTIONS {
+            self.failure = Some(io::Error::other("native accessibility queue overflow"));
+            return false;
+        }
+        self.pending.push(request);
+        self.pending.len() == 1
+    }
+
+    fn drain(&mut self, input: &mut Input) -> io::Result<()> {
+        if let Some(error) = self.failure.take() {
+            self.pending.clear();
             return Err(error);
         }
-        for request in state.pending.drain(..) {
+        // The entire queue must fit before any action reaches the input batch.
+        if self.pending.len() > MAX_WINDOW_EVENTS.saturating_sub(input.events.len()) {
+            self.pending.clear();
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "native input batch overflow",
+            ));
+        }
+        for request in self.pending.drain(..) {
             input.push(WindowEvent::AccessibilityAction { request })?;
         }
         Ok(())
@@ -113,17 +141,8 @@ impl ActionHandler for Bridge {
         let Ok(mut state) = self.state.lock() else {
             return;
         };
-        if state.failure.is_some() {
-            return;
-        }
-        if state.pending.len() == MAX_ACCESSIBILITY_ACTIONS {
-            state.failure = Some(io::Error::other("native accessibility queue overflow"));
-            return;
-        }
-        state.pending.push(request);
-        // The first enqueue owns the wake. The callback may run on the
-        // event thread, so release the lock before calling the platform.
-        if state.pending.len() == 1 {
+        // Release the lock before a potentially reentrant platform call.
+        if state.enqueue(request) {
             drop(state);
             if self.proxy.send_event(Wake).is_err()
                 && let Ok(mut state) = self.state.lock()
@@ -136,3 +155,6 @@ impl ActionHandler for Bridge {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

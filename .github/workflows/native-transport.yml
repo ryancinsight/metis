@@ -76,7 +76,7 @@ jobs:
             exit 1
           fi
           cargo test --locked -p metis-app --no-default-features --features desktop-tests --test process
-      - name: Check native controls and build both browser-free examples
+      - name: Check native controls and build browser-free examples
         shell: bash
         run: |
           cargo test --locked -p metis-platform --no-default-features --features desktop --test native_controls
@@ -101,7 +101,17 @@ jobs:
         timeout-minutes: 4
         shell: pwsh
         run: ./scripts/native_input/windows/verify.ps1
-      - name: Exercise installed Windows Unicode input and Japanese IME
+      - name: Retain native form readback
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-form
+          path: |
+            output/native-input/after.png
+            output/native-input/uia.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Exercise Windows Unicode input and inventory installed IMEs
         if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && !cancelled()
         timeout-minutes: 5
         shell: pwsh
@@ -111,6 +121,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb xauth xdotool libxkbcommon-x11-0 weston
+      - name: Install Linux input and accessibility clients
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
+        run: sudo apt-get install -y x11-utils dbus-x11 at-spi2-core python3-gi gir1.2-atspi-2.0 ibus ibus-kkc orca speech-dispatcher-espeak-ng pulseaudio openbox
       - name: Drive X11 and deliver server resize, keyboard and pointer events
         if: runner.os == 'Linux'
         run: |
@@ -153,6 +166,9 @@ jobs:
             fi
             sleep 0.1
           done
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            dbus-run-session -- timeout 40 bash scripts/native_input/linux_atspi.sh target/debug/examples/native_form
+          fi
           timeout 30 target/debug/examples/native_controls --check-window
           timeout 30 target/debug/examples/native_form --check-window
           cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
@@ -161,17 +177,10 @@ jobs:
           grep -q 'native_window_presented=1600x1200' "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_submission=success.*frame=1600x1200' "$XDG_RUNTIME_DIR/session.log"
 
-      - name: Install Linux input and accessibility clients
-        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
-        run: sudo apt-get install -y dbus-x11 at-spi2-core python3-gi gir1.2-atspi-2.0 ibus ibus-kkc orca speech-dispatcher-espeak-ng pulseaudio openbox
       - name: Verify native AT-SPI actions and page traversal
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
         timeout-minutes: 2
-        run: |
-          xvfb-run -a dbus-run-session -- bash -eu <<'SH'
-          gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Set org.a11y.Status IsEnabled '<true>'
-          timeout 40 /usr/bin/python3 scripts/native_input/linux_atspi.py target/debug/examples/native_form
-          SH
+        run: xvfb-run -a dbus-run-session -- timeout 40 bash scripts/native_input/linux_atspi.sh target/debug/examples/native_form
       - name: Verify native XIM composition with IBus and Kana Kanji
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && !cancelled()
         timeout-minutes: 2
@@ -219,3 +228,14 @@ jobs:
               $trace.uia.status -cne 'Rate 0.36 mL/hour; drug 0.72 mg/hour; audit 2') {
             throw 'Unexpected WebView2 edit or calculation result'
           }
+
+      - name: Retain WebView2 form readback
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: webview2-form
+          path: |
+            output/webview/after.png
+            output/webview/trace.json
+          if-no-files-found: error
+          retention-days: 7

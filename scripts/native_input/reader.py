@@ -18,27 +18,34 @@ def speech_lines(data, windows):
 
 
 def windows_input(process):
+    import ctypes
     from native_capture.windows import processes
     from native_input.windows import focus, keyboard
 
     handle = processes.wait_for_process_window(process).handle
+    if not focus.focus_window(handle)[1]:
+        raise RuntimeError("Cannot focus the test window")
 
     def send(key):
-        if not focus.focus_window(handle)[1]:
+        if ctypes.windll.user32.GetForegroundWindow() != handle:
             raise RuntimeError("The test window does not own keyboard input")
         code = {"Tab": 9, "Right": 39, "space": 32}[key]
-        keyboard.send_virtual_key(code, key_up=False)
-        keyboard.send_virtual_key(code, key_up=True)
+        keyboard.send_virtual_key(code, key_up=False, extended=key == "Right")
+        keyboard.send_virtual_key(code, key_up=True, extended=key == "Right")
 
     return send
 
 
 def x11_input(process):
+    from linux_atspi import Atspi, expect
+
+    Atspi.init()
+    expect(process, "Workspace", Atspi.Role.PUSH_BUTTON)
     handle = subprocess.check_output([
         "xdotool", "search", "--sync", "--onlyvisible", "--all",
         "--pid", str(process.pid), "--name", "preferences",
     ], text=True, timeout=10).splitlines()[0]
-    subprocess.run(["xdotool", "windowfocus", "--sync", handle], check=True, timeout=5)
+    subprocess.run(["xdotool", "windowactivate", "--sync", handle], check=True, timeout=5)
 
     def send(key):
         current = subprocess.check_output(["xdotool", "getwindowfocus"], text=True, timeout=2)
@@ -73,6 +80,14 @@ def verify(form, log, windows):
                         break
                     time.sleep(0.05)
                 else:
+                    # Report only known fixture labels and event counts. Reader
+                    # diagnostics can also contain unrelated desktop text.
+                    observed = log.read_bytes()[offset:].decode("utf-8", "replace")
+                    labels = ["Workspace", "Notifications", "Enable notifications", "Restore defaults"]
+                    counts = {label: observed.count(label) for label in labels}
+                    speech = speech_lines(observed, windows)
+                    spoken = [label for label in labels if any(label in line for line in speech)]
+                    print(f"Reader events {counts}, speech lines {len(speech)}, labels {spoken}")
                     raise RuntimeError(f"No speech for {expected!r} after {key}")
         finally:
             if process.poll() is None:

@@ -54,6 +54,7 @@ def main(executable):
     Atspi.init()
     with subprocess.Popen([executable]) as form:
         try:
+            expect(form, "Preferences", Atspi.Role.FRAME)
             field = expect(form, "Workspace name", Atspi.Role.ENTRY)
             if not field.get_state_set().contains(Atspi.StateType.EDITABLE):
                 raise RuntimeError("Workspace field not editable")

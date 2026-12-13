@@ -157,8 +157,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
             marker("cancel")?;
             return Ok(());
-        } else if !saw_preview {
-            baseline = pixels.to_vec();
+        } else if !saw_preview && pixels != baseline {
+            baseline.clear();
+            baseline.extend_from_slice(pixels);
         }
     }
     Err("IME journey did not finish".into())
