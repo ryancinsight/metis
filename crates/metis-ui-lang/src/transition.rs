@@ -115,7 +115,11 @@ impl Easing {
         if fraction >= 1.0 {
             return 1.0;
         }
-        if matches!(self, Self::Linear) {
+        // Reflected control points give x(1/2) = y(1/2) = 1/2.
+        // Returning the centre of a bisection interval would lose this tie.
+        if self == Self::Linear
+            || (self == Self::EaseInOut && fraction.to_bits() == 0.5_f64.to_bits())
+        {
             return fraction;
         }
         let (x1, y1, x2, y2) = self.control_points();
@@ -133,11 +137,20 @@ impl Easing {
     }
 }
 
+/// Whole-millisecond CSS durations fit in the original four bytes even
+/// in the clock's finest unit. Keep the units distinct from public millis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(transparent)]
+struct TransitionNanos(u32);
+
+const NANOS_PER_MILLI: u32 = 1_000_000;
+const _: () = assert!(MAX_TRANSITION_MILLIS <= u32::MAX / NANOS_PER_MILLI);
+
 /// One admitted transition: a property, a duration and an easing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Transition {
     property: TransitionProperty,
-    millis: u32,
+    span: TransitionNanos,
     easing: Easing,
 }
 
@@ -151,7 +164,7 @@ impl Transition {
         }
         Some(Self {
             property,
-            millis,
+            span: TransitionNanos(millis * NANOS_PER_MILLI),
             easing,
         })
     }
@@ -165,7 +178,7 @@ impl Transition {
     /// The declared duration in milliseconds.
     #[must_use]
     pub const fn duration_millis(self) -> u32 {
-        self.millis
+        self.span.0 / NANOS_PER_MILLI
     }
 
     /// The declared easing.
@@ -177,7 +190,7 @@ impl Transition {
     /// Whether the transition reaches its target in the first frame.
     #[must_use]
     pub const fn is_immediate(self) -> bool {
-        self.millis == 0
+        self.span.0 == 0
     }
 
     /// The color at `elapsed`, from `from` towards `to`.
@@ -187,13 +200,24 @@ impl Transition {
     /// zero duration, return `to` exactly; zero elapsed returns `from` exactly.
     #[must_use]
     pub fn sample(self, from: Color, to: Color, elapsed: Duration) -> Color {
-        if self.millis == 0 || elapsed >= self.duration() {
+        if elapsed >= self.duration() {
             return to;
         }
         if elapsed.is_zero() {
             return from;
         }
-        let fraction = elapsed.as_secs_f64() / (f64::from(self.millis) / 1000.0);
+        // Interior elapsed time and the bounded duration fit in 31 bits.
+        let elapsed_ns = u64::from(elapsed.subsec_nanos()) + elapsed.as_secs() * 1_000_000_000;
+        let total = u64::from(self.span.0);
+        if self.easing == Easing::Linear
+            || (self.easing == Easing::EaseInOut && 2 * elapsed_ns == total)
+        {
+            return interpolate_ratio(from, to, elapsed_ns, total);
+        }
+        // Preserve the cubic solver's seconds-domain rounding at bisection
+        // pivots. Both the old ms/1000 and ns/10^9 have exactly representable
+        // operands and round the same rational duration once.
+        let fraction = elapsed.as_secs_f64() / (f64::from(self.span.0) / 1_000_000_000.0);
         let progress = self.easing.progress(fraction);
         // CSS Color 4 §13.5. For straight channels the effective target
         // weight is t*b / ((1-t)*a + t*b). Do not quantize alpha first.
@@ -221,7 +245,31 @@ impl Transition {
     /// The declared duration.
     #[must_use]
     pub fn duration(self) -> Duration {
-        Duration::from_millis(u64::from(self.millis))
+        Duration::from_nanos(u64::from(self.span.0))
+    }
+}
+
+/// At t = n/d, premultiplied endpoint weights have denominator d.
+/// Dividing by their sum unassociates the color without first rounding
+/// alpha. The largest numerator including rounding is bounded by
+/// d * 255 * (255 + 1/2) < 2^47. For nonnegative integer p and q > 0,
+/// floor((p + floor(q/2)) / q) rounds nearest with exact ties upward.
+fn interpolate_ratio(from: Color, to: Color, n: u64, d: u64) -> Color {
+    let start = (d - n) * u64::from(from.a);
+    let end = n * u64::from(to.a);
+    let alpha = start + end;
+    if alpha == 0 {
+        return Color::TRANSPARENT;
+    }
+    let round = |p: u64, q: u64| {
+        u8::try_from((p + q / 2) / q).expect("a convex combination of bytes is a byte")
+    };
+    let channel = |x: u8, y: u8| round(start * u64::from(x) + end * u64::from(y), alpha);
+    Color {
+        r: channel(from.r, to.r),
+        g: channel(from.g, to.g),
+        b: channel(from.b, to.b),
+        a: round(alpha, d),
     }
 }
 

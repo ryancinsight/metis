@@ -1,5 +1,19 @@
 # Open capability and evidence risks
 
+## Transition timing [patch]
+
+At `896d7904` the [public sampler](crates/metis-ui-lang/src/transition.rs)
+returns 25 for black to white after 10 of 100 ms. The exact channel is
+25.5. At half duration, red 0 to 182 with alpha 109 to 255 returns 127
+instead of 128. Store a bounded nanosecond count and round the integer
+ratios once for linear timing and the symmetric ease-in-out midpoint.
+The [tests](crates/metis-ui-lang/tests/presentation.rs) check each output
+byte against its half-open rounding interval, including 393,216 alpha and
+time combinations. The other cubic samples retain the existing seconds
+quotient and bounded bisection. Four pivot cases guard their rounding.
+[Issue 634](https://github.com/ryancinsight/metis/issues/634) remains open
+for angles, timeout units and coordinate types.
+
 ## WebView display scale [patch]
 
 The [WebView2 argument](crates/metis-app/src/frontend/webview/scale.rs)
