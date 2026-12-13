@@ -3,12 +3,18 @@ name: Apple applications
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      file_control:
+        description: Compare the offline qualification on fresh Safari workers
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   bundles:
+    if: ${{ !inputs.file_control }}
     name: Apple bundle and icon contracts
     runs-on: macos-latest
     timeout-minutes: 20
@@ -100,3 +106,65 @@ jobs:
               if target != "ios":
                   subprocess.run(["codesign", "--verify", "--strict", str(bundle)], check=True, timeout=30)
           PY
+
+  local-file:
+    if: inputs.file_control
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13'
+      - name: Restore the three original packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: '16567969553,16568128839,16568113785'
+          run-id: '48871630412'
+          path: packages
+          github-token: ${{ github.token }}
+      - name: Identify Safari and start the hosted driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p trace
+          { sw_vers; uname -m; safaridriver --version; } | tee trace/platform.txt
+          shasum -a 256 packages/*/page.html | tee trace/pages.txt
+          sudo -n /usr/bin/safaridriver --enable
+          /usr/bin/safaridriver -p 4444 > "$RUNNER_TEMP/safaridriver.log" 2>&1 &
+          curl --silent --show-error --fail --retry-connrefused --retry 8 --retry-delay 1 http://127.0.0.1:4444/status
+      - name: Run the original isolated file control and all three entry points
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=0
+          original="$TMPDIR"
+          for root in default home; do
+            if [[ $root == home ]]; then export TMPDIR="$HOME"; else export TMPDIR="$original"; fi
+            for kind in page payload scientific; do
+              args=()
+              if [[ $kind != page ]]; then args+=("--$kind"); fi
+              if ! python scripts/browser_offline.py --engine webkit --driver-url http://127.0.0.1:4444 \
+                --page "packages/metis-offline-$kind-48871630412/page.html" \
+                --output "trace/$root-$kind.json" ${args[@]+"${args[@]}"}; then
+                status=1
+              fi
+            done
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: safari-file-${{ matrix.runner }}
+          path: trace/
+          if-no-files-found: error
+          retention-days: 7
