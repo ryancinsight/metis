@@ -146,6 +146,11 @@ IME command defaults to Japanese and fails when that journey cannot run.
   records four exact Unicode fixture values and changed pixels. NVDA queues
   Workspace, Notifications, Enable notifications and Restore defaults.
   Only en-US was installed. Leave CJK preedit and cancellation open.
-- [Linux adapter checks](https://github.com/ryancinsight/metis/actions/runs/49101018550/job/151038925463)
-  pass on X11 and Wayland. In this run the later XIM and Orca checks
-  failed. AT-SPI action success alone cannot establish either result.
+- [Linux adapter and XIM checks](https://github.com/ryancinsight/metis/actions/runs/49101564689/job/151040637051)
+  pass AT-SPI on X11 and Wayland and Japanese preedit, one commit and
+  cancellation on X11. The Wayland input-method path needs a separate
+  compositor-driven test. This run failed the Orca speech check.
+- NVDA and Orca speech logs can arrive before or after an application
+  update. Require independent UI Automation or AT-SPI focus before
+  consuming the speech records starting at the preceding key. Use a
+  private, line-buffered terminal for Orca's diagnostic output.

@@ -44,10 +44,14 @@ class NativeAccessibilityTests(unittest.TestCase):
         self.assertEqual(parsed.command_arguments, ["--metis-native-window", "60"])
         self.assertEqual(parsed.surface, "webview2")
         self.assertFalse(parsed.screen)
-        self.assertTrue(capture._parser().parse_args([
-            "--surface", "webview2", "--screen", "--command", "metis-app.exe",
+        self.assertIsNone(parsed.client_size)
+        composited = capture._parser().parse_args([
+            "--surface", "webview2", "--screen", "--client-size", "800", "600",
+            "--command", "metis-app.exe",
             "--initial-output", "before.png", "--output", "after.png", "--manifest", "trace.json",
-        ]).screen)
+        ])
+        self.assertTrue(composited.screen)
+        self.assertEqual(composited.client_size, [800, 600])
         self.assertEqual(parsed.patient_value, "UIA-PATIENT")
         self.assertEqual(parsed.initial_output, pathlib.Path("before.png"))
         self.assertEqual(parsed.output, pathlib.Path("after.png"))
@@ -72,6 +76,8 @@ class NativeAccessibilityTests(unittest.TestCase):
         self.assertIn("AutomationId -eq 'result'", script)
         self.assertIn("ControlType.Text", script)
         self.assertIn("surface = $surface", script)
+        self.assertIn("ScrollItemPattern]::Pattern", script)
+        self.assertIn("$scroll.ScrollIntoView()", script)
 
     def test_surface_preparation_primes_only_webview2_focus(self) -> None:
         with patch.object(capture.focus, "require_foreground") as focus:

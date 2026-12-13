@@ -15,6 +15,7 @@ from typing import Any
 from native_capture import limits, model
 from native_capture.images import files
 from native_capture.windows import gdi, processes, window
+from native_display import enumerate_monitors, move_window_to_monitor
 from native_input import frames
 from native_input.windows import focus, keyboard, pointer, queue
 
@@ -50,6 +51,8 @@ def _parser() -> argparse.ArgumentParser:
         default="UIA-PATIENT",
         help="bounded value delivered through ValuePattern.SetValue",
     )
+    parser.add_argument("--client-size", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"),
+                        help="set the test window client size and center it in the work area")
     parser.add_argument("--screen", action="store_true",
                         help="capture the visible window rectangle on an unobstructed desktop")
     parser.add_argument("--initial-output", type=pathlib.Path, required=True)
@@ -222,6 +225,10 @@ do {{
 }} while ([DateTime]::UtcNow -lt $deadline)
 if ($surface -eq 'webview2') {{
     if (-not $status -or $status -like 'No calculation submitted.' -or $status -like 'Submitting*') {{ throw 'UI Automation submit did not produce a WebView2 result' }}
+    $scroll = $null
+    if ($statusNode.TryGetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern, [ref]$scroll)) {{
+        $scroll.ScrollIntoView()
+    }}
 }} elseif (-not $status -or $status -like '*Awaiting Backend Calculation*') {{ throw 'UI Automation submit did not produce a backend result' }}
 [pscustomobject]@{{
     schema = 1
@@ -316,6 +323,7 @@ def _capture(
     output: pathlib.Path,
     manifest: pathlib.Path,
     screen: bool = False,
+    client_size: list[int] | None = None,
 ) -> dict[str, Any]:
     if sys.platform != "win32":
         raise RuntimeError("native accessibility capture requires Windows")
@@ -335,6 +343,15 @@ def _capture(
     bounds: model.WindowBounds | None = None
     try:
         bounds = processes.wait_for_process_window(process)
+        if client_size is not None:
+            resized = window.resize_window(bounds.handle, *client_size).bounds
+            monitors = enumerate_monitors()
+            monitor = next((m for m in monitors if m.work_width >= resized.width
+                            and m.work_height >= resized.height), None)
+            if monitor is None:
+                raise RuntimeError("The requested window does not fit the desktop work area")
+            move_window_to_monitor(bounds.handle, monitor, resized.width, resized.height)
+            queue.flush_window(bounds.handle)
         initial_observation, initial_pixels = _frame(bounds.handle, screen)
         initial_digest = files.write_capture(
             initial_output, initial_observation.bounds, initial_pixels
@@ -342,6 +359,10 @@ def _capture(
         focus_primer_tabs = _prepare_surface(bounds.handle, surface)
         trace = _run_uia(bounds.handle, value, surface)
         after_observation, after_pixels = _frame(bounds.handle, screen, initial_pixels)
+        if client_size is not None:
+            for observation in (initial_observation, after_observation):
+                if [observation.client_width, observation.client_height] != client_size:
+                    raise RuntimeError("The observed client size changed during the comparison")
         after_digest = files.write_capture(output, after_observation.bounds, after_pixels)
         window.close_window(bounds.handle)
         return_code = process.wait(timeout=limits.PROCESS_EXIT_TIMEOUT_SECONDS)
@@ -355,6 +376,7 @@ def _capture(
                 "initial": [initial_observation.bounds.width, initial_observation.bounds.height],
                 "after": [after_observation.bounds.width, after_observation.bounds.height],
                 "dpi": after_observation.dpi,
+                "client": [after_observation.client_width, after_observation.client_height],
             },
             "value_sha256": hashlib.sha256(value.encode("utf-8")).hexdigest(),
             "surface": surface,
@@ -394,6 +416,7 @@ def main() -> None:
             arguments.output.resolve(),
             arguments.manifest.resolve(),
             arguments.screen,
+            arguments.client_size,
         )
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error)) from error

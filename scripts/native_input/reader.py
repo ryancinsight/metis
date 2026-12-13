@@ -35,11 +35,22 @@ def windows_input(process):
     if not focus.focus_window(handle)[1]:
         raise RuntimeError("Cannot focus the test window")
 
-    def send(key):
+    def confirm(label, initial=False):
+        check = Path(__file__).parent / "windows" / "reader_focus.ps1"
+        args = ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(check),
+                "-ProcessNumber", str(process.pid), "-Window", str(handle), "-Label", label]
+        if initial:
+            args.append("-Initial")
+        subprocess.run(args, check=True, timeout=10)
+
+    confirm("Workspace", initial=True)
+
+    def send(key, expected):
         focus.require_foreground(handle)
         code = {"Tab": 9, "Right": 39, "space": 32}[key]
         keyboard.send_virtual_key(code, key_up=False, extended=key == "Right")
         keyboard.send_virtual_key(code, key_up=True, extended=key == "Right")
+        confirm(expected or "Enable notifications")
 
     return send
 
@@ -55,11 +66,25 @@ def x11_input(process):
     ], text=True, timeout=10).splitlines()[0]
     subprocess.run(["xdotool", "windowactivate", "--sync", handle], check=True, timeout=5)
 
-    def send(key):
+    def send(key, expected):
         current = subprocess.check_output(["xdotool", "getwindowfocus"], text=True, timeout=2)
         if current.strip() != handle:
             raise RuntimeError("Lost focus on the private display")
         subprocess.run(["xdotool", "key", key], check=True, timeout=3)
+        label = expected or "Enable notifications"
+        role = {"Workspace": Atspi.Role.PAGE_TAB, "Notifications": Atspi.Role.PAGE_TAB,
+                "Enable notifications": Atspi.Role.CHECK_BOX, "Restore defaults": Atspi.Role.PUSH_BUTTON}[label]
+        node = expect(process, label, role)
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            node.clear_cache()
+            state = node.get_state_set()
+            if state.contains(Atspi.StateType.FOCUSED) and (
+                    key != "space" or not state.contains(Atspi.StateType.CHECKED)):
+                print(f"AT-SPI confirmed {label} after {key}", flush=True)
+                return
+            time.sleep(0.05)
+        raise RuntimeError(f"AT-SPI focus or state mismatch on {label} after {key}")
 
     return send
 
@@ -75,7 +100,7 @@ def verify(form, log, windows):
             ]:
                 # After toggling notifications off, Tab must skip disabled Delivery.
                 offset = log.stat().st_size
-                send(key)
+                send(key, expected)
                 if expected is None:
                     continue
                 deadline = time.monotonic() + 8

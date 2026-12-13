@@ -12,7 +12,10 @@ openbox >"$runtime/openbox.log" 2>&1 &
 wm=$!
 pulseaudio --start --exit-idle-time=-1
 gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Set org.a11y.Status IsEnabled '<true>'
-orca --debug --debug-file="$log" >"$runtime/console.log" 2>&1 &
+# Orca 46 opens a regular debug file with block buffering. Writing to
+# its private terminal gives line buffering, and script flushes each record.
+script --quiet --flush --return --command 'orca --debug --debug-file=/dev/tty' "$log" \
+    </dev/null >"$runtime/console.log" 2>&1 &
 reader=$!
 trap 'kill "$reader" "$wm" 2>/dev/null || true; pulseaudio --kill || true; rm -rf "$runtime"' EXIT
 deadline=$((SECONDS+25))

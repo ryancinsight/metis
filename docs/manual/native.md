@@ -217,7 +217,9 @@ screen-reader speech, host preference enablement or non-Windows accessibility.
 
 The same runner accepts `--surface webview2` for the real packaged form.
 Use `--screen` on an unobstructed test desktop to record the visible window
-rectangle. The default WM_PRINT image can omit the composited web content. It
+rectangle. The default WM_PRINT image can omit the composited web content.
+The optional client size places the test window inside the desktop work area
+and matches the native form at 96 DPI. It
 focuses the host HWND, sends two bounded `Tab` actions to activate WebView2's
 renderer accessibility provider, then finds the page's `Patient reference`
 edit, `Submit calculation` button and `result` status bar. `ValuePattern.SetValue`
@@ -230,7 +232,7 @@ $target = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Js
 $binary = Join-Path $target "debug\metis-app.exe"
 New-Item -ItemType Directory -Force output/native-uia | Out-Null
 python -S scripts/python_native_accessibility.py `
-  --screen --surface webview2 `
+  --screen --client-size 800 600 --surface webview2 `
   --command $binary `
   --argument=--metis-webview --argument=60 --argument=2 --argument=0.2 `
   --patient-value A11Y-V03 `

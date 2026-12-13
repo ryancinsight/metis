@@ -8,6 +8,6 @@ python -S scripts/python_native_accessibility.py @launch --surface native --pati
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $trace = (Get-Content -Raw "$folder/uia.json" | ConvertFrom-Json).uia
 $trace | Select-Object value,status | ConvertTo-Json
-if ($trace.value.after -cne 'A11Y-V03' -or $trace.status -cne 'Rate: 0.360 mL/hr (0.72 mg/hr)') {
+if ($trace.value.before -cne 'demo' -or $trace.value.after -cne 'A11Y-V03' -or $trace.status -cne 'Rate: 0.360 mL/hr (0.72 mg/hr)') {
     throw 'UI Automation did not deliver the requested edit and calculation'
 }
