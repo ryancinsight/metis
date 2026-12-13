@@ -136,9 +136,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p trace
-          { sw_vers; uname -m; safaridriver --version; } | tee trace/platform.txt
-          shasum -a 256 packages/*/page.html | tee trace/pages.txt
+          mkdir -p output/trace
+          { sw_vers; uname -m; safaridriver --version; } | tee output/trace/platform.txt
+          shasum -a 256 packages/*/page.html | tee output/trace/pages.txt
           sudo -n /usr/bin/safaridriver --enable
           /usr/bin/safaridriver -p 4444 > "$RUNNER_TEMP/safaridriver.log" 2>&1 &
           curl --silent --show-error --fail --retry-connrefused --retry 8 --retry-delay 1 http://127.0.0.1:4444/status
@@ -155,7 +155,7 @@ jobs:
               if [[ $kind != page ]]; then args+=("--$kind"); fi
               if ! python scripts/browser_offline.py --engine webkit --driver-url http://127.0.0.1:4444 \
                 --page "packages/metis-offline-$kind-48871630412/page.html" \
-                --output "trace/$root-$kind.json" ${args[@]+"${args[@]}"}; then
+                --output "output/trace/$root-$kind.json" ${args[@]+"${args[@]}"}; then
                 status=1
               fi
             done
@@ -165,6 +165,6 @@ jobs:
         if: always()
         with:
           name: safari-file-${{ matrix.runner }}
-          path: trace/
+          path: output/trace/
           if-no-files-found: error
           retention-days: 7
