@@ -174,6 +174,16 @@ pub fn draw_line(fb: &mut Framebuffer, start: (i32, i32), end: (i32, i32), color
 }
 
 #[cfg(test)]
+fn trace() -> tracing::subscriber::DefaultGuard {
+    tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    )
+}
+
+#[cfg(test)]
 mod circle_tests;
 
 #[cfg(test)]

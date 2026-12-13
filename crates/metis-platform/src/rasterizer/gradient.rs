@@ -61,9 +61,8 @@ struct ResolvedStop {
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct LinearGradient {
-    /// Unit direction of the gradient line in device coordinates, whose
-    /// vertical axis points down: `(sin A, -cos A)`.
-    direction: (f64, f64),
+    /// CSS direction in device coordinates, with positive y pointing down.
+    direction: Direction,
     /// The first stop, held apart so a gradient cannot be empty.
     first: ResolvedStop,
     /// The remaining stops in nondecreasing position order; at least one.
@@ -89,7 +88,7 @@ impl LinearGradient {
         let mut resolved = resolve(stops).into_iter();
         let first = resolved.next()?;
         Some(Self {
-            direction: direction(degrees),
+            direction: Direction::from_degrees(degrees),
             first,
             rest: resolved.collect(),
         })
@@ -143,28 +142,37 @@ impl LinearGradient {
     }
 }
 
-/// Unit direction for a CSS angle, exact on the four axis angles so a
-/// vertical or horizontal gradient varies along one axis only.
-fn direction(degrees: f64) -> (f64, f64) {
-    const AXES: [(f64, (f64, f64)); 4] = [
-        (0.0, (0.0, -1.0)),
-        (90.0, (1.0, 0.0)),
-        (180.0, (0.0, 1.0)),
-        (270.0, (-1.0, 0.0)),
-    ];
-    let turn = degrees.rem_euclid(360.0);
-    #[expect(
-        clippy::float_cmp,
-        reason = "only an exact axis angle selects an exact unit vector"
-    )]
-    let axis = AXES.iter().find(|(angle, _)| turn == *angle);
-    axis.map_or_else(
-        || {
-            let (sine, cosine) = turn.to_radians().sin_cos();
-            (sine, -cosine)
-        },
-        |(_, unit)| *unit,
-    )
+/// The common magnitude of a diagonal's two components cancels from
+/// the projection. Keep only their signs, without rounding sin and cos.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Direction(f64, f64);
+
+impl Direction {
+    fn from_degrees(degrees: f64) -> Self {
+        // Keep the signed remainder. Adding 360 to a negative angle
+        // can round its immediate neighbors onto an axis or diagonal.
+        let turn = degrees % 360.0;
+        match turn {
+            45.0 | -315.0 => Self(1.0, -1.0),
+            135.0 | -225.0 => Self(1.0, 1.0),
+            225.0 | -135.0 => Self(-1.0, 1.0),
+            315.0 | -45.0 => Self(-1.0, -1.0),
+            _ => {
+                // Subtract the closest quarter turn before converting to
+                // radians. Sterbenz's lemma makes that subtraction exact.
+                // Rotate (sin δ, -cos δ) by the removed quarter turns.
+                let quarter = (turn / 90.0).round();
+                let offset = turn - 90.0 * quarter;
+                let (sine, cosine) = offset.to_radians().sin_cos();
+                match quarter {
+                    1.0 | -3.0 => Self(cosine, sine),
+                    2.0 | -2.0 => Self(-sine, cosine),
+                    3.0 | -1.0 => Self(-cosine, -sine),
+                    _ => Self(sine, -cosine),
+                }
+            }
+        }
+    }
 }
 
 /// Applies the section 3.4.3 fixup and premultiplies each color.
@@ -250,16 +258,16 @@ fn straight(channels: [f64; 4]) -> Color {
 /// Adding one half and truncating matches `f64::round` on nonnegative values
 /// except for a fractional part within one ulp below one half, where the
 /// addition itself rounds up, and avoids the library call `round` compiles to
-/// on the baseline x86-64 target. Interpolation between
-/// byte-valued stops keeps every channel in range; the clamp absorbs rounding
-/// at the ends.
+/// on the baseline x86-64 target. The saturating float-to-byte cast already
+/// clamps both ends. Below zero, adding half yields less than one, and
+/// above 255 the cast still yields 255. A separate clamp is redundant.
 fn byte(value: f64) -> u8 {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "a value clamped to [0, 255] plus one half truncates to a byte"
+        reason = "the saturating cast truncates the shifted nonnegative channel and clamps both ends"
     )]
-    let byte = (value.clamp(0.0, 255.0) + 0.5) as u8;
+    let byte = (value + 0.5) as u8;
     byte
 }
 
@@ -268,10 +276,10 @@ fn byte(value: f64) -> u8 {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PlacedGradient<'gradient> {
     gradient: &'gradient LinearGradient,
-    /// Fraction at the origin pixel center `(0.5, 0.5)`.
-    origin: f64,
-    /// Change in fraction per column and per row.
-    step: (f64, f64),
+    /// Box center in pixel-index coordinates and change per column and row.
+    center: (f64, f64),
+    step: Direction,
+    span: f64,
     /// Whether the gradient line is vertical, so each row holds one color.
     row_uniform: bool,
     opaque: bool,
@@ -285,30 +293,39 @@ impl<'gradient> PlacedGradient<'gradient> {
         (left, top): (f64, f64),
         (width, height): (f64, f64),
     ) -> Self {
-        let (along_x, along_y) = gradient.direction;
-        // Positive for a nonempty box: one of the unit components is nonzero.
-        let length = (width * along_x).abs() + (height * along_y).abs();
-        let step = (along_x / length, along_y / length);
-        let center = (width.mul_add(0.5, left), height.mul_add(0.5, top));
-        let origin = step
-            .1
-            .mul_add(0.5 - center.1, step.0.mul_add(0.5 - center.0, 0.5));
-        // The axis angles carry an exact zero component.
-        let row_uniform = along_x == 0.0;
+        let center = (left + (width - 1.0) * 0.5, top + (height - 1.0) * 0.5);
+        // Scaling both components by the same positive factor leaves
+        // the ratio unchanged. For axes and diagonals the components
+        // are 0 or ±1 and the span is W, H or W+H. The numerator is a
+        // half-integer below 2^35 in magnitude for any integer Rect,
+        // so it is exact even when the box is clipped or translated.
+        let step = gradient.direction;
+        let span = width * step.0.abs() + height * step.1.abs();
         Self {
             gradient,
-            origin,
+            center,
             step,
-            row_uniform,
+            span,
+            row_uniform: step.0 == 0.0,
             opaque: gradient.is_opaque(),
         }
     }
 
     fn fraction(&self, column: u32, row: u32) -> f64 {
-        self.step.1.mul_add(
-            f64::from(row),
-            self.step.0.mul_add(f64::from(column), self.origin),
-        )
+        self.project(f64::from(column), f64::from(row))
+    }
+
+    #[inline]
+    fn project(&self, column: f64, row: f64) -> f64 {
+        // Subtract before projection. The center of any odd box then
+        // maps to exactly one half, regardless of angle or translation.
+        let dx = column - self.center.0;
+        let dy = row - self.center.1;
+        let distance = self
+            .step
+            .1
+            .mul_add(dy, self.step.0.mul_add(dx, self.span * 0.5));
+        distance / self.span
     }
 }
 

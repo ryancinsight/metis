@@ -71,6 +71,23 @@ certificate selectors before opening the manifest.
   Registry builds need the PAL release. Public trust, timestamps and
   SmartScreen remain independent.
 
+## Diagonal gradient placement [patch]
+
+On `a21d6287`, the pixel centered at (3.5, 3.5) on an 8×8 square at
+45° falls below the midpoint. The black-to-white ramp gives 127 instead
+of 128 and the coincident midpoint stops give black instead of white.
+
+The [raster tests](crates/metis-platform/src/rasterizer/gradient/projection_tests.rs)
+compare all four diagonals, negative and multiple turns, clipped rectangles,
+a full-range signed extent and the representable neighbors of a hard edge.
+Center the coordinates before projection. Test a hard edge at the center
+of a 3×3 box for every integer angle in a turn and the two angles adjacent
+to −90°. Use one final division for every direction. The axes also retain
+exact half-pixel distances, including the 195.5 channel tie at 23/30. The [span tests](crates/metis-platform/src/rasterizer/gradient/span_tests.rs)
+compare the optimized runs with the scalar result. General stop interpolation
+still operates on binary64 fractions. [Issue 634](https://github.com/ryancinsight/metis/issues/634)
+retains the public angle and pixel-unit contracts.
+
 ## Transition timing [patch]
 
 At `896d7904` the [public sampler](crates/metis-ui-lang/src/transition.rs)
