@@ -1,0 +1,114 @@
+//! Public supervised desktop contract. Run on a desktop or a private display.
+use std::process::Command;
+use tracing::info_span;
+
+fn trace() -> tracing::subscriber::DefaultGuard {
+    tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    )
+}
+
+#[test]
+fn visible_native_session() {
+    let _trace = trace();
+    let _session = info_span!("desktop", os = std::env::consts::OS).entered();
+    let plan = info_span!("arrange").in_scope(|| {
+        r#"[
+            {"op":"focus","id":"label-patient"},
+            {"op":"set_value","id":"label-patient","value":"μ界"},
+            {"op":"expect_value","id":"label-patient","value":"μ界"},
+            {"op":"activate","id":"btn-calc"},
+            {"op":"expect_name","id":"output-rate","name":"Rate: 0.480 mL/hr (0.96 mg/hr)"}
+        ]"#
+    });
+    let output = info_span!("act").in_scope(|| {
+        Command::new(env!("CARGO_BIN_EXE_metis-app"))
+            .args(["--metis-native-window-drive", plan, "80", "2", "0.2"])
+            .output()
+            .expect("launch")
+    });
+    let _assert = info_span!("assert").entered();
+    let report = String::from_utf8(output.stderr).expect("report");
+    assert!(output.status.success(), "{report}");
+    assert!(output.stdout.is_empty());
+    assert!(report.contains("native_window_presented="), "{report}");
+    assert!(report.contains("native_steps=5"), "{report}");
+    assert!(report.contains("2 audit records verified"), "{report}");
+    assert!(!report.contains("μ界"));
+}
+
+#[test]
+fn pointer_and_keyboard_use_painted_and_focused_controls() {
+    let _trace = trace();
+    let _session = info_span!("native_actions", os = std::env::consts::OS).entered();
+    let plan = info_span!("arrange").in_scope(|| {
+        r#"[
+        {"op":"click","id":"command-menu-toggle"},
+        {"op":"expect_expanded","id":"command-menu-toggle","expanded":true},
+        {"op":"click","id":"command-theme-dark"},
+        {"op":"focus","id":"btn-calc"},
+        {"op":"press_enter","id":"btn-calc"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"},
+        {"op":"click","id":"btn-calc"}
+    ]"#
+    });
+    for role in ["--metis-native-window-drive", "--metis-native-drive"] {
+        let output = info_span!("act", role).in_scope(|| {
+            Command::new(env!("CARGO_BIN_EXE_metis-app"))
+                .args([role, plan, "60", "2", "0.2"])
+                .output()
+                .expect("launch")
+        });
+        let _assert = info_span!("assert").entered();
+        let report = String::from_utf8(output.stderr).expect("report");
+        assert!(output.status.success(), "{report}");
+        assert_eq!(
+            report.contains("native_window_presented="),
+            role == "--metis-native-window-drive"
+        );
+        assert_eq!(
+            report.matches("native_submission=success").count(),
+            2,
+            "{report}"
+        );
+        assert!(report.contains("3 audit records verified"), "{report}");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn missing_display_fails_only_the_requested_desktop_mode() {
+    let _trace = trace();
+    let plan = info_span!("arrange").in_scope(|| r#"[{"op":"activate","id":"btn-calc"}]"#);
+    for role in ["--metis-native-window-drive", "--metis-native-drive"] {
+        let output = info_span!("act", role).in_scope(|| {
+            Command::new(env!("CARGO_BIN_EXE_metis-app"))
+                .env_remove("DISPLAY")
+                .env_remove("WAYLAND_DISPLAY")
+                .env_remove("WAYLAND_SOCKET")
+                .args([role, plan, "60", "2", "0.2"])
+                .output()
+                .expect("launch")
+        });
+        let _assert = info_span!("assert").entered();
+        let report = String::from_utf8(output.stderr).expect("report");
+        assert_eq!(
+            output.status.success(),
+            role == "--metis-native-drive",
+            "{report}"
+        );
+        assert!(!report.contains("native_window_presented="));
+        assert_eq!(
+            report.contains("cannot open native desktop"),
+            role == "--metis-native-window-drive",
+            "{report}"
+        );
+        assert_eq!(
+            report.contains("2 audit records verified"),
+            role == "--metis-native-drive"
+        );
+    }
+}

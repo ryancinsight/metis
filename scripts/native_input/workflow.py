@@ -67,8 +67,6 @@ def capture_input(
             "provide --text, --shortcut, --follow-shortcut, --click-client, "
             "or --scroll-client"
         )
-    if sys.platform != "win32":
-        raise RuntimeError("native Unicode capture requires Windows")
     encoded, units = keyboard.validate_text(text) if text is not None else (b"", ())
     if click is not None:
         geometry.validate_click(*click)
@@ -81,6 +79,9 @@ def capture_input(
             "the shortcut-phase wait must be inside "
             f"{FOLLOW_WAIT_BOUNDS!r} seconds"
         )
+    # Validate portable requests consistently before requiring a desktop.
+    if sys.platform != "win32":
+        raise RuntimeError("native Unicode capture requires Windows")
     executable = validate_paths(command, initial_output, output, manifest)
     if cwd is not None:
         cwd = cwd.resolve(strict=True)

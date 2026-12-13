@@ -81,6 +81,259 @@ At `d4f6fd59` the advertised ceiling was 1 MiB. Both public regressions in
 frame at the limit and the first excess byte fails before dispatch.
 Installed clipboard access remains a separate host check.
 
+## Browser dispatch
+
+[patch] On manual run [5b9e30d6](https://github.com/ryancinsight/metis/actions/runs/48999482002)
+the [assets](https://github.com/ryancinsight/metis/actions/runs/48999482002/job/150712518928)
+succeeded but the [engine matrix](https://github.com/ryancinsight/metis/actions/runs/48999482002/job/150714021527)
+and text comparison skipped. Manual and scheduled builds omit path detection.
+Both downstream jobs now check cancellation explicitly and require their own
+prerequisite to succeed. The two regression cases fail on the old conditions
+and pass with the fix. Keep the aggregate requirement for successful assets,
+all three engines and the comparison. Only a complete hosted run qualifies
+the browser path.
+
+On [d3de2ce0](https://github.com/ryancinsight/metis/actions/runs/49000352910),
+Chromium, Firefox and Safari each run the canvas, lifecycle and authenticated
+fragment traces. The [text comparison](https://github.com/ryancinsight/metis/actions/runs/49000352910/job/150717104669)
+passes five observations per engine. The three native jobs and the WebView2
+job pass on the same revision. An external Cargo application pinned to that
+commit passes the offscreen toggle and AppKit checks. It builds without
+embedded browser dependencies on the Mac and passes strict Clippy on all
+three target triples. These results precede the merge of the clipboard change.
+
+## Native integration review
+
+[patch] Combining the [desktop candidate](https://github.com/ryancinsight/metis/actions/runs/49017192123)
+with main at `e7d48da3` compiled the new Windows display-scale helper in
+a binary with no embedded runtime. On `ef25752a` strict Clippy reported
+unused `webview_scale::argument`. Use the same feature and test condition
+as the WebView protocol. Both configurations pass the Windows target check.
+The [desktop jobs](.github/workflows/native-transport.yml) now lint the
+native-only build on every OS before driving it.
+
+```sh
+cargo clippy --locked -p metis-app --target x86_64-pc-windows-msvc --no-default-features --features desktop-tests --all-targets -- -D warnings
+cargo clippy --locked -p metis-app --target x86_64-pc-windows-msvc --all-targets -- -D warnings
+```
+
+[major] Compare the locked Rustdoc APIs for `metis-platform` on Windows
+between `e7d48da3` and `4c6f3a50`. All features pass 196 checks. Disabling
+defaults on both revisions reports `struct_missing` for `WebViewSurface`.
+A separate consumer importing all eleven WebView exports and `NativeSurface`
+compiles on the base, fails with E0432 on the native-only build and compiles
+again with defaults or with `--no-default-features --features webview2`.
+The explicit migration passes 196 API checks against the original Windows
+configuration. Keep this [breaking change](CHANGELOG.md) in 0.6.0 and
+review it before publication. The migration does not make the original
+feature selection compatible.
+
+The [main and scheduled publisher](.github/workflows/rust-release.yml)
+[selects](https://github.com/ryancinsight/atlas/blob/0e074f34e4ca63423c4e4ba86a39734269492555/.github/actions/crates-pending/crates_pending.py#L95-L131)
+missing versions of eligible packages. Comparing Cargo metadata against
+the sparse index found 12 missing versions on the 0.6.0 branch and none
+at main's versions. Integration with `d27ce70c` preserves the 0.5.0 library
+versions, the unpublished 0.6.0 CLI, and Moirai PAL 0.12.2. The CLI enables
+WebView2 for Windows development and uses the same UI language dependency
+as main for validating application icons.
+The 0.6.0 changes are available from Git until the separate release.
+
+## Native controls
+
+[minor] 0.6.0, 2026-12-12. On `d13a48e0`, importing
+`metis_platform::native::controls` fails with E0432. The new
+[panel](crates/metis-platform/src/native/controls/design.md) uses the
+existing native application contract. Ten driver cases pass locally.
+The first full redraw lost the hover state of a stationary pointer.
+Recomputing its hit after layout restores the same bytes across a resize
+round trip. With a full signed integer slider, a stationary click at
+the first column also reset the first keyboard step to the minimum.
+The repaired hit test distinguishes that column from dragging past it.
+
+```sh
+cargo nextest run --locked -p metis-platform --no-default-features --test native_controls
+cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls -- --check-window
+```
+
+A fresh project using `metis-platform` from Git at `fb8763b8` failed
+`cargo generate-lockfile` because the Hermes default branch supplied
+0.11.0 against a 0.10 requirement. The workspace lock concealed the
+mismatch. The manifest and both locks now select
+[Hermes at a3e543ec](https://github.com/ryancinsight/hermes/commit/a3e543ec44bc30ce751427c7bb4852ca7e8cacf0).
+Both runs pass 189 platform tests with desktop support, and the initial
+448 × 400 RGBA frames agree in all 716,800 bytes. Before publication,
+verify Hermes 0.11 availability in the registry as well as Git resolution.
+
+The AppKit example exercises drag, left arrow, lock, disabled input,
+switch, Tab and reset. The [desktop jobs](.github/workflows/native-transport.yml)
+run the same example on Win32, AppKit, X11 and Wayland. Check each job on
+the candidate revision before claiming host coverage. The portable
+projection checks are separate from operating-system assistive client tests.
+The 0.7 shared software and DOM lifecycle remains open.
+
+## Desktop window sessions
+
+[minor] 0.6.0, 2026-12-12. On base `217d6ed4` the interactive form
+rejects macOS and the windowed plan fails at argument parsing. The
+[implementation](crates/metis-platform/src/native/desktop/design.md) uses
+the existing Win32 provider and target-specific AppKit, X11 and Wayland
+surfaces. `NativeSession::open` creates a real window or reports an error.
+The offscreen and browser commands remain independently selectable.
+
+**Optional Windows WebView2 host.** On `7a0b8878`, the Windows graph for
+`cargo tree --locked -p metis-app --no-default-features --target x86_64-pc-windows-msvc -e normal`
+still selects `webview2-com` 0.39.1. The disabled-role regression fails
+at the first invocation. With the feature split, only the default build
+selects the bindings. Both pass strict Windows cross-target Clippy, and
+all 61 native-only app tests pass locally with `desktop-tests`. The
+[workflow](.github/workflows/native-transport.yml) checks the native-only
+executable separately from the packaged form and browser runtime.
+
+**Hosted feature comparison at `0b88f89d`.** The standalone native build
+passes all 11 process cases per OS, including refusal of disabled page
+roles. The window suites pass on [AppKit](https://github.com/ryancinsight/metis/actions/runs/48998814199/job/150710343034)
+(2), [Win32](https://github.com/ryancinsight/metis/actions/runs/48998814199/job/150710343120)
+(2), [X11 and Wayland](https://github.com/ryancinsight/metis/actions/runs/48998814199/job/150710343094)
+(3 each). Win32 and X11 report the expected 900 × 700 frame, 0.36 mL/hr
+and 0.72 mg/hr on both audit sequences. Weston presents at 1600 × 1200.
+The [default WebView2 job](https://github.com/ryancinsight/metis/actions/runs/48998814199/job/150710342769)
+changes the field from `demo` to `A11Y-V03` through UI Automation, invokes
+the button, reads both rates and audit sequence 2, then exits successfully.
+The separate transport and Apple lint jobs flagged missing backticks around
+the runtime name in Rustdoc. The documentation fix passes local strict
+Clippy. These results concern the named desktop jobs only.
+
+A fresh external Cargo consumer pinned the Git revision above, disabled
+default features and enabled `desktop`. A toggle control rejected a click
+at its exclusive right edge, changed only pixels inside its damage region,
+restored the full frame on its second click and accepted the same transition
+in an AppKit session. A standalone app copy also ran a Unicode edit and
+calculation with only its own directory on the executable search path.
+No WebKit framework appeared in its direct dynamic dependencies.
+
+**Hosted desktop runs at `eadf9218`.** [Windows](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162)
+passes both live window cases and the Win32 resize, Return, pointer, GDI
+and shutdown journey. Frontend 2836 submitted at 900 × 700 with sequences
+2 and 3. [macOS](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509164)
+and [Linux](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509133)
+also pass. The workflow identified a ShellCheck diagnostic for the Weston
+startup command and three module manifests over the Atlas implementation
+budget. The follow-up keeps the socket wait in the parent shell, moves the
+desktop and offscreen implementations to their own files and leaves the
+private Windows adapters in charge of their public exports.
+
+**After merging main.** Candidate `7dcb9640` integrates `d4f6fd59`. The
+commands below pass with 953 workspace tests, 57 doctests, both AppKit
+window cases, strict workspace and cross-target Clippy, formatting,
+lock verification and offline cargo-deny. The platform comparison against
+`d4f6fd59` passes 196 SemVer checks and skips 57. An 80 kg AppKit plan
+submits at 1600 × 1200 and verifies 0.480 mL/hr and 0.96 mg/hr.
+Chromium 158 passes the rebuilt canvas and four-cycle lifecycle traces
+at both 1× and 2×. The Mac session remains locked.
+
+The rebuilt Linux ARM64 executable and integration binary pass all three
+cases on each of Xvfb and Weston in a fresh offline guest. The X11
+session at 900 × 700 passes the [ordered transcript check](scripts/native_input/submissions.py)
+with two submissions from the same frontend. Four independent Weston
+sessions each report 1600 × 1200 on first presentation and submission.
+The follow-up changes only tests, scripts, workflow and documentation.
+Its 492 Python tests pass, including rejection of stale owners, wrong
+rates, duplicate submissions and premature shutdown. Actionlint 1.7.12
+with ShellCheck 0.12.0 passes on the desktop workflow. The [Win32 journey](scripts/windows_native_input.py) runs on the hosted desktop above.
+
+**Executed on Apple Silicon at `e6dfa3f3`.** Core Graphics listed the interactive
+child's visible window. The desktop suite below runs the real supervised
+form and validates a Unicode edit, activation, menu state, theme, painted
+hit tests, keyboard activation and fresh submissions. One poll initially
+left a pending focus loss that dismissed the first menu. After waiting
+for the initial focus notification, twelve consecutive seven-action runs
+presented 1600 × 1200 at 192 DPI and each verified three audit records.
+The macOS session was locked. Window capture and separate OS keystroke
+delivery could not be verified. The tests deliver application events.
+
+```sh
+cargo nextest run --locked -p metis-app --features desktop-tests --test window --test-threads=1
+cargo nextest run --locked --workspace
+cargo clippy --locked --workspace --all-targets --features metis-app/desktop-tests -- -D warnings
+cargo test --locked --workspace --doc
+cargo semver-checks -p metis-platform --baseline-rev 217d6ed4 --release-type minor
+```
+
+The display suite passes 2 tests. The workspace passes 948 tests, 57
+doctests and strict Clippy. SemVer checks pass 196 with 57 skipped.
+The locked metadata, build-link review and offline cargo-deny checks
+pass. The 485 Python tests pass. The rebuilt browser bundle passes the
+Chromium lifecycle and canvas probes at scale two on Chrome 158.
+
+**Executed in Linux at `e6dfa3f3`.** An isolated ARM64 Alpine 3.23.8 guest with kernel
+6.18.60 runs the same executable and test binary on Xvfb 21.1.23 and
+Weston 14.0.2. Each passes three tests, including denial with both displays
+absent. X11 server events resize the live window to 900 × 700, enter
+`xyz`, submit with Return and a pointer click, then exit via Escape.
+The Xvfb screen capture shows `demoxyz`, 0.360 mL/hr and audit sequence
+3. Both submissions report 900 × 700 and the parent verifies three records.
+At 2× Weston originally received the first action at 800 × 600. After
+synchronizing with the first compositor callback, four independent launches
+each present and submit at 1600 × 1200. The private guest has no network
+or host mounts during verification. The XKB server warns about unmapped
+multimedia keys and Weston reports missing drag cursor artwork. Those
+paths remain untested. Both displays are virtual.
+
+**Cross-target checks.** Strict all-target Clippy for `metis-platform` and
+`metis-app` with `desktop-tests` passes on `x86_64-unknown-linux-gnu` (Zig
+0.14.1 C compiler) and `x86_64-pc-windows-msvc` (Clang CL, LLVM librarian,
+freestanding ring headers). These checks do not link or run an OS window.
+The [display jobs](.github/workflows/native-transport.yml) exercise AppKit,
+Win32, Xvfb and headless Weston. They include Linux display denial, X11
+server input and a Win32 focus, resize, SendInput and GDI readback test. Collect additional installed-host IME, monitor, redraw and
+shutdown evidence, then
+qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancinsight/metis/issues/629).
+The macOS and Linux adapters retain accessibility projections locally.
+System accessibility, WebView parity and sandbox qualification remain open.
+
+A fresh external Cargo consumer of `metis-platform = "=0.6.0"` with
+`desktop` still resolves no such release. The registry offers 0.5.0.
+Use the workspace until the coordinated release described below.
+
+## Native application automation
+
+[minor] 0.6.0 candidate on `a003307c`. Four of the five new process tests
+fail on that base at argument parsing. Invalid plans already fail there.
+The [driver](crates/metis-platform/src/native/driver/design.md) shares the
+native lifecycle. The [command](crates/metis-app/README.md#drive-the-native-form)
+runs the form on its existing private pipes. A menu check reads the disclosure
+state. Repeat submissions require a new audit sequence. Only explicit steps
+run. A failed check ends the plan before the next dispatch.
+
+On Apple Silicon, `cargo nextest run --locked --workspace` passes 944 tests
+including ten driver and command tests. The pixel comparison unpacks every
+ARGB word independently and checks a 600 × 800 resize from 800 × 600.
+A separate coverage case changes every source pixel and presents two.
+Boundary cases include 1,024 and 1,025 events, Unicode input, 4,096 and 4,097
+plan bytes, and invalid operations before submission. Intermediate Nextest
+runs flagged open output handles in the HTTP and invalid-plan tests. The
+full run reports none. The cause remains unconfirmed.
+
+`cargo test --locked --workspace --doc` passes 57 tests. Strict all-target
+Clippy passes. `cargo semver-checks -p metis-platform --baseline-rev a003307c --release-type minor`
+passes 196 checks with 57 skipped. With Python 3.13 and
+`scripts/requirements-release.txt`, all 485 script tests pass. The native
+capture script now validates portable arguments before requiring Windows.
+Actual Windows input still needs an installed desktop.
+
+Run `python3 scripts/browser.py build` and the separate Chromium
+workbench and canvas commands in the [browser workflow](.github/workflows/ci.yml).
+Chrome 158 exercises four disconnected remounts, accessibility, assets and
+text geometry at scale two. Canvas verification covers the two 100 × 80
+bitmaps and a 200 × 160 element screenshot. These results leave Firefox,
+WebKit, installed native windows and [Safari file admission](https://github.com/ryancinsight/metis/issues/664)
+open.
+
+**Publication hold.** [Version selection](#native-integration-review) also
+covers metis-starter and metis-webview-page despite their absence from
+the named release list. Coordinate release approval before advancing the
+workspace version. Refresh registry and consumer evidence after publication.
+
 ## Browser canvas and clipboard [patch]
 
 [PR #660](https://github.com/ryancinsight/metis/pull/660) and main added independent jobs to the same browser step sequence. Run the canvas first, then the Chromium clipboard and workbench traces whenever their driver started successfully. Any failed trace still fails the browser job. The example uses registry Iris 0.2.2 as a development dependency. Local verification passed 85 web tests and 62 harness tests. The [hosted run](https://github.com/ryancinsight/metis/actions/runs/48935090140) produced equal initial, panned and reset values for Chromium, Firefox and Safari. The [separate local-file check](https://github.com/ryancinsight/metis/issues/664) remains open.

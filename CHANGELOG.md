@@ -4,6 +4,13 @@
 
 ### Breaking
 
+- [major] Windows applications that set `default-features = false` on
+  `metis-platform` must add `features = ["webview2"]` to keep using
+  `native::WebViewSurface` and the associated types and limits. For
+  `metis-app` builds with defaults off, pass `--features webview2` to
+  retain the embedded page roles. Default builds require no change.
+  Native windows remain available without WebView2.
+
 - [major] [Clipboard writes](docs/adr/0064-clipboard-write-frame.md) reject
   more than 65,426 UTF-8 bytes at construction and decoding. Check
   `text.len() <= MAX_CLIPBOARD_WRITE_BYTES` before requesting a nonempty
@@ -11,6 +18,31 @@
   provider and browser limits remain 1 MiB.
 
 ### Added
+
+- [minor] Compose native buttons, checkboxes, switches and stepped sliders in
+  `metis_platform::native::controls::Panel`. The panel routes pointer,
+  keyboard and accessibility actions, repaints changed rows and works with
+  the existing offscreen driver and desktop window hosts.
+
+- [minor] Build `metis-app` with `--no-default-features` to omit the embedded
+  Windows runtime bindings and packaged page. The default `webview2` feature
+  preserves the existing embedded form and CLI. Native controls and web
+  services remain independent of an installed browser.
+
+- [minor] Open and drive native windows on macOS, Windows and Linux with
+  `NativeSession::open`. Enable `metis-platform/desktop` for AppKit, Wayland
+  and X11. The demo enables it and adds `--metis-native-window-drive`.
+  Both automation modes accept `click` and `press_enter`. Web apps keep
+  their existing browser and WebDriver workflows.
+
+- [minor] `metis_platform::native::NativeDriver` steps a native application
+  offscreen and exposes its retained RGBA frame and accessibility projection.
+  `metis-app --metis-native-drive` runs bounded JSON actions and assertions
+  over the supervised form. Existing window and WebDriver callers need no migration.
+
+- [patch] Add checks for keyboard and pointer submissions on resized X11 and
+  Win32 windows. The desktop jobs check both rates, the submitting process,
+  the physical frame and the complete audit sequence.
 
 - [minor] `metis-cli` 0.6.0 supports explicit Windows Authenticode signing
   for staged binaries and the MSI with `--sign THUMBPRINT`. The CLI verifies
@@ -29,6 +61,16 @@
   through the existing clipped, antialiased source-over rasterizer.
 
 ### Fixed
+
+- [patch] Compile the Windows display-scale argument only for WebView2
+  builds and tests. Native-only binaries omit the unused helper.
+- [patch] Resolve fresh Git consumers of `metis-platform` against the verified
+  Hermes SIMD 0.11 revision. The default branch moved beyond the previous
+  0.10 requirement.
+- [patch] Run browser engines and cross-engine comparisons after successful
+  prerequisites on manual and scheduled builds that skip path detection.
+- [patch] Validate native capture requests before checking Windows availability
+  so an invalid shortcut delay reports the same input error on each host.
 
 - [patch] Decode and embed the manifest icon in Windows entry executables.
   Moirai PAL 0.12.2 sets the caption and switcher artwork. The Start Menu

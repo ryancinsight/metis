@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ctypes
+import math
+import subprocess
 import pathlib
 import sys
 import unittest
@@ -102,6 +104,20 @@ class NativeInputCaptureTests(unittest.TestCase):
                 (abi.VK_MENU, True),
             ],
         )
+
+    def test_follow_wait_rejects_invalid_durations_before_host_selection(self) -> None:
+        script = pathlib.Path(__file__).resolve().parents[1] / "python_native_input_capture.py"
+        low, high = workflow.FOLLOW_WAIT_BOUNDS
+        for wait in (math.nextafter(low, 0), math.nextafter(high, math.inf), math.inf, math.nan):
+            with self.subTest(wait=wait):
+                result = subprocess.run(
+                    [sys.executable, str(script), "--command", str(script.parent),
+                     "--follow-shortcut", "alt-shift-c", "--follow-wait-seconds", str(wait),
+                     "--initial-output", "before.png", "--output", "after.png", "--manifest", "trace.json"],
+                    capture_output=True, text=True, timeout=10, check=False,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("shortcut-phase wait", result.stderr)
 
     def test_follow_wait_is_bounded_and_follow_args_flow_through(self) -> None:
         parsed = cli.parser().parse_args(

@@ -8,6 +8,19 @@ Driver: `METIS-RITK-HOST-001`
 
 Related application migration: [RITK-SNAP-METIS-001](../../../ritk/backlog.md#RITK-SNAP-METIS-001)
 
+Revision 2026-12-12 [minor]. The [desktop implementation](../../crates/metis-platform/src/native/desktop/design.md)
+adds stepped window sessions and applies this host contract to macOS and
+Linux. The `desktop` feature selects winit and softbuffer only where the
+locked Moirai PAL lacks windows. Windows keeps its single Moirai provider.
+The original Windows-only scope below describes the first implementation.
+
+Windows feature compatibility for 0.6.0 [major]. In 0.5 the embedded host
+was unconditional on Windows. Keeping that dependency would bring COM
+bindings into native-only builds. The default `webview2` feature keeps the
+embedded API available. Consumers that explicitly disable defaults must
+request `webview2` to use that API. See the [migration](../../CHANGELOG.md)
+and [Windows consumer checks](../../gap_audit.md#native-integration-review).
+
 ## Context
 
 `NativeSurface` already owns the safe Metis boundary around Moirai's

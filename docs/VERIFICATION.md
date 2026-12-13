@@ -185,6 +185,47 @@ also passed. This action contract carries generic presentation data only.
 DICOM scanning, decoding, series selection, geometry and viewer state remain
 RITK-owned and are verified by the [RITK DICOM workflow](../../ritk/docs/manual/dicom-workflow.md).
 
+## Desktop window verification
+
+The [desktop matrix](../.github/workflows/native-transport.yml) runs the
+supervised application on AppKit, Win32, X11 and Wayland. To drive
+application events while presenting a real window, run this command
+on a desktop with a display.
+
+```sh
+cargo nextest run --locked -p metis-app --features desktop-tests --test window --test-threads=1
+```
+
+Each native job inspects the dependency graph and runs `metis-app` with
+`--no-default-features`. Add that flag to the command above for the same
+configuration. The separate default Windows build exercises the packaged
+WebView2 form through UI Automation, checking the edited value, the returned
+rates, the audit sequence and process exit. The [workflow](../.github/workflows/native-transport.yml)
+owns the commands for both configurations.
+
+The X11 and Windows jobs also start the interactive form. They resize the
+client to 900 × 700 logical pixels, submit with Return, wait for the first
+result, then click the center of Submit. The [shared check](../scripts/native_input/submissions.py)
+requires the initial session, audit records 2 and 3 from the original child,
+the expected physical dimensions on both calculations and verified shutdown.
+At 60 kg and 0.2 mcg/kg/min the dose is 0.72 mg/hr. Dividing by 2 mg/mL
+gives 0.36 mL/hr.
+
+Run the following on an isolated, unlocked Windows desktop. This test
+activates its own form and sends actual keyboard and mouse input. It
+checks the process tree and foreground window before delivery, rejects
+an obscured click point and requires a new stable GDI frame after each
+submission. The rate stays constant while the displayed audit sequence advances.
+The ordinary JSON driver never needs to take control of the mouse.
+
+```powershell
+cargo build --locked -p metis-app
+python -S scripts/windows_native_input.py target/debug/metis-app.exe
+```
+
+See [execution evidence and remaining host checks](../gap_audit.md#desktop-window-sessions).
+Web app qualification runs separately through the browser jobs.
+
 ## Windows native provider and host evidence — 2026-09-08
 
 Moirai PR #286 merged at `c91e2cdd` added bounded native IME composition events,

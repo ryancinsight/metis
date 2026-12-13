@@ -23,6 +23,7 @@ LOCK = ROOT / "Cargo.lock"
 TOOLCHAIN = None
 CARGO_DENY_VERSION = "0.20.2"
 BUILD_LINK_PACKAGES = {
+    "objc-sys": "winit AppKit event loop and window Objective-C ABI on macOS",
     "ring": "Moirai cryptographic provider build contract",
     "pyo3": "PyO3 interpreter ABI build contract",
     "pyo3-ffi": "PyO3 interpreter FFI build contract",
@@ -319,7 +320,7 @@ def run_gate():
                 for dependency in package["dependencies"]:
                     provider = dependency.get("source") or ""
                     registry_boundary = workspace.registry_boundary(
-                        package["name"], dependency["name"], provider, dependency.get("kind")
+                        package["name"], dependency["name"], provider, kind=dependency["kind"]
                     )
                     if provider and not provider.startswith("git+https://github.com/ryancinsight/") and not registry_boundary:
                         raise SystemExit(f"Non-Atlas direct dependency: {dependency}")

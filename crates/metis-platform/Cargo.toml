@@ -6,7 +6,7 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Bounded software framebuffer and Windows native event/presentation adapter"
+description = "Bounded software framebuffer and desktop native event/presentation adapter"
 
 [dependencies]
 eunomia = { workspace = true, features = ["derive"] }
@@ -22,6 +22,10 @@ tracing-subscriber.workspace = true
 criterion = { workspace = true }
 moirai-executor = { workspace = true }
 
+[[example]]
+name = "native_controls"
+required-features = ["desktop"]
+
 [[bench]]
 name = "rasterizer"
 harness = false
@@ -32,13 +36,16 @@ harness = false
 [features]
 clipboard = []
 
-default = []
+default = ["webview2"]
+webview2 = ["moirai-pal/webview2"]
+desktop = ["dep:winit", "dep:softbuffer"]
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+winit = { version = "0.30.13", optional = true, default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita"] }
+softbuffer = { version = "0.4.8", optional = true, default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 moirai-http = { workspace = true }
-
-[target.'cfg(windows)'.dependencies]
-moirai-pal = { workspace = true, features = ["webview2"] }
 
 [lints]
 workspace = true

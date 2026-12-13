@@ -14,6 +14,7 @@ metis-backend.workspace = true
 metis-frontend.workspace = true
 metis-core.workspace = true
 metis-ipc.workspace = true
+metis-platform = { workspace = true, features = ["desktop"] }
 metis-ui-lang.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -21,11 +22,7 @@ moirai-async.workspace = true
 moirai-executor.workspace = true
 moirai-http.workspace = true
 
-[target.'cfg(windows)'.dependencies]
-metis-platform.workspace = true
-
 [dev-dependencies]
-metis-platform.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
@@ -33,7 +30,14 @@ tracing-subscriber.workspace = true
 # journey can exercise the Windows mechanism before its Moirai release.
 [features]
 clipboard = ["metis-backend/clipboard"]
-default = []
+default = ["webview2"]
+webview2 = ["metis-platform/webview2"]
+# Exercise the real OS compositor in display-equipped jobs.
+desktop-tests = []
+
+[[test]]
+name = "window"
+required-features = ["desktop-tests"]
 
 [lints]
 workspace = true

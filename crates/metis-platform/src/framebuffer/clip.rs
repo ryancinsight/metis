@@ -23,7 +23,7 @@ impl Clip {
             bottom,
         }
     }
-    pub(super) fn from_rect(rect: Rect, width: u32, height: u32) -> Self {
+    pub(crate) fn from_rect(rect: Rect, width: u32, height: u32) -> Self {
         let bound = |start: i32, extent: i32, limit: u32| {
             let low = i64::from(start).clamp(0, i64::from(limit));
             let high = (i64::from(start) + i64::from(extent.max(0))).clamp(low, i64::from(limit));

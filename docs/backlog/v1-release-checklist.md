@@ -18,6 +18,18 @@ each external hold with an owner and an observable re-open condition.
 
 - [x] [major] Verify [clipboard frame admission](../adr/0064-clipboard-write-frame.md) at 65,426 and 65,427 UTF-8 bytes with the registered command and a complete frame round trip.
 
+- [x] [patch] Test [browser job conditions](../../scripts/tests/test_workflow_gate.py) for skipped path detection, failed prerequisites and required results. Verify [three browser engines and text geometry](../../gap_audit.md#browser-dispatch) on `d3de2ce0`.
+- [x] [patch] Resolve the 0.11 Hermes SIMD revision in the workspace and fuzz locks. Compare the complete [native panel](../../gap_audit.md#native-controls) frame before and after the change.
+- [x] [minor] Drive the [native controls](../../crates/metis-platform/tests/native_controls.rs) offscreen and run the [panel example](../../crates/metis-platform/examples/native_controls.rs) on AppKit. Include the same example in every desktop job.
+- [x] [minor] Verify retained native pixels, semantic commands, rejected batches and repeat submission through the [driver](../../crates/metis-platform/src/native/driver/design.md). Run [browser checks separately](../../gap_audit.md#native-application-automation).
+- [x] [minor] Add live native sessions and run the [supervised window suite](../../crates/metis-app/tests/window.rs) on macOS and Linux under X11 and Wayland.
+- [x] [major] Exclude WebView2 in native-only builds, reject all eight embedded page roles before session creation and verify the [explicit Windows feature migration](../../gap_audit.md#native-integration-review).
+- [x] [patch] Verify [native-only builds on three platforms and the default Windows WebView2 calculation](../../gap_audit.md#desktop-window-sessions) at `0b88f89d`.
+- [x] [patch] Verify a resized X11 form with keyboard and pointer input, two ordered calculations and three audit records. Recheck Wayland at 2× and Chromium at both scales after integrating main.
+- [x] [patch] Execute [Win32 input verification](../../scripts/windows_native_input.py) on [eadf9218](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162) and confirm active window ownership, changed pixels and the same ordered results.
+- [ ] [minor] Run the [desktop matrix](../../.github/workflows/native-transport.yml) and record interactive captures on unlocked desktops for [#629](https://github.com/ryancinsight/metis/issues/629).
+- [x] [patch] Verify the [native integration](../../gap_audit.md#native-integration-review) keeps main's package versions and the Windows build passes strict Clippy with and without WebView2.
+- [ ] [minor] Qualify installed hosts and obtain release authorization before changing workspace versions. The pending publisher can select all eligible workspace crates.
 - [x] [minor] Check the [automatic canvas](https://github.com/ryancinsight/metis/pull/661) for idle stability, coalescing, reset and cancellation in Chrome at device scales 1 and 2.
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
 - [x] [minor] Check fractional markers against independent chord samples, translated clipping, opacity, integer disks and rejected geometry in [#668](https://github.com/ryancinsight/metis/pull/668).
@@ -77,7 +89,7 @@ each external hold with an owner and an observable re-open condition.
   session to qualify Metis host boundaries. RITK and Helios own their separate
   consumer receipts under M-ecosystem.
 
-Keep one workspace version across the 14 packages. Use patch sprints for
+Keep one version across the publishable packages. Use patch sprints for
 compatible corrections, bounded optimization, and evidence. Put new public
 capabilities and any pre-1.0 compatibility breaks at a minor boundary with a
 changelog and migration note. If a proposed patch requires a compatibility
@@ -114,9 +126,9 @@ integration package owns cross-crate checks at each minor boundary.
 
 The [Rust caller](../../.github/workflows/rust-release.yml) explicitly lists ten
 packages for named validation/tag release. The registry baseline also contains
-`metis-starter` and `metis-webview-page` at `0.5.0`. Reconcile those two
-packages against the separate push/scheduled pending-publisher path before
-committing a release-version bump. The
+`metis-starter` and `metis-webview-page` at `0.5.0`. An unreleased version bump
+can also select those two through the [pending publisher](../../gap_audit.md#native-integration-review).
+Keep main integration separate from version qualification. The
 [Python caller](../../.github/workflows/python-release.yml) uses
 `metis-ui-v<version>` and the PyPI `metis-ui` distribution. Confirm first-upload
 status and the existing publisher binding from primary evidence. A

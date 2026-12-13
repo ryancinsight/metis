@@ -1,5 +1,7 @@
 //! Closed process roles; argument selection never grants session authority.
 
+pub(crate) mod drive;
+
 use std::{path::PathBuf, time::Duration};
 
 pub(crate) const FRONTEND_ROLE: &str = "--metis-frontend";
@@ -22,7 +24,7 @@ pub(crate) const BROWSER_SERVICE_ROLE: &str = "--metis-browser-service";
 pub(crate) const HTTP_SERVICE_ROLE: &str = "--metis-http-service";
 pub(crate) const RESPONSE_DELAY_FLAG: &str = "--response-delay-ms";
 const MAX_RESPONSE_DELAY_MILLISECONDS: u64 = 30_000;
-pub(crate) const USAGE: &str = "usage: metis-app WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-native-window WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-permission-probe WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-permission-probe-capture OUTPUT_PNG WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-theme-capture OUTPUT_PNG THEME WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-semantic-capture OUTPUT_JSON WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-browser-service ORIGIN PORT PRINCIPAL_HEX [--response-delay-ms MILLISECONDS]\n       metis-app --metis-http-service ORIGIN PORT PRINCIPAL_HEX [--response-delay-ms MILLISECONDS]\n       metis-app --help";
+pub(crate) const USAGE: &str = "usage: metis-app WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-native-drive PLAN_JSON WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-native-window-drive PLAN_JSON WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-native-window WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-permission-probe WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-permission-probe-capture OUTPUT_PNG WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-webview-theme-capture OUTPUT_PNG THEME WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-semantic-capture OUTPUT_JSON WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN\n       metis-app --metis-browser-service ORIGIN PORT PRINCIPAL_HEX [--response-delay-ms MILLISECONDS]\n       metis-app --metis-http-service ORIGIN PORT PRINCIPAL_HEX [--response-delay-ms MILLISECONDS]\n       metis-app --help";
 
 /// Presentation mode requested by the packaged `WebView2` capture command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,34 +75,36 @@ impl BrowserResponseDelay {
     }
 }
 
+/// One embedded page selection shared by the supervisor and its child.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum WebViewMode {
+    Form,
+    PermissionProbe,
+    PermissionCapture(PathBuf),
+    ThemeCapture {
+        output: PathBuf,
+        theme: WebViewTheme,
+    },
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Invocation {
     Backend([String; 3]),
     Frontend([String; 3]),
     NativeWindow([String; 3]),
+    NativeDrive {
+        target: drive::Target,
+        plan: String,
+        inputs: [String; 3],
+    },
+    NativeDriveFrontend {
+        target: drive::Target,
+        steps: Vec<drive::Step>,
+        inputs: [String; 3],
+    },
     NativeFrontend([String; 3]),
-    WebView([String; 3]),
-    WebViewFrontend([String; 3]),
-    WebViewPermissionProbe([String; 3]),
-    WebViewPermissionProbeFrontend([String; 3]),
-    WebViewPermissionProbeCapture {
-        output: PathBuf,
-        inputs: [String; 3],
-    },
-    WebViewPermissionProbeCaptureFrontend {
-        output: PathBuf,
-        inputs: [String; 3],
-    },
-    WebViewThemeCapture {
-        output: PathBuf,
-        theme: WebViewTheme,
-        inputs: [String; 3],
-    },
-    WebViewThemeCaptureFrontend {
-        output: PathBuf,
-        theme: WebViewTheme,
-        inputs: [String; 3],
-    },
+    WebView(WebViewMode, [String; 3]),
+    WebViewFrontend(WebViewMode, [String; 3]),
     SemanticCapture {
         output: PathBuf,
         inputs: [String; 3],
@@ -135,8 +139,7 @@ impl Invocation {
     pub(crate) fn parse(
         arguments: impl IntoIterator<Item = impl Into<std::ffi::OsString>>,
     ) -> Result<Self, InvocationError> {
-        // At most one role selector and three values are admitted. Stop reading
-        // after the fifth argument so an arbitrary iterator cannot grow storage.
+        // Each role consumes only its fixed fields and one excess argument.
         let mut arguments = arguments
             .into_iter()
             .map(|value| value.into().into_string().map_err(|_| InvocationError));
@@ -150,6 +153,15 @@ impl Invocation {
         }
         if first == BROWSER_SERVICE_ROLE || first == HTTP_SERVICE_ROLE {
             return parse_service(&first, &mut arguments);
+        }
+        if matches!(
+            first.as_str(),
+            drive::DRIVE_ROLE
+                | drive::DRIVE_FRONTEND_ROLE
+                | drive::WINDOW_DRIVE_ROLE
+                | drive::WINDOW_DRIVE_FRONTEND_ROLE
+        ) {
+            return drive::parse(&first, &mut arguments);
         }
         parse_role(first, &mut arguments)
     }
@@ -197,6 +209,19 @@ fn parse_service(
             response_delay,
         })
     }
+}
+
+fn parse_inputs(
+    weight: String,
+    arguments: &mut impl Iterator<Item = Result<String, InvocationError>>,
+) -> Result<[String; 3], InvocationError> {
+    let concentration = arguments.next().ok_or(InvocationError)??;
+    let dose = arguments.next().ok_or(InvocationError)??;
+    let inputs = [weight, concentration, dose];
+    if arguments.next().is_some() || inputs.iter().any(|input| input.starts_with("--")) {
+        return Err(InvocationError);
+    }
+    Ok(inputs)
 }
 
 fn parse_role(
@@ -252,43 +277,40 @@ fn parse_role(
     } else {
         arguments.next().ok_or(InvocationError)??
     };
-    let concentration = arguments.next().ok_or(InvocationError)??;
-    let dose = arguments.next().ok_or(InvocationError)??;
-    let inputs = [weight, concentration, dose];
-    if arguments.next().is_some() || inputs.iter().any(|input| input.starts_with("--")) {
-        return Err(InvocationError);
-    }
+    let inputs = parse_inputs(weight, arguments)?;
     Ok(match role {
         InputRole::Backend => Invocation::Backend(inputs),
         InputRole::Frontend => Invocation::Frontend(inputs),
         InputRole::NativeWindow => Invocation::NativeWindow(inputs),
         InputRole::NativeFrontend => Invocation::NativeFrontend(inputs),
-        InputRole::WebView => Invocation::WebView(inputs),
-        InputRole::WebViewFrontend => Invocation::WebViewFrontend(inputs),
-        InputRole::WebViewPermissionProbe => Invocation::WebViewPermissionProbe(inputs),
-        InputRole::WebViewPermissionProbeFrontend => {
-            Invocation::WebViewPermissionProbeFrontend(inputs)
+        InputRole::WebView => Invocation::WebView(WebViewMode::Form, inputs),
+        InputRole::WebViewFrontend => Invocation::WebViewFrontend(WebViewMode::Form, inputs),
+        InputRole::WebViewPermissionProbe => {
+            Invocation::WebView(WebViewMode::PermissionProbe, inputs)
         }
-        InputRole::WebViewPermissionProbeCapture => Invocation::WebViewPermissionProbeCapture {
-            output: capture_output.expect("invariant: capture role has an output path"),
-            inputs,
-        },
-        InputRole::WebViewPermissionProbeCaptureFrontend => {
-            Invocation::WebViewPermissionProbeCaptureFrontend {
-                output: capture_output.expect("invariant: capture role has an output path"),
-                inputs,
+        InputRole::WebViewPermissionProbeFrontend => {
+            Invocation::WebViewFrontend(WebViewMode::PermissionProbe, inputs)
+        }
+        InputRole::WebViewPermissionProbeCapture
+        | InputRole::WebViewPermissionProbeCaptureFrontend => {
+            let page = WebViewMode::PermissionCapture(capture_output.ok_or(InvocationError)?);
+            if role == InputRole::WebViewPermissionProbeCapture {
+                Invocation::WebView(page, inputs)
+            } else {
+                Invocation::WebViewFrontend(page, inputs)
             }
         }
-        InputRole::WebViewThemeCapture => Invocation::WebViewThemeCapture {
-            output: capture_output.expect("invariant: capture role has an output path"),
-            theme: theme.expect("invariant: theme capture role has a theme"),
-            inputs,
-        },
-        InputRole::WebViewThemeCaptureFrontend => Invocation::WebViewThemeCaptureFrontend {
-            output: capture_output.expect("invariant: capture role has an output path"),
-            theme: theme.expect("invariant: theme capture role has a theme"),
-            inputs,
-        },
+        InputRole::WebViewThemeCapture | InputRole::WebViewThemeCaptureFrontend => {
+            let page = WebViewMode::ThemeCapture {
+                output: capture_output.ok_or(InvocationError)?,
+                theme: theme.ok_or(InvocationError)?,
+            };
+            if role == InputRole::WebViewThemeCapture {
+                Invocation::WebView(page, inputs)
+            } else {
+                Invocation::WebViewFrontend(page, inputs)
+            }
+        }
         InputRole::SemanticCapture => Invocation::SemanticCapture {
             output: capture_output.expect("invariant: semantic capture role has an output path"),
             inputs,

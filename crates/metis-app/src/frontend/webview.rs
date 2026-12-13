@@ -3,7 +3,7 @@
 use super::webview_protocol::{
     PageMessage, WebViewAction, WebViewRequest, is_permission_probe_complete,
 };
-use crate::invocation::WebViewTheme;
+use crate::invocation::{WebViewMode, WebViewTheme};
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_frontend::{FormState, FrontendApp};
 use metis_ipc::{IpcTransport, StreamTransport};
@@ -25,31 +25,19 @@ const MAX_PATIENT_ID_BYTES: usize = 128;
 const MAX_PACKAGE_ATTEMPTS: u32 = 8;
 const ESCAPE_KEY: u32 = 0x1b;
 
-/// Runs the visible `WebView2` form over the supervised private pipe.
-pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
-    run_with_page(inputs, Page::Form, None, None)
-}
-
-/// Runs a visible `WebView2` page that requests a denied browser capability.
-pub(crate) fn run_permission_probe(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
-    run_with_page(inputs, Page::PermissionProbe, None, None)
-}
-
-/// Runs the permission probe and writes a WebView2-owned PNG preview.
-pub(crate) fn run_permission_probe_capture(
+/// Translate the selected role to the packaged document and capture policy.
+pub(super) fn run(
+    mode: WebViewMode,
     inputs: [String; 3],
-    output: &Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    run_with_page(inputs, Page::PermissionProbe, Some(output), None)
-}
-
-/// Runs the packaged form in one requested theme and captures its first frame.
-pub(crate) fn run_theme_capture(
-    inputs: [String; 3],
-    output: &Path,
-    theme: WebViewTheme,
-) -> Result<(), Box<dyn std::error::Error>> {
-    run_with_page(inputs, Page::Form, Some(output), Some(theme))
+    // Application error boundary for the WebView and supervised transport.
+    let (page, output, theme) = match mode {
+        WebViewMode::Form => (Page::Form, None, None),
+        WebViewMode::PermissionProbe => (Page::PermissionProbe, None, None),
+        WebViewMode::PermissionCapture(path) => (Page::PermissionProbe, Some(path), None),
+        WebViewMode::ThemeCapture { output, theme } => (Page::Form, Some(output), Some(theme)),
+    };
+    run_with_page(inputs, page, output.as_deref(), theme)
 }
 
 /// Pins the `WebView2` browser to the native host's rounded display scale.

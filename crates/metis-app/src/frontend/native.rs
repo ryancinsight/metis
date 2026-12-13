@@ -1,4 +1,4 @@
-//! Visible Windows host for the software-rendered Metis form.
+//! Native form shared by installed and automated hosts.
 
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_frontend::{ApplicationCommand, FocusOrigin, FormState, FrontendApp};
@@ -11,9 +11,10 @@ use metis_platform::{Damage, DisplayScale, Framebuffer, Rect};
 use std::time::{Duration, Instant};
 
 use super::native_accessibility;
-use keyboard::PATIENT_INPUT;
+use keyboard::{MENU_BUTTON, PATIENT_INPUT, SUBMIT};
 
 mod copy_result;
+pub(crate) mod drive;
 mod keyboard;
 mod patient_field;
 
@@ -21,21 +22,19 @@ use patient_field::{
     append_patient_character, append_patient_text, remove_patient_character, set_patient_value,
 };
 
-#[cfg(windows)]
 const INITIAL_WIDTH: u32 = 800;
-#[cfg(windows)]
 const INITIAL_HEIGHT: u32 = 600;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 const EVENT_WAIT: Duration = Duration::from_millis(250);
 const RETURN_KEY: u32 = 0x0d;
 const ESCAPE_KEY: u32 = 0x1b;
 const BACKSPACE_KEY: u32 = 0x08;
 
-#[cfg(windows)]
-/// Runs the visible Windows software-rendered form over the supervised pipe.
-pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
+fn connect(
+    inputs: [String; 3],
+) -> Result<NativeForm<impl IpcTransport>, Box<dyn std::error::Error>> {
+    // The process entry point reports parsing, IPC and rendering failures together.
     use metis_ipc::StreamTransport;
-    use metis_platform::native::{WindowConfig, run_native_application};
     use std::io::{stdin, stdout};
 
     let [weight, concentration, dose] = inputs;
@@ -52,22 +51,36 @@ pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>>
         dose.parse()?,
     )?;
 
-    let config = WindowConfig::new("Metis native form", INITIAL_WIDTH, INITIAL_HEIGHT)?;
-    eprintln!(
-        "native_frontend_pid={pid} window={}x{}",
-        app.framebuffer().width(),
-        app.framebuffer().height()
-    );
-
     let patient_id = app.inputs().patient_id.clone();
-    let application = NativeForm {
+    Ok(NativeForm {
         app,
         pid,
         patient_id,
         focused: true,
         taken_accessibility: None,
         started: Instant::now(),
-    };
+    })
+}
+
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+fn window_config() -> std::io::Result<metis_platform::native::WindowConfig> {
+    metis_platform::native::WindowConfig::new("Metis native form", INITIAL_WIDTH, INITIAL_HEIGHT)
+}
+
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+/// Runs the visible desktop software-rendered form over the supervised pipe.
+pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
+    // Binary reporter boundary for OS, host and application errors.
+    use metis_platform::native::run_native_application;
+    let application = connect(inputs)?;
+    let pid = application.pid;
+    let config = window_config()?;
+    eprintln!(
+        "native_frontend_pid={pid} window={}x{}",
+        application.framebuffer().width(),
+        application.framebuffer().height()
+    );
+
     run_native_application(&config, application, EVENT_WAIT)?;
     Ok(())
 }
@@ -394,8 +407,12 @@ fn submit<T: IpcTransport>(app: &mut FrontendApp<T>, pid: u32) -> Result<()> {
     app.submit_calculation()?;
     if let FormState::Success(response) = app.state() {
         eprintln!(
-            "native_submission=success frontend_pid={pid} rate_ml_hr={} drug_rate_mg_hr={} audit_sequence={}",
-            response.rate_ml_hr, response.drug_rate_mg_hr, response.audit_sequence_id
+            "native_submission=success frontend_pid={pid} rate_ml_hr={} drug_rate_mg_hr={} audit_sequence={} frame={}x{}",
+            response.rate_ml_hr,
+            response.drug_rate_mg_hr,
+            response.audit_sequence_id,
+            app.framebuffer().width(),
+            app.framebuffer().height()
         );
     }
     Ok(())
@@ -423,18 +440,14 @@ fn resize_superseded(following: &[WindowEvent]) -> bool {
 
 /// Controls a press tests while the command menu is open, in hit order.
 const OPEN_MENU_TARGETS: [&str; 4] = [
-    "command-menu-toggle",
+    MENU_BUTTON,
     ApplicationCommand::ThemeDark.id(),
     ApplicationCommand::ThemeSystem.id(),
     ApplicationCommand::CopyResult.id(),
 ];
 
 /// Controls a press tests while the command menu is closed, in hit order.
-const CLOSED_MENU_TARGETS: [&str; 3] = [
-    "command-menu-toggle",
-    ApplicationCommand::FocusPatient.id(),
-    "btn-calc",
-];
+const CLOSED_MENU_TARGETS: [&str; 3] = [MENU_BUTTON, ApplicationCommand::FocusPatient.id(), SUBMIT];
 
 /// The rectangle the painted frame gives an authored element, so a press hits
 /// what the user saw rather than a layout recomputed from later state.
@@ -452,3 +465,6 @@ mod tests;
 
 #[cfg(test)]
 mod surface_tests;
+
+#[cfg(test)]
+mod driver_tests;

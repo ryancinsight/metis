@@ -29,7 +29,7 @@ synchronous pipes and asynchronous WebSocket sessions, with strict identifiers
 and bounded retention; an accepted clinical calculation emits a typed
 `clinical.result` event after its correlated response. They also expose a
 versioned target descriptor naming the host platform and installed transport
-surfaces; the native window role advertises its installed HWND surface. On
+surfaces; the native window role advertises a desktop window capability. On
 Windows, the WebView2 provider denies every page permission request before
 profile or operating-system prompting and reports the typed denial to the
 application; broader OS sandbox enforcement remains a separate host contract.
@@ -108,6 +108,55 @@ demonstration inputs the rate is 0.36 mL/hour and drug rate is 0.72 mg/hour.
 During a session, standard output carries IPC bytes on the private child pipes;
 human-readable results go to standard error. `--help` writes usage to standard output.
 
+## Compose native controls
+
+Run the [settings panel](crates/metis-platform/examples/native_controls.rs)
+on a graphical desktop. It combines a switch, checkbox, stepped slider
+and reset button. Use Tab and Shift+Tab to move focus. Try locking the
+level and restoring the defaults.
+
+```sh
+cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls
+```
+
+The [controls API](crates/metis-platform/README.md#native-controls)
+uses the same Rust application in a live window and the offscreen driver.
+
+## Automate a native application
+
+Launch the supervised form in a real macOS, Windows or Linux window. The
+second command drives a visible window, checks the result and closes it.
+Both use the software framebuffer and run without WebDriver.
+
+```sh
+cargo run --locked -p metis-app -- --metis-native-window 60 2 0.2
+cargo run --locked -p metis-app -- --metis-native-window-drive '[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]' 60 2 0.2
+```
+
+For a native-only executable, build the app package on its own. This
+excludes the Windows WebView2 bindings and the bundled HTML and WASM page.
+The form uses Métis layout, controls and software rendering on the host
+desktop. It needs no installed browser, browser driver or web runtime.
+
+```sh
+cargo run --locked -p metis-app --no-default-features -- --metis-native-window 60 2 0.2
+```
+
+On Windows, the default build also offers the [embedded WebView2 form](crates/metis-app/README.md#run-the-windows-webview).
+That command requires the WebView2 Runtime. The native window does not.
+
+Use `--metis-native-drive` with the same plan for an offscreen run. See
+[the command reference](crates/metis-app/README.md#drive-the-native-form).
+For your own Métis application, enable the `metis-platform` feature
+`desktop` and use [`NativeSession::open`](crates/metis-platform/src/native/application.rs)
+on the main thread. [`NativeDriver::new`](crates/metis-platform/src/native/driver/offscreen.rs)
+provides an offscreen RGBA frame. Each driver owns its application and
+accepts the same native events. Neither attaches to other processes.
+
+For web apps, keep the [browser workbench](docs/manual/browser.md) and its
+[WebDriver runner](scripts/browser_runtime.py). A native run has no DOM or
+browser permission state. A browser failure remains visible in its own run.
+
 ## Build executables and installers
 
 The `metis` CLI builds declared Cargo binaries and bundles explicitly named
@@ -168,6 +217,7 @@ Runtime crates keep direct third-party dependencies at bounded contract
 surfaces: `metis-cli` and `metis-app` use Serde and `serde_json` for manifests
 and IPC, `metis-ui-lang` uses `png`, `flate2` and `jpeg-encoder` for bounded
 image assets, `metis-web` uses `unicode-segmentation` for browser text policy,
+`metis-platform` uses winit and softbuffer for macOS and Linux desktop windows,
 and `metis-python` uses PyO3. Atlas providers
 have transitive dependencies; the gate records the actual graph instead of
 describing it as dependency-free. The Atlas development overlay resolves first-party code to local
@@ -197,9 +247,9 @@ through the same borrowed frame and bounded input contract. A missing adapter
 or device is reported as an unsupported/setup error; the host does not silently
 switch a requested GPU surface to raster presentation. Real GPU browser output
 and measurements remain consumer evidence owned by RITK.
-`metis-platform` enables
-`moirai-pal`'s `webview2` feature only for its Windows target; the provider's
-default graph remains free of the optional COM binding for other targets. The
+The default `metis-platform/webview2` feature forwards to Moirai. The
+COM bindings build only on Windows. [Native-only applications](crates/metis-platform/README.md#choose-a-native-host)
+can omit this feature. The
 browser CSP admits only the
 `blob:` source required for those local response streams; network endpoints stay
 explicit. The provider and Metis adapter pass the installed WebView2

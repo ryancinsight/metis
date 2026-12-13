@@ -4,7 +4,7 @@ use super::{
     SEMANTIC_CAPTURE_ROLE, WEBVIEW_FRONTEND_ROLE, WEBVIEW_PERMISSION_PROBE_CAPTURE_FRONTEND_ROLE,
     WEBVIEW_PERMISSION_PROBE_CAPTURE_ROLE, WEBVIEW_PERMISSION_PROBE_FRONTEND_ROLE,
     WEBVIEW_PERMISSION_PROBE_ROLE, WEBVIEW_ROLE, WEBVIEW_THEME_CAPTURE_FRONTEND_ROLE,
-    WEBVIEW_THEME_CAPTURE_ROLE, WebViewTheme,
+    WEBVIEW_THEME_CAPTURE_ROLE, WebViewMode, WebViewTheme,
 };
 use std::time::Duration;
 
@@ -53,7 +53,10 @@ fn dispatch_preserves_values_and_selects_one_role() {
                 .into_iter()
                 .chain(webview_inputs.clone())
         ),
-        Ok(Invocation::WebView(webview_inputs.clone()))
+        Ok(Invocation::WebView(
+            WebViewMode::Form,
+            webview_inputs.clone()
+        ))
     );
     assert_eq!(
         Invocation::parse(
@@ -61,7 +64,10 @@ fn dispatch_preserves_values_and_selects_one_role() {
                 .into_iter()
                 .chain(webview_inputs.clone())
         ),
-        Ok(Invocation::WebViewFrontend(webview_inputs))
+        Ok(Invocation::WebViewFrontend(
+            WebViewMode::Form,
+            webview_inputs
+        ))
     );
     assert_eq!(
         Invocation::parse(["--help".to_owned()]),
@@ -122,7 +128,10 @@ fn permission_probe_roles_preserve_values() {
                 .into_iter()
                 .chain(inputs.clone())
         ),
-        Ok(Invocation::WebViewPermissionProbe(inputs.clone()))
+        Ok(Invocation::WebView(
+            WebViewMode::PermissionProbe,
+            inputs.clone()
+        ))
     );
     assert_eq!(
         Invocation::parse(
@@ -130,7 +139,10 @@ fn permission_probe_roles_preserve_values() {
                 .into_iter()
                 .chain(inputs.clone())
         ),
-        Ok(Invocation::WebViewPermissionProbeFrontend(inputs))
+        Ok(Invocation::WebViewFrontend(
+            WebViewMode::PermissionProbe,
+            inputs
+        ))
     );
 }
 
@@ -147,10 +159,10 @@ fn permission_probe_capture_roles_preserve_output_and_values() {
             .into_iter()
             .chain(inputs.clone())
         ),
-        Ok(Invocation::WebViewPermissionProbeCapture {
-            output: output.into(),
-            inputs: inputs.clone(),
-        })
+        Ok(Invocation::WebView(
+            WebViewMode::PermissionCapture(output.into()),
+            inputs.clone()
+        ))
     );
     assert_eq!(
         Invocation::parse(
@@ -161,10 +173,10 @@ fn permission_probe_capture_roles_preserve_output_and_values() {
             .into_iter()
             .chain(inputs.clone())
         ),
-        Ok(Invocation::WebViewPermissionProbeCaptureFrontend {
-            output: output.into(),
-            inputs,
-        })
+        Ok(Invocation::WebViewFrontend(
+            WebViewMode::PermissionCapture(output.into()),
+            inputs
+        ))
     );
 }
 
@@ -182,11 +194,13 @@ fn theme_capture_roles_preserve_mode_output_and_values() {
             .into_iter()
             .chain(inputs.clone())
         ),
-        Ok(Invocation::WebViewThemeCapture {
-            output: output.into(),
-            theme: WebViewTheme::Light,
-            inputs: inputs.clone(),
-        })
+        Ok(Invocation::WebView(
+            WebViewMode::ThemeCapture {
+                output: output.into(),
+                theme: WebViewTheme::Light
+            },
+            inputs.clone()
+        ))
     );
     assert_eq!(
         Invocation::parse(
@@ -198,11 +212,13 @@ fn theme_capture_roles_preserve_mode_output_and_values() {
             .into_iter()
             .chain(inputs.clone())
         ),
-        Ok(Invocation::WebViewThemeCaptureFrontend {
-            output: output.into(),
-            theme: WebViewTheme::HighContrast,
-            inputs,
-        })
+        Ok(Invocation::WebViewFrontend(
+            WebViewMode::ThemeCapture {
+                output: output.into(),
+                theme: WebViewTheme::HighContrast
+            },
+            inputs
+        ))
     );
 }
 

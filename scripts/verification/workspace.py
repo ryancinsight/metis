@@ -22,8 +22,6 @@ REGISTRY_BOUNDARIES = {
     ("metis-host", "tracing-subscriber"),
     ("metis-ui-lang", "tracing"),
     ("metis-ui-lang", "tracing-subscriber"),
-    ("metis-platform", "tracing"),
-    ("metis-platform", "tracing-subscriber"),
     ("metis-core", "tracing"),
     ("metis-core", "tracing-subscriber"),
     ("metis-web", "tracing"),
@@ -57,6 +55,9 @@ REGISTRY_BOUNDARIES = {
     # the whole-frame repaint; no Atlas provider supplies statistical benchmark
     # sampling, and the crate never enters a shipped artifact.
     ("metis-platform", "criterion"),
+    # Optional AppKit / X11 / Wayland event and software presentation providers.
+    ("metis-platform", "winit"),
+    ("metis-platform", "softbuffer"),
     ("metis-frontend", "criterion"),
     # The layout benches measure relayout and reprojection reuse; same
     # development-only instrument, never in a shipped artifact.
@@ -83,11 +84,17 @@ PUBLISHED_ATLAS_PROVIDERS = {
 }
 
 
+# Restrict fixture providers and test subscribers to development builds.
+DEVELOPMENT_BOUNDARIES = {
+    ("metis-platform", "tracing"),
+    ("metis-platform", "tracing-subscriber"),
+    ("metis-web", "iris-viz"),
+}
+
+
 def registry_boundary(package, dependency, source, kind=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
-    # The browser readback fixture uses the scientific producer only as a
-    # development dependency. The production canvas host remains generic.
-    if package == "metis-web" and dependency == "iris-viz":
+    if (package, dependency) in DEVELOPMENT_BOUNDARIES:
         return kind == "dev" and source == "registry+https://github.com/rust-lang/crates.io-index"
     if dependency in PUBLISHED_ATLAS_PROVIDERS:
         return (source == "registry+https://github.com/rust-lang/crates.io-index"
