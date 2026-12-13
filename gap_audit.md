@@ -211,57 +211,32 @@ The 0.6.0 changes are available from Git until the separate release.
 
 ## Native forms
 
-[minor] 0.6.0, 2026-12-13. On `a21d6287` the new driver scenarios
-fail with E0432 for `Layout` and E0599 for the form APIs. The
-[design](crates/metis-platform/src/native/controls/design.md) extends
-the existing retained host. A stationary pointer initially selected bytes
-76..83 instead of keeping the caret at 83 on a scrolled line. An unsampled
-drag also lost the release position. Keeping the text viewport stable
-and accepting the release coordinate repairs both driver regressions.
+[minor] 0.6.0, 2026-12-13. [PR #687](https://github.com/ryancinsight/metis/pull/687)
+adds [form controls](crates/metis-platform/src/native/controls/design.md) missing at
+`a21d6287` (E0432 and E0599). Stable horizontal scrolling keeps a stationary caret at
+byte 83 instead of selecting 76..83. Drag release works without intermediate moves.
 
-The first [Windows gate](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725583)
-rejected the platform dependency on the browser's Unicode segmenter.
-The gate now checks the owning package, registry, normal dependency kind
-and non-WASM Cargo target. The standalone archive build separately fails
-on unmodified `a21d6287` because the CLI file limit is missing from its
-manifest module. [PR #685](https://github.com/ryancinsight/metis/pull/685)
-fixes the archive build and is included in main at `341af3f8`.
-
-Review of [PR #687](https://github.com/ryancinsight/metis/pull/687) at
-`1b02cc7b` found four failing driver cases. Focus loss during suspension
-left a pending dropdown choice active. An IME cancellation during suspension
-blocked typing on restore. With one byte remaining, a two-byte preview let
-Backspace delete committed text. Starting an empty composition hid the
-selection. The panel now cancels transient state on suspension and preserves
-focus-loss handling. Rejected previews keep the IME active. The same four
-cases pass, including exact pixels before and after cancellation.
-
-The local desktop suite passes 211 cases, including 27 control tests.
-The [form](crates/metis-platform/examples/native_form.rs) opens an AppKit
-window, edits text, previews and commits a choice, changes a radio button,
-switches pages by pointer and resets an inactive field. The existing
-448 × 400 panel retains its original RGBA SHA-256
-`648fdba4c352d67439ee2048417ff2d0fa791b4581c1aa688874fbaaad25a182`.
+Review at `1b02cc7b` reproduced four failures. A minimized panel lost focus and IME
+cancellation events, leaving a dropdown ready to commit or blocking typing after
+restore. Empty composition hid selected text. With one byte free, a two-byte preview
+let Backspace delete committed text. At `836dafbe` suspension clears transient state
+and retains focus-loss handling. Invalid previews keep the IME active. All 27 driver
+tests pass, including exact cancellation pixels, within 211 desktop platform tests.
 
 ```sh
 cargo nextest run --locked -p metis-platform --no-default-features --features desktop
 cargo run --locked -p metis-platform --no-default-features --features desktop --example native_form -- --check-window
 ```
 
-On [`2ded709b`](https://github.com/ryancinsight/metis/actions/runs/49075894257)
-the form passes on [AppKit](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725455),
-[Win32](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725356),
-and [X11 and Wayland](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725402).
-WebView2, Chromium, Firefox, Safari and cross-engine text geometry also
-pass in that run. The two build failures above blocked that revision.
-The [combined Windows gate](https://github.com/ryancinsight/metis/actions/runs/49076335791/job/150961129231)
-passes with both repairs. A separate Git consumer checks cell coverage,
-gutters, disjointness and idle damage at 31 widths and four DPI levels.
-A clean Git consumer renders the same 1,474,560 bytes as the local form.
-The registry still offers 0.5.0. The session drives
-window-local events. System IME interaction, screen reader clients and
-unlocked desktop captures remain separate host checks. The shared DOM
-lifecycle and release authorization remain separate work.
+The [first run](https://github.com/ryancinsight/metis/actions/runs/49075894257) passed
+AppKit, Win32, X11, Wayland, WebView2 and three browser engines. The non-WASM
+Unicode dependency rule and [#685](https://github.com/ryancinsight/metis/pull/685)
+archive fix resolved both build failures in [combined verification](https://github.com/ryancinsight/metis/actions/runs/49076335791).
+A Git consumer checked layout at 31 widths and four DPI levels and matched all
+1,474,560 form bytes. The original panel retained its RGBA SHA-256
+`648fdba4c352d67439ee2048417ff2d0fa791b4581c1aa688874fbaaad25a182`.
+Live sessions dispatch window-local events. System IME, screen readers, unlocked
+desktop captures, shared DOM lifecycle and release authorization remain separate.
 
 ## Native controls
 
