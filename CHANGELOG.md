@@ -27,6 +27,11 @@
 
 ### Added
 
+- [minor] Add single-line text inputs, dropdowns, radio groups and tabs
+  to the native panel. Compose responsive rows, columns, grids and tab
+  pages with `Layout` and `Panel::with_layout`. The `native_form` example
+  runs with the desktop feature and default features disabled.
+
 - [minor] Compose native buttons, checkboxes, switches and stepped sliders in
   `metis_platform::native::controls::Panel`. The panel routes pointer,
   keyboard and accessibility actions, repaints changed rows and works with

@@ -1,10 +1,7 @@
 //! Ordered ownership, checked model writes and visual invalidation.
-use super::{Control, Value, control::Kind};
-use crate::{
-    Rect,
-    native::{MAX_ACCESSIBILITY_NODES, MAX_ACCESSIBILITY_TEXT_BYTES},
-};
-use std::{collections::HashSet, io};
+use super::{Control, Layout, Value, control::Kind, editor::valid_line, layout::Plan};
+use crate::Rect;
+use std::io;
 
 pub(super) const ROOT: u64 = u64::MAX;
 
@@ -12,10 +9,8 @@ pub(super) fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 
-fn valid_name(name: &str) -> bool {
-    name.len() <= MAX_ACCESSIBILITY_TEXT_BYTES
-        && !name.trim().is_empty()
-        && !name.chars().any(char::is_control)
+pub(super) fn valid_name(name: &str) -> bool {
+    valid_line(name) && !name.trim().is_empty()
 }
 
 /// State of a panel's controls. A change callback may edit dependent values
@@ -24,6 +19,8 @@ fn valid_name(name: &str) -> bool {
 pub struct Controls {
     pub(super) title: String,
     pub(super) rows: Vec<Control>,
+    pub(super) plan: Plan,
+    pub(super) pressed_option: Option<usize>,
     pub(super) focus: Option<usize>,
     pub(super) hover: Option<usize>,
     pub(super) pointer: Option<(i32, i32)>,
@@ -34,33 +31,22 @@ pub struct Controls {
     pub(super) header: Rect,
     pub(super) scroll: i32,
     pub(super) max_scroll: i32,
+    pub(super) ordered: bool,
     pub(super) full: bool,
     pub(super) semantic: bool,
 }
 
 impl Controls {
-    pub(super) fn new(title: String, rows: impl IntoIterator<Item = Control>) -> io::Result<Self> {
-        let mut ids = HashSet::new();
-        let mut admitted = Vec::new();
+    pub(super) fn new(title: String, layout: Layout) -> io::Result<Self> {
         if !valid_name(&title) {
             return Err(invalid("invalid panel title"));
         }
-        for control in rows {
-            if admitted.len() >= MAX_ACCESSIBILITY_NODES - 1
-                || !valid_name(&control.label)
-                || matches!(control.id, 0 | ROOT)
-                || !ids.insert(control.id)
-            {
-                return Err(invalid("invalid control identity, name or count"));
-            }
-            admitted.push(control);
-        }
-        if admitted.is_empty() {
-            return Err(invalid("panel needs a control"));
-        }
+        let (plan, rows) = layout.compile()?;
         Ok(Self {
             title,
-            rows: admitted,
+            rows,
+            plan,
+            pressed_option: None,
             focus: None,
             hover: None,
             pointer: None,
@@ -71,6 +57,7 @@ impl Controls {
             header: Rect::default(),
             scroll: 0,
             max_scroll: 0,
+            ordered: false,
             full: true,
             semantic: true,
         })
@@ -80,7 +67,7 @@ impl Controls {
         self.rows.iter().position(|row| row.id == id)
     }
 
-    fn require(&self, id: u64) -> io::Result<usize> {
+    pub(super) fn require(&self, id: u64) -> io::Result<usize> {
         self.index(id).ok_or_else(|| invalid("unknown control"))
     }
 
@@ -90,7 +77,7 @@ impl Controls {
         self.index(id).map(|i| self.rows[i].value())
     }
 
-    /// Whether a control participates in input and focus traversal.
+    /// Configured enablement, retained even while a page is hidden.
     #[must_use]
     pub fn is_enabled(&self, id: u64) -> Option<bool> {
         self.index(id).map(|i| self.rows[i].enabled)
@@ -105,7 +92,9 @@ impl Controls {
     /// Row rectangle in client pixels, including any part outside the viewport.
     #[must_use]
     pub fn bounds(&self, id: u64) -> Option<Rect> {
-        self.index(id).map(|i| self.rows[i].bounds)
+        self.index(id)
+            .filter(|&i| self.rows[i].visible)
+            .map(|i| self.rows[i].bounds)
     }
 
     /// Slider track in device pixels. Its first and last columns correspond
@@ -125,13 +114,13 @@ impl Controls {
             self.rows[i].enabled = enabled;
             if !enabled {
                 if self.focus == Some(i) {
-                    self.focus = None;
+                    self.focus_on(None);
                 }
                 if self.hover == Some(i) {
                     self.hover = None;
                 }
                 if self.capture == Some(i) {
-                    self.capture = None;
+                    self.cancel();
                 }
             }
             self.changed(i);

@@ -1,5 +1,5 @@
 //! Bounded presentation policy shared by native windows and the headless driver.
-use super::{Change, Control, Controls};
+use super::{Change, Control, Controls, Layout};
 use crate::{
     Damage, Framebuffer,
     native::{AccessibilityTree, ModifierState, NativeApplication, NativeFlow, WindowEvent},
@@ -41,7 +41,24 @@ where
         controls: impl IntoIterator<Item = Control>,
         on_change: F,
     ) -> io::Result<Self> {
-        let mut controls = Controls::new(title.into(), controls)?;
+        Self::with_layout(width, height, title, Layout::column(controls), on_change)
+    }
+
+    /// Construct a panel with responsive cells and persistent tab pages.
+    /// Traversal follows declaration order, skipping hidden and disabled controls.
+    ///
+    /// # Errors
+    /// In addition to [`Self::new`] requirements, containers and choice lists must
+    /// be nonempty, indices in range and layout nesting at most 32 containers.
+    /// Every page and option counts towards the native node budget.
+    pub fn with_layout(
+        width: u32,
+        height: u32,
+        title: impl Into<String>,
+        layout: Layout,
+        on_change: F,
+    ) -> io::Result<Self> {
+        let mut controls = Controls::new(title.into(), layout)?;
         let mut frame = Framebuffer::new(width, height).map_err(io::Error::other)?;
         controls.layout(frame.clip().rect());
         let damage = controls.paint(&mut frame)?;
@@ -116,10 +133,9 @@ where
                 } if *modifiers == ModifierState::NONE
                     && Key::from_windows_virtual_key(*virtual_key) == Some(Key::Escape) =>
                 {
-                    if self.controls.capture.is_none() {
+                    if !self.controls.escape() {
                         return Ok(NativeFlow::Exit);
                     }
-                    self.controls.cancel();
                 }
                 _ => {
                     if let Some(change) = self.controls.input(event) {

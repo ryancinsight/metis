@@ -119,6 +119,16 @@ level and restoring the defaults.
 cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls
 ```
 
+The [preferences form](crates/metis-platform/examples/native_form.rs)
+adds an editable workspace name, a region dropdown, radio buttons and
+two persistent tab pages. Narrow the window to stack the fields. Change
+a setting, switch tabs and return to check its value. Both examples run
+on macOS, Windows and Linux without a browser or WebView2.
+
+```sh
+cargo run --locked -p metis-platform --no-default-features --features desktop --example native_form
+```
+
 The [controls API](crates/metis-platform/README.md#native-controls)
 uses the same Rust application in a live window and the offscreen driver.
 

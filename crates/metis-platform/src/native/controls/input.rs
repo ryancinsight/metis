@@ -1,5 +1,5 @@
 //! One focus owner, one captured pointer, and one ordered stream of changes.
-use super::{Change, Controls, Value, control::Kind};
+use super::{Change, Controls, Value, choice::Style, control::Kind};
 use crate::native::{ModifierState, MouseButton, WindowEvent};
 use metis_core::input::Key;
 
@@ -16,19 +16,46 @@ impl Controls {
                 if let Some(i) = self.capture {
                     return self.drag(i, *x);
                 }
+                if let Some(i) = self.hover
+                    && let Some(option) = self.option_at(i, *x, *y)
+                {
+                    self.preview(i, option);
+                }
             }
             WindowEvent::PointerUp {
                 x,
                 y,
                 button: MouseButton::Left,
             } => {
+                let moved = self.pointer.is_none_or(|(previous, _)| previous != *x);
                 self.point(*x, *y);
                 let i = self.capture.take()?;
                 self.mark(Some(i));
+                if moved && self.position_field(i, *x, true) {
+                    return None;
+                }
                 if matches!(self.rows[i].kind, Kind::Slider(_)) {
                     return self.drag(i, *x);
                 }
                 if self.hover == Some(i) {
+                    if let Some(choice) = self.rows[i].choice() {
+                        let option = self.option_at(i, *x, *y);
+                        if option != self.pressed_option.take() {
+                            return None;
+                        }
+                        if let Some(index) = option {
+                            return self.select(i, index);
+                        }
+                        if choice.style == Style::Dropdown {
+                            let current = choice.selected;
+                            if choice.exposed() {
+                                self.dismiss(i);
+                            } else {
+                                self.preview(i, current);
+                            }
+                        }
+                        return None;
+                    }
                     return self.activate(i);
                 }
             }
@@ -42,16 +69,23 @@ impl Controls {
             } if *modifiers == ModifierState::NONE => {
                 self.pan(-i32::from(*delta_y));
             }
+            WindowEvent::TextInput { .. } | WindowEvent::TextComposition { .. } => {
+                return self.edit(self.focus?, event);
+            }
             WindowEvent::KeyDown {
                 virtual_key,
                 repeated,
                 modifiers,
             } => {
-                return self.key(
-                    Key::from_windows_virtual_key(*virtual_key)?,
-                    *repeated,
-                    *modifiers,
-                );
+                let key = Key::from_windows_virtual_key(*virtual_key)?;
+                if key != Key::Tab
+                    && self.capture.is_none()
+                    && let Some(i) = self.focus
+                    && matches!(self.rows[i].kind, Kind::Field(_))
+                {
+                    return self.edit(i, event);
+                }
+                return self.key(key, *repeated, *modifiers);
             }
             WindowEvent::AccessibilityAction { request } => return self.assist(request),
             _ => {}
@@ -59,7 +93,31 @@ impl Controls {
         None
     }
 
+    fn option_at(&self, i: usize, x: i32, y: i32) -> Option<usize> {
+        let row = &self.rows[i];
+        row.choice()?.hit(row.bounds, self.unit, x, y)
+    }
+
+    pub(super) fn dismiss(&mut self, i: usize) -> bool {
+        if !self.rows[i].dismiss() {
+            return false;
+        }
+        self.mark(Some(i));
+        if self.rows[i].choice().is_some() {
+            self.semantic = true;
+            self.layout(self.viewport);
+        }
+        true
+    }
+
+    pub(super) fn escape(&mut self) -> bool {
+        let pressed = self.capture.is_some();
+        self.cancel();
+        self.focus.is_some_and(|i| self.dismiss(i)) || pressed
+    }
+
     pub(super) fn cancel(&mut self) {
+        self.pressed_option = None;
         self.pointer = None;
         let captured = self.capture.take();
         let hovered = self.hover.take();
@@ -82,6 +140,14 @@ impl Controls {
             return None;
         }
         self.point(x, y);
+        if self.focus != self.hover
+            && let Some(i) = self.focus
+            && self.rows[i].choice().is_some_and(|c| c.preview.is_some())
+        {
+            // Closing an inline list moves other rows. Consume this press.
+            self.focus_on(None);
+            return None;
+        }
         self.focus_on(self.hover);
         let i = self.hover?;
         if matches!(self.rows[i].kind, Kind::Slider(_)) {
@@ -90,12 +156,25 @@ impl Controls {
                 return None;
             }
         }
+        self.pressed_option = self.option_at(i, x, y);
+        if let Some(c) = self.rows[i].choice()
+            && c.style != Style::Dropdown
+            && self.pressed_option.is_none()
+        {
+            return None;
+        }
         self.capture = Some(i);
         self.mark(Some(i));
+        if self.position_field(i, x, false) {
+            return None;
+        }
         self.drag(i, x)
     }
 
     fn drag(&mut self, i: usize, x: i32) -> Option<Change> {
+        if self.position_field(i, x, true) {
+            return None;
+        }
         let row = &self.rows[i];
         let Kind::Slider(slider) = row.kind else {
             return None;
@@ -116,6 +195,9 @@ impl Controls {
 
     pub(super) fn focus_on(&mut self, next: Option<usize>) {
         if next != self.focus {
+            if let Some(i) = self.focus {
+                self.dismiss(i);
+            }
             self.mark(self.focus);
             self.mark(next);
             self.focus = next;
@@ -134,7 +216,7 @@ impl Controls {
                     (start + gap) % n
                 }
             })
-            .find(|&i| self.rows[i].enabled);
+            .find(|&i| self.rows[i].visible && self.rows[i].enabled);
         self.focus_on(next);
         self.reveal();
     }
@@ -145,6 +227,9 @@ impl Controls {
         }
         if key == Key::Tab {
             self.cancel();
+            if let Some(i) = self.focus {
+                self.dismiss(i);
+            }
             self.traverse(modifiers.shift());
             return None;
         }
@@ -152,7 +237,8 @@ impl Controls {
             return None;
         }
         let i = self.focus?;
-        match (key, self.rows[i].kind) {
+        match (key, &self.rows[i].kind) {
+            (key, Kind::Choice(_)) => self.choice_key(i, key, repeated),
             (Key::Enter | Key::Space, Kind::Button) | (Key::Space, Kind::Binary { .. })
                 if !repeated =>
             {
@@ -184,7 +270,7 @@ impl Controls {
                 self.changed(i);
                 result
             }
-            Kind::Slider(_) => return None,
+            Kind::Slider(_) | Kind::Choice(_) | Kind::Field(_) => return None,
         };
         Some(Change { id, value })
     }

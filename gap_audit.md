@@ -167,6 +167,35 @@ WebView2 for Windows development and uses the same UI language dependency
 as main for validating application icons.
 The 0.6.0 changes are available from Git until the separate release.
 
+## Native forms
+
+[minor] 0.6.0, 2026-12-13. On `a21d6287` the new driver scenarios
+fail with E0432 for `Layout` and E0599 for the form APIs. The
+[design](crates/metis-platform/src/native/controls/design.md) extends
+the existing retained host. A stationary pointer initially selected bytes
+76..83 instead of keeping the caret at 83 on a scrolled line. An unsampled
+drag also lost the release position. Keeping the text viewport stable
+and accepting the release coordinate repairs both driver regressions.
+
+The local desktop suite passes 202 cases, including 23 control tests.
+The [form](crates/metis-platform/examples/native_form.rs) opens an AppKit
+window, edits text, previews and commits a choice, changes a radio button,
+switches pages by pointer and resets an inactive field. The existing
+448 × 400 panel retains its original RGBA SHA-256
+`648fdba4c352d67439ee2048417ff2d0fa791b4581c1aa688874fbaaad25a182`.
+
+```sh
+cargo nextest run --locked -p metis-platform --no-default-features --features desktop
+cargo run --locked -p metis-platform --no-default-features --features desktop --example native_form -- --check-window
+```
+
+The [desktop matrix](.github/workflows/native-transport.yml) runs the
+same session on AppKit, Win32, X11 and Wayland. Check the exact candidate
+jobs alongside WebView2 and browser verification. The session drives
+window-local events. System IME interaction, screen reader clients and
+unlocked desktop captures remain separate host checks. The shared DOM
+lifecycle and release authorization remain separate work.
+
 ## Native controls
 
 [minor] 0.6.0, 2026-12-12. On `d13a48e0`, importing

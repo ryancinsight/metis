@@ -36,3 +36,42 @@ Acceptance uses the public driver for exact retained bytes, focus, ordered
 updates, invalid configuration, accessibility, extremes and drag loss.
 The native example checks the same linked controls in a live session on
 AppKit, Win32, X11 and Wayland. Browser apps retain their existing hosts.
+
+## Fields, choices and reusable layouts
+
+This additive 0.6.0 extension keeps one application, event stream, focus,
+capture and drawing surface. A layout declaration compiles once into a
+tree of indices into the existing control list. Tabs retain every page.
+Only visible items participate in traversal, hit testing and accessibility.
+The old panel constructor supplies a single column. Nesting rows, columns,
+grids and tab pages avoids a separate window per component and allows a
+single responsive form definition to run in all desktop adapters.
+
+A grid with available width W, c columns and gap g has usable width
+S = W - (c - 1)g. Cell k spans [floor(kS/c), floor((k+1)S/c)) translated
+by kg. Widths therefore differ by at most one pixel and the final right
+edge is exact. Each next band begins after its tallest child. Reduce c
+until each cell can accommodate its minimum width, down to one column.
+Tab buttons use the same partition without a gap. An open dropdown
+expands its own cell so choices cannot cover or click through a sibling.
+Reflow cancels a captured press and repaints the full surface.
+
+One selected index enforces exclusivity in each group. A dropdown has
+a separate tentative index. Only a committed change invokes the callback.
+Radio buttons and tabs follow arrow focus. The existing portable provider
+has radio and combo roles. Tabs use selected buttons inside a navigation
+group. Allocate stable child IDs outside the application's set, counting
+all options and all pages against the provider's node limit.
+
+Text fields hold a single UTF-8 line within the accessible value limit.
+Both selection endpoints are extended grapheme boundaries. Re-segment
+after replacement because adjacent clusters may join across a splice.
+Composition previews leave the value unchanged until commit. Reject
+invalid edits atomically. The copyable change carries a text marker.
+The callback reads the committed value by reference. The caret and
+pointer use the same font advances as text painting.
+
+Public driver tests check exact changes, composition, selection, cancellation,
+geometry, redraws, hidden nodes and invalid declarations. The live form
+example runs inside the existing desktop matrix. Browser support remains
+on its separate engine and embedded-host checks.
