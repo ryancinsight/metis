@@ -170,7 +170,10 @@ fn reduced_motion_paints_the_target_in_one_frame() {
         Some(Duration::ZERO),
     );
     assert_eq!(transitions.next_tick(), None);
-    assert_eq!(transitions.apply(&mut next, Some(Duration::ZERO)), None);
+    assert_eq!(
+        transitions.apply(&mut next, Some(Duration::ZERO)),
+        Damage::Unchanged
+    );
     assert_eq!(badge_color(&next), Some(TARGET));
 }
 
@@ -181,7 +184,7 @@ fn a_host_without_a_clock_paints_the_target() {
     let mut transitions = Transitions::default();
     transitions.observe(&next, Some(&painted), MotionPreference::Full, None);
     assert_eq!(transitions.next_tick(), None);
-    assert_eq!(transitions.apply(&mut next, None), None);
+    assert_eq!(transitions.apply(&mut next, None), Damage::Unchanged);
     assert_eq!(
         badge_color(&next),
         Some(TARGET),
@@ -235,9 +238,10 @@ fn a_tick_reuses_the_frame_buffer_it_samples() {
     // the command storage, which is what keeps it allocation-free.
     let buffer = next.commands().as_ptr();
     let count = next.commands().len();
-    transitions
-        .apply(&mut next, Some(Duration::from_millis(16)))
-        .expect("bounded sample");
+    assert!(matches!(
+        transitions.apply(&mut next, Some(Duration::from_millis(16))),
+        Damage::Region(_)
+    ));
     assert_eq!(next.commands().as_ptr(), buffer, "a tick moved the frame");
     assert_eq!(next.commands().len(), count);
 }

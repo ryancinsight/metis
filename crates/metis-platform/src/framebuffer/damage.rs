@@ -35,7 +35,16 @@ impl Damage {
         match (self, other) {
             (Self::Full, _) | (_, Self::Full) => Self::Full,
             (Self::Unchanged, damage) | (damage, Self::Unchanged) => damage,
-            (Self::Region(first), Self::Region(second)) => Self::Region(first.union(second)),
+            (Self::Region(first), Self::Region(second)) => {
+                // Rect::union saturates. Its half-open right or bottom edge
+                // can then exclude visible pixels of the farther operand.
+                let union = first.union(second);
+                if union.covers(first) && union.covers(second) {
+                    Self::Region(union)
+                } else {
+                    Self::Full
+                }
+            }
         }
     }
 }

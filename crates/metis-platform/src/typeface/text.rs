@@ -158,8 +158,10 @@ impl TextStyle {
             reason = "the saturating float-to-int cast is the intended clamp"
         )]
         let pixel = |value: f64| value as i32;
-        let (left, top) = (pixel(left.floor()) - 1, pixel(top.floor()) - 1);
-        let (right, bottom) = (pixel(right.ceil()) + 1, pixel(bottom.ceil()) + 1);
+        // Expand before clamping. Binary64 represents every i32 edge and
+        // its adjacent integer exactly, including either side of the range.
+        let (left, top) = (pixel(left.floor() - 1.0), pixel(top.floor() - 1.0));
+        let (right, bottom) = (pixel(right.ceil() + 1.0), pixel(bottom.ceil() + 1.0));
         Some(Rect::new(
             left,
             top,
