@@ -130,9 +130,23 @@ operations remain separate graphics increments with their own oracles.
 
 ## Threat model and limits
 
-Image dimensions, crops and destinations are validated before mapping. Every
-coordinate product stays within widened `i64` bounds derived from positive
-`i32` extents, and clipping bounds the visited pixels by the framebuffer area.
+Image dimensions, crops and destinations are validated before mapping. Discrete
+coordinate products fit `i64` for positive `i32` extents. Clipping bounds the
+visited pixels by the framebuffer area.
+
+For arbitrary affine placement, finite binary64 coefficients can span 2,098
+bits when aligned as integers. A rounded inverse can misclassify rank or
+move an exact boundary outside the crop. [Integer scan conversion](../../crates/metis-ui-lang/src/image/transform/inverse.rs)
+uses the already locked `num-bigint` and `num-integer` in
+`metis-ui-lang`. It compares the exact inverse with the binary64 overflow
+midpoint. One Euclidean division per scan parameter produces integer cell
+steps with nonnegative remainders. Use compact counters when the bounds
+prove that every sum fits and wide counters otherwise. Both paths advance
+by addition, comparison and carry. No intermediate raster is allocated.
+[Public tests](../../crates/metis-ui-lang/tests/presentation/affine.rs)
+exercise both counter widths and compare signed scans to independent
+projected cell inequalities.
+
 The source storage is immutable and never interpreted as a path, file or
 format payload. The operation does not establish filtered affine sampling,
 arbitrary affine vector paths, GPU acceleration, browser vector parity or

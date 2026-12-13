@@ -1,5 +1,15 @@
 # Open capability and evidence risks
 
+## Affine image placement [patch]
+
+On `c8692b93`, seven of eleven public regressions fail, including a
+rank-one matrix of 0.1 values and a misclassified texel boundary.
+Compensated products still clip (1/30, 0) at the centre (1/6, 3/10).
+The [integer scan](crates/metis-ui-lang/src/image/transform/inverse.rs)
+passes 228 tests and 22 doctests including [both counter widths](crates/metis-ui-lang/tests/presentation/affine.rs).
+Both arithmetic dependencies already occur in the root lock.
+The 0.5.1 registry and browser checks remain separate.
+
 ## Default desktop icons [patch]
 
 CLI 0.6.1 builds on `9f0cd8dc`. The starter already had artwork but native

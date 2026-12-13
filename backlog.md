@@ -21,6 +21,7 @@
 - [x] [patch] Use [bounded nanoseconds](gap_audit.md#transition-timing-patch) for CSS transitions. Verify linear and symmetric midpoint ties with translucent colors.
 - [x] [patch] Preserve [device damage](gap_audit.md#device-damage-patch) across extreme coordinates and keep fractional text sizes through layout.
 - [x] [patch] Preserve [diagonal gradient placement](gap_audit.md#diagonal-gradient-placement-patch) for opaque spans and translucent pixels. The public angle API still takes degrees.
+- [x] [patch] Preserve exact [affine image placement](gap_audit.md#affine-image-placement-patch) across texel and device coordinates. Public unit types remain under [#634](https://github.com/ryancinsight/metis/issues/634).
 - [x] [patch] Share [native DPI rounding](gap_audit.md#webview-display-scale-patch) with the WebView2 startup argument. [#634](https://github.com/ryancinsight/metis/issues/634) remains open for angles, timeout units and coordinate types.
 - [x] [patch] Verify 0.5.1 layout, image sampling, translucent transitions, browser input bounds, inventory validation and packaging regressions against the [recorded cases](gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Rebuild semantic references after a nested edit. Verify [role-specific names](https://github.com/ryancinsight/metis/issues/638) in the shared projection and native capture.

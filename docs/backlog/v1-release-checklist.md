@@ -46,6 +46,8 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active patch 0.5.1
 
+- [x] [patch] Check [affine rank and pixel centres](../../gap_audit.md#affine-image-placement-patch) at adjacent coefficients and the inverse overflow midpoint. Compare clipped reverse scans with projected cell inequalities.
+
 - [x] [patch] Compare [device damage](../../gap_audit.md#device-damage-patch) with full renders across signed coordinate limits. Check font sizes around the 1,024-pixel boundary.
 - [ ] [patch] Verify the platform, layout and frontend fixes together in a fresh registry consumer before downstream release.
 - [x] [patch] Check [diagonal gradients](../../gap_audit.md#diagonal-gradient-placement-patch) against integer pixel distances for both signs, hard stops, clipping and partial runs.
