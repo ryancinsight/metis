@@ -12,6 +12,10 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active target 0.6.0
 
+- [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).
+- [x] [patch] Reject unreadable PNG data with valid CRCs and reject shortcut icon overrides.
+- [ ] [minor] Run the [Windows identity workflow](../manual/windows-identity.md#verify-on-windows) against an authorized certificate and verify the released PAL 0.12.2 dependency.
+
 - [x] [major] Verify [clipboard frame admission](../adr/0064-clipboard-write-frame.md) at 65,426 and 65,427 UTF-8 bytes with the registered command and a complete frame round trip.
 
 - [x] [patch] Test [browser job conditions](../../scripts/tests/test_workflow_gate.py) for skipped path detection, failed prerequisites and required results. Verify [three browser engines and text geometry](../../gap_audit.md#browser-dispatch) on `d3de2ce0`.
@@ -53,7 +57,8 @@ each external hold with an owner and an observable re-open condition.
 
 ## Release baseline
 
-- The [workspace manifest](../../Cargo.toml) puts all 14 packages at `0.5.0`.
+- The [workspace manifest](../../Cargo.toml) keeps the library cohort at `0.5.0`.
+  The unpublished `metis-cli` targets `0.6.0` independently.
   The root integration package is [published at 0.5.0](https://crates.io/crates/metis-ui/0.5.0)
   and retains the `metis` import. The [manifest history](https://github.com/ryancinsight/metis/commits/main/Cargo.toml)
   starts at `0.1.0`. First-parent snapshots then show `0.2.0`, `0.2.1`,
@@ -84,7 +89,7 @@ each external hold with an owner and an observable re-open condition.
   session to qualify Metis host boundaries. RITK and Helios own their separate
   consumer receipts under M-ecosystem.
 
-Keep one workspace version across the 14 packages. Use patch sprints for
+Keep one version across the publishable packages. Use patch sprints for
 compatible corrections, bounded optimization, and evidence. Put new public
 capabilities and any pre-1.0 compatibility breaks at a minor boundary with a
 changelog and migration note. If a proposed patch requires a compatibility

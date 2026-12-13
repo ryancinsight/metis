@@ -44,6 +44,11 @@
   Win32 windows. The desktop jobs check both rates, the submitting process,
   the physical frame and the complete audit sequence.
 
+- [minor] `metis-cli` 0.6.0 supports explicit Windows Authenticode signing
+  for staged binaries and the MSI with `--sign THUMBPRINT`. The CLI verifies
+  signatures before recording final hashes. New native projects include an
+  editable `application.ico`.
+
 - [minor] `CanvasSurface` can notify the host after input admission and pointer
   capture bookkeeping. The Iris example coalesces events into one pending
   animation frame and cancels it before the surface closes.
@@ -66,6 +71,12 @@
   prerequisites on manual and scheduled builds that skip path detection.
 - [patch] Validate native capture requests before checking Windows availability
   so an invalid shortcut delay reports the same input error on each host.
+
+- [patch] Decode and embed the manifest icon in Windows entry executables.
+  Moirai PAL 0.12.2 sets the caption and switcher artwork. The Start Menu
+  shortcut inherits the installed executable's icon. Installed Apps uses
+  the original ICO from the MSI.
+
 - [patch] Preserve the Bresenham phase across viewport and damage clips.
   Draw, hit-test and exclude text anchors against the same visible pixels.
 

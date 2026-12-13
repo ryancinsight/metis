@@ -6,6 +6,17 @@ Date: 2026-09-06
 
 Driver: `METIS-DISTRIBUTION-001`.
 
+Revision 2026-12-12. Only the invoking user can select a Windows signing
+identity with `--sign`. Accepting a certificate selector from application
+metadata would let a project request use of a private key. The SDK signs
+staged compiler outputs after linking and before cabinet assembly. The
+installer is signed last. Authenticode verification under standard Windows
+policy precedes the inventory digest of each signed file. An invalid
+selector, unsupported host, missing tool or signature failure stops the
+operation. The [host check](../manual/windows-identity.md) independently
+compares the certificate on the EXE and MSI to the requested thumbprint.
+The existing unsigned build remains available without certificate access.
+
 Revision 2026-09-06: `METIS-APPLICATION-001`
 replaces the demonstration's mandatory executable pair with one application
 entry. [ADR 0006](0006-application-entry.md) defines process-role dispatch and the

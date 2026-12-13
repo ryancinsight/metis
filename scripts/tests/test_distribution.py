@@ -15,6 +15,16 @@ from verification import workspace
 
 
 class DistributionTests(unittest.TestCase):
+    def test_start_menu_uses_verified_target_artwork(self):
+        target = pathlib.PureWindowsPath(r"C:\Installed, Apps\Métis.exe")
+        for field in ("", ",0", f"{target},0"):
+            with self.subTest(field=field):
+                distribution.verify_shortcut_icon(field, target)
+        for field in (None, ",1", f"{target},1", r"C:\Installer\MetisIcon,0",
+                      r"C:\Other\Métis.exe,0"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                distribution.verify_shortcut_icon(field, target)
+
     def test_demonstration_has_one_executable_with_exact_entry(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = pathlib.Path(temporary).resolve()

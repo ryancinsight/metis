@@ -2,13 +2,14 @@
 use crate::{
     Result,
     manifest::{self, Application, PAYLOAD_LIMIT},
-    process,
 };
+#[cfg(test)]
 use artifacts::{artifacts, targets};
 use serde::Serialize;
+use signing::Signer;
+#[cfg(test)]
+use std::collections::BTreeMap;
 use std::{
-    collections::BTreeMap,
-    ffi::OsString,
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
@@ -16,9 +17,11 @@ use std::{
 };
 
 pub(crate) mod artifacts;
+pub(crate) mod compiler;
 #[cfg(any(not(windows), test))]
 mod install;
 mod platform;
+pub(crate) mod signing;
 pub(crate) mod web;
 
 #[cfg(any(not(windows), test))]
@@ -36,9 +39,9 @@ pub(crate) enum OutputKind {
 }
 
 #[derive(Serialize)]
-struct Inventory {
+struct Inventory<'a> {
     schema: u32,
-    application: Application,
+    application: &'a Application,
     entry: String,
     files: Vec<FileRecord>,
     installer: Option<InstallerRecord>,
@@ -65,17 +68,41 @@ struct StagedPayload {
 }
 
 pub(crate) fn application(
-    application: Application,
+    application: &Application,
     root: &Path,
     output: &Path,
     kind: OutputKind,
+    signer: Option<&Signer>,
 ) -> Result<()> {
     if matches!(kind, OutputKind::Installer) && !supports_host_package() {
         return Err("package requires an x86-64 Windows, macOS or Linux host".into());
     }
-    let cargo_manifest = manifest::source(root, &application.cargo_manifest)?;
     #[cfg(windows)]
-    let icon = icon(&application, root)?;
+    return crate::windows::with_artwork(application, root, |art| {
+        stage(
+            application,
+            root,
+            output,
+            kind,
+            signer,
+            art.map(|files| files.resource.as_path()),
+            art.map(|files| files.ico.as_path()),
+        )
+    });
+    #[cfg(not(windows))]
+    stage(application, root, output, kind, signer, None)
+}
+
+fn stage(
+    application: &Application,
+    root: &Path,
+    output: &Path,
+    kind: OutputKind,
+    signer: Option<&Signer>,
+    resource: Option<&Path>,
+    #[cfg(windows)] icon: Option<&Path>,
+) -> Result<()> {
+    let cargo_manifest = manifest::source(root, &application.cargo_manifest)?;
     let output = absolute_output(output)?;
     if output.try_exists()? {
         return Err("output already exists; choose a new output directory".into());
@@ -88,10 +115,16 @@ pub(crate) fn application(
     }
     #[cfg(target_os = "linux")]
     if matches!(kind, OutputKind::Installer) {
-        platform::check_linux_paths(&application)?;
+        platform::check_linux_paths(application)?;
     }
-    let artifacts = compile(cargo_manifest, &application)?;
+    let artifacts = compiler::compile(
+        &cargo_manifest,
+        application,
+        resource,
+        compiler::Profile::Release,
+    )?;
     let entry = format!("{}{}", application.entry, std::env::consts::EXE_SUFFIX);
+    let executable_count = artifacts.len();
     let payload = artifacts
         .into_iter()
         .map(|(name, path)| (path, format!("{name}{}", std::env::consts::EXE_SUFFIX)))
@@ -103,23 +136,30 @@ pub(crate) fn application(
     fs::create_dir(&output)?;
     let portable = output.join("app");
     fs::create_dir(&portable)?;
-    let staged = stage_payload(&payload, &portable)?;
+    let mut staged = stage_payload(&payload, &portable)?;
+    if let Some(signer) = signer {
+        // The first N rows come only from Cargo's verified binary inventory.
+        // Resource names, including those ending in .exe, confer no authority.
+        for ((path, _), record) in staged
+            .entries
+            .iter()
+            .zip(&mut staged.files)
+            .take(executable_count)
+        {
+            signer.sign_and_verify(path)?;
+            record.bytes = fs::metadata(path)?.len();
+            record.sha256 = digest_file(path)?;
+        }
+        validate_payload(&staged.entries)?;
+    }
     #[cfg(windows)]
-    let installer = installer(
-        kind,
-        &application,
-        &output,
-        &entry,
-        icon.as_deref(),
-        &staged.files,
-        &staged.entries,
-    )?;
+    let installer = installer(kind, application, &output, &entry, icon, &staged, signer)?;
     #[cfg(not(windows))]
     let installer = installer(kind);
     #[cfg(windows)]
     let platform_package = platform_package(kind);
     #[cfg(not(windows))]
-    let platform_package = platform_package(kind, &application, &output, &entry, &staged.entries)?;
+    let platform_package = platform_package(kind, application, &output, &entry, &staged.entries)?;
     let inventory = Inventory {
         schema: 1,
         application,
@@ -188,8 +228,8 @@ fn installer(
     output: &Path,
     entry: &str,
     icon: Option<&Path>,
-    files: &[FileRecord],
-    staged: &[(PathBuf, String)],
+    staged: &StagedPayload,
+    signer: Option<&Signer>,
 ) -> Result<Option<InstallerRecord>> {
     if matches!(kind, OutputKind::Portable) {
         return Ok(None);
@@ -206,12 +246,15 @@ fn installer(
         arguments: &application.arguments,
         url_schemes: &application.url_schemes,
         file_associations: &application.file_associations,
-        files: staged,
+        files: &staged.entries,
         icon,
     };
     let product_code = crate::windows::build(&spec, &path)?;
+    if let Some(signer) = signer {
+        signer.sign_and_verify(&path)?;
+    }
     let (stored_code, stored_files) = crate::windows::inspect(&path)?;
-    if stored_code != product_code || stored_files.len() != files.len() {
+    if stored_code != product_code || stored_files.len() != staged.files.len() {
         return Err("installer inventory does not match staged application".into());
     }
     Ok(Some(InstallerRecord {
@@ -245,15 +288,6 @@ fn platform_package(
     Ok(Some(platform::build(application, output, entry, staged)?))
 }
 
-#[cfg(windows)]
-fn icon(application: &Application, root: &Path) -> Result<Option<PathBuf>> {
-    application
-        .icon
-        .as_deref()
-        .map(|path| manifest::icon_source(root, path))
-        .transpose()
-}
-
 fn validate_payload(payload: &[(PathBuf, String)]) -> Result<()> {
     let mut total = 0_u64;
     for (path, _) in payload {
@@ -269,47 +303,6 @@ fn validate_payload(payload: &[(PathBuf, String)]) -> Result<()> {
         }
     }
     Ok(())
-}
-
-fn compile(
-    cargo_manifest: PathBuf,
-    application: &Application,
-) -> Result<BTreeMap<String, PathBuf>> {
-    let cargo = process::tool("cargo")?;
-    let metadata_args = [
-        OsString::from("metadata"),
-        OsString::from("--no-deps"),
-        OsString::from("--format-version=1"),
-        OsString::from("--locked"),
-        OsString::from("--manifest-path"),
-        cargo_manifest.as_os_str().to_owned(),
-    ];
-    let metadata = process::capture(&cargo, &metadata_args, Duration::from_mins(1), &[])?;
-    let selected = targets(&metadata, application)?;
-    let mut args: Vec<OsString> = [
-        "build",
-        "--release",
-        "--locked",
-        "--message-format=json-render-diagnostics",
-        "--manifest-path",
-    ]
-    .into_iter()
-    .map(Into::into)
-    .collect();
-    if let Some(target) = cargo_target(std::env::consts::OS, std::env::consts::ARCH) {
-        args.insert(2, format!("--target={target}").into());
-    }
-    args.push(cargo_manifest.into_os_string());
-    for binary in &application.binaries {
-        args.extend([
-            OsString::from("--package"),
-            OsString::from(&binary.package),
-            OsString::from("--bin"),
-            OsString::from(&binary.bin),
-        ]);
-    }
-    let messages = process::capture(&cargo, &args, CARGO_BUILD_DEADLINE, &[])?;
-    artifacts(&messages, &selected)
 }
 
 fn cargo_target(os: &str, architecture: &str) -> Option<&'static str> {
@@ -396,7 +389,7 @@ pub(crate) fn digest_file(path: &Path) -> Result<String> {
     Ok(hex(&hash.finalize()))
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;
     let mut output = String::with_capacity(bytes.len() * 2);
     for byte in bytes {

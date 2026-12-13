@@ -1,6 +1,6 @@
 [package]
 name = "metis-cli"
-version.workspace = true
+version = "0.6.0"
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
@@ -31,8 +31,10 @@ toml.workspace = true
 [target.'cfg(windows)'.dependencies]
 # The WebView2 window `metis dev` opens for a browser application.
 metis-platform = { workspace = true, features = ["webview2"] }
+metis-ui-lang.workspace = true
 
 [dev-dependencies]
+metis-ui-lang.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

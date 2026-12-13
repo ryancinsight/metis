@@ -31,6 +31,10 @@ loader, and `serve` builds it and serves it on loopback, as the
 [starter](../metis-starter/README.md) shows. `completions` generates bash, fish,
 PowerShell or zsh output from the same command table as `--help`.
 
+On Windows, the native manifest's `icon` supplies executable and window artwork.
+Use [Windows icons and code signing](../../docs/manual/windows-identity.md)
+for artwork replacement, `--sign` and verification.
+
 See the [distribution manual](../../docs/manual/distribution.md) for the manifest,
 developer lifecycle, host prerequisites, installation verification and current
 target limits. Command documentation lives in that manual and `metis --help`. The binary does

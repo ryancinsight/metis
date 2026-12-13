@@ -1,5 +1,47 @@
 # Open capability and evidence risks
 
+## Windows application identity [minor]
+
+At `896d7904` the CLI copied an ICO and wrote a shortcut but never linked
+an executable icon. The public scaffold regression received a missing icon
+value. The signing regression received the old positional argument error.
+With PAL `d5b22e7e` the CLI supplies both resources and rejects invalid
+certificate selectors before opening the manifest.
+
+- The CLI test suite at `07446edc` runs 94 cases on macOS. A two-thread rerun passes
+  without the process leak indication seen once in the Apple link test.
+  The generated project runs through init, dev, build and package. Both
+  staged executables match their recorded size, SHA-256 and input echo.
+- LLVM RC and the Rust writer agree on every byte of the 8,676-byte
+  resource stream. LLD and llvm-readobj recover seven images and a
+  104-byte group directory in a resource-only x64 PE. Reordering entries
+  changes the linked data. Truncating the last image fails validation.
+- Review reproduced acceptance of corrupted IDAT data with a valid chunk
+  CRC. CI at `07446edc` rejected a direct decoder dependency and a test
+  that only asserted failure. The CLI now uses the existing ADR 0029 image
+  boundary. The test requires the Malformed classification for both the
+  damaged header and a missing Adler trailer with valid chunk checksums.
+  The Start Menu shortcut inherits the verified EXE icon. All 15 distribution
+  tests pass, including rejection of the obsolete shortcut override. Branded
+  Windows dev launches the executable directly and requires its runtime
+  DLLs on the search path. Custom Cargo runner support remains open.
+- At `07446edc` Windows MSVC Clippy passes for the CLI and its tests, platform
+  library and upstream PAL targets. Broader app and platform test builds
+  require Windows C headers for ring and alloca. No Windows desktop, MSI
+  install or signature run is available on this macOS host. Use the
+  [Windows workflow](docs/manual/windows-identity.md#verify-on-windows)
+  to check title-bar pixels, Alt+Tab, native reopen, WebView2, installed
+  resources, selected signer and final hashes. Inspect the visible surfaces
+  separately from the automated hidden-window handle checks.
+- Python discovery with `packaging` installed passes 487 of 488 tests.
+  The follow-wait input test reaches the Windows-only capture guard on
+  macOS. It also fails at `896d7904` with that same error.
+- Both locks resolve the paired [PAL commit](https://github.com/ryancinsight/Moirai/pull/823)
+  from GitHub. A fresh external consumer requesting
+  exact PAL 0.12.2 finds only 0.12.1 and earlier in the crates.io index.
+  Registry builds need the PAL release. Public trust, timestamps and
+  SmartScreen remain independent.
+
 ## Transition timing [patch]
 
 At `896d7904` the [public sampler](crates/metis-ui-lang/src/transition.rs)
@@ -90,7 +132,10 @@ The [main and scheduled publisher](.github/workflows/rust-release.yml)
 [selects](https://github.com/ryancinsight/atlas/blob/0e074f34e4ca63423c4e4ba86a39734269492555/.github/actions/crates-pending/crates_pending.py#L95-L131)
 missing versions of eligible packages. Comparing Cargo metadata against
 the sparse index found 12 missing versions on the 0.6.0 branch and none
-at main's versions. Keep all 14 manifests at 0.5.0 for this integration.
+at main's versions. Integration with `d27ce70c` preserves the 0.5.0 library
+versions, the unpublished 0.6.0 CLI, and Moirai PAL 0.12.2. The CLI enables
+WebView2 for Windows development and uses the same UI language dependency
+as main for validating application icons.
 The 0.6.0 changes are available from Git until the separate release.
 
 ## Native controls
