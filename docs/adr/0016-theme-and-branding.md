@@ -49,7 +49,25 @@ the ICO's entry table, dimensions and ranges. The existing
 before linking, including exact zlib completion even when all PNG chunk
 CRCs match. No browser or installer asset comes from a remote origin.
 
-On Windows the native CLI snapshots the declared ICO, links group 1 only
+### Default desktop artwork
+
+The desktop CLI embeds the starter artwork so omission needs no project
+file, network request or change to the manifest. An explicit override has
+priority and a failed read or decode rejects the build. Scaffolding alone
+would miss existing applications. The package writer records generated
+artwork alongside its launcher metadata. Apple bundles use the ICNS
+described in [ADR 0055](0055-apple-application-bundles.md). Linux keeps
+the first SVG or PNG and supplies the built-in PNG when neither exists.
+Generated filenames avoid resource directories with the same name.
+
+For an omitted Windows override, the compiler first inspects the ordinary
+entry executable with the [shell icon count query](https://learn.microsoft.com/windows/win32/api/shellapi/nf-shellapi-extracticonexw).
+Any application-owned group retains precedence, including named groups.
+An inspection error stops the build. Without a group the CLI links the
+entry again under the same deadline. The extra link preserves existing
+build-script ownership and keeps the signed payload immutable.
+
+On Windows the native CLI snapshots the declared or built-in ICO, links group 1 only
 into the entry executable and supplies the ICO to Installed Apps as
 `MetisIcon.ico`. The nonadvertised Start Menu shortcut inherits the EXE's
 icon. An explicit shortcut entry in the [MSI Icon table](https://learn.microsoft.com/windows/win32/msi/icon-table)

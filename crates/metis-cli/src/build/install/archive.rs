@@ -4,7 +4,6 @@ use crate::{Result, bounded_read, manifest};
 use std::path::{Component, Path};
 
 const BLOCK_BYTES: usize = 512;
-const MAX_FILES: usize = 4096;
 // The package payload is capped at 1 GiB; this additional bound covers USTAR
 // headers and the two end blocks without permitting an unbounded read.
 const MAX_ARCHIVE_BYTES: u64 = manifest::PAYLOAD_LIMIT + 8 * 1024 * 1024;
@@ -80,7 +79,7 @@ pub(super) fn parse(bytes: &[u8]) -> Result<Vec<ArchiveEntry<'_>>> {
             mode: u32::try_from(mode).map_err(|_| "USTAR mode is too large")?,
             bytes: &bytes[offset..end],
         });
-        if entries.len() > MAX_FILES {
+        if entries.len() > manifest::FILE_LIMIT {
             return Err("Linux archive contains too many files".into());
         }
         offset = end

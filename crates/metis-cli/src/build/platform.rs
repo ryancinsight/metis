@@ -2,6 +2,8 @@
 
 use super::FileRecord;
 #[cfg(any(not(windows), test))]
+mod artwork;
+#[cfg(any(not(windows), test))]
 mod desktop;
 #[cfg(any(not(windows), test))]
 mod file_associations;
@@ -119,7 +121,21 @@ fn macos_bundle(
         }
         records.push(super::copy(source, &target, relative, &mut bytes)?);
     }
-    let plist = info_plist(application, binaries, staged)?;
+    let icon = Platform::MacOs.artwork(application);
+    if let Some(mark) = icon.built_in {
+        let record = write_bytes(
+            &resource_directory.join(&icon.name),
+            format!("Contents/Resources/{}", icon.name),
+            mark,
+        )?;
+        bytes = bytes
+            .checked_add(record.bytes)
+            .ok_or("macOS bundle size overflow")?;
+        records.push(record);
+    } else {
+        crate::apple::icon::read_declared(&resource_directory.join(&icon.name))?;
+    }
+    let plist = info_plist(application, binaries, staged, &icon.name)?;
     let plist_record = write_bytes(
         &contents.join("Info.plist"),
         "Contents/Info.plist".to_owned(),
@@ -129,6 +145,9 @@ fn macos_bundle(
         .checked_add(plist_record.bytes)
         .ok_or("macOS bundle size overflow")?;
     records.push(plist_record);
+    if bytes > crate::manifest::PAYLOAD_LIMIT {
+        return Err("generated macOS bundle exceeds the payload limit".into());
+    }
 
     Ok(PlatformPackageRecord {
         format: "macos-app-bundle",
@@ -144,15 +163,17 @@ fn info_plist(
     application: &Application,
     binaries: &BTreeSet<String>,
     staged: &[(PathBuf, String)],
+    icon: &str,
 ) -> Result<String> {
     let entry = format!("{}{}", application.entry, std::env::consts::EXE_SUFFIX);
     if !binaries.contains(&entry) || !staged.iter().any(|(_, name)| name == &entry) {
         return Err("macOS bundle entry is absent from its staged binaries".into());
     }
     Ok(format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict><key>CFBundleDisplayName</key><string>{}</string><key>CFBundleExecutable</key><string>{}</string><key>CFBundleIdentifier</key><string>{}</string><key>CFBundleName</key><string>{}</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>{}</string><key>CFBundleVersion</key><string>{}</string>{}{}</dict></plist>\n",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict><key>CFBundleDisplayName</key><string>{}</string><key>CFBundleExecutable</key><string>{}</string><key>CFBundleIconFile</key><string>{}</string><key>CFBundleIdentifier</key><string>{}</string><key>CFBundleName</key><string>{}</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>{}</string><key>CFBundleVersion</key><string>{}</string>{}{}</dict></plist>\n",
         xml_escape(&application.name),
         xml_escape(&entry),
+        xml_escape(icon),
         xml_escape(&application.id),
         xml_escape(&application.name),
         xml_escape(&application.version),
@@ -174,6 +195,16 @@ fn linux_resource(id: &str, destination: &str) -> String {
 pub(super) fn check_linux_paths(application: &Application) -> Result<()> {
     for resource in &application.resources {
         split_tar_path(&linux_resource(&application.id, &resource.destination))?;
+    }
+    let icon = Platform::Linux.artwork(application);
+    split_tar_path(&linux_resource(&application.id, &icon.name))?;
+    let generated = 1
+        + usize::from(icon.built_in.is_some())
+        + usize::from(!application.file_associations.is_empty());
+    if application.binaries.len() + application.resources.len() + generated
+        > crate::manifest::FILE_LIMIT
+    {
+        return Err("generated Linux package exceeds the installer file limit".into());
     }
     split_tar_path(&desktop_path(&application.id))?;
     if !application.file_associations.is_empty() {
@@ -225,11 +256,19 @@ fn linux_archive(
         )?);
     }
     let desktop_path = desktop_path(&application.id);
-    let desktop = desktop_entry(application, entry);
+    let icon = Platform::Linux.artwork(application);
+    let icon_path = linux_resource(&application.id, &icon.name);
+    if let Some(mark) = icon.built_in {
+        records.push(archive.add_bytes(&icon_path, mark, 0o644)?);
+    }
+    let desktop = desktop_entry(application, entry, &icon_path);
     records.push(archive.add_bytes(&desktop_path, desktop.as_bytes(), 0o644)?);
     if let Some(package) = file_associations::mime_package(application) {
         let package_path = mime_path(&application.id);
         records.push(archive.add_bytes(&package_path, package.as_bytes(), 0o644)?);
+    }
+    if records.iter().map(|record| record.bytes).sum::<u64>() > crate::manifest::PAYLOAD_LIMIT {
+        return Err("generated Linux package exceeds the installer payload limit".into());
     }
     let (bytes, sha256) = archive.finish()?;
     Ok(PlatformPackageRecord {

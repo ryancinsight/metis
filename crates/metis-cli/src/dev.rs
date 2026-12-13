@@ -154,52 +154,58 @@ fn launch(
         .find(|binary| binary.bin == application.entry)
         .ok_or("entry binary is not declared")?;
     #[cfg(windows)]
-    let branded = if application.icon.is_some() {
+    let branded = {
         use crate::build::compiler::{Profile, compile};
         let result = crate::windows::with_artwork(application, root, |art| {
-            let mut paths = compile(
+            let mut compilation = compile(
                 manifest,
                 application,
-                art.map(|files| files.resource.as_path()),
+                Some(&art.resource),
                 Profile::Dev {
                     started,
                     limit: SINGLE_RUN_DEADLINE,
                 },
             )?;
-            paths
+            if !compilation.linked_icon {
+                // Preserve Cargo's runner for an application-owned icon.
+                return Ok(None);
+            }
+            compilation
+                .binaries
                 .remove(&binary.bin)
+                .map(Some)
                 .ok_or_else(|| "compiler omitted the development entry".into())
         });
         match result {
-            Ok(path) => Some(path),
+            Ok(path) => path,
             Err(error) if watcher.is_some() => {
                 eprintln!("metis dev: cannot build window application: {error}");
                 return Ok(RunOutcome::Exited(ProcessOutcome::Failed));
             }
             Err(error) => return Err(error),
         }
-    } else {
-        None
     };
     #[cfg(not(windows))]
     let branded: Option<PathBuf> = None;
     let (program, mut arguments) = if let Some(executable) = branded.as_deref() {
         (executable, Vec::new())
     } else {
-        (
-            cargo,
-            vec![
-                OsString::from("run"),
-                OsString::from("--locked"),
-                OsString::from("--manifest-path"),
-                manifest.as_os_str().to_owned(),
-                OsString::from("--package"),
-                OsString::from(&binary.package),
-                OsString::from("--bin"),
-                OsString::from(&binary.bin),
-                OsString::from("--"),
-            ],
-        )
+        let mut args = vec![OsString::from("run"), OsString::from("--locked")];
+        if let Some(target) =
+            crate::build::cargo_target(std::env::consts::OS, std::env::consts::ARCH)
+        {
+            args.push(format!("--target={target}").into());
+        }
+        args.extend([
+            OsString::from("--manifest-path"),
+            manifest.as_os_str().to_owned(),
+            OsString::from("--package"),
+            OsString::from(&binary.package),
+            OsString::from("--bin"),
+            OsString::from(&binary.bin),
+            OsString::from("--"),
+        ]);
+        (cargo, args)
     };
     arguments.extend(application.arguments.iter().map(OsString::from));
     let containment = if cfg!(windows) {

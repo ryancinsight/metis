@@ -2,7 +2,12 @@
 
 ## Set the application icon
 
-For a native project created by `metis init`, replace `application.ico`.
+If you omit `icon` and your application has no embedded icon, Métis uses its
+built-in mark. You need no local artwork. To customize a native project
+created by `metis init`, replace `application.ico`. To restore the built-in
+mark, remove the `icon` field. A declared missing or unreadable file fails
+the build.
+
 For an existing native project, set the top-level `icon` field in
 `metis.json` to a relative file path. For example, use
 `"icon": "assets/application.ico"`. The ICO can hold up to 16 static PNG
@@ -20,23 +25,31 @@ metis build metis.json portable
 metis package metis.json installer
 ```
 
-- The CLI links the icon into the entry EXE. Keep icon group 1 and its
-  one-based image ordinals available. If the application already links its
-  own icon, omit the manifest field or give the manifest sole ownership.
+- With an explicit ICO, the CLI links group 1 into the entry EXE. Reserve
+  group 1 and the one-based image ordinals for that purpose. Invalid
+  overrides fail before linking.
+- With no override, the CLI inspects the normal Cargo entry EXE for icon
+  groups. If absent, it links just that entry again with the built-in ICO.
+  Companion executables keep their own resources. When the application
+  already supplies artwork, the CLI preserves it and leaves the MSI
+  product icon unset. Use group 1 for the PAL title bar. For a matching
+  Installed Apps icon, give the manifest sole ownership of the ICO.
 - Apps built with Moirai PAL 0.12.2 use group 1 for the small title-bar
   icon and large Alt+Tab icon. Both the native surface and the WebView2
   parent use this path. Windows chooses the taskbar presentation. The
   notification area has a separate tray API.
 - The Start Menu shortcut inherits the installed EXE's first icon.
-  Installed Apps uses a copy of the original ICO in the MSI.
+  For CLI-linked icons, Installed Apps uses the same ICO in the MSI.
   A program that opens only a console has no Métis window frame.
 - Rebuild the application with the updated dependencies. Installing a new CLI
   alone cannot change a window already compiled with the previous PAL.
   A bare Cargo command does not read `metis.json`. Browser projects opened
   by `metis dev` use the Windows CLI host's own Métis mark. Their page
   favicon and macOS ICNS settings remain independent.
-- With a native Windows `icon`, `metis dev` runs the linked executable
-  directly. It supports apps that run from the Windows shell without a
+- When the CLI links either the default or a declared icon, `metis dev`
+  launches the executable directly. Projects that supply their own icon
+  group without a manifest override retain Cargo's runner. Direct launch
+  supports apps that run from the Windows shell without a
   custom Cargo runner. Put required runtime DLLs beside the executable
   or on PATH. Cargo's extra runtime search directories do not apply.
 
@@ -77,6 +90,9 @@ From the repository root run `cargo nextest run --locked -p metis-cli`
 and `python scripts/verify.py --install`. The first checks the hidden
 window and reopen. The second checks each embedded PNG against its source
 in the portable and installed EXE, plus shortcut and uninstall behavior.
+It also removes the starter's ICO and manifest override, then checks the
+development, portable and packaged EXEs, the MSI's selected icon stream,
+a custom override and an application-owned group at ordinal 101.
 To exercise an authorized test identity separately, run the following
 from a Windows SDK shell after building the CLI in release mode.
 

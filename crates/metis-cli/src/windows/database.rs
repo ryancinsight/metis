@@ -34,7 +34,7 @@ pub(super) fn check(status: u32, operation: &str) -> Result<(), Box<dyn Error>> 
     }
 }
 
-fn wide(value: &OsStr) -> Result<Vec<u16>, Box<dyn Error>> {
+pub(super) fn wide(value: &OsStr) -> Result<Vec<u16>, Box<dyn Error>> {
     let mut encoded: Vec<_> = value.encode_wide().collect();
     if encoded.contains(&0) {
         return Err("Windows Installer text contains NUL".into());

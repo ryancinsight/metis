@@ -1,28 +1,8 @@
 //! The freedesktop.org desktop entry that launches a Linux package.
 
 use crate::manifest::Application;
-use std::path::Path;
 
-pub(super) fn desktop_entry(application: &Application, entry: &str) -> String {
-    let icon = application.resources.iter().find_map(|resource| {
-        let extension = Path::new(&resource.destination).extension()?;
-        extension
-            .eq_ignore_ascii_case("svg")
-            .then(|| {
-                desktop_icon(&format!(
-                    "/usr/share/{}/{}",
-                    application.id, resource.destination
-                ))
-            })
-            .or_else(|| {
-                extension.eq_ignore_ascii_case("png").then(|| {
-                    desktop_icon(&format!(
-                        "/usr/share/{}/{}",
-                        application.id, resource.destination
-                    ))
-                })
-            })
-    });
+pub(super) fn desktop_entry(application: &Application, entry: &str, icon: &str) -> String {
     let mut output = format!(
         "[Desktop Entry]\nVersion=1.0\nType=Application\nName={}\nComment={} application\nExec=/usr/bin/{}",
         desktop_escape(&application.name),
@@ -49,11 +29,9 @@ pub(super) fn desktop_entry(application: &Application, entry: &str) -> String {
         }
         output.push('\n');
     }
-    if let Some(icon) = icon {
-        output.push_str("Icon=");
-        output.push_str(&icon);
-        output.push('\n');
-    }
+    output.push_str("Icon=/");
+    output.push_str(&desktop_icon(icon));
+    output.push('\n');
     output.push_str("Categories=Utility;\n");
     output
 }

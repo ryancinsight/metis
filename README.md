@@ -164,7 +164,9 @@ resources from one [application manifest](metis.json). The demonstration ships
 one `metis-app` executable; optional sidecars remain explicit manifest targets.
 The `metis` build tool is not part of the application payload. `metis build`
 stages a host-native portable application on Windows, macOS or Linux. On
-Windows x64, `metis package` adds a per-user MSI. The
+Windows x64, `metis package` adds a per-user MSI. The CLI supplies the
+[default Métis icon](docs/manual/distribution.md#desktop-icons) for Windows
+executables and windows, macOS bundles and Linux desktop launchers. The
 [Windows identity guide](docs/manual/windows-identity.md) covers the executable
 and title-bar icon, Installed Apps and optional Authenticode signing.
 See the [distribution manual](docs/manual/distribution.md) for the complete

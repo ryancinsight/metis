@@ -14,7 +14,7 @@ fn application() -> WebApplication {
 const MARK: &[u8] = include_bytes!("../../../../metis-starter/icons/application.icns");
 
 #[test]
-fn bundle_records_exact_declared_icon_and_removes_it_when_omitted() {
+fn bundle_records_declared_icon_and_restores_the_mark_when_omitted() {
     let _trace = capture();
     let _test = tracing::info_span!("apple_shell_icon").entered();
     let arrange = tracing::info_span!("arrange").entered();
@@ -27,13 +27,21 @@ fn bundle_records_exact_declared_icon_and_removes_it_when_omitted() {
     )
     .expect("real entry resource");
     let mut application = application();
+    // Rotate whole ICNS entries. Apple's decoder must preserve all ten
+    // representations, but the override must differ from the built-in bytes.
+    let mut custom = MARK.to_vec();
+    let size = u32::from_be_bytes(custom[12..16].try_into().expect("entry length"));
+    custom[8..].rotate_left(usize::try_from(size).expect("entry fits"));
+    assert_ne!(custom, MARK);
+    application.icon = Some("custom.icns".to_owned());
+    fs::write(root.join("custom.icns"), &custom).expect("custom artwork");
     let executable = std::env::current_exe().expect("real executable");
     let output = root.join("output");
     drop(arrange);
     let app = tracing::info_span!("act").in_scope(|| {
         bundle::create(
             &application,
-            &application_root(),
+            &root,
             &served,
             &executable,
             &output,
@@ -43,7 +51,7 @@ fn bundle_records_exact_declared_icon_and_removes_it_when_omitted() {
     });
     tracing::info_span!("assert").in_scope(|| {
         let icon = app.join("Contents/Resources/application.icns");
-        assert_eq!(fs::read(&icon).expect("packaged icon"), MARK);
+        assert_eq!(fs::read(&icon).expect("packaged icon"), custom);
         bundle::record(&application, &app, Target::Desktop).expect("inventory");
         let inventory: serde_json::Value = serde_json::from_slice(
             &fs::read(output.join("inventory.json")).expect("inventory bytes"),
@@ -57,7 +65,7 @@ fn bundle_records_exact_declared_icon_and_removes_it_when_omitted() {
                 file["destination"] == "metis-starter.app/Contents/Resources/application.icns"
             })
             .expect("icon record");
-        assert_eq!(record["bytes"], MARK.len());
+        assert_eq!(record["bytes"], custom.len());
         assert_eq!(
             record["sha256"],
             crate::build::digest_file(&icon).expect("icon digest")
@@ -67,7 +75,7 @@ fn bundle_records_exact_declared_icon_and_removes_it_when_omitted() {
     let app = tracing::info_span!("act", variant = "no_declared_icon").in_scope(|| {
         bundle::create(
             &application,
-            &application_root(),
+            &root,
             &served,
             &executable,
             &output,
@@ -76,11 +84,14 @@ fn bundle_records_exact_declared_icon_and_removes_it_when_omitted() {
         .expect("bundle without custom branding")
     });
     tracing::info_span!("assert", variant = "no_declared_icon").in_scope(|| {
-        assert!(!app.join("Contents/Resources/application.icns").exists());
+        assert_eq!(
+            fs::read(app.join("Contents/Resources/application.icns")).expect("default ICNS"),
+            MARK
+        );
         assert!(
-            !fs::read_to_string(app.join("Contents/Info.plist"))
+            fs::read_to_string(app.join("Contents/Info.plist"))
                 .expect("plist")
-                .contains("CFBundleIconFile")
+                .contains("<key>CFBundleIconFile</key><string>application.icns</string>")
         );
     });
     fs::remove_dir_all(root).expect("owned fixture cleanup");

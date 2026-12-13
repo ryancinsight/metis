@@ -85,8 +85,8 @@ pub(crate) fn application(
             output,
             kind,
             signer,
-            art.map(|files| files.resource.as_path()),
-            art.map(|files| files.ico.as_path()),
+            Some(&art.resource),
+            &art.ico,
         )
     });
     #[cfg(not(windows))]
@@ -100,7 +100,7 @@ fn stage(
     kind: OutputKind,
     signer: Option<&Signer>,
     resource: Option<&Path>,
-    #[cfg(windows)] icon: Option<&Path>,
+    #[cfg(windows)] icon: &Path,
 ) -> Result<()> {
     let cargo_manifest = manifest::source(root, &application.cargo_manifest)?;
     let output = absolute_output(output)?;
@@ -117,13 +117,14 @@ fn stage(
     if matches!(kind, OutputKind::Installer) {
         platform::check_linux_paths(application)?;
     }
-    let artifacts = compiler::compile(
+    let compilation = compiler::compile(
         &cargo_manifest,
         application,
         resource,
         compiler::Profile::Release,
     )?;
     let entry = format!("{}{}", application.entry, std::env::consts::EXE_SUFFIX);
+    let artifacts = compilation.binaries;
     let executable_count = artifacts.len();
     let payload = artifacts
         .into_iter()
@@ -153,7 +154,15 @@ fn stage(
         validate_payload(&staged.entries)?;
     }
     #[cfg(windows)]
-    let installer = installer(kind, application, &output, &entry, icon, &staged, signer)?;
+    let installer = installer(
+        kind,
+        application,
+        &output,
+        &entry,
+        compilation.linked_icon.then_some(icon),
+        &staged,
+        signer,
+    )?;
     #[cfg(not(windows))]
     let installer = installer(kind);
     #[cfg(windows)]
@@ -305,7 +314,7 @@ fn validate_payload(payload: &[(PathBuf, String)]) -> Result<()> {
     Ok(())
 }
 
-fn cargo_target(os: &str, architecture: &str) -> Option<&'static str> {
+pub(crate) fn cargo_target(os: &str, architecture: &str) -> Option<&'static str> {
     (os == "windows" && architecture == "x86_64").then_some("x86_64-pc-windows-msvc")
 }
 

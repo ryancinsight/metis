@@ -66,7 +66,9 @@ manifest. For macOS, preflight validates its bounded bytes and decodes it with
 Apple's icon tool before an existing output can be replaced. The bundle copies
 the validated bytes into `Contents/Resources/application.icns` and names that
 file in `CFBundleIconFile`. This field currently supplies macOS shell branding;
-iOS icon catalogs retain their separate mobile scope.
+iOS icon catalogs retain their separate mobile scope. When the field is
+absent, the CLI supplies the embedded starter ICNS and writes the same
+plist key. A rebuild after removing an override restores the mark.
 
 Development launches use the same signed bundle construction and its actual
 executable. AppKit therefore reads the same application identity and icon in

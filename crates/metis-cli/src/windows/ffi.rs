@@ -1,4 +1,4 @@
-//! Narrow Windows Installer and GUID ABI; declarations match Windows SDK 26100.
+//! Narrow Windows Installer, shell and GUID ABI; declarations match Windows SDK 26100.
 use std::ffi::c_void;
 
 #[repr(C)]
@@ -53,6 +53,17 @@ unsafe extern "system" {
         text: *const u16,
     ) -> u32;
     pub(super) fn MsiSummaryInfoPersist(summary: u32) -> u32;
+}
+
+#[link(name = "shell32")]
+unsafe extern "system" {
+    pub(super) fn ExtractIconExW(
+        path: *const u16,
+        index: i32,
+        large: *mut *mut c_void,
+        small: *mut *mut c_void,
+        count: u32,
+    ) -> u32;
 }
 
 #[link(name = "kernel32")]

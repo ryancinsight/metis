@@ -221,7 +221,7 @@ pub(super) fn info(application: &WebApplication, target: Target) -> String {
             "<key>MinimumOSVersion</key><string>{minimum}</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array><key>UILaunchScreen</key><dict/><key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict/></dict><key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>"
         )
     };
-    let icon = if target == Target::Desktop && application.icon.is_some() {
+    let icon = if target == Target::Desktop {
         format!(
             "<key>CFBundleIconFile</key><string>{}</string>",
             super::icon::FILE_NAME

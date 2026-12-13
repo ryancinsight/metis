@@ -19,12 +19,9 @@ pub(crate) struct Artwork {
 pub(crate) fn with_artwork<T>(
     application: &Application,
     root: &Path,
-    use_files: impl FnOnce(Option<&Artwork>) -> Result<T>,
+    use_files: impl FnOnce(&Artwork) -> Result<T>,
 ) -> Result<T> {
-    let Some(relative) = &application.icon else {
-        return use_files(None);
-    };
-    let (ico, resource) = manifest::icon_source(root, relative)?;
+    let (ico, resource) = manifest::icon_source(root, application.icon.as_deref())?;
     let dir = std::env::temp_dir()
         .canonicalize()?
         .join(format!("metis-icon-{}", guid()?));
@@ -40,7 +37,7 @@ pub(crate) fn with_artwork<T>(
             created.push(path);
             file.write_all(&bytes)?;
         }
-        use_files(Some(&files))
+        use_files(&files)
     })();
     let mut failure = None;
     for path in created {
@@ -58,5 +55,21 @@ pub(crate) fn with_artwork<T>(
         (Err(error), Some(cleanup)) => {
             Err(format!("{error}; icon cleanup failed: {cleanup}").into())
         }
+    }
+}
+
+/// Preserve all application-supplied groups, including non-ordinal names.
+/// The count query requests no icon handles and never launches the application.
+/// See <https://learn.microsoft.com/windows/win32/api/shellapi/nf-shellapi-extracticonexw>.
+pub(crate) fn has_entry_icon(executable: &Path) -> Result<bool> {
+    use super::{database::wide, ffi};
+    use std::{io, ptr};
+
+    let name = wide(executable.as_os_str())?;
+    // SAFETY: name is a live, terminated UTF-16 path. Index -1 with both
+    // arrays absent returns the number of RT_GROUP_ICON resources in the EXE.
+    match unsafe { ffi::ExtractIconExW(name.as_ptr(), -1, ptr::null_mut(), ptr::null_mut(), 0) } {
+        u32::MAX => Err(io::Error::last_os_error().into()),
+        count => Ok(count != 0),
     }
 }
