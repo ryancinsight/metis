@@ -92,6 +92,9 @@
 
 ### Fixed
 
+- [patch] Preserve pixel-center ties on diagonal CSS gradients, including
+  coincident stops, clipped boxes and negative turns ([#634](https://github.com/ryancinsight/metis/issues/634)).
+
 - [patch] Round linear transition colors and the symmetric ease-in-out
   midpoint using exact elapsed nanoseconds. Preserve premultiplied alpha
   until the final byte rounding ([#634](https://github.com/ryancinsight/metis/issues/634)).

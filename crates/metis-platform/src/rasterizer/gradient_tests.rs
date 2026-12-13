@@ -349,3 +349,6 @@ fn transparent_gradients_leave_the_surface_untouched() {
     );
     assert!((0..8).all(|y| (0..8).all(|x| fb.get_pixel(x, y) == background)));
 }
+
+#[path = "gradient/projection_tests.rs"]
+mod projection;

@@ -2,7 +2,8 @@
 //!
 //! Along a row the fraction is monotone in the column: it is two correctly
 //! rounded fused multiply-adds, each monotone in its addend, and the column
-//! enters only as an addend's term. The stop interval a fraction falls in is
+//! enters only as an addend's term. Division by the positive projection
+//! span also preserves this order. The stop interval a fraction falls in is
 //! monotone in the fraction because positions are nondecreasing. So when the
 //! first and last pixel of a run of columns fall in the same interval, every
 //! pixel between them does too, and the run interpolates without searching
@@ -107,11 +108,25 @@ impl PlacedGradient<'_> {
         let (runs, tail) = pixels.as_chunks_mut::<RUN>();
         let mut column = left;
         let run = u32::try_from(RUN).expect("invariant: a run is eight columns");
+        // Monotonicity also applies across runs. If both extremes of
+        // the full runs belong to one interval, search only once per row.
+        let interval = |column| self.gradient.interval(self.fraction(column, row));
+        if runs.len() > 1 {
+            let count = u32::try_from(runs.len()).expect("framebuffer width fits u32");
+            if let Interval::Between(index) = interval(left)
+                && interval(left + count * run - 1) == Interval::Between(index)
+            {
+                for pixels in runs {
+                    self.interpolate(pixels, row, column, index);
+                    column += run;
+                }
+                self.fill_each(tail, row, column);
+                return;
+            }
+        }
         for pixels in runs {
-            let first = self.gradient.interval(self.fraction(column, row));
-            let last = self
-                .gradient
-                .interval(self.fraction(column + (run - 1), row));
+            let first = interval(column);
+            let last = interval(column + (run - 1));
             match first {
                 Interval::Between(index) if first == last => {
                     self.interpolate(pixels, row, column, index);
@@ -145,10 +160,7 @@ impl PlacedGradient<'_> {
         // One pass per quantity over all lanes, so each loop is a vector op.
         let mut weights = [0.0; RUN];
         for (weight, offset) in weights.iter_mut().zip(OFFSETS) {
-            let fraction = self
-                .step
-                .1
-                .mul_add(row, self.step.0.mul_add(column + offset, self.origin));
+            let fraction = self.project(column + offset, row);
             *weight = (fraction - from.position) * from.inverse_span;
         }
         let mut packed = [0xff00_0000_u32; RUN];
