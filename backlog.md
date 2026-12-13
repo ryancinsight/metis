@@ -3,11 +3,11 @@
 <a id="METIS-STABLE-QUALIFICATION"></a>
 ## METIS-STABLE-QUALIFICATION — Metis stable-release qualification [patch]
 - [x] [patch] Supply the [default desktop icon](docs/manual/distribution.md#desktop-icons) in CLI 0.6.1 and preserve custom artwork.
-- [ ] [patch] Check the implicit Windows EXE and MSI resources and observe both window icon sizes on the [native host](gap_audit.md#default-desktop-icons-patch).
+- [x] [patch] Verify the default Windows EXE and MSI artwork and inspect the [title bars and shell icons](gap_audit.md#default-desktop-icons-patch).
 - [x] [minor] Implement [Windows icons and opt-in signing](docs/manual/windows-identity.md) in the CLI. Verify the resource bytes and reject invalid certificate selectors.
 - [x] [patch] Decode every PNG before linking and let nonadvertised Start Menu shortcuts inherit the installed EXE artwork.
 - [ ] [minor] Qualify custom Cargo runners and Cargo-provided DLL directories for branded Windows development launches.
-- [ ] [minor] Qualify native and WebView2 windows, the installed MSI and both Authenticode signatures on Windows with PAL 0.12.2. Keep trusted timestamps and public distribution separate.
+- [ ] [minor] Verify both Authenticode signatures on Windows with an authorized certificate. Keep trusted timestamps and public distribution separate.
 - [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
 - Status: todo; priority: verification
 - milestone: M-platform.

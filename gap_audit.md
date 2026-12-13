@@ -24,10 +24,26 @@ package regressions failed on that base. The CLI now carries its own mark.
   an isolated prefix and exercise spaces, a conflicting directory and the
   ID `applications`.
   The Windows and Linux CLI targets pass cross-target Clippy on macOS.
-  The [Windows workflow](docs/manual/windows-identity.md#verify-on-windows)
-  still needs native execution for the new default EXE, launcher, MSI
-  stream and preserved project-owned resource. Observe the title bar and
-  switcher separately. The Linux launcher still needs its native Gio run.
+- [Verification on main](https://github.com/ryancinsight/metis/actions/runs/49070949435)
+  at `a21d6287` passes 1,019 Windows tests in each of debug and release
+  with three skipped per profile. The default resources match all seven
+  image sizes in dev, build and package. The MSI stream matches the
+  8,391-byte ICO. The custom ICO and project-owned group 101 retain their
+  two sizes. MSI install, shortcut, uninstall and Linux Gio activation
+  and removal pass.
+- On 2026-12-13, visual inspection of the [packaged application](https://github.com/ryancinsight/metis/actions/runs/49074918474)
+  on Windows build 26100 at 96 DPI confirms the mark in File Explorer,
+  the taskbar, both [title bars](docs/manual/windows-identity.md#inspect-the-windows-icons)
+  and both Alt+Tab previews. The inspected EXE matches the distribution
+  inventory with SHA-256
+  `2690c95e21d4b10ece554c1ba5e50e444950a9f131c57c8c5283f1bb66ef67bc`.
+  This package declares its icon in the manifest.
+- A [separate build](https://github.com/ryancinsight/metis/actions/runs/49074772078)
+  from the same application sources omits the `icon` field and declares no
+  project resources. Its EXE contains all seven sizes. The Métis mark
+  appears in both title bars and both Alt+Tab previews. Both builds
+  return distinct small and large icon handles for each window.
+  Visual inspection covers the standard light Windows frame at 96 DPI.
 
 ## Windows application identity [minor]
 
@@ -56,12 +72,10 @@ certificate selectors before opening the manifest.
   DLLs on the search path. Custom Cargo runner support remains open.
 - At `07446edc` Windows MSVC Clippy passes for the CLI and its tests, platform
   library and upstream PAL targets. Broader app and platform test builds
-  require Windows C headers for ring and alloca. No Windows desktop, MSI
-  install or signature run is available on this macOS host. Use the
-  [Windows workflow](docs/manual/windows-identity.md#verify-on-windows)
-  to check title-bar pixels, Alt+Tab, native reopen, WebView2, installed
-  resources, selected signer and final hashes. Inspect the visible surfaces
-  separately from the automated hidden-window handle checks.
+  require Windows C headers for ring and alloca. The later
+  [desktop checks](#default-desktop-icons-patch) cover the unsigned MSI
+  and visible windows. Qualification with an authorized signing identity
+  remains open.
 - Python discovery with `packaging` installed passes 487 of 488 tests.
   The follow-wait input test reaches the Windows-only capture guard on
   macOS. It also fails at `896d7904` with that same error.
