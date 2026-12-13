@@ -94,6 +94,11 @@ DEVELOPMENT_BOUNDARIES = {
 
 def registry_boundary(package, dependency, source, kind=None, *, target=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
+    # Exact dyadic affine setup and integer scan conversion in the portable
+    # image renderer. Keep the arithmetic out of unrelated dependency graphs.
+    if dependency in ("num-bigint", "num-integer"):
+        return (package == "metis-ui-lang" and kind is None and target is None
+                and source == "registry+https://github.com/rust-lang/crates.io-index")
     # ADR 0014's UAX #29 segmenter also owns caret boundaries in native
     # fields. Keep this platform edge out of WASM, build and test dependencies.
     if (package, dependency) == ("metis-platform", "unicode-segmentation"):

@@ -38,5 +38,19 @@ class WorkspaceLockTests(unittest.TestCase):
         self.assertEqual(actual, f"wasm-bindgen {expected}")
 
 
+class AffineBoundaryTests(unittest.TestCase):
+    def test_exact_arithmetic_belongs_to_the_portable_image_renderer(self):
+        source = "registry+https://github.com/rust-lang/crates.io-index"
+        admits = workspace.registry_boundary
+        for name in ("num-bigint", "num-integer"):
+            with self.subTest(dependency=name):
+                self.assertTrue(admits("metis-ui-lang", name, source))
+                self.assertFalse(admits("metis-platform", name, source))
+                self.assertFalse(admits("metis-ui-lang", name, source, kind="build"))
+                self.assertFalse(admits("metis-ui-lang", name, source, kind="dev"))
+                self.assertFalse(admits("metis-ui-lang", name, source, target="cfg(unix)"))
+                self.assertFalse(admits("metis-ui-lang", name, "registry+https://example.invalid"))
+
+
 if __name__ == "__main__":
     unittest.main()
