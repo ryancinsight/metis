@@ -96,6 +96,14 @@ certificate selectors before opening the manifest.
   Registry builds need the PAL release. Public trust, timestamps and
   SmartScreen remain independent.
 
+## Device damage [patch]
+
+On `341af3f8`, moving a one-pixel fill from the minimum signed coordinate to the origin leaves a white pixel where a full repaint produces black. A line across the signed range loses its visible row. Recolor omits the origin, and expanding text padding can overflow before the renderer clips it.
+
+[The tests](crates/metis-ui-lang/src/layout/damage_limits.rs) compare clipped and fresh framebuffers in both directions. A region must contain both operands. Preserve a span of exactly `i32::MAX`, request full repaint for larger unions and check inclusive line spans before narrowing. For recolor, the full nonnegative device rectangle covers every allocatable framebuffer. Saturating rectangle union retains its public contract.
+
+[Issue 634](https://github.com/ryancinsight/metis/issues/634) also tracks logical units. Use the checked display scale multiplier for fonts. An accepted size needs at most 1,024,000 thousandths of a pixel. The layout tests check the last admitted step, the first rejection and multiplication overflow. Public angle and pixel-space types remain open.
+
 ## Diagonal gradient placement [patch]
 
 On `a21d6287`, the pixel centered at (3.5, 3.5) on an 8×8 square at

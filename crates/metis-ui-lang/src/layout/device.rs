@@ -111,7 +111,13 @@ pub(super) fn device_shadow(shadow: Shadow, display_scale: DisplayScale) -> Resu
 /// Returns a layout limit error when the scaled size exceeds
 /// [`TextSize::MAX`].
 pub(super) fn text_style(style: &ComputedStyle, display_scale: DisplayScale) -> Result<TextStyle> {
-    let pixels = f64::from(style.font_size) * f64::from(display_scale.milli()) / 1000.0;
+    // Keep the fractional pen size through the last division. A valid size
+    // has at most TextSize::MAX * ONE.milli() = 1,024,000 scale units,
+    // exactly representable in u32 and binary64.
+    let scaled = display_scale
+        .multiply(style.font_size)
+        .map_err(|_| limit_error("Text size exceeds the renderer's bound"))?;
+    let pixels = f64::from(scaled.milli()) / f64::from(DisplayScale::ONE.milli());
     let size = TextSize::new(pixels)
         .ok_or_else(|| limit_error("Text size exceeds the renderer's bound"))?;
     let weight = match style.font_weight {

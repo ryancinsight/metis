@@ -19,6 +19,7 @@
 - Order: confirm [provider and platform handoffs](docs/backlog/v1-release-checklist.md#dependency-and-delivery-gates) before counting an installed-host, consumer, or registry claim.
 - [x] Resolve the root and fuzz graphs to Moirai Crypto 0.12.1 and RSA 0.10.0 and remove the RSA advisory waiver ([PR #589](https://github.com/ryancinsight/metis/pull/589)).
 - [x] [patch] Use [bounded nanoseconds](gap_audit.md#transition-timing-patch) for CSS transitions. Verify linear and symmetric midpoint ties with translucent colors.
+- [x] [patch] Preserve [device damage](gap_audit.md#device-damage-patch) across extreme coordinates and keep fractional text sizes through layout.
 - [x] [patch] Preserve [diagonal gradient placement](gap_audit.md#diagonal-gradient-placement-patch) for opaque spans and translucent pixels. The public angle API still takes degrees.
 - [x] [patch] Share [native DPI rounding](gap_audit.md#webview-display-scale-patch) with the WebView2 startup argument. [#634](https://github.com/ryancinsight/metis/issues/634) remains open for angles, timeout units and coordinate types.
 - [x] [patch] Verify 0.5.1 layout, image sampling, translucent transitions, browser input bounds, inventory validation and packaging regressions against the [recorded cases](gap_audit.md#presentation-and-packaging-regressions).
