@@ -87,6 +87,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "aequitas"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b4aedc326da884bc86b113c379d5a3e723f376380d6ce16e38ada4b97dade6eb"
+dependencies = [
+ "eunomia",
+ "typenum",
+]
+
+[[package]]
 name = "aes"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -526,7 +536,7 @@ checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
 [[package]]
 name = "consus-compression"
 version = "0.5.0"
-source = "git+https://github.com/ryancinsight/consus.git#a54a772e3e8b08af2584959a3273ec462f89d2b1"
+source = "git+https://github.com/ryancinsight/consus.git#8aaa0c97adad458c93bef92762658fcc39d23173"
 dependencies = [
  "byteorder",
  "consus-core",
@@ -536,7 +546,7 @@ dependencies = [
 [[package]]
 name = "consus-core"
 version = "0.5.0"
-source = "git+https://github.com/ryancinsight/consus.git#a54a772e3e8b08af2584959a3273ec462f89d2b1"
+source = "git+https://github.com/ryancinsight/consus.git#8aaa0c97adad458c93bef92762658fcc39d23173"
 dependencies = [
  "byteorder",
  "smallvec",
@@ -555,7 +565,7 @@ dependencies = [
 [[package]]
 name = "consus-zip"
 version = "0.5.0"
-source = "git+https://github.com/ryancinsight/consus.git#a54a772e3e8b08af2584959a3273ec462f89d2b1"
+source = "git+https://github.com/ryancinsight/consus.git#8aaa0c97adad458c93bef92762658fcc39d23173"
 dependencies = [
  "consus-compression",
  "consus-core",
@@ -1034,10 +1044,10 @@ dependencies = [
 
 [[package]]
 name = "gaia-mesh"
-version = "0.8.3"
-source = "git+https://github.com/ryancinsight/gaia#a550bd0397119797a7dfaa3d0868d27b497a4372"
+version = "0.8.4"
+source = "git+https://github.com/ryancinsight/gaia#3a3f2819e9d6babf2f219450989c4ed2f8de452d"
 dependencies = [
- "aequitas",
+ "aequitas 0.5.0",
  "consus-zip",
  "eunomia",
  "geometry-predicates",
@@ -1416,9 +1426,9 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 [[package]]
 name = "leto"
 version = "0.52.2"
-source = "git+https://github.com/ryancinsight/leto.git#8bf7d38df7f5b9fdc974f2e5203a982a18a5538e"
+source = "git+https://github.com/ryancinsight/leto.git#c1f57cf2bc3e441876e44b8e548742a8ab5233f0"
 dependencies = [
- "aequitas",
+ "aequitas 0.6.0",
  "eunomia",
  "serde",
  "thiserror 2.0.21",
@@ -1747,7 +1757,7 @@ dependencies = [
 [[package]]
 name = "mnemosyne-arena"
 version = "0.7.2"
-source = "git+https://github.com/ryancinsight/Mnemosyne.git#4827aed05730f07adc624cbd0bb1b3f9fe072d09"
+source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
  "libc",
  "mnemosyne-backend",
@@ -1758,7 +1768,7 @@ dependencies = [
 [[package]]
 name = "mnemosyne-backend"
 version = "0.6.0"
-source = "git+https://github.com/ryancinsight/Mnemosyne.git#4827aed05730f07adc624cbd0bb1b3f9fe072d09"
+source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
  "mnemosyne-memory-core",
 ]
@@ -1766,12 +1776,12 @@ dependencies = [
 [[package]]
 name = "mnemosyne-build-util"
 version = "0.2.1"
-source = "git+https://github.com/ryancinsight/Mnemosyne.git#4827aed05730f07adc624cbd0bb1b3f9fe072d09"
+source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 
 [[package]]
 name = "mnemosyne-decay"
 version = "0.3.3"
-source = "git+https://github.com/ryancinsight/Mnemosyne.git#4827aed05730f07adc624cbd0bb1b3f9fe072d09"
+source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
  "mnemosyne-arena",
  "mnemosyne-backend",
@@ -1781,7 +1791,7 @@ dependencies = [
 [[package]]
 name = "mnemosyne-local"
 version = "0.7.0"
-source = "git+https://github.com/ryancinsight/Mnemosyne.git#4827aed05730f07adc624cbd0bb1b3f9fe072d09"
+source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
  "melinoe",
  "mnemosyne-arena",
@@ -1796,7 +1806,7 @@ dependencies = [
 [[package]]
 name = "mnemosyne-memory"
 version = "0.10.2"
-source = "git+https://github.com/ryancinsight/Mnemosyne.git#4827aed05730f07adc624cbd0bb1b3f9fe072d09"
+source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
  "mnemosyne-arena",
  "mnemosyne-backend",
@@ -1809,12 +1819,12 @@ dependencies = [
 [[package]]
 name = "mnemosyne-memory-core"
 version = "0.3.0"
-source = "git+https://github.com/ryancinsight/Mnemosyne.git#4827aed05730f07adc624cbd0bb1b3f9fe072d09"
+source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 
 [[package]]
 name = "mnemosyne-prof"
 version = "0.2.1"
-source = "git+https://github.com/ryancinsight/Mnemosyne.git#4827aed05730f07adc624cbd0bb1b3f9fe072d09"
+source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
  "backtrace",
  "mnemosyne-build-util",
@@ -1824,7 +1834,7 @@ dependencies = [
 [[package]]
 name = "moirai-async"
 version = "0.12.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "futures-io",
  "libc",
@@ -1840,7 +1850,7 @@ dependencies = [
 [[package]]
 name = "moirai-async-macros"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1850,7 +1860,7 @@ dependencies = [
 [[package]]
 name = "moirai-core"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "bytemuck",
  "libc",
@@ -1883,7 +1893,7 @@ dependencies = [
 [[package]]
 name = "moirai-executor"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "melinoe",
  "mnemosyne-memory",
@@ -1909,7 +1919,7 @@ dependencies = [
 [[package]]
 name = "moirai-pal"
 version = "0.12.2"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -1934,7 +1944,7 @@ dependencies = [
 [[package]]
 name = "moirai-parallel"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "melinoe",
  "moirai-core",
@@ -1945,7 +1955,7 @@ dependencies = [
 [[package]]
 name = "moirai-quic"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "moirai-async",
  "moirai-core",
@@ -1958,7 +1968,7 @@ dependencies = [
 [[package]]
 name = "moirai-runtime"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "moirai-core",
  "moirai-executor",
@@ -1973,7 +1983,7 @@ dependencies = [
 [[package]]
 name = "moirai-scheduler"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "loom",
  "mnemosyne-memory",
@@ -1985,7 +1995,7 @@ dependencies = [
 [[package]]
 name = "moirai-sync"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "libc",
  "moirai-core",
@@ -2007,7 +2017,7 @@ dependencies = [
 [[package]]
 name = "moirai-transport"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
  "bytemuck",
  "libc",
@@ -2019,7 +2029,7 @@ dependencies = [
 [[package]]
 name = "moirai-utils"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#d5b22e7e8187b3d5473b80ac497ff6d94df8f668"
+source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 
 [[package]]
 name = "moirai-webview"
