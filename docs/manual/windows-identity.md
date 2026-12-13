@@ -6,7 +6,9 @@ For a native project created by `metis init`, replace `application.ico`.
 For an existing native project, set the top-level `icon` field in
 `metis.json` to a relative file path. For example, use
 `"icon": "assets/application.ico"`. The ICO can hold up to 16 static PNG
-representations and must fit in 1 MiB. The project mark supplies 16, 24,
+representations and must fit in 1 MiB. Use the [native image format](../adr/0029-image-orientation.md)
+with at most eight bits per channel. Export without extra metadata such
+as color profiles, text or physical pixel spacing. The project mark supplies 16, 24,
 32, 48, 64, 128 and 256 pixel images.
 
 On Windows x64 with the MSVC toolchain, choose a new output directory

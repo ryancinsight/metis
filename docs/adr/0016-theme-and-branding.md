@@ -44,9 +44,10 @@ build copies the SVG, PNG alternate and multi-resolution ICO; `metis.json`
 declares all three destinations so portable and MSI payloads retain the
 resources. The optional manifest `icon` identifies the ICO used for native
 shell branding. The CLI validates the SVG's bounded root and path grammar and
-the ICO's entry table, PNG chunks, CRCs, dimensions and ranges. A bounded
-decoder reads every static image before linking to catch invalid compressed
-data with valid CRCs. No browser or installer asset comes from a remote origin.
+the ICO's entry table, dimensions and ranges. The existing
+[native decoder](0029-image-orientation.md) checks each bounded image
+before linking, including exact zlib completion even when all PNG chunk
+CRCs match. No browser or installer asset comes from a remote origin.
 
 On Windows the native CLI snapshots the declared ICO, links group 1 only
 into the entry executable and supplies the ICO to Installed Apps as

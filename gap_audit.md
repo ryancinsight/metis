@@ -8,7 +8,7 @@ value. The signing regression received the old positional argument error.
 With PAL `d5b22e7e` the CLI supplies both resources and rejects invalid
 certificate selectors before opening the manifest.
 
-- The CLI test suite runs 94 cases on macOS. A two-thread rerun passes
+- The CLI test suite at `07446edc` runs 94 cases on macOS. A two-thread rerun passes
   without the process leak indication seen once in the Apple link test.
   The generated project runs through init, dev, build and package. Both
   staged executables match their recorded size, SHA-256 and input echo.
@@ -17,12 +17,15 @@ certificate selectors before opening the manifest.
   104-byte group directory in a resource-only x64 PE. Reordering entries
   changes the linked data. Truncating the last image fails validation.
 - Review reproduced acceptance of corrupted IDAT data with a valid chunk
-  CRC. The unchanged regression now rejects it during bounded PNG decode.
+  CRC. CI at `07446edc` rejected a direct decoder dependency and a test
+  that only asserted failure. The CLI now uses the existing ADR 0029 image
+  boundary. The test requires the Malformed classification for both the
+  damaged header and a missing Adler trailer with valid chunk checksums.
   The Start Menu shortcut inherits the verified EXE icon. All 15 distribution
   tests pass, including rejection of the obsolete shortcut override. Branded
   Windows dev launches the executable directly and requires its runtime
   DLLs on the search path. Custom Cargo runner support remains open.
-- The Windows MSVC Clippy gate passes for the CLI and its tests, platform
+- At `07446edc` Windows MSVC Clippy passes for the CLI and its tests, platform
   library and upstream PAL targets. Broader app and platform test builds
   require Windows C headers for ring and alloca. No Windows desktop, MSI
   install or signature run is available on this macOS host. Use the
