@@ -295,7 +295,7 @@ class WorkflowContractTests(unittest.TestCase):
             "concurrency:",
             "cancel-in-progress:",
             "python scripts/verify.py --install",
-            "taiki-e/install-action@a6b2e2dcd845ddd7f509ce4f3ed3d922b80cc5d9",
+            "taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02",
             "cargo-nextest@0.9.143",
             "cargo-deny@0.20.2",
             "wasm-bindgen@0.2.129",

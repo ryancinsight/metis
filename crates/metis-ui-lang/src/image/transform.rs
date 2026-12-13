@@ -1,5 +1,8 @@
 //! Pixel-grid orientation strategies for raster placement.
 
+mod inverse;
+use inverse::Inverse;
+
 use metis_core::error::{ErrorCode, MetisError, Result};
 
 /// A finite, invertible affine mapping in normalized image coordinates.
@@ -35,15 +38,9 @@ impl AffineTransform {
             ));
         }
         let [a, b, c, d, tx, ty] = values;
-        let determinant = a.mul_add(d, -(b * c));
-        if determinant == 0.0 || !determinant.is_finite() {
-            return Err(transform_error("Affine transform linear part is singular"));
-        }
-        let inverse = inverse_coefficients(a, b, c, d, tx, ty, determinant);
-        if inverse.iter().any(|value| !value.is_finite()) {
-            return Err(transform_error("Affine transform inverse is not finite"));
-        }
-        Ok(Self { a, b, c, d, tx, ty })
+        let transform = Self { a, b, c, d, tx, ty };
+        transform.inverse().validate()?;
+        Ok(transform)
     }
 
     /// Returns the identity mapping.
@@ -65,25 +62,8 @@ impl AffineTransform {
         [self.a, self.b, self.c, self.d, self.tx, self.ty]
     }
 
-    pub(super) fn inverse(self) -> Self {
-        let determinant = self.a.mul_add(self.d, -(self.b * self.c));
-        let [a, b, c, d, tx, ty] = inverse_coefficients(
-            self.a,
-            self.b,
-            self.c,
-            self.d,
-            self.tx,
-            self.ty,
-            determinant,
-        );
-        Self { a, b, c, d, tx, ty }
-    }
-
-    pub(super) fn map(self, x: f64, y: f64) -> (f64, f64) {
-        (
-            self.a.mul_add(x, self.c.mul_add(y, self.tx)),
-            self.b.mul_add(x, self.d.mul_add(y, self.ty)),
-        )
+    pub(super) fn inverse(self) -> Inverse {
+        Inverse::new(self)
     }
 }
 
@@ -100,29 +80,6 @@ impl Eq for AffineTransform {}
 
 fn canonical_zero(value: f64) -> f64 {
     if value == 0.0 { 0.0 } else { value }
-}
-
-fn inverse_coefficients(
-    a: f64,
-    b: f64,
-    c: f64,
-    d: f64,
-    tx: f64,
-    ty: f64,
-    determinant: f64,
-) -> [f64; 6] {
-    let inverse_a = d / determinant;
-    let inverse_b = -b / determinant;
-    let inverse_c = -c / determinant;
-    let inverse_d = a / determinant;
-    [
-        inverse_a,
-        inverse_b,
-        inverse_c,
-        inverse_d,
-        -inverse_a.mul_add(tx, inverse_c * ty),
-        -inverse_b.mul_add(tx, inverse_d * ty),
-    ]
 }
 
 fn transform_error(message: &'static str) -> MetisError {

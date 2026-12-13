@@ -1,5 +1,17 @@
 # Open capability and evidence risks
 
+## Windows gate tools [patch]
+
+A [cold Windows QUIC run](https://github.com/ryancinsight/metis/actions/runs/49101786433/job/151041341883) failed extracting cargo-binstall without unzip.
+Pin [install-action v2.91.1](https://github.com/taiki-e/install-action/blob/062d82859d20a0f57c83c675991076a8024f2d02/main.sh#L222-L228) for the two Windows jobs. It supports 7-Zip and has checksums for the existing tool versions.
+
+## Affine image placement [patch]
+
+Seven of eleven public regressions fail on `c8692b93`, including a rank-one matrix of 0.1 values.
+Compensated products still clip (1/30, 0) at the centre (1/6, 3/10).
+The [integer scan](crates/metis-ui-lang/src/image/transform/inverse.rs) passes 228 UI tests and 22 doctests including [both counter widths](crates/metis-ui-lang/tests/presentation/affine.rs).
+The 0.5.1 registry and browser checks remain separate.
+
 ## Default desktop icons [patch]
 
 CLI 0.6.1 builds on `9f0cd8dc`. The starter already had artwork but native

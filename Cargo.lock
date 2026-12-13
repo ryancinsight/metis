@@ -1701,6 +1701,8 @@ dependencies = [
  "jpeg-encoder",
  "metis-core",
  "metis-platform",
+ "num-bigint",
+ "num-integer",
  "png",
  "tracing",
  "tracing-subscriber",

@@ -347,28 +347,13 @@ impl ImagePlacement {
         };
 
         let inverse = transform.inverse();
-        let destination_width = f64::from(self.destination.width);
-        let destination_height = f64::from(self.destination.height);
         let image_width = u64::from(self.image.width());
         let pixels = self.image.pixels();
-        for y in clip_top..clip_bottom {
-            let local_y = (f64::from(i32::try_from(y).expect("invariant: framebuffer y fits i32"))
-                - f64::from(self.destination.y)
-                + 0.5)
-                / destination_height;
-            for x in clip_left..clip_right {
-                let local_x =
-                    (f64::from(i32::try_from(x).expect("invariant: framebuffer x fits i32"))
-                        - f64::from(self.destination.x)
-                        + 0.5)
-                        / destination_width;
-                let (source_x, source_y) = inverse.map(local_x, local_y);
-                let Some(source_x) = normalized_source_index(source_x, self.source.width) else {
-                    continue;
-                };
-                let Some(source_y) = normalized_source_index(source_y, self.source.height) else {
-                    continue;
-                };
+        inverse.visit(
+            self.source,
+            self.destination,
+            (clip_left, clip_top, clip_right, clip_bottom),
+            |x, y, source_x, source_y| {
                 let selected_x = i64::from(self.source.x) + source_x;
                 let selected_y = i64::from(self.source.y) + source_y;
                 let color = pixel_at(pixels, selected_x, selected_y, image_width);
@@ -377,8 +362,8 @@ impl ImagePlacement {
                     i32::try_from(y).expect("invariant: clipped framebuffer y fits i32"),
                     color,
                 );
-            }
-        }
+            },
+        );
     }
 
     fn render_with<M: ImageMapper>(&self, framebuffer: &mut Framebuffer) {
@@ -437,22 +422,6 @@ fn pixel_at(pixels: &[Color], selected_x: i64, selected_y: i64, image_width: u64
     *pixels
         .get(source_index)
         .expect("invariant: validated crop maps inside image storage")
-}
-
-fn normalized_source_index(value: f64, extent: i32) -> Option<i64> {
-    if !value.is_finite() || !(0.0..1.0).contains(&value) {
-        return None;
-    }
-    let scaled = value * f64::from(extent);
-    if !scaled.is_finite() || scaled < 0.0 || scaled >= f64::from(extent) {
-        return None;
-    }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "the normalized range proves the floored index is nonnegative and below the i32 extent"
-    )]
-    let index = scaled.floor() as i64;
-    Some(index)
 }
 
 fn image_error(message: impl Into<String>) -> MetisError {

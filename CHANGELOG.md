@@ -102,6 +102,10 @@
 
 ### Fixed
 
+- [patch] Reject exactly singular affine image placements and inverse overflow.
+  Preserve nearest-neighbor texel boundaries for translated, clipped and
+  nearly dependent transforms, including subnormal coefficients.
+
 - [patch] Repaint the full surface if changed device coordinates exceed a
   rectangle's range. Keep fractional font sizes through scaling and clamp
   text padding at coordinate limits ([#634](https://github.com/ryancinsight/metis/issues/634)).

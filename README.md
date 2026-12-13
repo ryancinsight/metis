@@ -228,7 +228,9 @@ journey.
 Runtime crates keep direct third-party dependencies at bounded contract
 surfaces: `metis-cli` and `metis-app` use Serde and `serde_json` for manifests
 and IPC, `metis-ui-lang` uses `png`, `flate2` and `jpeg-encoder` for bounded
-image assets, `metis-web` uses `unicode-segmentation` for browser text policy,
+image assets and `num-bigint` and `num-integer` for
+[exact nearest-neighbor affine placement](crates/metis-ui-lang/src/image/transform/inverse.rs),
+`metis-web` uses `unicode-segmentation` for browser text policy,
 `metis-platform` uses winit and softbuffer for macOS and Linux desktop windows,
 and `metis-python` uses PyO3. Atlas providers
 have transitive dependencies; the gate records the actual graph instead of
