@@ -50,6 +50,8 @@
 
 ### Fixed
 
+- [patch] Compile the Windows display-scale argument only for WebView2
+  builds and tests. Native-only binaries omit the unused helper.
 - [patch] Resolve fresh Git consumers of `metis-platform` against the verified
   Hermes SIMD 0.11 revision. The default branch moved beyond the previous
   0.10 requirement.

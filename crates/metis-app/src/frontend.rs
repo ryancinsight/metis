@@ -17,7 +17,7 @@ mod webview;
 #[cfg(any(all(windows, feature = "webview2"), test))]
 #[path = "frontend/webview/protocol.rs"]
 mod webview_protocol;
-#[cfg(any(windows, test))]
+#[cfg(any(all(windows, feature = "webview2"), test))]
 #[path = "frontend/webview/scale.rs"]
 mod webview_scale;
 

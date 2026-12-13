@@ -24,7 +24,8 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Verify a resized X11 form with keyboard and pointer input, two ordered calculations and three audit records. Recheck Wayland at 2× and Chromium at both scales after integrating main.
 - [x] [patch] Execute [Win32 input verification](../../scripts/windows_native_input.py) on [eadf9218](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162) and confirm active window ownership, changed pixels and the same ordered results.
 - [ ] [minor] Run the [desktop matrix](../../.github/workflows/native-transport.yml) and record interactive captures on unlocked desktops for [#629](https://github.com/ryancinsight/metis/issues/629).
-- [ ] [minor] Qualify installed hosts and authorize the workspace release before main integration. The pending publisher can select all eligible workspace crates.
+- [x] [patch] Verify the [native integration](../../gap_audit.md#native-integration-review) keeps main's package versions and the Windows build passes strict Clippy with and without WebView2.
+- [ ] [minor] Qualify installed hosts and obtain release authorization before changing workspace versions. The pending publisher can select all eligible workspace crates.
 - [x] [minor] Check the [automatic canvas](https://github.com/ryancinsight/metis/pull/661) for idle stability, coalescing, reset and cancellation in Chrome at device scales 1 and 2.
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
 - [x] [minor] Check fractional markers against independent chord samples, translated clipping, opacity, integer disks and rejected geometry in [#668](https://github.com/ryancinsight/metis/pull/668).
@@ -52,7 +53,7 @@ each external hold with an owner and an observable re-open condition.
 
 ## Release baseline
 
-- The [workspace manifest](../../Cargo.toml) puts all 14 packages at the local `0.6.0` candidate.
+- The [workspace manifest](../../Cargo.toml) puts all 14 packages at `0.5.0`.
   The root integration package is [published at 0.5.0](https://crates.io/crates/metis-ui/0.5.0)
   and retains the `metis` import. The [manifest history](https://github.com/ryancinsight/metis/commits/main/Cargo.toml)
   starts at `0.1.0`. First-parent snapshots then show `0.2.0`, `0.2.1`,
@@ -120,9 +121,9 @@ integration package owns cross-crate checks at each minor boundary.
 
 The [Rust caller](../../.github/workflows/rust-release.yml) explicitly lists ten
 packages for named validation/tag release. The registry baseline also contains
-`metis-starter` and `metis-webview-page` at `0.5.0`. Both also meet the version and ownership criteria of
-the [pending publisher](../../gap_audit.md#native-application-automation).
-Keep main integration separate from local version qualification. The
+`metis-starter` and `metis-webview-page` at `0.5.0`. An unreleased version bump
+can also select those two through the [pending publisher](../../gap_audit.md#native-integration-review).
+Keep main integration separate from version qualification. The
 [Python caller](../../.github/workflows/python-release.yml) uses
 `metis-ui-v<version>` and the PyPI `metis-ui` distribution. Confirm first-upload
 status and the existing publisher binding from primary evidence. A

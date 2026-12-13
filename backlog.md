@@ -22,6 +22,7 @@
 - [x] [patch] Verify the platform and markup candidate archives against [published Moirai PAL 0.12.1](https://crates.io/crates/moirai-pal/0.12.1).
 - [ ] [patch] Reconcile package versions before release. Public metis-platform 0.5.0 still lacks the Eunomia derive feature. Repeat the [registry consumer](gap_audit.md#presentation-and-packaging-regressions) after the coordinated release.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
+- [x] [patch] Check [native-only Windows compilation](gap_audit.md#native-integration-review) with WebView2 disabled after combining the display-scale change with the desktop host.
 - [x] [patch] Pin [Hermes SIMD 0.11](gap_audit.md#native-controls) for clean native control consumers. Confirm its registry availability separately before release.
 - [x] [minor] Compose [native controls](crates/metis-platform/src/native/controls/design.md) in the retained host. Verify input, focus, exact slider steps and redraws through the public driver. Track the shared DOM lifecycle separately in METIS-COMPONENT-001.
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
@@ -87,7 +88,9 @@
 - Coeus0.13 remains with its owner and separately blocks the prepared RITK
   cases. Miri stays deferred. Incoming RITK requirements already admit Metis0.5.
 
-The published platform is 0.5.0. The workspace targets 0.6.0.
+The workspace retains the published 0.5.0 versions until the separate
+[0.6.0 release](gap_audit.md#native-integration-review). Use the Git revision
+for the unreleased native controls.
 
 ## M-platform: restricted desktops on every host — needs: none
 - exit: Windows, macOS, and Linux hosts run the restricted desktop behind their OS boundaries; the mobile matrix is decided; the WebView page lifecycle is Rust-owned.

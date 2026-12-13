@@ -63,6 +63,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
         with:
           toolchain: 1.97.0
+          components: clippy
+      - name: Lint native builds with the embedded runtime disabled
+        run: cargo clippy --locked -p metis-app --no-default-features --features desktop-tests --all-targets -- -D warnings
       - name: Verify the native app excludes embedded web runtimes
         shell: bash
         run: |

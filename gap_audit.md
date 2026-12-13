@@ -60,6 +60,28 @@ commit passes the offscreen toggle and AppKit checks. It builds without
 embedded browser dependencies on the Mac and passes strict Clippy on all
 three target triples. These results precede the merge of the clipboard change.
 
+## Native integration review
+
+[patch] Combining the [desktop candidate](https://github.com/ryancinsight/metis/actions/runs/49017192123)
+with main at `e7d48da3` compiled the new Windows display-scale helper in
+a binary with no embedded runtime. On `ef25752a` strict Clippy reported
+unused `webview_scale::argument`. Use the same feature and test condition
+as the WebView protocol. Both configurations pass the Windows target check.
+The [desktop jobs](.github/workflows/native-transport.yml) now lint the
+native-only build on every OS before driving it.
+
+```sh
+cargo clippy --locked -p metis-app --target x86_64-pc-windows-msvc --no-default-features --features desktop-tests --all-targets -- -D warnings
+cargo clippy --locked -p metis-app --target x86_64-pc-windows-msvc --all-targets -- -D warnings
+```
+
+The [main and scheduled publisher](.github/workflows/rust-release.yml)
+[selects](https://github.com/ryancinsight/atlas/blob/0e074f34e4ca63423c4e4ba86a39734269492555/.github/actions/crates-pending/crates_pending.py#L95-L131)
+missing versions of eligible packages. Comparing Cargo metadata against
+the sparse index found 12 missing versions on the 0.6.0 branch and none
+at main's versions. Keep all 14 manifests at 0.5.0 for this integration.
+The 0.6.0 changes are available from Git until the separate release.
+
 ## Native controls
 
 [minor] 0.6.0, 2026-12-12. On `d13a48e0`, importing
@@ -251,15 +273,10 @@ bitmaps and a 200 × 160 element screenshot. These results leave Firefox,
 WebKit, installed native windows and [Safari file admission](https://github.com/ryancinsight/metis/issues/664)
 open.
 
-**Publication hold.** A clean consumer requiring `metis-platform = "=0.6.0"`
-finds only 0.5.0 on crates.io. All twelve publishable manifests advance
-together. The [main and scheduled jobs](.github/workflows/rust-release.yml)
-use Atlas [selection](https://github.com/ryancinsight/atlas/blob/0e074f34e4ca63423c4e4ba86a39734269492555/.github/actions/crates-pending/crates_pending.py#L95-L131).
-The sparse index lacks 0.6.0 for all twelve. The owners API lists ryancinsight
-for both metis-starter and metis-webview-page, so those two qualify for
-selection despite their absence from the named release list. Coordinate
-release approval before main integration. Refresh registry and consumer
-evidence after any authorized publication.
+**Publication hold.** [Version selection](#native-integration-review) also
+covers metis-starter and metis-webview-page despite their absence from
+the named release list. Coordinate release approval before advancing the
+workspace version. Refresh registry and consumer evidence after publication.
 
 ## Browser canvas and clipboard [patch]
 
