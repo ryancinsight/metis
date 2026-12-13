@@ -52,5 +52,21 @@ class AffineBoundaryTests(unittest.TestCase):
                 self.assertFalse(admits("metis-ui-lang", name, "registry+https://example.invalid"))
 
 
+class WindowsInstallerTests(unittest.TestCase):
+    def test_windows_jobs_pin_a_checksum_installer_with_native_zip_extraction(self):
+        workflows = SCRIPTS.parent / ".github" / "workflows"
+        pin = "taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02"
+        for name, anchor, tool in (
+            ("native-transport.yml", "name: Metis QUIC", "nextest@0.9.143"),
+            ("ci.yml", "name: Install pinned gate tools", "cargo-nextest@0.9.143"),
+        ):
+            with self.subTest(workflow=name):
+                job = (workflows / name).read_text(encoding="utf-8").split(anchor, 1)[1]
+                step = job.split("uses: taiki-e/install-action@", 1)[1].split("\n      - ", 1)[0]
+                self.assertEqual(step.split()[0], pin.split("@")[1])
+                self.assertIn(tool, step)
+                self.assertIn("checksum: true", step)
+
+
 if __name__ == "__main__":
     unittest.main()

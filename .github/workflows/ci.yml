@@ -175,7 +175,7 @@ jobs:
         shell: pwsh
         run: rustup run 1.97.0 cargo fetch --locked --manifest-path Cargo.toml
       - name: Install pinned gate tools
-        uses: taiki-e/install-action@a6b2e2dcd845ddd7f509ce4f3ed3d922b80cc5d9 # v2.84.0
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: |
             cargo-nextest@0.9.143
