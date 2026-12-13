@@ -7,6 +7,8 @@
 - [patch] Supply the Métis mark when desktop artwork is omitted. Preserve
   application-owned Windows icon groups, macOS ICNS overrides and Linux
   launcher resources. Resolve spaces in installed Linux icon paths.
+- [patch] Restore the standalone archive parser build by sharing the CLI's
+  4,096-file package limit with its test harness.
 
 ## [0.6.0] - Unreleased
 
@@ -96,6 +98,9 @@
 ## [0.5.1] - Unreleased
 
 ### Fixed
+
+- [patch] Preserve pixel-center ties on diagonal CSS gradients, including
+  coincident stops, clipped boxes and negative turns ([#634](https://github.com/ryancinsight/metis/issues/634)).
 
 - [patch] Round linear transition colors and the symmetric ease-in-out
   midpoint using exact elapsed nanoseconds. Preserve premultiplied alpha

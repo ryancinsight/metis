@@ -24,10 +24,37 @@ package regressions failed on that base. The CLI now carries its own mark.
   an isolated prefix and exercise spaces, a conflicting directory and the
   ID `applications`.
   The Windows and Linux CLI targets pass cross-target Clippy on macOS.
-  The [Windows workflow](docs/manual/windows-identity.md#verify-on-windows)
-  still needs native execution for the new default EXE, launcher, MSI
-  stream and preserved project-owned resource. Observe the title bar and
-  switcher separately. The Linux launcher still needs its native Gio run.
+- [Verification on main](https://github.com/ryancinsight/metis/actions/runs/49070949435)
+  at `a21d6287` passes 1,019 Windows tests in each of debug and release
+  with three skipped per profile. The default resources match all seven
+  image sizes in dev, build and package. The MSI stream matches the
+  8,391-byte ICO. The custom ICO and project-owned group 101 retain their
+  two sizes. MSI install, shortcut, uninstall and Linux Gio activation
+  and removal pass.
+- On 2026-12-13, visual inspection of the [packaged application](https://github.com/ryancinsight/metis/actions/runs/49074918474)
+  on Windows build 26100 at 96 DPI confirms the mark in File Explorer,
+  the taskbar, both [title bars](docs/manual/windows-identity.md#inspect-the-windows-icons)
+  and both Alt+Tab previews. The inspected EXE matches the distribution
+  inventory with SHA-256
+  `2690c95e21d4b10ece554c1ba5e50e444950a9f131c57c8c5283f1bb66ef67bc`.
+  This package declares its icon in the manifest.
+- A [separate build](https://github.com/ryancinsight/metis/actions/runs/49074772078)
+  from the same application sources omits the `icon` field and declares no
+  project resources. Its EXE contains all seven sizes. The Métis mark
+  appears in both title bars and both Alt+Tab previews. Both builds
+  return distinct small and large icon handles for each window.
+  Visual inspection covers the standard light Windows frame at 96 DPI.
+- The [full verification run](https://github.com/ryancinsight/metis/actions/runs/49075483501/job/150958413272)
+  exposed a compile error from the Linux icon change. The archive reader
+  began using `manifest::FILE_LIMIT` but its standalone build imported
+  only the byte limit and path validator. Both builds now use the same
+  payload module. On `nightly-2026-08-01`, `cargo check --locked
+  --manifest-path fuzz/Cargo.toml --all-targets` reproduced E0425 before
+  the fix and passes afterward. For USTAR archives generated with Python
+  `tarfile`, `archive_file_count` returns 4,095 and 4,096 for the two
+  accepted counts and rejects 4,097 entries. The CLI preflight test
+  checks 4,096 and 4,097 total entries for each icon source. The
+  generated PNG needs one extra slot. All 98 CLI tests pass on macOS.
 
 ## Windows application identity [minor]
 
@@ -56,12 +83,10 @@ certificate selectors before opening the manifest.
   DLLs on the search path. Custom Cargo runner support remains open.
 - At `07446edc` Windows MSVC Clippy passes for the CLI and its tests, platform
   library and upstream PAL targets. Broader app and platform test builds
-  require Windows C headers for ring and alloca. No Windows desktop, MSI
-  install or signature run is available on this macOS host. Use the
-  [Windows workflow](docs/manual/windows-identity.md#verify-on-windows)
-  to check title-bar pixels, Alt+Tab, native reopen, WebView2, installed
-  resources, selected signer and final hashes. Inspect the visible surfaces
-  separately from the automated hidden-window handle checks.
+  require Windows C headers for ring and alloca. The later
+  [desktop checks](#default-desktop-icons-patch) cover the unsigned MSI
+  and visible windows. Qualification with an authorized signing identity
+  remains open.
 - Python discovery with `packaging` installed passes 487 of 488 tests.
   The follow-wait input test reaches the Windows-only capture guard on
   macOS. It also fails at `896d7904` with that same error.
@@ -70,6 +95,23 @@ certificate selectors before opening the manifest.
   exact PAL 0.12.2 finds only 0.12.1 and earlier in the crates.io index.
   Registry builds need the PAL release. Public trust, timestamps and
   SmartScreen remain independent.
+
+## Diagonal gradient placement [patch]
+
+On `a21d6287`, the pixel centered at (3.5, 3.5) on an 8×8 square at
+45° falls below the midpoint. The black-to-white ramp gives 127 instead
+of 128 and the coincident midpoint stops give black instead of white.
+
+The [raster tests](crates/metis-platform/src/rasterizer/gradient/projection_tests.rs)
+compare all four diagonals, negative and multiple turns, clipped rectangles,
+a full-range signed extent and the representable neighbors of a hard edge.
+Center the coordinates before projection. Test a hard edge at the center
+of a 3×3 box for every integer angle in a turn and the two angles adjacent
+to −90°. Use one final division for every direction. The axes also retain
+exact half-pixel distances, including the 195.5 channel tie at 23/30. The [span tests](crates/metis-platform/src/rasterizer/gradient/span_tests.rs)
+compare the optimized runs with the scalar result. General stop interpolation
+still operates on binary64 fractions. [Issue 634](https://github.com/ryancinsight/metis/issues/634)
+retains the public angle and pixel-unit contracts.
 
 ## Transition timing [patch]
 
@@ -183,9 +225,9 @@ The gate now checks the owning package, registry, normal dependency kind
 and non-WASM Cargo target. The standalone archive build separately fails
 on unmodified `a21d6287` because the CLI file limit is missing from its
 manifest module. [PR #685](https://github.com/ryancinsight/metis/pull/685)
-owns that repair.
+fixes the archive build and is included in main at `341af3f8`.
 
-The local desktop suite passes 202 cases, including 23 control tests.
+On that base the local desktop suite passes 207 cases, including 23 control tests.
 The [form](crates/metis-platform/examples/native_form.rs) opens an AppKit
 window, edits text, previews and commits a choice, changes a radio button,
 switches pages by pointer and resets an inactive field. The existing
@@ -202,7 +244,10 @@ the form passes on [AppKit](https://github.com/ryancinsight/metis/actions/runs/4
 [Win32](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725356),
 and [X11 and Wayland](https://github.com/ryancinsight/metis/actions/runs/49075894257/job/150959725402).
 WebView2, Chromium, Firefox, Safari and cross-engine text geometry also
-pass in that run. The two build failures above block the overall gate.
+pass in that run. The two build failures above blocked that revision.
+The [combined Windows gate](https://github.com/ryancinsight/metis/actions/runs/49076335791/job/150961129231)
+passes with both repairs. A separate Git consumer checks cell coverage,
+gutters, disjointness and idle damage at 31 widths and four DPI levels.
 A clean Git consumer renders the same 1,474,560 bytes as the local form.
 The registry still offers 0.5.0. The session drives
 window-local events. System IME interaction, screen reader clients and

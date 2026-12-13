@@ -3,11 +3,12 @@
 <a id="METIS-STABLE-QUALIFICATION"></a>
 ## METIS-STABLE-QUALIFICATION — Metis stable-release qualification [patch]
 - [x] [patch] Supply the [default desktop icon](docs/manual/distribution.md#desktop-icons) in CLI 0.6.1 and preserve custom artwork.
-- [ ] [patch] Check the implicit Windows EXE and MSI resources and observe both window icon sizes on the [native host](gap_audit.md#default-desktop-icons-patch).
+- [x] [patch] Verify the default Windows EXE and MSI artwork and inspect the [title bars and shell icons](gap_audit.md#default-desktop-icons-patch).
+- [x] [patch] Share the package file limit with the Linux archive reader and its standalone test build.
 - [x] [minor] Implement [Windows icons and opt-in signing](docs/manual/windows-identity.md) in the CLI. Verify the resource bytes and reject invalid certificate selectors.
 - [x] [patch] Decode every PNG before linking and let nonadvertised Start Menu shortcuts inherit the installed EXE artwork.
 - [ ] [minor] Qualify custom Cargo runners and Cargo-provided DLL directories for branded Windows development launches.
-- [ ] [minor] Qualify native and WebView2 windows, the installed MSI and both Authenticode signatures on Windows with PAL 0.12.2. Keep trusted timestamps and public distribution separate.
+- [ ] [minor] Verify both Authenticode signatures on Windows with an authorized certificate. Keep trusted timestamps and public distribution separate.
 - [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
 - Status: todo; priority: verification
 - milestone: M-platform.
@@ -18,6 +19,7 @@
 - Order: confirm [provider and platform handoffs](docs/backlog/v1-release-checklist.md#dependency-and-delivery-gates) before counting an installed-host, consumer, or registry claim.
 - [x] Resolve the root and fuzz graphs to Moirai Crypto 0.12.1 and RSA 0.10.0 and remove the RSA advisory waiver ([PR #589](https://github.com/ryancinsight/metis/pull/589)).
 - [x] [patch] Use [bounded nanoseconds](gap_audit.md#transition-timing-patch) for CSS transitions. Verify linear and symmetric midpoint ties with translucent colors.
+- [x] [patch] Preserve [diagonal gradient placement](gap_audit.md#diagonal-gradient-placement-patch) for opaque spans and translucent pixels. The public angle API still takes degrees.
 - [x] [patch] Share [native DPI rounding](gap_audit.md#webview-display-scale-patch) with the WebView2 startup argument. [#634](https://github.com/ryancinsight/metis/issues/634) remains open for angles, timeout units and coordinate types.
 - [x] [patch] Verify 0.5.1 layout, image sampling, translucent transitions, browser input bounds, inventory validation and packaging regressions against the [recorded cases](gap_audit.md#presentation-and-packaging-regressions).
 - [x] [patch] Rebuild semantic references after a nested edit. Verify [role-specific names](https://github.com/ryancinsight/metis/issues/638) in the shared projection and native capture.

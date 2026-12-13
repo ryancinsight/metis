@@ -15,7 +15,8 @@ each external hold with an owner and an observable re-open condition.
 ### CLI 0.6.1
 
 - [x] [patch] Verify the default [desktop icon](../manual/distribution.md#desktop-icons) and custom artwork in the Windows resource writer, macOS bundles and Linux launcher.
-- [ ] [patch] Run the Windows distribution workflow for the implicit group, MSI stream and application-owned group, then observe the caption and Alt+Tab icons.
+- [x] [patch] Verify the default Windows group, MSI stream and application-owned group. Inspect both [window titles and Alt+Tab previews](../../gap_audit.md#default-desktop-icons-patch).
+- [x] [patch] Compile all [parser targets](../../fuzz/README.md) and verify the 4,096-file Linux archive boundary after including generated artwork.
 
 ### Workspace 0.6.0
 
@@ -27,7 +28,7 @@ each external hold with an owner and an observable re-open condition.
 
 - [x] [patch] Test [browser job conditions](../../scripts/tests/test_workflow_gate.py) for skipped path detection, failed prerequisites and required results. Verify [three browser engines and text geometry](../../gap_audit.md#browser-dispatch) on `d3de2ce0`.
 - [x] [patch] Resolve the 0.11 Hermes SIMD revision in the workspace and fuzz locks. Compare the complete [native panel](../../gap_audit.md#native-controls) frame before and after the change.
-- [x] [minor] Verify [native form](../../gap_audit.md#native-forms) editing, choice commits, persistent pages and responsive layout in the driver and AppKit. Include the form in the Win32, X11 and Wayland jobs.
+- [x] [minor] Verify [native form](../../gap_audit.md#native-forms) editing, choice commits, persistent pages and responsive layout in the driver and the live AppKit, Win32, X11 and Wayland jobs.
 - [x] [minor] Drive the [native controls](../../crates/metis-platform/tests/native_controls.rs) offscreen and run the [panel example](../../crates/metis-platform/examples/native_controls.rs) on AppKit. Include the same example in every desktop job.
 - [x] [minor] Verify retained native pixels, semantic commands, rejected batches and repeat submission through the [driver](../../crates/metis-platform/src/native/driver/design.md). Run [browser checks separately](../../gap_audit.md#native-application-automation).
 - [x] [minor] Add live native sessions and run the [supervised window suite](../../crates/metis-app/tests/window.rs) on macOS and Linux under X11 and Wayland.
@@ -45,6 +46,7 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active patch 0.5.1
 
+- [x] [patch] Check [diagonal gradients](../../gap_audit.md#diagonal-gradient-placement-patch) against integer pixel distances for both signs, hard stops, clipping and partial runs.
 - [x] [patch] Verify [transition rounding](../../gap_audit.md#transition-timing-patch) for all pairs of alpha bytes at six elapsed times and check cubic pivots with their neighboring nanoseconds.
 - [x] [patch] Verify the [WebView2 scale argument](../../gap_audit.md#webview-display-scale-patch) for every rounding remainder, both tie parities and the largest supported DPI.
 - [ ] [patch] On Windows, confirm the WebView2 form receives a click on the rendered submit button at a DPI with fractional thousandths. Record the system DPI and browser factor.
