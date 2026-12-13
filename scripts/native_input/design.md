@@ -134,3 +134,18 @@ sequence, a joined emoji and mixed Hebrew and Latin. The inventory selects
 the installed Japanese or Simplified Chinese IME when available. A
 `unicode_only` record leaves installed composition unverified. The standalone
 IME command defaults to Japanese and fails when that journey cannot run.
+
+### Executed evidence
+
+- On the Mac with the U.S. input source the external AX probe edits
+  `Québec 東京`, selects the radio and Europe, resets the form and changes
+  pages. The dead-key probe observes a visible preview and `Testeré` with
+  the caret at byte 8. VoiceOver and an installed Japanese input method
+  remain untested on this host.
+- The [Windows run](https://github.com/ryancinsight/metis/actions/runs/49101018550/job/151038925496)
+  records four exact Unicode fixture values and changed pixels. NVDA queues
+  Workspace, Notifications, Enable notifications and Restore defaults.
+  Only en-US was installed. Leave CJK preedit and cancellation open.
+- [Linux adapter checks](https://github.com/ryancinsight/metis/actions/runs/49101018550/job/151038925463)
+  pass on X11 and Wayland. In this run the later XIM and Orca checks
+  failed. AT-SPI action success alone cannot establish either result.

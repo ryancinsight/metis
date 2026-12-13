@@ -6,6 +6,7 @@ keyboard echo cannot satisfy this check.
 """
 
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,15 @@ import time
 def speech_lines(data, windows):
     marker = "Speaking [" if windows else "SPEECH OUTPUT:"
     return [line for line in data.splitlines() if marker in line]
+
+
+def queued_label(label, lines, windows):
+    """Look inside speech payloads and distinguish the tab from its field."""
+    marker = "Speaking [" if windows else "SPEECH OUTPUT:"
+    pattern = r"(?<!\w)" + re.escape(label) + r"(?!\w)"
+    if label == "Workspace":
+        pattern += r"(?! name\b)"
+    return any(re.search(pattern, line.partition(marker)[2]) for line in lines)
 
 
 def windows_input(process):
@@ -73,7 +83,7 @@ def verify(form, log, windows):
                     with log.open("rb") as stream:
                         stream.seek(offset)
                         lines = speech_lines(stream.read().decode("utf-8", "replace"), windows)
-                    if any(expected in line for line in lines):
+                    if queued_label(expected, lines, windows):
                         print(f"Reader queued {expected!r} after {key}", flush=True)
                         break
                     time.sleep(0.05)
@@ -85,7 +95,11 @@ def verify(form, log, windows):
                     counts = {label: observed.count(label) for label in labels}
                     speech = speech_lines(observed, windows)
                     spoken = [label for label in labels if any(label in line for line in speech)]
-                    print(f"Reader events {counts}, speech lines {len(speech)}, labels {spoken}")
+                    words = " ".join(speech).casefold()
+                    roles = [part for part in ("enable", "notifications", "check box", "checked",
+                                                "tab", "button", "settings", "preferences", "selected")
+                             if part in words]
+                    print(f"Reader events {counts}, speech lines {len(speech)}, labels {spoken}, terms {roles}")
                     raise RuntimeError(f"No speech for {expected!r} after {key}")
         finally:
             if process.poll() is None:

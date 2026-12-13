@@ -74,7 +74,7 @@ class NativeAccessibilityTests(unittest.TestCase):
         self.assertIn("surface = $surface", script)
 
     def test_surface_preparation_primes_only_webview2_focus(self) -> None:
-        with patch.object(capture.focus, "focus_window") as focus:
+        with patch.object(capture.focus, "require_foreground") as focus:
             with patch.object(capture.keyboard, "send_virtual_key") as key:
                 with patch.object(capture.queue, "flush_window") as flush:
                     self.assertEqual(capture._prepare_surface(42, "native"), 0)
@@ -83,7 +83,8 @@ class NativeAccessibilityTests(unittest.TestCase):
                         capture._prepare_surface(42, "webview2"),
                         capture.WEBVIEW2_FOCUS_PRIMER_TABS,
                     )
-        focus.assert_called_once_with(42)
+        self.assertEqual(focus.call_count, capture.WEBVIEW2_FOCUS_PRIMER_TABS)
+        focus.assert_called_with(42)
         self.assertEqual(key.call_count, 4)
         self.assertEqual(flush.call_count, 2)
 

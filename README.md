@@ -243,7 +243,7 @@ describing it as dependency-free. The Atlas development overlay resolves first-p
 trees. The Metis launcher omits dependency patches and retains the canonical Git
 lock through metadata and compilation. Standalone builds use the corresponding pushed provider revisions recorded
 in Cargo.lock. Metis consumes Moirai through git-plus-version requirements;
-this branch pins [Moirai's desktop provider](https://github.com/ryancinsight/Moirai/commit/d24d071910cced024a89a6e86e225be129837f93)
+this branch pins [Moirai's desktop provider](https://github.com/ryancinsight/Moirai/commit/aa96063424b290725d18c72be31843052162bcce)
 with unreleased `moirai-pal` 0.13.0. It includes the shared AccessKit
 translation and Windows caption and task-switcher artwork. It includes exact host-authorized HTTPS popup links, Rust-owned AppKit menus, bounded Fetch and bodyless response
 semantics, the Apple Fetch-status correction and Darwin process cleanup. It includes the Windows

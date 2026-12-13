@@ -28,15 +28,22 @@ await_phase() {
     done
 }
 await_phase 1 ready
-deadline=$((SECONDS+15))
-until ibus engine kkc && [[ "$(ibus engine)" == kkc ]]; do
-    if (( SECONDS >= deadline )); then
-        echo "KKC could not be activated on the focused field. Active engine $(ibus engine)" >&2
-        exit 1
-    fi
-    sleep 0.2
-done
-echo "Input engine $(ibus engine)"
+# Query the engine on the same bus. The ibus CLI also tries to reset
+# the system keyboard map and can report failure with KKC already active.
+/usr/bin/python3 - <<'ENGINE'
+import gi
+gi.require_version("IBus", "1.0")
+from gi.repository import IBus
+
+IBus.init()
+bus = IBus.Bus.new()
+if not bus.is_connected() or not bus.set_global_engine("kkc"):
+    raise RuntimeError("Unable to select Kana Kanji")
+engine = bus.get_global_engine()
+if not engine or engine.get_name() != "kkc":
+    raise RuntimeError("IBus selected a different engine")
+print("Verified IBus engine", engine.get_name(), flush=True)
+ENGINE
 xdotool key a
 await_phase 2 preview
 xdotool key Return

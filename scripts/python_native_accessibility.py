@@ -243,8 +243,10 @@ def _prepare_surface(handle: int, surface: str) -> int:
         return 0
     if surface != "webview2":
         raise ValueError(f"unsupported accessibility surface: {surface!r}")
-    focus.focus_window(handle)
     for _ in range(WEBVIEW2_FOCUS_PRIMER_TABS):
+        # WebView2 delegates focus to its renderer. Preserve that child
+        # and check the owning foreground window before each system key.
+        focus.require_foreground(handle)
         keyboard.send_virtual_key(0x09, key_up=False)
         keyboard.send_virtual_key(0x09, key_up=True)
         queue.flush_window(handle)
@@ -333,8 +335,6 @@ def _capture(
     bounds: model.WindowBounds | None = None
     try:
         bounds = processes.wait_for_process_window(process)
-        if screen and not focus.focus_window(bounds.handle)[1]:
-            raise RuntimeError("Cannot focus the visible surface")
         initial_observation, initial_pixels = _frame(bounds.handle, screen)
         initial_digest = files.write_capture(
             initial_output, initial_observation.bounds, initial_pixels
