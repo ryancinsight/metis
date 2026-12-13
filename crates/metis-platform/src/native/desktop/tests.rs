@@ -203,3 +203,50 @@ fn startup_and_monitor_transition_use_physical_dimensions() {
         ]
     );
 }
+
+#[test]
+fn ime_cancel_on_lost_focus_releases_the_next_key() {
+    use super::super::CompositionPhase;
+    let _trace = trace();
+    let mut input = info_span!("arrange").in_scope(Input::default);
+    info_span!("act").in_scope(|| {
+        input.event(Event::Ime(Ime::Enabled)).expect("enable");
+        input
+            .event(Event::Ime(Ime::Preedit("に".into(), Some((3, 3)))))
+            .expect("preview");
+        input.event(Event::Focused(false)).expect("unfocus");
+        input
+            .event(Event::Ime(Ime::Disabled))
+            .expect("already canceled");
+        input.event(Event::Focused(true)).expect("focus");
+        input
+            .key(
+                &Key::Character("é".into()),
+                ElementState::Pressed,
+                false,
+                Some("é"),
+            )
+            .expect("next text");
+    });
+    let _check = info_span!("assert").entered();
+    assert_eq!(
+        input.events,
+        [
+            WindowEvent::TextComposition {
+                phase: CompositionPhase::Started,
+                text: String::new()
+            },
+            WindowEvent::TextComposition {
+                phase: CompositionPhase::Updated,
+                text: "に".into()
+            },
+            WindowEvent::TextComposition {
+                phase: CompositionPhase::Canceled,
+                text: String::new()
+            },
+            WindowEvent::FocusLost,
+            WindowEvent::FocusGained,
+            WindowEvent::TextInput { character: 'é' }
+        ]
+    );
+}

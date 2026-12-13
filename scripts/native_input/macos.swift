@@ -54,8 +54,8 @@ func verify() throws {
             attribute(field, "AXValue") as? String == expected ? () : nil
         }
     }
-    func press(_ label: String) throws {
-        let button = try wait(label) { find(app, label, "AXButton") }
+    func press(_ label: String, _ role: String = "AXButton") throws {
+        let button = try wait(label) { find(app, label, role) }
         guard AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else {
             throw Failure("AXPress failed on " + label)
         }
@@ -65,6 +65,15 @@ func verify() throws {
           AXUIElementSetAttributeValue(field, "AXValue" as CFString, "Québec 東京" as CFString) == .success
     else { throw Failure("AX focus or value action failed") }
     try value("Québec 東京")
+    let radio = try wait("unselected radio") { find(app, "Open the last project", "AXRadioButton") }
+    guard attribute(radio, "AXValue") as? Int == 0 else { throw Failure("unexpected radio state") }
+    try press("Open the last project", "AXRadioButton")
+    try wait("radio activation") { attribute(radio,"AXValue") as? Int == 1 ? () : nil }
+    let dropdown = try wait("region popup") { find(app, "Region", "AXPopUpButton") }
+    guard attribute(dropdown,"AXValue") as? String == "Americas" else { throw Failure("unexpected region") }
+    try press("Region", "AXPopUpButton")
+    try press("Europe", "AXMenuItem")
+    try wait("confirmed dropdown") { attribute(dropdown,"AXValue") as? String == "Europe" ? () : nil }
     try press("Restore defaults")
     try value("Field notes")
     try press("Notifications")
@@ -74,7 +83,7 @@ func verify() throws {
     }
     try press("Workspace")
     try wait("restored tab") { find(app, "Workspace name", "AXTextField") != nil ? () : nil }
-    print("AppKit AX passed: discovery, focus, Unicode value, reset and page traversal")
+    print("AppKit AX passed: discovery, focus, Unicode value, radio selection, dropdown, reset and page traversal")
 }
 
 do { try verify() }

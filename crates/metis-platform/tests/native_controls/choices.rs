@@ -307,3 +307,47 @@ fn focus_loss_during_suspension_cancels_the_dropdown_before_restore() {
     assert_eq!(controls.is_expanded(1), Some(false));
     assert_eq!(driver.accessibility_tree(), Some(&initial));
 }
+
+#[test]
+fn assistive_press_opens_the_dropdown_then_commits_the_named_item() {
+    let _trace = trace();
+    let _test = info_span!("assistive_press").entered();
+    let mut driver = info_span!("arrange").in_scope(|| {
+        NativeDriver::new(
+            Panel::new(
+                440,
+                400,
+                "Locations",
+                [Control::dropdown(4, "Region", ["Americas", "Europe"], 0)],
+                |controls, change| {
+                    assert_eq!(change.id, 4);
+                    assert_eq!(controls.selected_label(4), Some("Europe"));
+                    Ok(())
+                },
+            )
+            .expect("valid panel"),
+        )
+        .expect("live driver")
+    });
+    let option = driver
+        .application()
+        .controls()
+        .option_id(4, 1)
+        .expect("Europe");
+    let press = |id| action(id, AccessibilityAction::Activate, None);
+    info_span!("act").in_scope(|| driver.dispatch(&[press(4)]).expect("press popup"));
+    info_span!("assert").in_scope(|| {
+        assert_eq!(driver.application().controls().is_expanded(4), Some(true));
+        assert_eq!(
+            driver.application().controls().selected_label(4),
+            Some("Americas")
+        );
+    });
+    info_span!("act").in_scope(|| driver.dispatch(&[press(option)]).expect("choose Europe"));
+    let _check = info_span!("assert").entered();
+    assert_eq!(driver.application().controls().is_expanded(4), Some(false));
+    assert_eq!(
+        driver.application().controls().selected_label(4),
+        Some("Europe")
+    );
+}

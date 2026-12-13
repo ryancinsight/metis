@@ -56,6 +56,9 @@ class NativeAccessibilityTests(unittest.TestCase):
         self.assertIn("InvokePattern]::Pattern", script)
         self.assertIn("InvokePattern.Invoke", script)
         self.assertIn("records.Count -gt 256", script)
+        self.assertIn("ControlType.Text", script)
+        self.assertIn("Name -like 'Rate: *'", script)
+        self.assertNotIn("Name -like 'Backend Calculation Output*'", script)
 
     def test_webview2_script_targets_real_dom_controls_and_live_status(self) -> None:
         script = capture._powershell_script(42, "UIA-PATIENT", "webview2")

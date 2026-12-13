@@ -142,8 +142,9 @@ function Get-Status([System.Windows.Automation.AutomationElement] $root) {{
         return
     }}
     Get-Nodes $root | Where-Object {{
-        $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Group' -and
-        $_.Current.Name -like 'Backend Calculation Output*'
+        # The card's children have independent accessible names.
+        $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Text' -and
+        $_.Current.Name -like 'Rate: *'
     }} | Select-Object -First 1
 }}
 
@@ -204,6 +205,7 @@ do {{
 }} while ([DateTime]::UtcNow -lt $deadline)
 if ($after -ne $requested) {{ throw "UI Automation SetValue did not apply the requested value; observed '$after'" }}
 $invokePattern.Invoke()
+$deadline = [DateTime]::UtcNow.AddSeconds({UIA_TIMEOUT_SECONDS})
 $status = $null
 do {{
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)

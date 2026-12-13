@@ -4,8 +4,8 @@ set -euo pipefail
 export XMODIFIERS=@im=ibus
 ibus-daemon --daemonize --xim --panel disable --config disable
 deadline=$((SECONDS+15))
-until ibus engine anthy && [[ "$(ibus engine)" == anthy ]]; do
-    if (( SECONDS >= deadline )); then echo 'Anthy is unavailable' >&2; exit 1; fi
+until ibus engine kkc && [[ "$(ibus engine)" == kkc ]]; do
+    if (( SECONDS >= deadline )); then echo 'Kana Kanji is unavailable' >&2; exit 1; fi
     sleep 0.1
 done
 log=$(mktemp)
@@ -25,7 +25,7 @@ await_phase() {
     done
 }
 await_phase 1 ready
-ibus engine anthy
+ibus engine kkc
 xdotool key a
 await_phase 2 preview
 xdotool key Return

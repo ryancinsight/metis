@@ -77,6 +77,10 @@ impl Controls {
                 && let Some(action) = action
             {
                 node.add_action(action);
+                if action == Action::Open {
+                    // AXPress and AT-SPI's default action enter via Click.
+                    node.add_action(Action::Activate);
+                }
             }
             match &row.kind {
                 Kind::Binary { checked, .. } => node.set_checked(Some(*checked)),
@@ -137,12 +141,11 @@ impl Controls {
         // Admit the entire request before changing focus or canceling a press.
         // The Windows provider maps both Expand and Collapse to Open, and
         // decodes Click for a checkbox as Activate.
-        let accepted = match (
-            request.action,
-            request.delta,
-            request.value.as_deref(),
-            &row.kind,
-        ) {
+        let action = match (request.action, &row.kind) {
+            (Action::Activate, Kind::Choice(c)) if c.style == Style::Dropdown => Action::Open,
+            (other, _) => other,
+        };
+        let accepted = match (action, request.delta, request.value.as_deref(), &row.kind) {
             (Action::Focus, None, None, _)
             | (Action::Activate, None, None, Kind::Binary { .. } | Kind::Button)
             | (Action::Toggle, None, None, Kind::Binary { .. }) => true,
@@ -157,7 +160,7 @@ impl Controls {
         self.cancel();
         self.focus_on(Some(i));
         self.reveal();
-        match request.action {
+        match action {
             Action::Activate | Action::Toggle => self.activate(i),
             Action::AdjustValue => {
                 let Kind::Slider(slider) = self.rows[i].kind else {
