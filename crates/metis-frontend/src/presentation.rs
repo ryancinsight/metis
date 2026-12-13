@@ -104,12 +104,7 @@ impl<T: IpcTransport> FrontendApp<T> {
         let damage = self.painted.as_ref().map_or(Damage::Full, |painted| {
             display.damage_since(painted, surface)
         });
-        let repaint = |framebuffer: &mut Framebuffer| render::paint(framebuffer, &display);
-        match damage {
-            Damage::Unchanged => {}
-            Damage::Region(region) => self.framebuffer.render_clipped(region, repaint),
-            Damage::Full => repaint(&mut self.framebuffer),
-        }
+        repaint(&mut self.framebuffer, &display, damage);
         self.unpresented = self.unpresented.merge(damage);
         self.painted = Some(display);
         Ok(())
@@ -166,13 +161,23 @@ impl<T: IpcTransport> FrontendApp<T> {
         let Some(painted) = self.painted.as_mut() else {
             return false;
         };
-        let Some(region) = self.transitions.apply(painted, now) else {
+        let damage = self.transitions.apply(painted, now);
+        if damage == Damage::Unchanged {
             return false;
-        };
-        self.framebuffer
-            .render_clipped(region, |framebuffer| render::paint(framebuffer, painted));
-        self.unpresented = self.unpresented.merge(Damage::Region(region));
+        }
+        repaint(&mut self.framebuffer, painted, damage);
+        self.unpresented = self.unpresented.merge(damage);
         true
+    }
+}
+
+fn repaint(framebuffer: &mut Framebuffer, display: &DisplayList, damage: Damage) {
+    match damage {
+        Damage::Unchanged => {}
+        Damage::Region(region) => {
+            framebuffer.render_clipped(region, |fb| render::paint(fb, display));
+        }
+        Damage::Full => render::paint(framebuffer, display),
     }
 }
 

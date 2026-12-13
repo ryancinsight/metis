@@ -46,6 +46,8 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active patch 0.5.1
 
+- [x] [patch] Compare [device damage](../../gap_audit.md#device-damage-patch) with full renders across signed coordinate limits. Check font sizes around the 1,024-pixel boundary.
+- [ ] [patch] Verify the platform, layout and frontend fixes together in a fresh registry consumer before downstream release.
 - [x] [patch] Check [diagonal gradients](../../gap_audit.md#diagonal-gradient-placement-patch) against integer pixel distances for both signs, hard stops, clipping and partial runs.
 - [x] [patch] Verify [transition rounding](../../gap_audit.md#transition-timing-patch) for all pairs of alpha bytes at six elapsed times and check cubic pivots with their neighboring nanoseconds.
 - [x] [patch] Verify the [WebView2 scale argument](../../gap_audit.md#webview-display-scale-patch) for every rounding remainder, both tie parities and the largest supported DPI.

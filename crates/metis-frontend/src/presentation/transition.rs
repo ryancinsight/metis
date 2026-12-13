@@ -8,7 +8,7 @@
 //! element rather than the surface (ADR 0060).
 
 use metis_platform::MotionPreference;
-use metis_platform::framebuffer::Rect;
+use metis_platform::framebuffer::Damage;
 use metis_ui_lang::{Color, DisplayList, ElementIndex, Transition, TransitionProperty};
 use std::sync::Arc;
 use std::time::Duration;
@@ -145,18 +145,16 @@ impl Transitions {
     ///
     /// A run that has reached its target is retired after the frame that
     /// paints it, so a finished transition costs nothing afterwards.
-    pub(super) fn apply(
-        &mut self,
-        display: &mut DisplayList,
-        now: Option<Duration>,
-    ) -> Option<Rect> {
-        let now = now?;
-        let mut covered: Option<Rect> = None;
+    pub(super) fn apply(&mut self, display: &mut DisplayList, now: Option<Duration>) -> Damage {
+        let Some(now) = now else {
+            return Damage::Unchanged;
+        };
+        let mut covered = Damage::Unchanged;
         for run in &self.runs {
             let elapsed = now.saturating_sub(run.started);
             let color = run.transition.sample(run.from, run.to, elapsed);
             if let Some(area) = display.recolor(run.element, run.property, color) {
-                covered = Some(covered.map_or(area, |painted| painted.union(area)));
+                covered = covered.merge(Damage::Region(area));
             }
         }
         self.runs

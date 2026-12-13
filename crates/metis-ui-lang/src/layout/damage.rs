@@ -12,25 +12,27 @@ use metis_platform::framebuffer::{Damage, Rect};
 use metis_platform::rasterizer::polyline_extent;
 
 impl DisplayCommand {
-    /// A device rectangle holding every pixel this command can change, or
-    /// `None` for a command that paints nothing.
+    /// A conservative bound on every device pixel this command can change.
     ///
     /// This is the single definition of a command's paint extent: damage
     /// classification and a paint-time recolor both report it, so a transition
     /// claims exactly the area a full repaint would dirty.
-    pub(super) fn paint_bounds(&self) -> Option<Rect> {
-        match self {
+    pub(super) fn paint_damage(&self) -> Damage {
+        let bounds = match self {
             Self::ElementRect { .. } => None,
             Self::DrawShadow { rect, shadow, .. } => Some(shadow.extent(*rect)),
             Self::FillRect { rect, .. }
             | Self::FillGradient { rect, .. }
             | Self::DrawBorder { rect, .. } => Some(*rect),
-            Self::DrawLine { start, end, .. } => Some(span(
-                i64::from(start.0.min(end.0)),
-                i64::from(start.1.min(end.1)),
-                i64::from(start.0.max(end.0)) + 1,
-                i64::from(start.1.max(end.1)) + 1,
-            )),
+            Self::DrawLine { start, end, .. } => {
+                // Line endpoints are inclusive. Even the difference of
+                // two i32 coordinates plus one fits in i64.
+                let span = |a: i32, b: i32| i32::try_from(i64::from(a.abs_diff(b)) + 1);
+                let (Ok(w), Ok(h)) = (span(start.0, end.0), span(start.1, end.1)) else {
+                    return Damage::Full;
+                };
+                Some(Rect::new(start.0.min(end.0), start.1.min(end.1), w, h))
+            }
             Self::DrawPolyline {
                 points,
                 width,
@@ -39,7 +41,21 @@ impl DisplayCommand {
             } => polyline_extent(points, *width, *join),
             Self::DrawText { text, x, y, style } => style.extent(*x, *y, text),
             Self::DrawImage { placement } => Some(placement.destination()),
+        };
+        let Some(rect) = bounds else {
+            return Damage::Unchanged;
+        };
+        // Expanded extents saturate before reaching the display list.
+        // At the limit we cannot distinguish an exact span from truncation.
+        if (rect.width == i32::MAX || rect.height == i32::MAX)
+            && matches!(
+                self,
+                Self::DrawShadow { .. } | Self::DrawPolyline { .. } | Self::DrawText { .. }
+            )
+        {
+            return Damage::Full;
         }
+        Damage::Region(rect)
     }
 }
 
@@ -77,42 +93,32 @@ impl DisplayList {
         if self.commands.len() != painted.commands.len() {
             return Damage::Full;
         }
-        let mut region: Option<Rect> = None;
-        let changed = self
-            .commands
-            .iter()
-            .zip(&painted.commands)
-            .filter(|(next, before)| next != before)
-            .flat_map(|(next, before)| [next.paint_bounds(), before.paint_bounds()])
-            .flatten()
-            .filter(|rect| rect.width > 0 && rect.height > 0);
-        for rect in changed {
-            let grown = region.map_or(rect, |region| region.union(rect));
-            if grown.covers(surface) {
-                return Damage::Full;
+        let mut damage = Damage::Unchanged;
+        for (next, before) in self.commands.iter().zip(&painted.commands) {
+            if next == before {
+                continue;
             }
-            region = Some(grown);
+            for command in [next, before] {
+                let change = command.paint_damage();
+                if matches!(change, Damage::Region(r) if r.width <= 0 || r.height <= 0) {
+                    continue;
+                }
+                damage = damage.merge(change);
+                if damage == Damage::Full
+                    || matches!(damage, Damage::Region(r) if r.covers(surface))
+                {
+                    return Damage::Full;
+                }
+            }
         }
-        region.map_or(Damage::Unchanged, Damage::Region)
+        damage
     }
-}
-
-/// The half-open rectangle `[left, right) × [top, bottom)`, saturated to the
-/// `i32` coordinate range.
-fn span(left: i64, top: i64, right: i64, bottom: i64) -> Rect {
-    let fit = |value: i64| {
-        i32::try_from(value.clamp(i64::from(i32::MIN), i64::from(i32::MAX)))
-            .expect("invariant: a value clamped to the i32 range fits i32")
-    };
-    let (left, top) = (fit(left), fit(top));
-    Rect::new(
-        left,
-        top,
-        fit(right - i64::from(left)),
-        fit(bottom - i64::from(top)),
-    )
 }
 
 #[cfg(test)]
 #[path = "damage_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "damage_limits.rs"]
+mod limits;

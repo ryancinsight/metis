@@ -102,6 +102,10 @@
 
 ### Fixed
 
+- [patch] Repaint the full surface if changed device coordinates exceed a
+  rectangle's range. Keep fractional font sizes through scaling and clamp
+  text padding at coordinate limits ([#634](https://github.com/ryancinsight/metis/issues/634)).
+
 - [patch] Preserve pixel-center ties on diagonal CSS gradients, including
   coincident stops, clipped boxes and negative turns ([#634](https://github.com/ryancinsight/metis/issues/634)).
 

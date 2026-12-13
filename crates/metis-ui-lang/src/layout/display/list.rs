@@ -7,7 +7,7 @@ use crate::parser::limit_error;
 use crate::style::Color;
 use crate::transition::{Transition, TransitionProperty};
 use metis_core::error::Result;
-use metis_platform::framebuffer::{Framebuffer, Rect};
+use metis_platform::framebuffer::{Damage, Framebuffer, Rect};
 use metis_platform::rasterizer::{
     CornerRadius, LineCap, LineJoin, MAX_STROKE_POINTS, StrokeWidth, draw_box_shadow, draw_line,
     draw_polyline, draw_rect_outline, fill_gradient, fill_rect,
@@ -138,7 +138,7 @@ impl DisplayList {
         property: TransitionProperty,
         color: Color,
     ) -> Option<Rect> {
-        let mut covered: Option<Rect> = None;
+        let mut covered = Damage::Unchanged;
         for (command, owner) in self.owned.iter() {
             if *owner != element.0 {
                 continue;
@@ -149,9 +149,10 @@ impl DisplayList {
             let Some(target) = self.commands.get_mut(slot) else {
                 continue;
             };
-            let Some(bounds) = target.paint_bounds() else {
+            let bounds = target.paint_damage();
+            if bounds == Damage::Unchanged {
                 continue;
-            };
+            }
             let Some(paint) = target.animated_color_mut(property) else {
                 continue;
             };
@@ -159,9 +160,14 @@ impl DisplayList {
                 continue;
             }
             *paint = color;
-            covered = Some(covered.map_or(bounds, |area| area.union(bounds)));
+            covered = covered.merge(bounds);
         }
-        covered
+        match covered {
+            Damage::Unchanged => None,
+            Damage::Region(area) => Some(area),
+            // Every framebuffer starts at (0, 0) and fits signed extents.
+            Damage::Full => Some(Rect::new(0, 0, i32::MAX, i32::MAX)),
+        }
     }
 
     fn record(&self, element: ElementIndex) -> Option<&AnimatedElement> {
