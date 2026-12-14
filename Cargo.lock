@@ -82,7 +82,7 @@ version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aa1c7df9ce6ddf18b2f205cc24a2d9ce665434362dd015453b63f02283c3f619"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.2",
  "typenum",
 ]
 
@@ -92,7 +92,7 @@ version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4aedc326da884bc86b113c379d5a3e723f376380d6ce16e38ada4b97dade6eb"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.2",
  "typenum",
 ]
 
@@ -201,7 +201,7 @@ name = "apollo-dctdst-core"
 version = "0.17.2"
 source = "git+https://github.com/ryancinsight/apollo#5cc028dd3d27077c09e0efe92dc49f8f6a73a26f"
 dependencies = [
- "eunomia",
+ "eunomia 0.12.2",
 ]
 
 [[package]]
@@ -904,6 +904,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d09cfdfe8586366cc329f4726cd465bec1e00c82f781e9d0d9d97f5679654b76"
 dependencies = [
  "bytemuck",
+ "libm",
+]
+
+[[package]]
+name = "eunomia"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "602c8f4215e0869681cee0ad6107f84df243e21999764ea95fec66d7dfa5e32a"
+dependencies = [
+ "bytemuck",
  "eunomia-derive",
  "libm",
  "rkyv",
@@ -911,9 +921,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia-derive"
-version = "0.12.2"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "827d293e07ce0330a1e8dd9980a46dd85e2247294a61b3acecdf5872a8ca0670"
+checksum = "4c0baccb8bedf25deccfd8c2a51f6f87ec266f5e055d37d151c23507d9f0f963"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1049,11 +1059,11 @@ source = "git+https://github.com/ryancinsight/gaia#3a3f2819e9d6babf2f219450989c4
 dependencies = [
  "aequitas 0.5.0",
  "consus-zip",
- "eunomia",
+ "eunomia 0.12.2",
  "geometry-predicates",
  "hashbrown",
  "leto",
- "melinoe",
+ "melinoe 0.10.2 (git+https://github.com/ryancinsight/melinoe.git)",
  "mnemosyne-memory",
  "moirai-runtime",
  "num-bigint",
@@ -1190,34 +1200,37 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hermes-simd"
-version = "0.11.0"
-source = "git+https://github.com/ryancinsight/hermes.git?rev=a3e543ec44bc30ce751427c7bb4852ca7e8cacf0#a3e543ec44bc30ce751427c7bb4852ca7e8cacf0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d2025387b63c20c3a016cee511ad792564178169ab5868d4e46dc0a09c10218"
 dependencies = [
- "eunomia",
+ "eunomia 0.13.0",
  "hermes-simd-core",
  "hermes-simd-intrinsics",
  "hermes-simd-macros",
  "hermes-simd-types",
- "themis-topology",
+ "themis-topology 0.11.6 (registry+https://github.com/rust-lang/crates.io-index)",
  "tracing-core",
 ]
 
 [[package]]
 name = "hermes-simd-core"
-version = "0.11.0"
-source = "git+https://github.com/ryancinsight/hermes.git?rev=a3e543ec44bc30ce751427c7bb4852ca7e8cacf0#a3e543ec44bc30ce751427c7bb4852ca7e8cacf0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2f505e794c360826914feec99e47cf907dbf5c45dfebb2e65bd23f39070d8051"
 dependencies = [
- "eunomia",
+ "eunomia 0.13.0",
  "rkyv",
- "themis-topology",
+ "themis-topology 0.11.6 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
 name = "hermes-simd-intrinsics"
-version = "0.11.0"
-source = "git+https://github.com/ryancinsight/hermes.git?rev=a3e543ec44bc30ce751427c7bb4852ca7e8cacf0#a3e543ec44bc30ce751427c7bb4852ca7e8cacf0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2aa12f77b4fd3e1646c2ca013c359c10057c66eee422b972b509bdb16a34cb6"
 dependencies = [
- "eunomia",
+ "eunomia 0.13.0",
  "hermes-simd-core",
  "hermes-simd-macros",
 ]
@@ -1225,7 +1238,8 @@ dependencies = [
 [[package]]
 name = "hermes-simd-macros"
 version = "0.9.0"
-source = "git+https://github.com/ryancinsight/hermes.git?rev=a3e543ec44bc30ce751427c7bb4852ca7e8cacf0#a3e543ec44bc30ce751427c7bb4852ca7e8cacf0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67fb179583fca545a1d2c52dc8dc51e30ec675c9604905dcc5bc1aa0ac7b830d"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1234,8 +1248,9 @@ dependencies = [
 
 [[package]]
 name = "hermes-simd-types"
-version = "0.11.0"
-source = "git+https://github.com/ryancinsight/hermes.git?rev=a3e543ec44bc30ce751427c7bb4852ca7e8cacf0#a3e543ec44bc30ce751427c7bb4852ca7e8cacf0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8f32e17a888a2a9a407ef5260d5157982aaccf0226eb178889810150f150965"
 dependencies = [
  "hermes-simd-core",
  "hermes-simd-intrinsics",
@@ -1429,7 +1444,7 @@ version = "0.52.2"
 source = "git+https://github.com/ryancinsight/leto.git#c1f57cf2bc3e441876e44b8e548742a8ab5233f0"
 dependencies = [
  "aequitas 0.6.0",
- "eunomia",
+ "eunomia 0.12.2",
  "serde",
  "thiserror 2.0.21",
 ]
@@ -1513,6 +1528,12 @@ checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
 dependencies = [
  "regex-automata",
 ]
+
+[[package]]
+name = "melinoe"
+version = "0.10.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a822d2dbfdeb5ccfeee9e7ee96eee706d9228721804355557c4b7f8e0b29a788"
 
 [[package]]
 name = "melinoe"
@@ -1637,7 +1658,7 @@ name = "metis-platform"
 version = "0.5.0"
 dependencies = [
  "criterion",
- "eunomia",
+ "eunomia 0.13.0",
  "hermes-simd",
  "metis-core",
  "moirai-async",
@@ -1695,7 +1716,7 @@ version = "0.5.0"
 dependencies = [
  "consus-raster",
  "criterion",
- "eunomia",
+ "eunomia 0.13.0",
  "flate2",
  "iris-viz",
  "jpeg-encoder",
@@ -1762,7 +1783,7 @@ dependencies = [
  "libc",
  "mnemosyne-backend",
  "mnemosyne-memory-core",
- "themis-topology",
+ "themis-topology 0.11.6 (git+https://github.com/ryancinsight/themis)",
 ]
 
 [[package]]
@@ -1793,14 +1814,14 @@ name = "mnemosyne-local"
 version = "0.7.0"
 source = "git+https://github.com/ryancinsight/Mnemosyne.git#2cfaa3007460d71156927c10adddc7f1ab70d6b7"
 dependencies = [
- "melinoe",
+ "melinoe 0.10.2 (git+https://github.com/ryancinsight/melinoe.git)",
  "mnemosyne-arena",
  "mnemosyne-backend",
  "mnemosyne-build-util",
  "mnemosyne-decay",
  "mnemosyne-memory-core",
  "mnemosyne-prof",
- "themis-topology",
+ "themis-topology 0.11.6 (git+https://github.com/ryancinsight/themis)",
 ]
 
 [[package]]
@@ -1866,7 +1887,7 @@ dependencies = [
  "libc",
  "mnemosyne-memory",
  "moirai-utils",
- "themis-topology",
+ "themis-topology 0.11.6 (git+https://github.com/ryancinsight/themis)",
 ]
 
 [[package]]
@@ -1895,13 +1916,13 @@ name = "moirai-executor"
 version = "0.12.0"
 source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
- "melinoe",
+ "melinoe 0.10.2 (git+https://github.com/ryancinsight/melinoe.git)",
  "mnemosyne-memory",
  "moirai-core",
  "moirai-pal",
  "moirai-scheduler",
  "moirai-utils",
- "themis-topology",
+ "themis-topology 0.11.6 (git+https://github.com/ryancinsight/themis)",
 ]
 
 [[package]]
@@ -1926,7 +1947,7 @@ dependencies = [
  "js-sys",
  "libc",
  "loom",
- "melinoe",
+ "melinoe 0.10.2 (git+https://github.com/ryancinsight/melinoe.git)",
  "moirai-core",
  "png",
  "serde",
@@ -1946,10 +1967,10 @@ name = "moirai-parallel"
 version = "0.12.0"
 source = "git+https://github.com/ryancinsight/Moirai.git#60493ecb71dbff2ff3c9c53632881da4ab0156f5"
 dependencies = [
- "melinoe",
+ "melinoe 0.10.2 (git+https://github.com/ryancinsight/melinoe.git)",
  "moirai-core",
  "moirai-executor",
- "themis-topology",
+ "themis-topology 0.11.6 (git+https://github.com/ryancinsight/themis)",
 ]
 
 [[package]]
@@ -3597,10 +3618,20 @@ checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
 [[package]]
 name = "themis-topology"
 version = "0.11.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29746e840421bd48031bc4de49f2c17f6cacb9a3da7d3869231bb126262dae87"
+dependencies = [
+ "libc",
+ "melinoe 0.10.2 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
+name = "themis-topology"
+version = "0.11.6"
 source = "git+https://github.com/ryancinsight/themis#4e1633c88ffd2f66361955fbfb97fef5c1dd8f4e"
 dependencies = [
  "libc",
- "melinoe",
+ "melinoe 0.10.2 (git+https://github.com/ryancinsight/melinoe.git)",
 ]
 
 [[package]]
