@@ -118,6 +118,15 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
                 self.assertFalse(admits(owner, "eunomia", "registry+https://example.invalid/index"))
         self.assertFalse(admits("metis-core", "eunomia", crates_io))
 
+    def test_published_hermes_simd_is_admitted_only_for_the_rasterizer_owner(self):
+        admits = self.verify["workspace"].registry_boundary
+        crates_io = "registry+https://github.com/rust-lang/crates.io-index"
+        self.assertTrue(admits("metis-platform", "hermes-simd", crates_io))
+        self.assertFalse(admits("metis-platform", "hermes-simd", "registry+https://example.invalid/index"))
+        for owner in ("metis-core", "metis-ui-lang", "metis-frontend"):
+            with self.subTest(owner=owner):
+                self.assertFalse(admits(owner, "hermes-simd", crates_io))
+
     def test_published_iris_is_admitted_only_for_visualization_consumers(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"

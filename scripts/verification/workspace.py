@@ -78,6 +78,9 @@ REGISTRY_BOUNDARIES = {
 
 PUBLISHED_ATLAS_PROVIDERS = {
     "eunomia": {"metis-platform", "metis-ui-lang"},
+    # Hermes SIMD dispatches the rasterizer kernels (ADR 0053) and shares
+    # Eunomia's scalar identity, so it follows Eunomia to the registry.
+    "hermes-simd": {"metis-platform"},
     # Iris is the published first-party color and scientific visualization
     # provider. Only existing visualization consumers may use this boundary.
     "iris-viz": {"metis-frontend", "metis-ui", "metis-ui-lang"},

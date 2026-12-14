@@ -27,6 +27,15 @@
   copy. Handle larger text in the application without truncating it. Direct
   provider and browser limits remain 1 MiB.
 
+- [major] `metis-platform::Color` and its `metis-ui-lang` re-export
+  implement Eunomia 0.13's `Pod` and `Zeroable`. Callers that cast `Color`
+  through Eunomia move to `eunomia = "0.13"`; the 0.12 traits are distinct
+  nominal traits ([ADR 0062](docs/adr/0062-eunomia-010-public-layout-identity.md)).
+  Pixel layout and values are unchanged. The rasterizer's Hermes SIMD
+  dispatch advances to 0.12 with it and now resolves from crates.io rather
+  than a pinned Git revision; only `f64` gradient lanes use it, so the
+  0.12 integer division and `abs` changes do not reach Métis output.
+
 ### Added
 
 - [minor] Add single-line text inputs, dropdowns, radio groups and tabs
