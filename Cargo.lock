@@ -82,7 +82,7 @@ version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6e3faed630fb2e7b938e5aea5164ac71cfb2a562ee6935e810d930ac2e18c7a"
 dependencies = [
- "eunomia 0.13.2",
+ "eunomia",
  "typenum",
 ]
 
@@ -188,10 +188,10 @@ checksum = "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000"
 
 [[package]]
 name = "apollo-dctdst-core"
-version = "0.17.2"
-source = "git+https://github.com/ryancinsight/apollo#5cc028dd3d27077c09e0efe92dc49f8f6a73a26f"
+version = "0.18.0"
+source = "git+https://github.com/ryancinsight/apollo#deb2125ce124c30e271cc97fe1f05b65ef91546d"
 dependencies = [
- "eunomia 0.12.2",
+ "eunomia",
 ]
 
 [[package]]
@@ -526,7 +526,7 @@ checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
 [[package]]
 name = "consus-compression"
 version = "0.5.0"
-source = "git+https://github.com/ryancinsight/consus.git#afdd574f5356d4faa589af1c37eed1160f3c690b"
+source = "git+https://github.com/ryancinsight/consus.git#587086193ca5f35e2325a43774b40c1c7ba246d8"
 dependencies = [
  "byteorder",
  "consus-core",
@@ -536,7 +536,7 @@ dependencies = [
 [[package]]
 name = "consus-core"
 version = "0.5.0"
-source = "git+https://github.com/ryancinsight/consus.git#afdd574f5356d4faa589af1c37eed1160f3c690b"
+source = "git+https://github.com/ryancinsight/consus.git#587086193ca5f35e2325a43774b40c1c7ba246d8"
 dependencies = [
  "byteorder",
  "smallvec",
@@ -546,7 +546,7 @@ dependencies = [
 [[package]]
 name = "consus-raster"
 version = "0.5.1"
-source = "git+https://github.com/ryancinsight/consus.git#a54a772e3e8b08af2584959a3273ec462f89d2b1"
+source = "git+https://github.com/ryancinsight/consus.git#587086193ca5f35e2325a43774b40c1c7ba246d8"
 dependencies = [
  "apollo-dctdst-core",
  "jpeg-encoder",
@@ -555,7 +555,7 @@ dependencies = [
 [[package]]
 name = "consus-zip"
 version = "0.5.0"
-source = "git+https://github.com/ryancinsight/consus.git#afdd574f5356d4faa589af1c37eed1160f3c690b"
+source = "git+https://github.com/ryancinsight/consus.git#587086193ca5f35e2325a43774b40c1c7ba246d8"
 dependencies = [
  "consus-compression",
  "consus-core",
@@ -889,19 +889,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.12.2"
+version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d09cfdfe8586366cc329f4726cd465bec1e00c82f781e9d0d9d97f5679654b76"
-dependencies = [
- "bytemuck",
- "libm",
-]
-
-[[package]]
-name = "eunomia"
-version = "0.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "894fe6d85758f5dbb15253b8b319e4ae52dfc1ae0c349d09749cbc87f3997f4a"
+checksum = "72709d9d054992f0348a97588bcf3e0f9ca0e9f6113a1217dc07e9826651551a"
 dependencies = [
  "bytemuck",
  "eunomia-derive",
@@ -1049,7 +1039,7 @@ source = "git+https://github.com/ryancinsight/gaia#35cb0776f7a4cbdb1c504b1c10c9d
 dependencies = [
  "aequitas",
  "consus-zip",
- "eunomia 0.13.2",
+ "eunomia",
  "geometry-predicates",
  "hashbrown",
  "leto",
@@ -1194,7 +1184,7 @@ version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d2025387b63c20c3a016cee511ad792564178169ab5868d4e46dc0a09c10218"
 dependencies = [
- "eunomia 0.13.2",
+ "eunomia",
  "hermes-simd-core",
  "hermes-simd-intrinsics",
  "hermes-simd-macros",
@@ -1209,7 +1199,7 @@ version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2f505e794c360826914feec99e47cf907dbf5c45dfebb2e65bd23f39070d8051"
 dependencies = [
- "eunomia 0.13.2",
+ "eunomia",
  "rkyv",
  "themis-topology 0.11.6 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
@@ -1220,7 +1210,7 @@ version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2aa12f77b4fd3e1646c2ca013c359c10057c66eee422b972b509bdb16a34cb6"
 dependencies = [
- "eunomia 0.13.2",
+ "eunomia",
  "hermes-simd-core",
  "hermes-simd-macros",
 ]
@@ -1434,7 +1424,7 @@ version = "0.53.0"
 source = "git+https://github.com/ryancinsight/leto.git#78ecf2dedd5156378dec45f0dd789ad57177c342"
 dependencies = [
  "aequitas",
- "eunomia 0.13.2",
+ "eunomia",
  "serde",
  "thiserror 2.0.21",
 ]
@@ -1648,7 +1638,7 @@ name = "metis-platform"
 version = "0.5.0"
 dependencies = [
  "criterion",
- "eunomia 0.13.2",
+ "eunomia",
  "hermes-simd",
  "metis-core",
  "moirai-async",
@@ -1706,7 +1696,7 @@ version = "0.5.0"
 dependencies = [
  "consus-raster",
  "criterion",
- "eunomia 0.13.2",
+ "eunomia",
  "flate2",
  "iris-viz",
  "jpeg-encoder",
