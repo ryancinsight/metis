@@ -5,6 +5,7 @@ import argparse
 import json
 import pathlib
 import shutil
+import sys
 import tempfile
 import time
 
@@ -12,16 +13,41 @@ from browser_protocol import BrowserRuntimeError, WebDriverClient
 from browser_runtime import _wait_for_text, _write_trace
 from browser_trace import BrowserEngine
 
+# Safari's UI process can issue a WebContent sandbox extension only for paths
+# it can read. The container temporary directory is inside that sandbox.
+# $TMPDIR (/var/folders) and the Actions checkout are not, so navigating to
+# them loads Safari's internal error page (protocol safari-resource:, title
+# "Failed to open page") instead of the HTML document.
+SAFARI_CONTAINER_TMP = pathlib.Path("Library/Containers/com.apple.Safari/Data/tmp")
+
+
+def admission_parent(
+    engine: BrowserEngine, home: pathlib.Path, temporary: pathlib.Path, platform: str
+) -> pathlib.Path:
+    """Return the directory whose file: URLs this engine can open."""
+    if engine is BrowserEngine.WEBKIT and platform == "darwin":
+        return home / SAFARI_CONTAINER_TMP
+    return temporary
+
+
+def _publish_readable(root: pathlib.Path) -> None:
+    """Grant traversal and world-read so a sandboxed WebContent process can open the tree."""
+    root.chmod(0o755)
+    for path in root.rglob("*"):
+        path.chmod(0o755 if path.is_dir() else 0o644)
+
 
 def run(driver: str, engine: BrowserEngine, page: pathlib.Path) -> dict:
     # The artifact directory contains the page alone: no sibling WASM,
     # JavaScript, styles or other resources can satisfy an accidental fetch.
     if page.is_symlink() or not page.is_file() or set(page.parent.iterdir()) != {page}:
         raise BrowserRuntimeError("offline qualification requires one isolated HTML artifact")
-    # Stage a byte-identical copy outside the Actions checkout. Safari may
-    # reject runner-private paths before executing any document script.
     # Keep the file scheme and single-file isolation requirement unchanged.
-    with tempfile.TemporaryDirectory(prefix="metis-offline-") as directory:
+    parent = admission_parent(
+        engine, pathlib.Path.home(), pathlib.Path(tempfile.gettempdir()), sys.platform
+    )
+    parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="metis-offline-", dir=parent) as directory:
         root = pathlib.Path(directory).resolve(strict=True)
         probe_dir = root / "probe"
         probe_dir.mkdir()
@@ -31,6 +57,8 @@ def run(driver: str, engine: BrowserEngine, page: pathlib.Path) -> dict:
         package_dir.mkdir()
         staged = package_dir / "page.html"
         shutil.copyfile(page, staged)
+        if engine is BrowserEngine.WEBKIT and sys.platform == "darwin":
+            _publish_readable(root)
         return qualify(driver, engine, staged, probe)
 
 
