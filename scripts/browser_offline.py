@@ -59,10 +59,12 @@ def run(driver: str, engine: BrowserEngine, page: pathlib.Path, payload: bool = 
         shutil.copyfile(page, staged)
         if engine is BrowserEngine.WEBKIT and sys.platform == "darwin":
             _publish_readable(root)
-        return qualify(driver, engine, staged, probe)
+        return qualify(driver, engine, staged, probe, payload)
 
 
-def qualify(driver: str, engine: BrowserEngine, page: pathlib.Path, probe: pathlib.Path) -> dict:
+def qualify(
+    driver: str, engine: BrowserEngine, page: pathlib.Path, probe: pathlib.Path, payload: bool
+) -> dict:
     client = WebDriverClient(driver, 30.0)
     try:
         client.create_session(engine.resolve_webdriver_name(None))

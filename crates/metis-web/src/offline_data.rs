@@ -5,7 +5,10 @@ use std::io;
 fn decode(encoded: &str, limit: usize) -> io::Result<Vec<u8>> {
     let bytes = encoded.as_bytes();
     if !bytes.len().is_multiple_of(4) {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid embedded base64 length"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid embedded base64 length",
+        ));
     }
     let padding = usize::from(bytes.ends_with(b"=")) + usize::from(bytes.ends_with(b"=="));
     let length = (bytes.len() / 4)
@@ -13,12 +16,18 @@ fn decode(encoded: &str, limit: usize) -> io::Result<Vec<u8>> {
         .and_then(|size| size.checked_sub(padding))
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid embedded length"))?;
     if length > limit {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "embedded data exceeds byte budget"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "embedded data exceeds byte budget",
+        ));
     }
     let decoded = moirai_crypto::base64_decode(bytes)
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid embedded base64"))?;
     if decoded.len() != length {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "embedded byte length differs"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "embedded byte length differs",
+        ));
     }
     Ok(decoded)
 }
@@ -50,7 +59,10 @@ pub fn take_offline_data(limit: usize) -> io::Result<Option<Vec<u8>>> {
         return Ok(None);
     }
     if element.attribute("type").as_deref() != Some("application/octet-stream") {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid offline data node"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid offline data node",
+        ));
     }
     let encoded = element
         .text_content()
