@@ -12,9 +12,11 @@ use super::absolute_output;
 const MARKER: &str = "<!-- METIS_OFFLINE_MODULE -->";
 const LOADER_ID: &str = "metis-offline-loader";
 const MODULE_ID: &str = "metis-offline-module";
+const DATA_ID: &str = "metis-offline-data";
 const SHELL_LIMIT: u64 = 4 * 1024 * 1024;
 const LOADER_LIMIT: u64 = 4 * 1024 * 1024;
 const WASM_LIMIT: u64 = 64 * 1024 * 1024;
+const DATA_LIMIT: usize = 64 * 1024 * 1024;
 const WASM_HEADER: &[u8; 8] = b"\0asm\x01\0\0\0";
 const BOOTSTRAP: &str = include_str!("offline-bootstrap.html");
 // A multiple of three lets the shared padded encoder stream independently
@@ -26,20 +28,31 @@ struct OfflinePage<'a> {
     after: &'a str,
     loader: &'a [u8],
     module: &'a [u8],
+    data: Option<&'a [u8]>,
 }
 
 impl<'a> OfflinePage<'a> {
-    fn new(shell: &'a str, loader: &'a [u8], module: &'a [u8]) -> Result<Self> {
+    fn new(
+        shell: &'a str,
+        loader: &'a [u8],
+        module: &'a [u8],
+        data: Option<&'a [u8]>,
+    ) -> Result<Self> {
         if u64::try_from(shell.len())? > SHELL_LIMIT
             || u64::try_from(loader.len())? > LOADER_LIMIT
             || u64::try_from(module.len())? > WASM_LIMIT
+            || data.is_some_and(|bytes| bytes.len() > DATA_LIMIT)
         {
             return Err("offline page input exceeds its byte budget".into());
         }
         let (before, after) = shell
             .split_once(MARKER)
             .ok_or("offline template requires exactly one module marker")?;
-        if after.contains(MARKER) || shell.contains(LOADER_ID) || shell.contains(MODULE_ID) {
+        if after.contains(MARKER)
+            || shell.contains(LOADER_ID)
+            || shell.contains(MODULE_ID)
+            || shell.contains(DATA_ID)
+        {
             return Err("offline template contains duplicate markers or reserved IDs".into());
         }
         if std::str::from_utf8(loader)?.trim().is_empty() {
@@ -53,6 +66,7 @@ impl<'a> OfflinePage<'a> {
             after,
             loader,
             module,
+            data,
         })
     }
 
@@ -60,6 +74,9 @@ impl<'a> OfflinePage<'a> {
         output.write_all(self.before.as_bytes())?;
         write_payload(output, LOADER_ID, self.loader)?;
         write_payload(output, MODULE_ID, self.module)?;
+        if let Some(data) = self.data {
+            write_payload(output, DATA_ID, data)?;
+        }
         output.write_all(BOOTSTRAP.as_bytes())?;
         output.write_all(self.after.as_bytes())?;
         Ok(())
@@ -92,11 +109,30 @@ fn source(path: &Path, limit: u64) -> Result<Vec<u8>> {
 /// bundler. The caller must provide a self-contained template and the single
 /// generated module from the locked wasm-bindgen build. It does not discover
 /// imports, inline external assets or validate arbitrary application code.
-pub(crate) fn package(shell: &Path, loader: &Path, module: &Path, output: &Path) -> Result<()> {
+pub(crate) fn package(
+    shell: &Path,
+    loader: &Path,
+    module: &Path,
+    output: &Path,
+    data: Option<&Path>,
+) -> Result<()> {
     let shell = source(shell, SHELL_LIMIT)?;
     let loader = source(loader, LOADER_LIMIT)?;
     let module = source(module, WASM_LIMIT)?;
-    let page = OfflinePage::new(std::str::from_utf8(&shell)?, &loader, &module)?;
+    let data = data
+        .map(|path| {
+            source(
+                path,
+                u64::try_from(DATA_LIMIT).expect("constant byte limit"),
+            )
+        })
+        .transpose()?;
+    let page = OfflinePage::new(
+        std::str::from_utf8(&shell)?,
+        &loader,
+        &module,
+        data.as_deref(),
+    )?;
     let output = absolute_output(output)?;
     let file = fs::File::options()
         .create_new(true)
@@ -129,7 +165,7 @@ mod tests {
     #[test]
     fn canonical_embedded_bytes_and_explicit_initialization() {
         let loader = b"export default () => '</script>';";
-        let page = OfflinePage::new(SHELL, loader, WASM_HEADER).expect("page");
+        let page = OfflinePage::new(SHELL, loader, WASM_HEADER, None).expect("page");
         let mut bytes = Vec::new();
         page.write(&mut bytes).expect("write");
         let document = String::from_utf8(bytes).expect("UTF-8");
@@ -145,6 +181,33 @@ mod tests {
         );
         assert!(document.contains("await init({module_or_path: bytes})"));
         assert!(document.contains("data:application/javascript;base64,"));
+    }
+
+    #[test]
+    fn optional_binary_payload_is_exact_and_stays_separate_from_the_loader() {
+        let data = b"IRIS-HM\x01\x03\0\0\0\x02\0\0\0</script>\xff";
+        let page = OfflinePage::new(SHELL, b"export default null;", WASM_HEADER, Some(data))
+            .expect("page");
+        let mut bytes = Vec::new();
+        page.write(&mut bytes).expect("write");
+        let document = String::from_utf8(bytes).expect("document");
+        assert_eq!(
+            moirai_crypto::base64_decode(payload(&document, DATA_ID).as_bytes()).expect("data"),
+            data
+        );
+        assert!(!document.contains("IRIS-HM"));
+        let data_position = document.find(DATA_ID).expect("data node");
+        let start_position = document.find("await init(").expect("bootstrap");
+        assert!(data_position < start_position);
+        assert!(
+            OfflinePage::new(
+                "<div id=\"metis-offline-data\"></div><!-- METIS_OFFLINE_MODULE -->",
+                b"export default null;",
+                WASM_HEADER,
+                None,
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -170,12 +233,12 @@ mod tests {
             "<!-- METIS_OFFLINE_MODULE --><!-- METIS_OFFLINE_MODULE -->",
             "<div id=\"metis-offline-module\"></div><!-- METIS_OFFLINE_MODULE -->",
         ] {
-            assert!(OfflinePage::new(shell, b"export default null;", WASM_HEADER).is_err());
+            assert!(OfflinePage::new(shell, b"export default null;", WASM_HEADER, None).is_err());
         }
-        assert!(OfflinePage::new(SHELL, b"", WASM_HEADER).is_err());
-        assert!(OfflinePage::new(SHELL, &[255], WASM_HEADER).is_err());
-        assert!(OfflinePage::new(SHELL, b"export default null;", b"not wasm").is_err());
-        assert!(OfflinePage::new(SHELL, b"export default null;", &WASM_HEADER[..7]).is_err());
+        assert!(OfflinePage::new(SHELL, b"", WASM_HEADER, None).is_err());
+        assert!(OfflinePage::new(SHELL, &[255], WASM_HEADER, None).is_err());
+        assert!(OfflinePage::new(SHELL, b"export default null;", b"not wasm", None).is_err());
+        assert!(OfflinePage::new(SHELL, b"export default null;", &WASM_HEADER[..7], None).is_err());
     }
 
     #[test]
@@ -192,12 +255,12 @@ mod tests {
         fs::write(&shell, SHELL).expect("template");
         fs::write(&loader, b"export default null;").expect("loader");
         fs::write(&module, b"invalid").expect("invalid module");
-        assert!(package(&shell, &loader, &module, &output).is_err());
+        assert!(package(&shell, &loader, &module, &output, None).is_err());
         assert!(!output.exists());
         fs::write(&module, WASM_HEADER).expect("module");
-        package(&shell, &loader, &module, &output).expect("package");
+        package(&shell, &loader, &module, &output, None).expect("package");
         let previous = fs::read(&output).expect("document");
-        assert!(package(&shell, &loader, &module, &output).is_err());
+        assert!(package(&shell, &loader, &module, &output, None).is_err());
         assert_eq!(fs::read(&output).expect("unchanged"), previous);
         fs::remove_dir_all(dir).expect("cleanup");
     }
