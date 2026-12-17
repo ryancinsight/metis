@@ -20,6 +20,7 @@ pub(crate) mod artifacts;
 pub(crate) mod compiler;
 #[cfg(any(not(windows), test))]
 mod install;
+pub(crate) mod offline;
 mod platform;
 pub(crate) mod signing;
 pub(crate) mod web;
