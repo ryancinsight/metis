@@ -1,6 +1,6 @@
 //! Rust-owned bounded pan and zoom state for browser gestures.
 
-use metis_core::input::PointerDrag;
+use metis_core::input::{PointerDrag, PointerPoint, PointerScale};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum WheelUnit {
@@ -59,7 +59,7 @@ impl Default for GestureViewport {
 
 impl GestureViewport {
     pub(crate) fn press(&mut self, id: i32, x: f64, y: f64) -> bool {
-        let Ok(drag) = PointerDrag::try_new([x, y], [1.0, 1.0]) else {
+        let Ok(drag) = host_drag(x, y) else {
             return false;
         };
         if self.active.iter().flatten().any(|pointer| pointer.id == id) {
@@ -77,7 +77,7 @@ impl GestureViewport {
 
     pub(crate) fn move_pointer(&mut self, id: i32, x: f64, y: f64) -> bool {
         let pinching = self.active_pointer_count() == MAX_ACTIVE_POINTERS;
-        let Ok(next_drag) = PointerDrag::try_new([x, y], [1.0, 1.0]) else {
+        let Ok(next_drag) = host_drag(x, y) else {
             return false;
         };
         let Some(active) = self
@@ -94,9 +94,14 @@ impl GestureViewport {
             self.update_pinch();
             return true;
         }
-        let Ok([delta_x, delta_y]) = active.drag.displacement([x, y]) else {
+        let Ok(current) = PointerPoint::try_host(x, y) else {
             return false;
         };
+        let Ok(delta) = active.drag.displacement(current) else {
+            return false;
+        };
+        let delta_x = delta.horizontal();
+        let delta_y = delta.vertical();
         let pan_x = self.pan_x + delta_x;
         let pan_y = self.pan_y + delta_y;
         if !pan_x.is_finite() || !pan_y.is_finite() {
@@ -242,6 +247,13 @@ fn distance(first: ActivePointer, second: ActivePointer) -> f64 {
     let delta_x = first.x - second.x;
     let delta_y = first.y - second.y;
     delta_x.hypot(delta_y)
+}
+
+fn host_drag(x: f64, y: f64) -> Result<PointerDrag, metis_core::input::PointerDragError> {
+    PointerDrag::try_new(
+        PointerPoint::try_host(x, y)?,
+        PointerScale::try_positive(1.0, 1.0)?,
+    )
 }
 
 fn clamp_pan(value: f64) -> f64 {

@@ -246,7 +246,8 @@ fn gradient(degrees: f64, stops: &[(Color, Option<f64>)]) -> LinearGradient {
             },
         )
         .collect();
-    LinearGradient::new(degrees, &stops).expect("valid expected gradient")
+    LinearGradient::new(GradientBearing::from_degrees(degrees), &stops)
+        .expect("valid expected gradient")
 }
 
 #[test]
@@ -408,15 +409,27 @@ fn transition_admits_one_property_one_duration_and_one_easing() {
     };
     assert_eq!(
         admitted("transition: color 150ms ease-in-out"),
-        Transition::new(TransitionProperty::Color, 150, Easing::EaseInOut)
+        Transition::new(
+            TransitionProperty::Color,
+            std::time::Duration::from_millis(150),
+            Easing::EaseInOut
+        )
     );
     assert_eq!(
         admitted("TRANSITION:  border-color   0ms   linear"),
-        Transition::new(TransitionProperty::BorderColor, 0, Easing::Linear)
+        Transition::new(
+            TransitionProperty::BorderColor,
+            std::time::Duration::from_millis(0),
+            Easing::Linear
+        )
     );
     assert_eq!(
         admitted("transition: color 2000ms ease"),
-        Transition::new(TransitionProperty::Color, 2000, Easing::Ease)
+        Transition::new(
+            TransitionProperty::Color,
+            std::time::Duration::from_secs(2),
+            Easing::Ease
+        )
     );
     // The keyword is also how a declaration is withdrawn, and the default is
     // no transition at all.

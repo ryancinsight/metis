@@ -14,7 +14,7 @@ fn stop(color: Color, position: Option<f64>) -> GradientStop {
 }
 
 fn gradient(degrees: f64, stops: &[GradientStop]) -> LinearGradient {
-    LinearGradient::new(degrees, stops).expect("valid test gradient")
+    LinearGradient::new(GradientBearing::from_degrees(degrees), stops).expect("valid test gradient")
 }
 
 fn surface(width: u32, height: u32, background: Color) -> Framebuffer {
@@ -38,17 +38,23 @@ fn reference_fraction(degrees: f64, (width, height): (f64, f64), (x, y): (f64, f
 #[test]
 fn construction_rejects_stop_counts_and_nonfinite_values() {
     let two = [stop(Color::WHITE, None), stop(Color::BLACK, None)];
-    assert!(LinearGradient::new(180.0, &two[..1]).is_none());
-    assert!(LinearGradient::new(180.0, &[]).is_none());
+    assert!(LinearGradient::new(GradientBearing::from_degrees(180.0), &two[..1]).is_none());
+    assert!(LinearGradient::new(GradientBearing::from_degrees(180.0), &[]).is_none());
     let nine = [stop(Color::WHITE, None); MAX_GRADIENT_STOPS + 1];
-    assert!(LinearGradient::new(180.0, &nine).is_none());
-    assert!(LinearGradient::new(180.0, &nine[..MAX_GRADIENT_STOPS]).is_some());
+    assert!(LinearGradient::new(GradientBearing::from_degrees(180.0), &nine).is_none());
+    assert!(
+        LinearGradient::new(
+            GradientBearing::from_degrees(180.0),
+            &nine[..MAX_GRADIENT_STOPS]
+        )
+        .is_some()
+    );
     for angle in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        assert!(LinearGradient::new(angle, &two).is_none());
+        assert!(LinearGradient::new(GradientBearing::from_degrees(angle), &two).is_none());
     }
     for position in [f64::NAN, f64::INFINITY] {
         let stops = [stop(Color::WHITE, Some(position)), stop(Color::BLACK, None)];
-        assert!(LinearGradient::new(180.0, &stops).is_none());
+        assert!(LinearGradient::new(GradientBearing::from_degrees(180.0), &stops).is_none());
     }
 }
 

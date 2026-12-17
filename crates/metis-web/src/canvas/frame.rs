@@ -2,40 +2,120 @@
 
 use std::io;
 
+use aequitas::systems::si::quantities::Length;
+use aequitas::systems::si::units::Millimeter;
+
 use super::aspect;
+
+/// Vertical sample distance. Distinct from [`ColumnSpacing`].
+///
+/// The stored bits are the producer's millimetre value. The exact aspect
+/// division uses those bits; [`Self::length`] is the aequitas projection and
+/// is not a bit-identity for every subnormal.
+#[repr(transparent)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RowSpacing(f64);
+
+impl RowSpacing {
+    /// Positive finite millimetres.
+    ///
+    /// # Errors
+    /// Returns [`io::ErrorKind::InvalidInput`] when the distance is zero,
+    /// negative or non-finite.
+    pub fn try_millimetres(millimetres: f64) -> io::Result<Self> {
+        validate_spacing_of(millimetres)?;
+        Ok(Self(millimetres))
+    }
+
+    /// The stored millimetre bits.
+    #[must_use]
+    pub const fn millimetres(self) -> f64 {
+        self.0
+    }
+
+    /// Projection into a length. Millimetre scale is `10⁻³`, so this is not a
+    /// bit-identity for every finite input.
+    #[must_use]
+    pub fn length(self) -> Length<f64> {
+        Length::from_unit::<Millimeter>(self.0)
+    }
+}
+
+/// Horizontal sample distance. Distinct from [`RowSpacing`].
+#[repr(transparent)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ColumnSpacing(f64);
+
+impl ColumnSpacing {
+    /// Positive finite millimetres.
+    ///
+    /// # Errors
+    /// Returns [`io::ErrorKind::InvalidInput`] when the distance is zero,
+    /// negative or non-finite.
+    pub fn try_millimetres(millimetres: f64) -> io::Result<Self> {
+        validate_spacing_of(millimetres)?;
+        Ok(Self(millimetres))
+    }
+
+    /// The stored millimetre bits.
+    #[must_use]
+    pub const fn millimetres(self) -> f64 {
+        self.0
+    }
+
+    /// Projection into a length.
+    #[must_use]
+    pub fn length(self) -> Length<f64> {
+        Length::from_unit::<Millimeter>(self.0)
+    }
+}
+
+fn validate_spacing_of(millimetres: f64) -> io::Result<()> {
+    if !millimetres.is_finite() || millimetres <= 0.0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "display spacing must be finite and positive",
+        ));
+    }
+    Ok(())
+}
 
 /// Physical row and column spacing for a borrowed display frame.
 ///
-/// The values are format-neutral sample distances. RITK derives them from its
-/// validated volume geometry; Metis only validates the positive finite
-/// contract and uses the values to reject a malformed upload before it reaches
-/// the browser provider.
+/// The values are format-neutral sample distances in millimetres. RITK derives
+/// them from its validated volume geometry; Metis only validates the positive
+/// finite contract and uses the values to reject a malformed upload before it
+/// reaches the browser provider. Row and column are different types, so the
+/// DICOM order cannot be swapped.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DisplaySpacing {
-    row: f64,
-    column: f64,
+    row: RowSpacing,
+    column: ColumnSpacing,
 }
 
 impl DisplaySpacing {
-    /// Creates validated row and column sample distances.
-    ///
-    /// # Errors
-    /// Returns [`io::ErrorKind::InvalidInput`] when either distance is zero,
-    /// negative or non-finite.
-    pub fn try_new(row: f64, column: f64) -> io::Result<Self> {
-        if !row.is_finite() || row <= 0.0 || !column.is_finite() || column <= 0.0 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "display spacing must be finite and positive",
-            ));
-        }
-        Ok(Self { row, column })
+    /// Pairs already validated row and column sample distances.
+    #[must_use]
+    pub const fn new(row: RowSpacing, column: ColumnSpacing) -> Self {
+        Self { row, column }
     }
 
-    /// Returns the row and column distances in display order.
+    /// Returns the row and column distances in millimetres, display order.
     #[must_use]
     pub const fn values(self) -> [f64; 2] {
-        [self.row, self.column]
+        [self.row.millimetres(), self.column.millimetres()]
+    }
+
+    /// Row spacing.
+    #[must_use]
+    pub const fn row(self) -> RowSpacing {
+        self.row
+    }
+
+    /// Column spacing.
+    #[must_use]
+    pub const fn column(self) -> ColumnSpacing {
+        self.column
     }
 
     /// Computes the physical width-to-height ratio for a frame.
@@ -50,7 +130,13 @@ impl DisplaySpacing {
                 "display frame dimensions must be positive",
             ));
         }
-        aspect::physical_ratio(width, height, self.row, self.column).ok_or_else(|| {
+        aspect::physical_ratio(
+            width,
+            height,
+            self.row.millimetres(),
+            self.column.millimetres(),
+        )
+        .ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "display frame aspect is not representable",
@@ -80,16 +166,24 @@ pub trait CanvasFrame {
     ///
     /// The default keeps purely pixel-space frames source-compatible. A
     /// consumer that supplies spacing must construct it through
-    /// [`DisplaySpacing::try_new`], so the host never receives an invalid
+    /// [`RowSpacing::try_millimetres`] and [`ColumnSpacing::try_millimetres`],
+    /// so the host never receives an invalid
     /// physical extent.
-    fn display_spacing(&self) -> Option<DisplaySpacing> {
+    fn display_spacing_of(&self) -> Option<DisplaySpacing> {
         None
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CanvasFrame, DisplaySpacing};
+    use super::{CanvasFrame, ColumnSpacing, DisplaySpacing, RowSpacing};
+
+    fn spacing_of(row: f64, column: f64) -> std::io::Result<DisplaySpacing> {
+        Ok(DisplaySpacing::new(
+            RowSpacing::try_millimetres(row)?,
+            ColumnSpacing::try_millimetres(column)?,
+        ))
+    }
 
     struct Fixture {
         pixels: [u8; 8],
@@ -115,12 +209,12 @@ mod tests {
         assert_eq!(fixture.width(), 2);
         assert_eq!(fixture.height(), 1);
         assert_eq!(fixture.rgba(), &[1; 8]);
-        assert_eq!(fixture.display_spacing(), None);
+        assert_eq!(fixture.display_spacing_of(), None);
     }
 
     #[test]
     fn display_spacing_validates_and_preserves_physical_aspect() {
-        let spacing = DisplaySpacing::try_new(2.5, 0.5).expect("positive spacing");
+        let spacing = spacing_of(2.5, 0.5).expect("positive spacing");
         for (actual, expected) in spacing.values().into_iter().zip([2.5_f64, 0.5_f64]) {
             let bound = 2.0 * f64::EPSILON * expected.abs().max(1.0);
             assert!((actual - expected).abs() <= bound);
@@ -141,13 +235,13 @@ mod tests {
             (1.0, f64::INFINITY),
         ] {
             assert_eq!(
-                DisplaySpacing::try_new(row, column)
+                spacing_of(row, column)
                     .expect_err("invalid display spacing")
                     .kind(),
                 std::io::ErrorKind::InvalidInput
             );
         }
-        let spacing = DisplaySpacing::try_new(1.0, 1.0).expect("spacing");
+        let spacing = spacing_of(1.0, 1.0).expect("spacing");
         for dimensions in [(0, 1), (1, 0)] {
             assert_eq!(
                 spacing
@@ -158,10 +252,8 @@ mod tests {
             );
         }
         for unrepresentable in [
-            DisplaySpacing::try_new(f64::from_bits(1), f64::MAX)
-                .expect("valid overflow-boundary spacing"),
-            DisplaySpacing::try_new(f64::MAX, f64::from_bits(1))
-                .expect("valid underflow-boundary spacing"),
+            spacing_of(f64::from_bits(1), f64::MAX).expect("valid overflow-boundary spacing"),
+            spacing_of(f64::MAX, f64::from_bits(1)).expect("valid underflow-boundary spacing"),
         ] {
             assert_eq!(
                 unrepresentable
@@ -176,7 +268,7 @@ mod tests {
     #[test]
     fn display_spacing_preserves_extreme_representable_aspects() {
         for value in [f64::MAX, f64::from_bits(1)] {
-            let spacing = DisplaySpacing::try_new(value, value).expect("valid equal spacing");
+            let spacing = spacing_of(value, value).expect("valid equal spacing");
             assert_eq!(
                 spacing
                     .aspect(2, 2)
@@ -186,8 +278,8 @@ mod tests {
             );
         }
 
-        let spacing = DisplaySpacing::try_new(2.0, f64::from_bits(1))
-            .expect("valid dimension-compensated spacing");
+        let spacing =
+            spacing_of(2.0, f64::from_bits(1)).expect("valid dimension-compensated spacing");
         assert_eq!(
             spacing
                 .aspect(2, 1)
@@ -196,7 +288,7 @@ mod tests {
             1
         );
 
-        let spacing = DisplaySpacing::try_new(7.0, 7.0).expect("valid equal spacing");
+        let spacing = spacing_of(7.0, 7.0).expect("valid equal spacing");
         assert_eq!(
             spacing
                 .aspect(u32::MAX, u32::MAX)
@@ -208,7 +300,7 @@ mod tests {
 
     #[test]
     fn display_spacing_rounds_boundary_counterexamples_once() {
-        let maximum = DisplaySpacing::try_new(
+        let maximum = spacing_of(
             f64::from_bits(0x3efb_ea7f_22df_9fae),
             f64::from_bits(0x7f07_fdd5_0854_7ce0),
         )
@@ -221,9 +313,8 @@ mod tests {
             f64::MAX.to_bits()
         );
 
-        let minimum =
-            DisplaySpacing::try_new(f64::from_bits(0x4004_2a8d_b1ae_f7a0), f64::from_bits(1))
-                .expect("valid minimum-boundary spacing");
+        let minimum = spacing_of(f64::from_bits(0x4004_2a8d_b1ae_f7a0), f64::from_bits(1))
+            .expect("valid minimum-boundary spacing");
         assert_eq!(
             minimum
                 .aspect(8_553, 6_786)

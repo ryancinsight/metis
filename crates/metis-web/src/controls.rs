@@ -200,21 +200,22 @@ pub(crate) fn update_input(
                 *form_state = invalid_input("weight");
                 return;
             };
-            inputs.weight_kg = value;
+            inputs.weight_kg = metis_core::units::patient_mass_kg(value);
         }
         InputField::Concentration => {
             let Some(value) = parse_finite(value) else {
                 *form_state = invalid_input("concentration");
                 return;
             };
-            inputs.concentration_mg_ml = value;
+            inputs.concentration_mg_ml = metis_core::units::drug_concentration_mg_per_ml(value);
         }
         InputField::Dose => {
             let Some(value) = parse_finite(value) else {
                 *form_state = invalid_input("dose");
                 return;
             };
-            inputs.target_dose_mcg_kg_min = value;
+            inputs.target_dose_mcg_kg_min =
+                metis_core::units::MicrogramsPerKilogramMinute::new(value);
         }
     }
     *form_state = FormState::Idle;

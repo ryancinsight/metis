@@ -3,7 +3,7 @@
 
 use super::{ComputedStyle, invalid_value, parse_color};
 use metis_core::error::Result;
-use metis_platform::rasterizer::{GradientStop, LinearGradient};
+use metis_platform::rasterizer::{GradientBearing, GradientStop, LinearGradient};
 use std::sync::Arc;
 
 impl ComputedStyle {
@@ -70,7 +70,7 @@ fn parse_linear_gradient(property: &str, value: &str) -> Result<LinearGradient> 
     let stops = arguments
         .map(|argument| stop(property, value, argument))
         .collect::<Result<Vec<_>>>()?;
-    LinearGradient::new(degrees, &stops).ok_or_else(invalid)
+    LinearGradient::new(GradientBearing::from_degrees(degrees), &stops).ok_or_else(invalid)
 }
 
 /// The angle a first argument names, or `None` when it is a color stop.

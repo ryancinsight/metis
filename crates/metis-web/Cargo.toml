@@ -10,6 +10,7 @@ description = "HTML5/CSS browser host for Metis WASM applications"
 readme = "README.md"
 
 [dependencies]
+aequitas.workspace = true
 metis-core = { workspace = true }
 metis-frontend = { workspace = true }
 metis-ipc = { workspace = true }

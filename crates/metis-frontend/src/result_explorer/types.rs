@@ -71,7 +71,8 @@ impl ResultRow {
     /// labels, and labels above [`MAX_PATIENT_LABEL_BYTES`].
     pub fn try_new(patient_id: &str, response: &ClinicalCalcResponsePayload) -> Result<Self> {
         validate_patient_label(patient_id)?;
-        if !response.rate_ml_hr.is_finite() || !response.drug_rate_mg_hr.is_finite() {
+        if !response.rate_ml_hr.value().is_finite() || !response.drug_rate_mg_hr.value().is_finite()
+        {
             return Err(MetisError::protocol(
                 ErrorCode::MalformedPayload,
                 "A result row requires finite rate values",
@@ -99,13 +100,13 @@ impl ResultRow {
     /// Returns the infusion rate in milliliters per hour.
     #[must_use]
     pub const fn rate_ml_hr(&self) -> f64 {
-        self.response.rate_ml_hr
+        self.response.rate_ml_hr.value()
     }
 
     /// Returns the drug delivery rate in milligrams per hour.
     #[must_use]
     pub const fn drug_rate_mg_hr(&self) -> f64 {
-        self.response.drug_rate_mg_hr
+        self.response.drug_rate_mg_hr.value()
     }
 
     /// Returns the exact displayed rate sentence, so the copy command

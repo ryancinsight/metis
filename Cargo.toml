@@ -33,7 +33,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.97"
 authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
@@ -61,6 +61,9 @@ consus-compression = { git = "https://github.com/ryancinsight/consus.git", versi
 consus-raster = { git = "https://github.com/ryancinsight/consus.git", version = "0.5.0" }
 iris = { package = "iris-viz", version = "0.2.2" }
 eunomia = { version = "0.13.0", default-features = false }
+# One registry aequitas. horae-time 0.8.0 still requires 0.11.0, so this
+# workspace does not depend on horae until a 0.12-compatible release exists.
+aequitas = { version = "0.12.0", default-features = false, features = ["std"] }
 # Runtime ISA dispatch for rasterizer kernels (ADR 0053). Hermes advances
 # with Eunomia so both name one scalar and layout identity; the registry
 # caret admits only the 0.12 line, so a Git consumer of this workspace
@@ -81,15 +84,15 @@ moirai-async = { git = "https://github.com/ryancinsight/Moirai.git", version = "
 moirai-http = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.12.0", default-features = false }
 moirai-quic = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.12.0" }
 moirai-webview = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.12.0" }
-metis-core = { path = "crates/metis-core", version = "0.5.0" }
-metis-ipc = { path = "crates/metis-ipc", version = "0.5.0" }
-metis-ui-lang = { path = "crates/metis-ui-lang", version = "0.5.0" }
+metis-core = { path = "crates/metis-core", version = "0.6.0" }
+metis-ipc = { path = "crates/metis-ipc", version = "0.6.0" }
+metis-ui-lang = { path = "crates/metis-ui-lang", version = "0.6.0" }
 # Each consumer opts into the embedded web runtime independently. In
 # particular the frontend and layout crates must not enable it transitively.
-metis-platform = { path = "crates/metis-platform", version = "0.5.0", default-features = false }
-metis-backend = { path = "crates/metis-backend", version = "0.5.0" }
-metis-frontend = { path = "crates/metis-frontend", version = "0.5.0" }
-metis-web = { path = "crates/metis-web", version = "0.5.0" }
+metis-platform = { path = "crates/metis-platform", version = "0.6.0", default-features = false }
+metis-backend = { path = "crates/metis-backend", version = "0.6.0" }
+metis-frontend = { path = "crates/metis-frontend", version = "0.6.0" }
+metis-web = { path = "crates/metis-web", version = "0.6.0" }
 pyo3 = { version = "0.29.2", default-features = false }
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 

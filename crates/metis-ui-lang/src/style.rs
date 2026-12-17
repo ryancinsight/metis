@@ -7,7 +7,7 @@ pub use grow::FlexGrow;
 
 use metis_core::error::{ErrorCode, MetisError, Result};
 pub use metis_platform::framebuffer::Color;
-pub use metis_platform::rasterizer::LinearGradient;
+pub use metis_platform::rasterizer::{GradientBearing, LinearGradient};
 use std::sync::Arc;
 
 use crate::transition::{Easing, Transition, TransitionProperty};
@@ -372,16 +372,17 @@ fn parse_transition(property: &str, value: &str) -> Result<Option<Transition>> {
 }
 
 /// Parses a whole-millisecond duration, refusing every other unit.
-fn parse_millis(property: &str, value: &str) -> Result<u32> {
+fn parse_millis(property: &str, value: &str) -> Result<std::time::Duration> {
     let digits = value
         .strip_suffix("ms")
         .ok_or_else(|| invalid_value(property, value))?;
     if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(invalid_value(property, value));
     }
-    digits
+    let millis = digits
         .parse::<u32>()
-        .map_err(|_| invalid_value(property, value))
+        .map_err(|_| invalid_value(property, value))?;
+    Ok(std::time::Duration::from_millis(u64::from(millis)))
 }
 
 fn parse_px(s: &str) -> Option<i32> {

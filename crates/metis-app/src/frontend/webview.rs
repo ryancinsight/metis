@@ -116,9 +116,9 @@ fn run_with_page(
     app.init(pid, principal_id)?;
     app.set_inputs(
         "demo",
-        weight.parse()?,
-        concentration.parse()?,
-        dose.parse()?,
+        metis_core::units::patient_mass_kg(weight.parse()?),
+        metis_core::units::drug_concentration_mg_per_ml(concentration.parse()?),
+        metis_core::units::MicrogramsPerKilogramMinute::new(dose.parse()?),
     )?;
 
     let package = Package::create(page, initial_theme)?;
@@ -328,9 +328,9 @@ fn handle_message<T: IpcTransport>(
         WebViewAction::Submit => {
             app.set_inputs(
                 &request.patient_id,
-                request.weight_kg,
-                request.concentration_mg_ml,
-                request.target_dose_mcg_kg_min,
+                metis_core::units::patient_mass_kg(request.weight_kg),
+                metis_core::units::drug_concentration_mg_per_ml(request.concentration_mg_ml),
+                metis_core::units::MicrogramsPerKilogramMinute::new(request.target_dose_mcg_kg_min),
             )?;
             if let Err(error) = app.submit_calculation() {
                 return post_message(
@@ -348,8 +348,8 @@ fn handle_message<T: IpcTransport>(
                     &PageMessage::Result {
                         status: "success",
                         audit_sequence_id: response.audit_sequence_id,
-                        rate_ml_hr: response.rate_ml_hr,
-                        drug_rate_mg_hr: response.drug_rate_mg_hr,
+                        rate_ml_hr: response.rate_ml_hr.value(),
+                        drug_rate_mg_hr: response.drug_rate_mg_hr.value(),
                         is_pediatric: response.is_pediatric,
                     },
                 ),

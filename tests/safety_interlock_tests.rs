@@ -3,7 +3,8 @@
 use metis_backend::BackendService;
 use metis_backend::audit::AuditEvent;
 use metis_backend::clinical::{
-    DrugConcentrationMgMl, PatientWeightKg, SafetyEnvelope, TargetDoseRate, calculate_infusion_rate,
+    AdultInfusionCeiling, DrugConcentrationMgMl, PatientWeightKg, PediatricInfusionCeiling,
+    SafetyEnvelope, TargetDoseRate, calculate_infusion_rate,
 };
 use metis_backend::service::{Clock, ClockReading, SESSION_LIFETIME};
 use metis_core::capability::CapabilityToken;
@@ -12,6 +13,9 @@ use metis_core::host::{HostContext, HostOrigin, HostPolicy, HostSessionId, Windo
 use metis_core::protocol::{
     ClinicalCalcRequestPayload, ClinicalCalcResponsePayload, ErrorResponsePayload, FrameHeader,
     HandshakeRequestPayload, HandshakeResponsePayload, MessageType, PROTOCOL_VERSION,
+};
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
 };
 use metis_ipc::server::{FailureContext, IpcHandler, IpcServer, RequestIdentity};
 use metis_ipc::transport::{IpcTransport, MemoryTransport};
@@ -97,9 +101,9 @@ fn request(token: CapabilityToken) -> ClinicalCalcRequestPayload {
     ClinicalCalcRequestPayload {
         token,
         patient_id: "confidential-patient".to_owned(),
-        weight_kg: 25.0,
-        concentration_mg_ml: 1.5,
-        target_dose_mcg_kg_min: 0.5,
+        weight_kg: patient_mass_kg(25.0),
+        concentration_mg_ml: drug_concentration_mg_per_ml(1.5),
+        target_dose_mcg_kg_min: MicrogramsPerKilogramMinute::new(0.5),
     }
 }
 
@@ -120,30 +124,41 @@ fn error(
 
 #[test]
 fn configured_boundaries_and_dimensional_reference() {
-    let weight = PatientWeightKg::new(25.0).expect("weight");
-    let concentration = DrugConcentrationMgMl::new(1.5).expect("concentration");
-    let dose = TargetDoseRate::new(0.5).expect("dose");
-    let envelope = SafetyEnvelope::new(1.0, 0.5, 35.0).expect("envelope");
+    let weight = PatientWeightKg::new(patient_mass_kg(25.0)).expect("weight");
+    let concentration =
+        DrugConcentrationMgMl::new(drug_concentration_mg_per_ml(1.5)).expect("concentration");
+    let dose = TargetDoseRate::new(MicrogramsPerKilogramMinute::new(0.5)).expect("dose");
+    let envelope = SafetyEnvelope::new(
+        AdultInfusionCeiling::milliliters_per_hour(1.0),
+        PediatricInfusionCeiling::milliliters_per_hour(0.5),
+        patient_mass_kg(35.0),
+    )
+    .expect("envelope");
     let result = calculate_infusion_rate(weight, concentration, dose, &envelope)
         .expect("inclusive boundary");
     // Every intermediate is representable: .5 * 25 * 60 / (1.5 * 1000)
     // = 750 / 1500 = .5, so this fixture requires bitwise equality.
-    assert_eq!(result.rate_ml_hr.to_bits(), 0.5_f64.to_bits());
-    assert_eq!(result.drug_rate_mg_hr.to_bits(), 0.75_f64.to_bits());
-    assert!(result.is_pediatric);
+    assert_eq!(result.rate_ml_hr().to_bits(), 0.5_f64.to_bits());
+    assert_eq!(result.drug_rate_mg_hr().to_bits(), 0.75_f64.to_bits());
+    assert!(result.is_pediatric());
     let above = calculate_infusion_rate(
         weight,
         concentration,
-        TargetDoseRate::new(1.0).expect("dose"),
+        TargetDoseRate::new(MicrogramsPerKilogramMinute::new(1.0)).expect("dose"),
         &envelope,
     )
     .expect_err("above pediatric limit");
     assert_eq!(above.code, ErrorCode::PediatricRateExceeded);
-    let adult = SafetyEnvelope::new(1.0, 0.5, 25.0).expect("envelope");
+    let adult = SafetyEnvelope::new(
+        AdultInfusionCeiling::milliliters_per_hour(1.0),
+        PediatricInfusionCeiling::milliliters_per_hour(0.5),
+        patient_mass_kg(25.0),
+    )
+    .expect("envelope");
     assert!(
         !calculate_infusion_rate(weight, concentration, dose, &adult)
             .expect("threshold")
-            .is_pediatric
+            .is_pediatric()
     );
 }
 
@@ -156,32 +171,44 @@ fn rejects_invalid_envelopes_and_numeric_inputs() {
             (1.0, 0.5, invalid),
         ] {
             assert_eq!(
-                SafetyEnvelope::new(adult, pediatric, threshold)
-                    .expect_err("invalid envelope")
-                    .code,
+                SafetyEnvelope::new(
+                    AdultInfusionCeiling::milliliters_per_hour(adult),
+                    PediatricInfusionCeiling::milliliters_per_hour(pediatric),
+                    patient_mass_kg(threshold)
+                )
+                .expect_err("invalid envelope")
+                .code,
                 ErrorCode::ClinicalInterlockBlocked
             );
         }
     }
     assert_eq!(
-        SafetyEnvelope::new(1.0, 2.0, 35.0)
-            .expect_err("unordered ceilings")
-            .code,
+        SafetyEnvelope::new(
+            AdultInfusionCeiling::milliliters_per_hour(1.0),
+            PediatricInfusionCeiling::milliliters_per_hour(2.0),
+            patient_mass_kg(35.0)
+        )
+        .expect_err("unordered ceilings")
+        .code,
         ErrorCode::ClinicalInterlockBlocked
     );
     for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert_eq!(
-            PatientWeightKg::new(invalid).expect_err("weight").code,
+            PatientWeightKg::new(patient_mass_kg(invalid))
+                .expect_err("weight")
+                .code,
             ErrorCode::NumericInstability
         );
         assert_eq!(
-            DrugConcentrationMgMl::new(invalid)
+            DrugConcentrationMgMl::new(drug_concentration_mg_per_ml(invalid))
                 .expect_err("concentration")
                 .code,
             ErrorCode::NumericInstability
         );
         assert_eq!(
-            TargetDoseRate::new(invalid).expect_err("dose").code,
+            TargetDoseRate::new(MicrogramsPerKilogramMinute::new(invalid))
+                .expect_err("dose")
+                .code,
             ErrorCode::NumericInstability
         );
     }
@@ -194,9 +221,10 @@ fn preserves_reference_rates_and_adult_interlock() {
         (10.0, 1.0, 5.0, 3.0, true),
     ] {
         let result = calculate_infusion_rate(
-            PatientWeightKg::new(weight).expect("weight"),
-            DrugConcentrationMgMl::new(concentration).expect("concentration"),
-            TargetDoseRate::new(dose).expect("dose"),
+            PatientWeightKg::new(patient_mass_kg(weight)).expect("weight"),
+            DrugConcentrationMgMl::new(drug_concentration_mg_per_ml(concentration))
+                .expect("concentration"),
+            TargetDoseRate::new(MicrogramsPerKilogramMinute::new(dose)).expect("dose"),
             &SafetyEnvelope::default(),
         )
         .expect("reference");
@@ -205,17 +233,18 @@ fn preserves_reference_rates_and_adult_interlock() {
         // stay normal and the multiplication/division condition factors are 1.
         let unit = f64::EPSILON / 2.0;
         let bound = (6.0 * unit / (1.0 - 6.0 * unit)) * expected.abs();
-        assert!((result.rate_ml_hr - expected).abs() <= bound);
-        assert_eq!(result.is_pediatric, pediatric);
+        assert!((result.rate_ml_hr() - expected).abs() <= bound);
+        assert_eq!(result.is_pediatric(), pediatric);
     }
     for (weight, concentration, dose, code) in [
         (100.0, 0.1, 10.0, ErrorCode::RateExceedsSafetyEnvelope),
         (10.0, 1.0, 90.0, ErrorCode::PediatricRateExceeded),
     ] {
         let error = calculate_infusion_rate(
-            PatientWeightKg::new(weight).expect("weight"),
-            DrugConcentrationMgMl::new(concentration).expect("concentration"),
-            TargetDoseRate::new(dose).expect("dose"),
+            PatientWeightKg::new(patient_mass_kg(weight)).expect("weight"),
+            DrugConcentrationMgMl::new(drug_concentration_mg_per_ml(concentration))
+                .expect("concentration"),
+            TargetDoseRate::new(MicrogramsPerKilogramMinute::new(dose)).expect("dose"),
             &SafetyEnvelope::default(),
         )
         .expect_err("ceiling");
@@ -223,7 +252,7 @@ fn preserves_reference_rates_and_adult_interlock() {
     }
     for weight in [-5.0, 0.0, 1000.0] {
         assert_eq!(
-            PatientWeightKg::new(weight)
+            PatientWeightKg::new(patient_mass_kg(weight))
                 .expect_err("weight bounds")
                 .code,
             ErrorCode::InvalidPatientWeight
@@ -431,8 +460,8 @@ fn result_mac(sequence: u64, request: &[u8], response: &ClinicalCalcResponsePayl
     );
     bytes.extend_from_slice(request);
     bytes.extend_from_slice(&response.audit_sequence_id.to_be_bytes());
-    bytes.extend_from_slice(&response.rate_ml_hr.to_be_bytes());
-    bytes.extend_from_slice(&response.drug_rate_mg_hr.to_be_bytes());
+    bytes.extend_from_slice(&response.rate_ml_hr.value().to_be_bytes());
+    bytes.extend_from_slice(&response.drug_rate_mg_hr.value().to_be_bytes());
     bytes.push(u8::from(response.is_pediatric));
     hmac_sha256(&[7; 32], &bytes)
 }
@@ -461,10 +490,10 @@ fn result_mac_binds_request_sequence_patient_and_every_result_field() {
     changed.audit_sequence_id += 1;
     assert_ne!(response.result_signature, result_mac(2, &bytes, &changed));
     changed = response.clone();
-    changed.rate_ml_hr = 1.0;
+    changed.rate_ml_hr = metis_core::units::MillilitersPerHour::new(1.0);
     assert_ne!(response.result_signature, result_mac(2, &bytes, &changed));
     changed = response.clone();
-    changed.drug_rate_mg_hr = 1.0;
+    changed.drug_rate_mg_hr = metis_core::units::MilligramsPerHour::new(1.0);
     assert_ne!(response.result_signature, result_mac(2, &bytes, &changed));
 }
 

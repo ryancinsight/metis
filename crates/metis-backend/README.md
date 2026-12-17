@@ -6,8 +6,9 @@ process lifecycle; this crate owns the session deadline and protocol policy.
 
 ```rust
 use metis_backend::clinical::PatientWeightKg;
+use metis_core::units::patient_mass_kg;
 use metis_core::ErrorCode;
-let error = PatientWeightKg::new(f64::NAN).expect_err("NaN is not a weight");
+let error = PatientWeightKg::new(patient_mass_kg(f64::NAN)).expect_err("NaN is not a weight");
 assert_eq!(error.code, ErrorCode::NumericInstability);
 ```
 

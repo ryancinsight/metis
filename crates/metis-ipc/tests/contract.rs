@@ -11,6 +11,7 @@ use metis_core::protocol::{
     ClinicalCalcResponsePayload, FrameHeader, HandshakeResponsePayload, MessageType,
     PROTOCOL_VERSION, RemoteEventPayload, build_frame,
 };
+use metis_core::units::{MilligramsPerHour, MillilitersPerHour};
 use metis_ipc::client::HandshakeError;
 use metis_ipc::server::{FailureContext, RequestIdentity};
 use metis_ipc::{
@@ -256,8 +257,8 @@ fn sync_server_delivers_handler_event_after_its_correlated_response() {
     let mut server = IpcServer::new(server_transport);
     let response = ClinicalCalcResponsePayload {
         audit_sequence_id: 9,
-        rate_ml_hr: 1.25,
-        drug_rate_mg_hr: 2.5,
+        rate_ml_hr: MillilitersPerHour::new(1.25),
+        drug_rate_mg_hr: MilligramsPerHour::new(2.5),
         is_pediatric: false,
         result_signature: [4; 32],
     };

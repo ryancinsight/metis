@@ -64,17 +64,26 @@ pub(super) fn capture(
     let inputs = app.inputs();
     row(&mut records, "input", "patient_id", &inputs.patient_id)?;
     for (key, value) in [
-        ("weight_kg", inputs.weight_kg),
-        ("concentration_mg_ml", inputs.concentration_mg_ml),
-        ("target_dose_mcg_kg_min", inputs.target_dose_mcg_kg_min),
+        (
+            "weight_kg",
+            metis_core::units::kilograms(inputs.weight_kg).to_string(),
+        ),
+        (
+            "concentration_mg_ml",
+            metis_core::units::milligrams_per_millilitre(inputs.concentration_mg_ml).to_string(),
+        ),
+        (
+            "target_dose_mcg_kg_min",
+            inputs.target_dose_mcg_kg_min.value().to_string(),
+        ),
     ] {
-        row(&mut records, "input", key, &value.to_string())?;
+        row(&mut records, "input", key, &value)?;
     }
     let observed = match app.state() {
         FormState::Idle => Oracle::Idle,
         FormState::Success(response) => Oracle::Success {
-            rate: response.rate_ml_hr,
-            drug_rate: response.drug_rate_mg_hr,
+            rate: response.rate_ml_hr.value(),
+            drug_rate: response.drug_rate_mg_hr.value(),
             sequence: response.audit_sequence_id,
         },
         FormState::Rejected(error) => Oracle::Rejected(error.error_code),

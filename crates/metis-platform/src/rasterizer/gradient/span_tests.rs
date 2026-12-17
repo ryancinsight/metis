@@ -1,6 +1,6 @@
 //! The run kernel against the per-pixel path it replaces, bit for bit.
 
-use super::super::GradientStop;
+use super::super::{GradientBearing, GradientStop};
 use super::*;
 use crate::framebuffer::Color;
 
@@ -51,7 +51,8 @@ fn runs_match_the_per_pixel_colors_bit_for_bit() {
     let mut interpolated_runs = 0_usize;
     for degrees in angles() {
         for stops in stop_sets() {
-            let gradient = LinearGradient::new(degrees, &stops).expect("valid test gradient");
+            let gradient = LinearGradient::new(GradientBearing::from_degrees(degrees), &stops)
+                .expect("valid test gradient");
             assert!(gradient.is_opaque());
             for (corner, extent) in PLACEMENTS {
                 let placed = PlacedGradient::new(&gradient, corner, extent);

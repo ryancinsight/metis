@@ -57,9 +57,15 @@ or browser renderer without allocating a second result list.
 
 ```rust
 use metis_frontend::{FormState, FrontendApp};
+use metis_core::units::{MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg};
 let (transport, peer) = metis_ipc::MemoryTransport::pair();
 let mut app = FrontendApp::new(transport, 800, 600)?;
-app.set_inputs("demo", 60.0, 2.0, 0.2)?;
+app.set_inputs(
+    "demo",
+    patient_mass_kg(60.0),
+    drug_concentration_mg_per_ml(2.0),
+    MicrogramsPerKilogramMinute::new(0.2),
+)?;
 assert_eq!(app.state(), &FormState::Idle);
 // A backend session must complete init before submission.
 assert_eq!(app.submit_calculation().expect_err("no session").code,

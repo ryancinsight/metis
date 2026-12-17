@@ -14,6 +14,10 @@ use metis_core::protocol::{
     PluginInvocationResponsePayload, RemoteEventPayload, TargetCapability, TargetCapabilityPayload,
     TargetPlatform, build_frame,
 };
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, MilligramsPerHour, MillilitersPerHour,
+    drug_concentration_mg_per_ml, kilograms, milligrams_per_millilitre, patient_mass_kg,
+};
 
 const GENERATED_CASES: u64 = 128;
 const MAX_GENERATED_BYTES: u64 = 1024;
@@ -119,18 +123,23 @@ fn clinical_round_trip_preserves_ieee_bits() {
                 let request = ClinicalCalcRequestPayload {
                     token: token(),
                     patient_id: "患者-α".to_owned(),
-                    weight_kg: f64::from_bits(weight),
-                    concentration_mg_ml: f64::from_bits(concentration),
-                    target_dose_mcg_kg_min: f64::from_bits(dose),
+                    weight_kg: patient_mass_kg(f64::from_bits(weight)),
+                    concentration_mg_ml: drug_concentration_mg_per_ml(f64::from_bits(
+                        concentration,
+                    )),
+                    target_dose_mcg_kg_min: MicrogramsPerKilogramMinute::new(f64::from_bits(dose)),
                 };
                 let encoded = request.encode().expect("bounded clinical request");
                 let decoded = ClinicalCalcRequestPayload::decode(&encoded)
                     .expect("encoded clinical request decodes");
                 assert_eq!(decoded.token, request.token);
                 assert_eq!(decoded.patient_id, request.patient_id);
-                assert_eq!(decoded.weight_kg.to_bits(), weight);
-                assert_eq!(decoded.concentration_mg_ml.to_bits(), concentration);
-                assert_eq!(decoded.target_dose_mcg_kg_min.to_bits(), dose);
+                assert_eq!(kilograms(decoded.weight_kg).to_bits(), weight);
+                assert_eq!(
+                    milligrams_per_millilitre(decoded.concentration_mg_ml).to_bits(),
+                    concentration
+                );
+                assert_eq!(decoded.target_dose_mcg_kg_min.value().to_bits(), dose);
             }
         }
     }
@@ -141,14 +150,14 @@ fn deterministic_mutations_remain_parser_safe() {
     let clinical = ClinicalCalcRequestPayload {
         token: token(),
         patient_id: "patient-α".to_owned(),
-        weight_kg: 72.5,
-        concentration_mg_ml: 4.0,
-        target_dose_mcg_kg_min: 0.5,
+        weight_kg: patient_mass_kg(72.5),
+        concentration_mg_ml: drug_concentration_mg_per_ml(4.0),
+        target_dose_mcg_kg_min: MicrogramsPerKilogramMinute::new(0.5),
     };
     let response = ClinicalCalcResponsePayload {
         audit_sequence_id: 8,
-        rate_ml_hr: 1.25,
-        drug_rate_mg_hr: 5.0,
+        rate_ml_hr: MillilitersPerHour::new(1.25),
+        drug_rate_mg_hr: MilligramsPerHour::new(5.0),
         is_pediatric: false,
         result_signature: [0x5a; 32],
     };

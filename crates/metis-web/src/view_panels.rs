@@ -22,9 +22,14 @@ pub(super) fn render_result(
     } = &mut *state;
     let metrics = match form_state {
         FormState::Success(response) => match controls.display_unit() {
-            DisplayUnit::Volume => format!("Volume rate: {:.6} mL/hr", response.rate_ml_hr),
+            DisplayUnit::Volume => {
+                format!("Volume rate: {:.6} mL/hr", response.rate_ml_hr.value())
+            }
             DisplayUnit::DrugMass => {
-                format!("Drug mass rate: {:.6} mg/hr", response.drug_rate_mg_hr)
+                format!(
+                    "Drug mass rate: {:.6} mg/hr",
+                    response.drug_rate_mg_hr.value()
+                )
             }
         },
         _ => match controls.display_unit() {

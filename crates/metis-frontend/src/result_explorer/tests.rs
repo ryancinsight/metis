@@ -4,12 +4,13 @@ use super::{
 };
 use metis_core::error::ErrorCode;
 use metis_core::protocol::ClinicalCalcResponsePayload;
+use metis_core::units::{MilligramsPerHour, MillilitersPerHour};
 
 fn response(id: u64, volume: f64, drug: f64) -> ClinicalCalcResponsePayload {
     ClinicalCalcResponsePayload {
         audit_sequence_id: id,
-        rate_ml_hr: volume,
-        drug_rate_mg_hr: drug,
+        rate_ml_hr: MillilitersPerHour::new(volume),
+        drug_rate_mg_hr: MilligramsPerHour::new(drug),
         is_pediatric: false,
         result_signature: [0; 32],
     }

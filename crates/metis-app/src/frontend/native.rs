@@ -46,9 +46,9 @@ fn connect(
     app.init(pid, principal_id)?;
     app.set_inputs(
         "demo",
-        weight.parse()?,
-        concentration.parse()?,
-        dose.parse()?,
+        metis_core::units::patient_mass_kg(weight.parse()?),
+        metis_core::units::drug_concentration_mg_per_ml(concentration.parse()?),
+        metis_core::units::MicrogramsPerKilogramMinute::new(dose.parse()?),
     )?;
 
     let patient_id = app.inputs().patient_id.clone();
@@ -408,8 +408,8 @@ fn submit<T: IpcTransport>(app: &mut FrontendApp<T>, pid: u32) -> Result<()> {
     if let FormState::Success(response) = app.state() {
         eprintln!(
             "native_submission=success frontend_pid={pid} rate_ml_hr={} drug_rate_mg_hr={} audit_sequence={} frame={}x{}",
-            response.rate_ml_hr,
-            response.drug_rate_mg_hr,
+            response.rate_ml_hr.value(),
+            response.drug_rate_mg_hr.value(),
             response.audit_sequence_id,
             app.framebuffer().width(),
             app.framebuffer().height()

@@ -7,6 +7,10 @@ use metis_core::protocol::{
     ErrorResponsePayload, FragmentAction, FragmentPatchSet, MessageType, PluginInvocationPayload,
     RemoteEventPayload, TargetCapabilityPayload,
 };
+use metis_core::units::{
+    DrugConcentration, MicrogramsPerKilogramMinute, PatientMass, drug_concentration_mg_per_ml,
+    patient_mass_kg,
+};
 use metis_ipc::async_client::AsyncIpcClient;
 use metis_ipc::client::{
     CapabilityError, HandshakeError, PluginInvocationError, TargetCapabilityError,
@@ -33,7 +37,12 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
             client: Some(AsyncIpcClient::new(transport, request_timeout)?),
             capabilities: None,
             target_capabilities: None,
-            inputs: FormInputs::new("PT-9042-ALPHA", 72.5, 4.0, 0.5),
+            inputs: FormInputs::new(
+                "PT-9042-ALPHA",
+                patient_mass_kg(72.5),
+                drug_concentration_mg_per_ml(4.0),
+                MicrogramsPerKilogramMinute::new(0.5),
+            ),
             state: FormState::Idle,
         })
     }
@@ -124,7 +133,13 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
     }
 
     /// Replaces browser inputs and invalidates any earlier result.
-    pub fn set_inputs(&mut self, patient_id: &str, weight: f64, concentration: f64, dose: f64) {
+    pub fn set_inputs(
+        &mut self,
+        patient_id: &str,
+        weight: PatientMass,
+        concentration: DrugConcentration,
+        dose: MicrogramsPerKilogramMinute,
+    ) {
         self.inputs = FormInputs::new(patient_id, weight, concentration, dose);
         self.state = FormState::Idle;
     }
@@ -363,9 +378,17 @@ mod tests {
     fn input_edits_clear_a_prior_outcome() {
         let mut app = AsyncFrontendApp::new(ClosedTransport, Duration::from_secs(1))
             .expect("positive timeout");
-        app.set_inputs("patient", 60.0, 2.0, 0.2);
+        app.set_inputs(
+            "patient",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        );
         assert_eq!(app.state(), &FormState::Idle);
-        assert_eq!(app.inputs().weight_kg.to_bits(), 60.0_f64.to_bits());
+        assert_eq!(
+            metis_core::units::kilograms(app.inputs().weight_kg).to_bits(),
+            60.0_f64.to_bits()
+        );
     }
 
     #[test]

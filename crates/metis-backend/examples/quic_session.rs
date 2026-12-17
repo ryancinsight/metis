@@ -11,6 +11,9 @@ use metis_core::protocol::{
     ClinicalCalcRequestPayload, ClinicalCalcResponsePayload, ErrorResponsePayload, MessageType,
     TargetCapability,
 };
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_ipc::{IpcClient, QuicIpcTransport, quic_config};
 use moirai_quic::{Identity, QuicConfig, QuicEndpoint, rustls};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
@@ -171,9 +174,9 @@ fn run_client(
     let request = ClinicalCalcRequestPayload {
         token,
         patient_id: "QUIC-DEMONSTRATION".to_owned(),
-        weight_kg: calculation[0].parse()?,
-        concentration_mg_ml: calculation[1].parse()?,
-        target_dose_mcg_kg_min: calculation[2].parse()?,
+        weight_kg: patient_mass_kg(calculation[0].parse()?),
+        concentration_mg_ml: drug_concentration_mg_per_ml(calculation[1].parse()?),
+        target_dose_mcg_kg_min: MicrogramsPerKilogramMinute::new(calculation[2].parse()?),
     };
     let (kind, payload) = client.send_and_recv(MessageType::ClinicalCalcReq, &request.encode()?)?;
     if kind == MessageType::ErrorResp {
@@ -196,8 +199,8 @@ fn run_client(
         .into());
     }
     tracing::info!(
-        rate_ml_hr = result.rate_ml_hr,
-        drug_rate_mg_hr = result.drug_rate_mg_hr,
+        rate_ml_hr = result.rate_ml_hr.value(),
+        drug_rate_mg_hr = result.drug_rate_mg_hr.value(),
         audit_sequence = result.audit_sequence_id,
         "QUIC backend calculation completed"
     );

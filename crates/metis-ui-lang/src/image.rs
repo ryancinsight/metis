@@ -185,10 +185,12 @@ impl ImagePlacement {
     /// geometry contract.
     pub fn new(
         image: impl Into<Arc<RasterImage>>,
-        source: Rect,
-        destination: Rect,
+        source: metis_platform::TexelRect,
+        destination: metis_platform::DeviceRect,
         sampling: ImageSampling,
     ) -> Result<Self> {
+        let source = source.rect();
+        let destination = destination.rect();
         let image = image.into();
         let image_width = i64::from(image.width());
         let image_height = i64::from(image.height());

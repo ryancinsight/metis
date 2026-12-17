@@ -11,6 +11,7 @@ use metis_core::protocol::{
     ErrorResponsePayload, FrameHeader, HandshakeRequestPayload, HandshakeResponsePayload,
     MessageType, PROTOCOL_VERSION, PluginInvocationPayload, RemoteEventPayload, SUPPORTED_COMMANDS,
 };
+use metis_core::units::{MilligramsPerHour, MillilitersPerHour};
 use metis_ipc::server::{FailureContext, IpcHandler, RequestIdentity};
 use moirai_crypto::hmac_sha256;
 
@@ -194,9 +195,9 @@ impl<C: Clock> BackendService<C> {
         )?;
         let mut response = ClinicalCalcResponsePayload {
             audit_sequence_id: self.ledger.next_sequence(),
-            rate_ml_hr: result.rate_ml_hr,
-            drug_rate_mg_hr: result.drug_rate_mg_hr,
-            is_pediatric: result.is_pediatric,
+            rate_ml_hr: result.infusion_rate(),
+            drug_rate_mg_hr: result.drug_rate(),
+            is_pediatric: result.is_pediatric(),
             result_signature: [0; 32],
         };
         response.result_signature = self.result_signature(header, &request, &response)?;
@@ -312,8 +313,8 @@ impl<C: Clock> BackendService<C> {
         bytes.extend_from_slice(&length.to_be_bytes());
         bytes.extend_from_slice(&request_bytes);
         bytes.extend_from_slice(&response.audit_sequence_id.to_be_bytes());
-        bytes.extend_from_slice(&response.rate_ml_hr.to_be_bytes());
-        bytes.extend_from_slice(&response.drug_rate_mg_hr.to_be_bytes());
+        bytes.extend_from_slice(&result_rate_bytes(response.rate_ml_hr));
+        bytes.extend_from_slice(&result_drug_bytes(response.drug_rate_mg_hr));
         bytes.push(u8::from(response.is_pediatric));
         Ok(hmac_sha256(&self.master_key, &bytes))
     }
@@ -403,4 +404,12 @@ impl<C: Clock> IpcHandler for BackendService<C> {
     fn take_event(&mut self) -> Option<RemoteEventPayload> {
         self.pending_event.take()
     }
+}
+
+fn result_rate_bytes(rate: MillilitersPerHour) -> [u8; 8] {
+    rate.value().to_be_bytes()
+}
+
+fn result_drug_bytes(rate: MilligramsPerHour) -> [u8; 8] {
+    rate.value().to_be_bytes()
 }

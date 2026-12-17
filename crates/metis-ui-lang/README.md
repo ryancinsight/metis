@@ -169,7 +169,7 @@ image decoding and orientation remain RITK-owned. The [native gallery](../../doc
 shows alpha, aspect, JPEG/EXIF orientation and rejection states on Windows.
 
 ```rust
-use metis_platform::{Color, Framebuffer, Rect};
+use metis_platform::{Color, DeviceRect, Framebuffer, Rect, TexelRect};
 use metis_ui_lang::{
     DisplayList, ImagePlacement, ImageSampling, ImageTransform, RasterImage,
 };
@@ -177,23 +177,23 @@ use metis_ui_lang::{
 let image = RasterImage::new(1, 1, vec![Color::RED])?;
 let placement = ImagePlacement::new(
     image,
-    Rect::new(0, 0, 1, 1),
-    Rect::new(0, 0, 2, 2),
+    TexelRect::new(Rect::new(0, 0, 1, 1)),
+    DeviceRect::new(Rect::new(0, 0, 2, 2)),
     ImageSampling::Nearest,
 )?;
 let mut display = DisplayList::default();
 display.append_image(placement)?;
 let rotated = ImagePlacement::new(
     RasterImage::new(1, 1, vec![Color::RED])?,
-    Rect::new(0, 0, 1, 1),
-    Rect::new(0, 0, 2, 2),
+    TexelRect::new(Rect::new(0, 0, 1, 1)),
+    DeviceRect::new(Rect::new(0, 0, 2, 2)),
     ImageSampling::Nearest,
 )?.with_transform(ImageTransform::RotateClockwise);
 display.append_image(rotated)?;
 let affine = ImagePlacement::new(
     RasterImage::new(1, 1, vec![Color::RED])?,
-    Rect::new(0, 0, 1, 1),
-    Rect::new(0, 0, 2, 2),
+    TexelRect::new(Rect::new(0, 0, 1, 1)),
+    DeviceRect::new(Rect::new(0, 0, 2, 2)),
     ImageSampling::Nearest,
 )?
 .with_transform(ImageTransform::Affine(

@@ -8,8 +8,8 @@
 use criterion::{Criterion, criterion_group, criterion_main};
 use metis_platform::framebuffer::{Color, Framebuffer, Rect};
 use metis_platform::rasterizer::{
-    BoxShadow, CornerRadius, GradientStop, LinearGradient, draw_box_shadow, draw_rect_outline,
-    fill_gradient, fill_rect,
+    BoxShadow, CornerRadius, GradientBearing, GradientStop, LinearGradient, draw_box_shadow,
+    draw_rect_outline, fill_gradient, fill_rect,
 };
 use metis_platform::typeface::{GlyphWeight, TextSize, TextStyle, draw_text};
 use std::hint::black_box;
@@ -139,7 +139,8 @@ fn styled_cards(c: &mut Criterion) {
         color,
         position: None,
     });
-    let ramp = LinearGradient::new(135.0, &stops).expect("invariant: two stops form a gradient");
+    let ramp = LinearGradient::new(GradientBearing::from_degrees(135.0), &stops)
+        .expect("invariant: two stops form a gradient");
     let mut lit = surface();
     group.bench_function("gradient_card_stack", |b| {
         b.iter(|| {

@@ -7,10 +7,44 @@
 //! `W` by `H` box and angle `A`. Each pixel takes the color at the projection
 //! of its center onto that line.
 
+use aequitas::systems::si::quantities::Angle;
+use aequitas::systems::si::units::Degree;
+
 use super::paint::Paint;
 use crate::framebuffer::{Color, Framebuffer};
 
 mod span;
+
+/// CSS gradient bearing in degrees.
+///
+/// The binary64 degree value is preserved. The direction reduction compares
+/// exact remainders such as `45` and `-135`; converting through radians and
+/// back moves some of those bearings off the identity, including `-495°`,
+/// which would leave the exact diagonal cancellation. [`Self::angle`] is the
+/// aequitas projection for callers that need a quantity.
+#[repr(transparent)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GradientBearing(f64);
+
+impl GradientBearing {
+    /// A degree value. Non-finite values are rejected by [`LinearGradient::new`].
+    #[must_use]
+    pub const fn from_degrees(degrees: f64) -> Self {
+        Self(degrees)
+    }
+
+    /// The preserved degree value.
+    #[must_use]
+    pub const fn degrees(self) -> f64 {
+        self.0
+    }
+
+    /// Projection into an aequitas angle. Not a bit-identity for every input.
+    #[must_use]
+    pub fn angle(self) -> Angle<f64> {
+        Angle::from_unit::<Degree>(self.0)
+    }
+}
 
 /// Most color stops one gradient carries.
 ///
@@ -47,17 +81,18 @@ struct ResolvedStop {
 ///
 /// ```
 /// use metis_platform::framebuffer::Color;
-/// use metis_platform::rasterizer::{GradientStop, LinearGradient};
+/// use metis_platform::rasterizer::{GradientBearing, GradientStop, LinearGradient};
 ///
 /// let stops = [
 ///     GradientStop { color: Color::WHITE, position: None },
 ///     GradientStop { color: Color::BLACK, position: None },
 /// ];
 /// // `to bottom`: white at the top edge, black at the bottom.
-/// let gradient = LinearGradient::new(180.0, &stops).expect("two finite stops");
+/// let gradient = LinearGradient::new(GradientBearing::from_degrees(180.0), &stops)
+///     .expect("two finite stops");
 /// assert_eq!(gradient.color_at_fraction(0.0), Color::WHITE);
 /// assert_eq!(gradient.color_at_fraction(1.0), Color::BLACK);
-/// assert!(LinearGradient::new(180.0, &stops[..1]).is_none());
+/// assert!(LinearGradient::new(GradientBearing::from_degrees(180.0), &stops[..1]).is_none());
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct LinearGradient {
@@ -76,7 +111,8 @@ impl LinearGradient {
     /// Returns `None` when the angle or a position is not finite, or when
     /// there are fewer than two or more than [`MAX_GRADIENT_STOPS`] stops.
     #[must_use]
-    pub fn new(degrees: f64, stops: &[GradientStop]) -> Option<Self> {
+    pub fn new(bearing: GradientBearing, stops: &[GradientStop]) -> Option<Self> {
+        let degrees = bearing.degrees();
         if !degrees.is_finite()
             || !(2..=MAX_GRADIENT_STOPS).contains(&stops.len())
             || stops
