@@ -8,7 +8,7 @@ The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failur
 
 ## Component ownership [minor]
 
-[ADR 0065](docs/adr/0065-keyed-component-ownership.md) defines [#703](https://github.com/ryancinsight/metis/issues/703) for the two host projections. In [#718](https://github.com/ryancinsight/metis/issues/718) at `dead845b`, editing 72.5 to 80 kg left 0.543750 mL/hr from the old capture beside 80 kg. The [real browser probe](scripts/browser_component_exchange.py) requires no stale result, event or explorer row, then 0.600000 mL/hr on resubmission and an empty remount. This synthetic case tests UI ownership. [Virtual lists](https://github.com/ryancinsight/metis/issues/708) remain separate.
+[ADR 0065](docs/adr/0065-keyed-component-ownership.md) defines [#703](https://github.com/ryancinsight/metis/issues/703) for the two host projections. In [#718](https://github.com/ryancinsight/metis/issues/718) at `dead845b`, editing 72.5 to 80 kg left 0.543750 mL/hr from the old capture beside 80 kg. The [real browser probe](scripts/browser_component_exchange.py) requires no stale result, event or explorer row, then 0.600000 mL/hr on resubmission and an empty remount. The synthetic test also blocks [partial captures](https://github.com/ryancinsight/metis/issues/719) and preserves the client on [local rejection](https://github.com/ryancinsight/metis/issues/720). [Virtual lists](https://github.com/ryancinsight/metis/issues/708) remain separate.
 
 ## Windows UI Automation and package checks [patch]
 

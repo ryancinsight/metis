@@ -2,7 +2,11 @@
 use crate::scenario::{Case, Scenario};
 use metis_frontend::component::ClinicalForm;
 use metis_frontend::reactive::{Store, Subscription, Writable};
-use metis_platform::framebuffer::{Color, Framebuffer};
+use metis_platform::{
+    framebuffer::{Color, Framebuffer, Rect},
+    rasterizer::{CornerRadius, fill_rect},
+    typeface::{TextSize, TextStyle, draw_text},
+};
 use metis_starter::Greeting;
 use metis_ui_lang::{LayoutViewport, compute_layout, parse_markup};
 use std::{cell::Cell, fmt::Write, rc::Rc};
@@ -19,6 +23,10 @@ impl Host {
             focus: Writable::new(None),
             active: std::array::from_fn(|_| Rc::default()),
         }
+    }
+
+    pub(super) fn focused(&self) -> Option<u8> {
+        self.focus.get()
     }
 
     pub(super) fn listen(&self, key: u8) -> Result<Listener, &'static str> {
@@ -49,6 +57,8 @@ impl Host {
         let list = compute_layout(&doc, LayoutViewport::new(480, 80)).expect("layout");
         let mut buffer = Framebuffer::new(480, 80).expect("surface");
         list.render_to(&mut buffer);
+        let mut reference = Framebuffer::new(480, 80).expect("reference");
+        let style = TextStyle::new(Color::WHITE, TextSize::new(14.0).expect("default font"));
         for (i, (key, name)) in rows.iter().enumerate() {
             let id = format!("row{key}");
             let rect = list.element_rect(&id).expect("visible row");
@@ -58,12 +68,26 @@ impl Host {
             } else {
                 Color::rgb(36, 104, 35)
             };
-            assert_eq!(buffer.get_pixel(478, rect.y + 20), expected_color);
-            let row = &buffer.pixels()[i * 40 * 480..(i + 1) * 40 * 480];
-            assert!(row.iter().any(|pixel| *pixel != row[478]), "painted text");
+            // The reference draws the expected glyphs at their specified
+            // destinations without the markup, layout or display-list paths.
+            let top = i32::try_from(i * 40).expect("bounded row");
+            fill_rect(
+                &mut reference,
+                Rect::new(0, top, 480, 40),
+                CornerRadius::SQUARE,
+                expected_color,
+            );
+            draw_text(&mut reference, 0, top, name, style);
             let node = doc.find_element_by_id(&id).expect("label");
             assert_eq!(&node.text_content(), name);
         }
+        // Compare vacated rows as well, including the completely empty frame.
+        let mismatch = buffer
+            .pixels()
+            .iter()
+            .zip(reference.pixels())
+            .position(|(a, b)| a != b);
+        assert_eq!(mismatch, None, "first divergent pixel at step {step}");
     }
 }
 

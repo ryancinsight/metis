@@ -1,7 +1,7 @@
 use crate::Theme;
 use metis_core::error::{ErrorCode, MetisError};
 use metis_frontend::{
-    FormState,
+    FormInputs, FormState,
     component::{ClinicalForm, FormMessage, Mounted},
 };
 
@@ -180,43 +180,42 @@ pub(crate) enum InputField {
     Dose,
 }
 
-pub(crate) fn input_field(id: &str) -> Option<InputField> {
-    match id {
-        "patient-id" => Some(InputField::Patient),
-        "weight-kg" => Some(InputField::Weight),
-        "concentration-mg-ml" => Some(InputField::Concentration),
-        "target-dose" => Some(InputField::Dose),
-        _ => None,
+impl InputField {
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            Self::Patient => "patient-id",
+            Self::Weight => "weight-kg",
+            Self::Concentration => "concentration-mg-ml",
+            Self::Dose => "target-dose",
+        }
     }
 }
 
-pub(crate) fn update_input(form: &mut Mounted<ClinicalForm>, field: InputField, value: &str) {
-    let mut inputs = form.view().inputs.clone();
-    match field {
-        InputField::Patient => value.clone_into(&mut inputs.patient_id),
-        InputField::Weight => {
-            let Some(value) = parse_finite(value) else {
-                form.update(FormMessage::Outcome(invalid_input("weight")));
-                return;
-            };
-            inputs.weight_kg = value;
-        }
-        InputField::Concentration => {
-            let Some(value) = parse_finite(value) else {
-                form.update(FormMessage::Outcome(invalid_input("concentration")));
-                return;
-            };
-            inputs.concentration_mg_ml = value;
-        }
-        InputField::Dose => {
-            let Some(value) = parse_finite(value) else {
-                form.update(FormMessage::Outcome(invalid_input("dose")));
-                return;
-            };
-            inputs.target_dose_mcg_kg_min = value;
-        }
-    }
-    form.update(FormMessage::Inputs(inputs));
+pub(crate) fn input_field(id: &str) -> Option<InputField> {
+    use InputField::{Concentration, Dose, Patient, Weight};
+    [Patient, Weight, Concentration, Dose]
+        .into_iter()
+        .find(|field| field.id() == id)
+}
+
+/// Commit only a complete capture. Reading every field prevents a successful
+/// edit elsewhere from admitting an old value for a blank numeric control.
+pub(crate) fn capture(
+    patient: String,
+    weight: &str,
+    concentration: &str,
+    dose: &str,
+) -> FormMessage {
+    let Some(weight) = parse_finite(weight) else {
+        return FormMessage::Outcome(invalid_input("weight"));
+    };
+    let Some(concentration) = parse_finite(concentration) else {
+        return FormMessage::Outcome(invalid_input("concentration"));
+    };
+    let Some(dose) = parse_finite(dose) else {
+        return FormMessage::Outcome(invalid_input("dose"));
+    };
+    FormMessage::Inputs(FormInputs::new(patient, weight, concentration, dose))
 }
 
 #[derive(Clone, Copy)]

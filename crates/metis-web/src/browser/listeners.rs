@@ -34,7 +34,7 @@ pub(super) fn control_listeners(
     } = context;
     let root = view::element(document, "metis-app")?;
     let mut listeners = Vec::new();
-    listeners.push(input_listener(document, state, app, &root)?);
+    listeners.push(input_listener(document, state, &root)?);
     listeners.push(change_listener(document, state, &root)?);
     listeners.extend(commands::listeners(
         document,
@@ -64,35 +64,47 @@ pub(super) fn control_listeners(
     Ok(listeners)
 }
 
+/// Read a coherent live capture on both input and submit. Browser autofill
+/// and programmatic assignment need not deliver a separate input event.
+pub(super) fn capture(document: &WebDocument, state: &mut BrowserState) -> io::Result<bool> {
+    use controls::InputField;
+    let read = |field: InputField| {
+        view::element(document, field.id())?
+            .value()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, field.id()))
+    };
+    let message = controls::capture(
+        read(InputField::Patient)?,
+        &read(InputField::Weight)?,
+        &read(InputField::Concentration)?,
+        &read(InputField::Dose)?,
+    );
+    state.capture_valid = matches!(message, metis_frontend::component::FormMessage::Inputs(_));
+    state.form.update(message);
+    state.result_explorer.cancel_loading();
+    Ok(state.capture_valid)
+}
+
 pub(super) fn input_listener(
     document: &WebDocument,
     state: &Rc<RefCell<BrowserState>>,
-    app: &Rc<RefCell<Option<AsyncFrontendApp<BrowserWebSocketTransport>>>>,
     root: &WebElement,
 ) -> io::Result<WebEventListener> {
     let listener_document = document.clone();
     let listener_state = Rc::clone(state);
-    let listener_app = Rc::clone(app);
     root.add_event_listener("input", move |event| {
         let Some(target) = event.target() else {
             return;
         };
         let id = target.id();
-        if let Some(field) = controls::input_field(&id) {
-            let Some(value) = event.value() else {
-                return;
-            };
+        if controls::input_field(&id).is_some() {
             let mut state = listener_state.borrow_mut();
-            controls::update_input(&mut state.form, field, &value);
-            state.result_explorer.cancel_loading();
-            if let Some(app) = listener_app.borrow_mut().as_mut() {
-                let inputs = state.form.view().inputs;
-                app.set_inputs(
-                    &inputs.patient_id,
-                    inputs.weight_kg,
-                    inputs.concentration_mg_ml,
-                    inputs.target_dose_mcg_kg_min,
-                );
+            if let Err(error) = capture(&listener_document, &mut state) {
+                state.form.cancel();
+                state.capture_valid = false;
+                state.result_explorer.cancel_loading();
+                view::set_mount_error(&listener_document, &error);
+                return;
             }
             if let Err(error) = view::render(&listener_document, &mut state) {
                 view::set_mount_error(&listener_document, &error);

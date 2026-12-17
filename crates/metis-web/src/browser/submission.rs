@@ -34,6 +34,22 @@ pub(super) fn submit(
     if fragment_task_slot.borrow().is_some() {
         return;
     }
+    {
+        let mut state = state.borrow_mut();
+        match super::listeners::capture(document, &mut state) {
+            Ok(true) => {}
+            Ok(false) => {
+                if let Err(error) = view::render(document, &mut state) {
+                    view::set_mount_error(document, &error);
+                }
+                return;
+            }
+            Err(error) => {
+                view::set_mount_error(document, &error);
+                return;
+            }
+        }
+    }
     let Some(mut app) = app_slot.borrow_mut().take() else {
         let mut state = state.borrow_mut();
         state
@@ -90,12 +106,19 @@ pub(super) fn submit(
             let _ = task_cleanup.borrow_mut().take();
             return;
         }
-        let bridge = submission_bridge(&result, event_error.as_ref());
+        // A local preparation failure never put a request on the wire.
+        // Only a correlated exchange or that local refusal retains the client.
+        let usable = event_error.is_none()
+            && (result.is_ok() || matches!(app.state(), FormState::Failed(_)));
         *result_app.borrow_mut() = Some(app);
         {
             let mut state = result_state.borrow_mut();
-            state.bridge = bridge;
-            if result.is_err() || event_error.is_some() {
+            state.bridge = if usable {
+                BridgeStatus::Ready
+            } else {
+                BridgeStatus::Disabled
+            };
+            if !usable {
                 "Host capabilities: unavailable".clone_into(&mut state.capabilities);
             }
             // The page must drain its exclusive exchange even when an edit
@@ -127,15 +150,4 @@ pub(super) fn submit(
         let _ = task_cleanup.borrow_mut().take();
     });
     *task_slot.borrow_mut() = Some(task);
-}
-
-pub(super) fn submission_bridge(
-    result: &metis_core::error::Result<()>,
-    event_error: Option<&MetisError>,
-) -> BridgeStatus {
-    if result.is_ok() && event_error.is_none() {
-        BridgeStatus::Ready
-    } else {
-        BridgeStatus::Disabled
-    }
 }

@@ -157,7 +157,7 @@ fn view_control_updates_preserve_a_backend_result() {
 fn numeric_input_update_rejects_non_finite_values() {
     let mut state = Mounted::new(ClinicalForm::default(), ());
     state.update(FormMessage::Inputs(FormInputs::new("PT-1", 70.0, 4.0, 0.5)));
-    super::update_input(&mut state, super::InputField::Weight, "NaN");
+    state.update(super::capture("PT-1".into(), "NaN", "4", "0.5"));
     assert!(matches!(state.view().state, FormState::Failed(_)));
     assert_eq!(state.view().inputs.weight_kg.to_bits(), 70.0_f64.to_bits());
 }
@@ -166,9 +166,8 @@ fn numeric_input_update_rejects_non_finite_values() {
 fn numeric_input_update_preserves_each_declared_field() {
     let mut state = Mounted::new(ClinicalForm::default(), ());
     state.update(FormMessage::Inputs(FormInputs::new("PT-1", 70.0, 4.0, 0.5)));
-    super::update_input(&mut state, super::InputField::Patient, "PT-2");
-    super::update_input(&mut state, super::InputField::Concentration, "5.0");
-    super::update_input(&mut state, super::InputField::Dose, "0.75");
+    state.update(super::capture("PT-2".into(), "70", "5.0", "0.75"));
+    assert_eq!(state.view().inputs.weight_kg.to_bits(), 70.0_f64.to_bits());
     assert_eq!(state.view().inputs.patient_id, "PT-2");
     assert_eq!(
         state.view().inputs.concentration_mg_ml.to_bits(),

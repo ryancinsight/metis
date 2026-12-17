@@ -46,7 +46,12 @@ def verify(client: WebDriverClient, origin: str) -> None:
     """)
     if greeting != "Hello,   Ada 東京 ! You've been greeted from Rust!":
         raise BrowserRuntimeError(f"starter greeting changed: {greeting!r}")
-    client.navigate(origin + "fixture.html")
+    for focus in ("row1", "row2", "greet-input"):
+        client.navigate(origin + "fixture.html")
+        verify_focus(client, focus)
+
+
+def verify_focus(client: WebDriverClient, focus: str) -> None:
     loaded = client.execute_async("""
         const done = arguments[arguments.length - 1];
         import("./ownership.js").then(async module => {
@@ -60,16 +65,19 @@ def verify(client: WebDriverClient, origin: str) -> None:
     for starter in (False, True):
         for step, names in enumerate((["Ada", "Lin"], ["Lin", "Ada"], ["Lin"], ["Lin", "Eve"], [])):
             observed = client.execute("""
-                const [starter, step] = arguments;
+                const [starter, step, focus] = arguments;
+                if (step === 1) document.getElementById(focus).focus();
                 window.advance(starter, step);
                 const nodes = Array.from(document.querySelectorAll("#owners button"));
-                if (step === 0) window.first = nodes[0];
-                const same = nodes.includes(window.first);
-                return [nodes.map(node => node.textContent),
-                        document.activeElement.id, same, window.first.isConnected];
-            """, [starter, step])
+                if (step === 0) window.originals = nodes;
+                return [nodes.map(node => node.textContent), document.activeElement.id,
+                        window.originals.map(node => nodes.includes(node) && node.isConnected)];
+            """, [starter, step, focus])
             expected = [f"Hello, {name}! You've been greeted from Rust!" for name in names] if starter else names
-            if observed != [expected, "row1" if step < 2 else "", step < 2, step < 2]:
+            active = "row1" if step == 0 else focus
+            if (active == "row1" and step >= 2) or (active == "row2" and step == 4):
+                active = ""
+            if observed != [expected, active, [step < 2, step < 4]]:
                 raise BrowserRuntimeError(f"ownership divergence at starter={starter}, step={step}: {observed}")
 
 

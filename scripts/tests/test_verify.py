@@ -87,11 +87,12 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
     def test_native_driver_tracing_is_development_only(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"
-        for name in ("tracing", "tracing-subscriber"):
-            self.assertTrue(admits("metis-platform", name, crates_io, kind="dev"))
-            for kind in (None, "build"):
-                self.assertFalse(admits("metis-platform", name, crates_io, kind=kind))
-            self.assertFalse(admits("metis-platform", name, "registry+https://example.invalid", kind="dev"))
+        for package in ("metis-platform", "metis-starter"):
+            for name in ("tracing", "tracing-subscriber"):
+                self.assertTrue(admits(package, name, crates_io, kind="dev"))
+                for kind in (None, "build"):
+                    self.assertFalse(admits(package, name, crates_io, kind=kind))
+                self.assertFalse(admits(package, name, "registry+https://example.invalid", kind="dev"))
 
     def test_rust_browser_entries_own_only_the_wasm_start_abi_dependency(self):
         admits = self.verify["workspace"].registry_boundary

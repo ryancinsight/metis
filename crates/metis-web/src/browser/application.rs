@@ -7,7 +7,7 @@ use super::{
 };
 use crate::epoch::Generation;
 use crate::file_transfer::FileTransfer;
-use metis_frontend::{AsyncFrontendApp, FormState, component::FormMessage};
+use metis_frontend::{AsyncFrontendApp, component::FormMessage};
 use metis_ipc::{BrowserWebSocketTransport, client::HandshakeError};
 use moirai_pal::wasm::{WebDocument, spawn_local_with_handle};
 use std::{cell::RefCell, io, rc::Rc, time::Duration};
@@ -122,7 +122,6 @@ impl BrowserApplication {
                     *app_slot.borrow_mut() = Some(frontend);
                     let mut state = state.borrow_mut();
                     state.bridge = BridgeStatus::Ready;
-                    state.form.update(FormMessage::Outcome(FormState::Idle));
                     state.capabilities = capabilities;
                 }
                 Err(error) => {

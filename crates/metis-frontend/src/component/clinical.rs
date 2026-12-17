@@ -1,4 +1,5 @@
 //! Clinical inputs and their associated outcome, shared by both hosts.
+mod exchange;
 use super::Component;
 use crate::{FormInputs, FormState};
 

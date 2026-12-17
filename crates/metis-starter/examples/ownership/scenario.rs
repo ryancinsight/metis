@@ -78,11 +78,19 @@ impl<C: Case> Scenario<C> {
     }
 
     fn attach(&mut self, key: u8) -> Result<(), MountError<&'static str>> {
+        // subscribe immediately supplies one value. Hold it privately until
+        // both subscriptions succeed and the map publishes the new key.
+        let staged = Rc::new(Cell::new(None));
         self.rows.mount(key, || {
             let received = self.received.clone();
-            let sub = self
-                .source
-                .subscribe(move |&n| received.set(received.get() + n));
+            let initial = staged.clone();
+            let sub = self.source.subscribe(move |&n| {
+                if initial.get().is_none() {
+                    initial.set(Some(n));
+                } else {
+                    received.set(received.get() + n);
+                }
+            });
             if !sub.is_active() {
                 return Err("at capacity");
             }
@@ -94,7 +102,10 @@ impl<C: Case> Scenario<C> {
                     detached: self.detached.clone(),
                 },
             ))
-        })
+        })?;
+        self.received
+            .set(self.received.get() + staged.get().expect("initial delivery"));
+        Ok(())
     }
 
     fn start(&mut self, key: u8) -> Ticket {
@@ -105,13 +116,19 @@ impl<C: Case> Scenario<C> {
     }
 
     pub(super) fn advance(&mut self, step: usize) {
+        // The browser can move focus independently between transitions.
+        let current = self.host.focused();
+        if let Some(key) = current {
+            assert!(self.rows.focus(&key));
+        } else {
+            self.rows.clear_focus();
+        }
         match step {
             0 => self.mount(),
             1 => self.reverse(),
             2 => {
                 assert!(self.rows.remove(&1));
                 assert!(!self.rows.remove(&1));
-                assert_eq!(self.rows.focused(), None);
                 assert_eq!(self.detached.get(), 1);
                 assert_eq!(self.cancelled.get(), 1);
                 assert_eq!(self.source.subscriber_count(), 1);
@@ -153,7 +170,13 @@ impl<C: Case> Scenario<C> {
                 .collect::<Vec<_>>()
         );
         let focus = self.rows.focused().copied();
-        assert_eq!(focus, (step < 2).then_some(1));
+        let expected_focus = match step {
+            0 => Some(1),
+            1 => current,
+            2 | 3 => current.filter(|key| *key != 1),
+            _ => None,
+        };
+        assert_eq!(focus, expected_focus);
         self.host.project(step, &labels, focus);
     }
 
@@ -191,7 +214,6 @@ impl<C: Case> Scenario<C> {
         assert!(!self.rows.update(&3, C::input("missing")));
         assert!(self.rows.reorder(&[2, 1]));
         assert_eq!(self.rows.order(), &[2, 1]);
-        assert_eq!(self.rows.focused(), Some(&1));
         assert_eq!(self.cancelled.get(), 0);
         assert!(self.late.as_ref().expect("work").is_current());
         assert_eq!(self.detached.get(), 0);
@@ -199,7 +221,6 @@ impl<C: Case> Scenario<C> {
 
     fn remount(&mut self) {
         self.attach(1).expect("reuse key");
-        assert_eq!(self.rows.focused(), None);
         assert_eq!(self.received.get(), 8);
         let stale = self.late.take().expect("removed generation");
         let edited = self.start(1);

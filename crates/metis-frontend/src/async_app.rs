@@ -4,9 +4,8 @@ use crate::component::{ClinicalForm, Component, FormMessage};
 use crate::{FormInputs, FormState};
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_core::protocol::{
-    CapabilityCatalogPayload, ClinicalCalcRequestPayload, ClinicalCalcResponsePayload,
-    ErrorResponsePayload, FragmentAction, FragmentPatchSet, MessageType, PluginInvocationPayload,
-    RemoteEventPayload, TargetCapabilityPayload,
+    CapabilityCatalogPayload, FragmentAction, FragmentPatchSet, MessageType,
+    PluginInvocationPayload, RemoteEventPayload, TargetCapabilityPayload,
 };
 use metis_ipc::async_client::AsyncIpcClient;
 use metis_ipc::client::{
@@ -248,20 +247,7 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
 
     fn request_payload(&self) -> Result<Vec<u8>> {
         let client = self.client.as_ref().ok_or_else(Self::closed)?;
-        let token = client.active_token().cloned().ok_or_else(|| {
-            MetisError::capability(
-                ErrorCode::MissingCapability,
-                "Establish a session before submitting",
-            )
-        })?;
-        ClinicalCalcRequestPayload {
-            token,
-            patient_id: self.inputs().patient_id.clone(),
-            weight_kg: self.inputs().weight_kg,
-            concentration_mg_ml: self.inputs().concentration_mg_ml,
-            target_dose_mcg_kg_min: self.inputs().target_dose_mcg_kg_min,
-        }
-        .encode()
+        self.form.encode_request(client.active_token())
     }
 
     async fn exchange(&mut self, payload: &[u8]) -> Result<FormState> {
@@ -269,18 +255,7 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
         let (kind, response) = client
             .send_and_recv(MessageType::ClinicalCalcReq, payload)
             .await?;
-        match kind {
-            MessageType::ClinicalCalcResp => {
-                ClinicalCalcResponsePayload::decode(&response).map(FormState::Success)
-            }
-            MessageType::ErrorResp => {
-                ErrorResponsePayload::decode(&response).map(FormState::Rejected)
-            }
-            other => Err(MetisError::protocol(
-                ErrorCode::UnexpectedMessageType,
-                format!("Unexpected response type: {other:?}"),
-            )),
-        }
+        FormState::correlated(kind, &response)
     }
 }
 

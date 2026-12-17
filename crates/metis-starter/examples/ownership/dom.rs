@@ -27,6 +27,10 @@ impl Host {
         }
     }
 
+    pub(super) fn focused(&self) -> Option<u8> {
+        self.active.get()
+    }
+
     pub(super) fn listen(&self, key: u8) -> Result<Listener, &'static str> {
         let doc = WebDocument::current().map_err(|_| "window")?;
         let button = doc.create_element("button").map_err(|_| "button")?;

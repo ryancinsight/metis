@@ -162,15 +162,11 @@ matched application trace, resource measurement or security test.
 | Security and host authority | The Svelte/SvelteKit reference describes component compilation and deployment, not a Tauri-style capability broker or OS permission model [S2] [S3] | Keep `HostPolicy`, Origin/session binding, capability HMAC and OS permission probes as Metis-owned contracts. A Svelte component, custom element or SvelteKit adapter never grants file, network, process or installer authority. AUTHORITY (`METIS-AUTHORITY-001`), [SERVICES](../../backlog.md#METIS-SERVICES-001) |
 | Evidence and performance | Official documentation gives no matched DICOM, native-window, allocator-used or compositor/input-latency measurement | Extend the existing visual and resource protocols only with an equal consumer fixture, surface, host boundary, input trace and workload. Until then, Svelte is a design comparator and no memory, latency or framework ranking is claimed. VISUAL (`METIS-VISUAL-001`), MEMORY (`METIS-MEMORY-001`), [PERF](../../backlog.md#METIS-PERF-001), [CONFORMANCE](../../backlog.md#METIS-CONFORMANCE-001) |
 
-The Svelte-derived implementation order is therefore: retain the Rust/Moirai
-state and authority boundaries, extend the keyed lifecycle to virtual rows,
-complete CSS migration diagnostics and specify typed custom-element interoperation only after
-those seams are tested; and measure any external Svelte consumer against the
-existing equal-fixture protocol. SvelteKit SSR, hydration, adapters and desktop
-wrappers remain explicit comparison or integration requirements rather than
-new framework dependencies. This keeps the Tauri replacement path compatible
-with ordinary HTML5/CSS applications without moving DICOM or application state
-into Metis.
+[ADR 0065](0065-keyed-component-ownership.md) keeps component state in Rust
+and preserves Moirai ownership. Apply stable keys to virtual rows and
+complete CSS migration diagnostics before specifying typed custom elements.
+Measure external Svelte consumers with the same fixture. SvelteKit SSR,
+hydration, adapters and desktop wrappers remain comparison topics.
 
 ## Axum server and router comparison
 

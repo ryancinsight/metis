@@ -63,6 +63,7 @@ pub(super) fn render_lifecycle(
 fn render_theme_and_inputs(document: &WebDocument, state: &mut BrowserState) -> io::Result<()> {
     let BrowserState {
         form,
+        capture_valid,
         controls,
         dom_cache,
         ..
@@ -73,6 +74,17 @@ fn render_theme_and_inputs(document: &WebDocument, state: &mut BrowserState) -> 
         document.body()?.set_attribute("data-metis-theme", theme)?;
     }
     set_attribute(dom_cache, document, "metis-app", "data-metis-theme", theme)?;
+    if !*capture_valid {
+        for id in [
+            "result-patient",
+            "result-weight",
+            "result-concentration",
+            "result-dose",
+        ] {
+            set_text(dom_cache, document, id, "Unavailable")?;
+        }
+        return Ok(());
+    }
     set_text(dom_cache, document, "result-patient", &inputs.patient_id)?;
     set_text(
         dom_cache,
@@ -162,12 +174,14 @@ fn render_status(
     render_clipboard(document, state)?;
     let BrowserState {
         bridge,
+        capture_valid,
         form,
         dom_cache,
         ..
     } = &mut *state;
-    let submit_disabled =
-        !matches!(bridge, BridgeStatus::Ready) || matches!(form.view().state, FormState::Pending);
+    let submit_disabled = !*capture_valid
+        || !matches!(bridge, BridgeStatus::Ready)
+        || matches!(form.view().state, FormState::Pending);
     set_disabled(dom_cache, document, "submit-calculation", submit_disabled)?;
     Ok(())
 }
