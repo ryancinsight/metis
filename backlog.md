@@ -7,6 +7,7 @@
 - [x] [patch] Share the package file limit with the Linux archive reader and its standalone test build.
 - [x] [minor] Implement [Windows icons and opt-in signing](docs/manual/windows-identity.md) in the CLI. Verify the resource bytes and reject invalid certificate selectors.
 - [x] [patch] Decode every PNG before linking and let nonadvertised Start Menu shortcuts inherit the installed EXE artwork.
+- [ ] [patch] Recheck [#700](https://github.com/ryancinsight/metis/issues/700) after the Mnemosyne registry graph is compatible. Require both a verified platform archive and a clean published consumer.
 - [ ] [minor] Qualify custom Cargo runners and Cargo-provided DLL directories for branded Windows development launches.
 - [ ] [minor] Verify both Authenticode signatures on Windows with an authorized certificate. Keep trusted timestamps and public distribution separate.
 - [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
@@ -283,11 +284,12 @@ for the unreleased native controls.
 
 <a id="METIS-A11Y-001"></a>
 ## METIS-A11Y-001 — Accessible application interaction [minor]
-- Status: todo; priority: feature; owner: Metis host/UI; last-update: 2026-09-22; dependencies: METIS-INPUT-001; risk: inaccessible controls
+- Status: todo; priority: feature; owner: Metis host/UI; last-update: 2026-12-17; dependencies: METIS-INPUT-001; risk: inaccessible controls
 - milestone: M-input.
 - Scope: semantic DOM roles/names/states, focus/action mapping, announcements, reduced motion/high contrast/zoom; OS accessibility bridge for any custom UI path.
 - Acceptance: semantic tree identity/actions and keyboard-only completion pass; actual supported screen readers traverse and operate the application; document platform limits instead of claiming certification from tree presence.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), readable focus/contrast/zoom captures plus semantic/action and assistive-technology evidence.
+- [patch] [#701](https://github.com/ryancinsight/metis/issues/701) batches Windows UI Automation properties per observation and records action timings. Retain the real edit, submit and result assertions on Windows.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-a11y-001).
 - Residuals: supported screen-reader speech, host-specific forced-colors/reduced-motion acceptance and installed-client traversal remain open.
 

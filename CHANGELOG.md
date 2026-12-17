@@ -117,6 +117,10 @@
 
 ### Fixed
 
+- [patch] Batch Windows UI Automation reads, verify exact input and report
+  the last phase on timeout without echoing the encoded command
+  ([#701](https://github.com/ryancinsight/metis/issues/701)).
+
 - [patch] Render supported Japanese identifiers with embedded M PLUS 1p
   in both weights. Align advances, clipping and pointer placement, preserve
   flat curve coordinates and sweep active edges for nonzero winding.

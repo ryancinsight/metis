@@ -23,6 +23,8 @@ each external hold with an owner and an observable re-open condition.
 - [x] [minor] Share native Backspace boundaries and guard pending input against submit, cancellation and focus changes ([#694](https://github.com/ryancinsight/metis/issues/694)).
 - [x] [patch] Distinguish 東京 and 大阪 in form pixels and semantics, and verify both fallback weights, clipping and pointer ties ([#695](https://github.com/ryancinsight/metis/issues/695)).
 - [x] [patch] Check both list representations against linear prefixes at extreme offsets, margins and viewport sizes ([#696](https://github.com/ryancinsight/metis/issues/696)).
+- [x] [patch] Batch Windows UI Automation reads by observation and distinguish discovery, edit, invoke and result time inside the existing process limit ([#701](https://github.com/ryancinsight/metis/issues/701)).
+- [ ] [patch] Verify the archive and fresh registry consumer against a compatible Mnemosyne graph before release ([#700](https://github.com/ryancinsight/metis/issues/700)).
 - [x] [patch] Record the [Rune implementation audit](../adr/0003-framework-conformance/rune.md) and [remaining host work](../../gap_audit.md#rune-comparison-patch). Qualification remains open below.
 - [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).
 - [x] [patch] Reject unreadable PNG data with valid CRCs and reject shortcut icon overrides.
