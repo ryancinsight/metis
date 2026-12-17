@@ -522,7 +522,8 @@ for the unreleased native controls.
 - Scope: `metis-frontend` (`app`, `reactive`), `metis-platform::native::NativeApplication` and the browser host in `metis-web`.
 - Acceptance: an ADR chooses a lifecycle and explains rejected alternatives after comparing Iced 0.14 update/view, Freya hook state and [Rune keyed lifetime](docs/adr/0003-framework-conformance/rune.md#adoption-decisions). Run the same component tests against the clinical form and starter on software and DOM hosts. Preserve state through reorder, release each subscription once on removal and reject late results after remount.
 - basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
-- next: claim the ADR number in the claim PR, then draft the ADR before the lifecycle slice.
+- [x] [arch] [ADR 0065](docs/adr/0065-keyed-component-ownership.md) records the decision for [keyed ownership](https://github.com/ryancinsight/metis/issues/703) under [#697](https://github.com/ryancinsight/metis/issues/697).
+- next: exercise the [ownership scenarios](crates/metis-frontend/src/component/design.md#host-observations) on both hosts before closing the 0.7.0 component item.
 
 <a id="METIS-DOCS-ADR-001"></a>
 ## METIS-DOCS-ADR-001 — Compact the ADRs over their 150-line budget [patch]
