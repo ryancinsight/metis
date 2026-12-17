@@ -10,10 +10,10 @@ Drivers: `METIS-GAPS-001`,
 
 Current Tauri native admission is pinned in [the capability inventory](../conformance/tauri.json)
 and [the reviewed matrix](../manual/tauri.md). Rust browser ownership is
-specified in [ADR 0056](0056-rust-browser-shell.md). Historical revision
-evidence lives in [the history](0003-framework-conformance/history.md), and the
-Freya comparison in [its companion document](0003-framework-conformance/freya.md)
-so this ADR stays inside the length budget of METIS-DOCS-ADR-001.
+specified in [ADR 0056](0056-rust-browser-shell.md). See the [revision history](0003-framework-conformance/history.md),
+[Freya comparison](0003-framework-conformance/freya.md) and
+[Rune implementation audit](0003-framework-conformance/rune.md).
+Each comparison records its own baseline and evidence limits.
 
 ## Decision and scope
 

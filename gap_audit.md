@@ -1,5 +1,21 @@
 # Open capability and evidence risks
 
+## Rune comparison [patch]
+
+The [implementation audit](docs/adr/0003-framework-conformance/rune.md) compares
+Métis `875e913a` with Rune `d72137dd` on 2026-12-17. All 657 existing tests
+in the five selected Métis packages pass. Four separate probes against the
+unchanged implementation yield one pass and three failures in both debug and release.
+
+- [METIS-TEXT-001](backlog.md#METIS-TEXT-001) and [METIS-INPUT-001](backlog.md#METIS-INPUT-001)
+  remain open. The native form paints 東京 and 大阪 identically despite distinct
+  semantic values. Backspace disagrees with the panel in five of seven cases,
+  including loss of committed text during active preedit. Recheck editing,
+  glyph coverage and caret geometry independently. Installed IME delivery is unverified here.
+- [METIS-LIST-002](backlog.md#METIS-LIST-002) remains open. A 20,000-row jump
+  returns the expected nine rows. An oversized margin panics before the upper
+  bound is applied. Bound the expansion before addition, then verify both host projections.
+
 ## Windows gate tools [patch]
 
 A [cold Windows QUIC run](https://github.com/ryancinsight/metis/actions/runs/49101786433/job/151041341883) failed extracting cargo-binstall without unzip.

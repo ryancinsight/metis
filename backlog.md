@@ -270,11 +270,13 @@ for the unreleased native controls.
 
 <a id="METIS-TEXT-001"></a>
 ## METIS-TEXT-001 — Text, selection and IME [minor]
-- Status: todo; priority: feature; owner: Metis input/presentation; last-update: 2026-09-22; dependencies: METIS-INPUT-001; risk: text corruption
+- Status: todo; priority: feature; owner: Metis input/presentation; last-update: 2026-12-17; dependencies: METIS-INPUT-001; risk: text corruption
 - milestone: M-input.
 - Scope: DOM text first; grapheme selection, composition/preedit/commit/cancel, clipboard/undo, wrapping, fallback fonts, bidi and text scaling. Custom renderer requires its own admitted text contract.
 - Acceptance: Unicode fixture strings/selection ranges and caret/line geometry match the contract; native IME exercised per OS, including CJK, combining marks, emoji and mixed-direction input.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), editing specimen with actual composition and committed captures, locale/font details and keyboard instructions.
+- [patch] Reproduce the [native editing and missing glyph cases](docs/adr/0003-framework-conformance/rune.md#reproduced-gaps) on each change. Check committed text, preedit, semantic values and actual painted pixels independently.
+- [minor] Share native composition and deletion rules, preserving each field's admission limits. Use one shaped layout for fallback glyphs, visual caret stops, drawing and hit testing. Qualify installed input separately.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-text-001).
 - Lease discharged: `scripts/browser_text_geometry.py`, `scripts/browser_text_stability.py`, `scripts/browser_text_font.py`, `scripts/tests/test_browser_text_geometry.py`, `scripts/tests/test_browser_text_stability.py`, `docs/manual/browser.md`, `docs/VERIFICATION.md` and `backlog.md`.
 - Residuals: selected fallback-face identity, cross-engine and native bidi/line/font geometry, trusted clipboard contents/permissions, an installed CJK or other native IME journey and assistive-technology acceptance remain open.
@@ -477,20 +479,21 @@ for the unreleased native controls.
 
 <a id="METIS-LIST-002"></a>
 ## METIS-LIST-002 — Scroll and project the virtualized window in both hosts [minor]
-- Status: todo; priority: feature; needs: none; ADR: 0055 (PR #484, not yet on main)
+- Status: todo; priority: feature; needs: none
 - milestone: M-input.
 - Outcome: a user scrolls a long list with the wheel and keyboard, and each host builds only the rows the window shows.
-- Scope: a scroll container and offset policy in the DOM projection (`metis-frontend::list`), the software host's list paint, and its visual capture. The overflow declaration needs its admitted-style decision in [ADR 0013](docs/adr/0013-strict-style-contract.md) first.
+- Scope: connect the [extent index](crates/metis-ui-lang/src/layout/virtual_list.rs) to a shared keyed window, DOM spacers and software paint. The overflow declaration needs its admitted-style decision in [ADR 0013](docs/adr/0013-strict-style-contract.md) first.
 - Acceptance: at each offset the built rows and spacers equal the fresh-list oracle; one wheel step moves the window by the scrolled extent; a 10,000-row capture is inspected before it enters the manual.
 - basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
-- next: decide whether `overflow` enters the admitted CSS subset, then add the scroll container with its offset tests.
+- [patch] Bound overscan before adding it to the exclusive end. Check the [integer boundary](docs/adr/0003-framework-conformance/rune.md#reproduced-gaps) in debug and release.
+- [minor] Decide whether to admit `overflow`, then verify the [20,000-row jump](docs/adr/0003-framework-conformance/rune.md#what-the-hosts-still-need), focus and scroll anchors after prepend and resize. Measure key scans separately from row builds.
 
 <a id="METIS-LIST-003"></a>
 ## METIS-LIST-003 — Measure the changed-row rebuild before adding per-row updates [tightening]
 - Status: blocked; priority: tightening; needs: none; note: measurement closed the item
 - milestone: M-input.
 - Outcome: the `VirtualList` rebuild after a change is replaced by per-row Fenwick updates only if it measurably costs more than a frame.
-- Scope: `metis-ui-lang` layout `virtual_list` and `metis-frontend::list`; no production change before the measurement.
+- Scope: `metis-ui-lang` layout `virtual_list` and its future host projections under METIS-LIST-002. Measure before changing production code.
 - Acceptance: a controlled local benchmark (median with confidence interval, pinned 10⁵-row model, one change per query) records the rebuild cost; per-row updates land only when that cost exceeds the frame budget, and match the rebuild oracle.
 - basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
 - Measured (2026-10-23): `crates/metis-ui-lang/benches/virtual_list.rs` measures the pinned 10^5-row model of four repeating extents with criterion's 100 samples and 95% intervals — construction `VirtualList::variable` 113.21 µs (111.20–115.29), one changed row `set_extent` 5.96 ns (5.797–6.124), one window query 101.39 ns (98.06–104.66). A changed row is already a Fenwick update (`ExtentTree::set` walks O(log n) sums and `VirtualList::set_extent` delegates to it), so the rebuild this item anticipated does not exist: 5.96 ns is about 2.8 million times under a 16.67 ms frame, and even a full 10^5-row reconstruction is 0.7% of a frame. Per-row updates are therefore not warranted and none were added, which is this item's own acceptance condition. `VirtualList` has no production consumer yet — `METIS-LIST-002` wires it into a host — so these are a floor for that work, not a profile of a shipped path.
@@ -515,7 +518,7 @@ for the unreleased native controls.
 - milestone: M-input.
 - Outcome: an application defines state, messages, update and view once; the clinical form and the starter page use that model instead of `FrontendApp`'s bespoke `FormInputs` path.
 - Scope: `metis-frontend` (`app`, `reactive`), `metis-platform::native::NativeApplication` and the browser host in `metis-web`.
-- Acceptance: an ADR chooses the seam (Iced 0.14's update/view model and Freya's hook state as comparators) and rejects the alternatives; the clinical form and the starter pass one shared component test set on the software and DOM hosts.
+- Acceptance: an ADR chooses a lifecycle and explains rejected alternatives after comparing Iced 0.14 update/view, Freya hook state and [Rune keyed lifetime](docs/adr/0003-framework-conformance/rune.md#adoption-decisions). Run the same component tests against the clinical form and starter on software and DOM hosts. Preserve state through reorder, release each subscription once on removal and reject late results after remount.
 - basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
 - next: claim the ADR number in the claim PR, then draft the ADR before the lifecycle slice.
 
