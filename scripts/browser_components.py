@@ -71,13 +71,15 @@ def verify_focus(client: WebDriverClient, focus: str) -> None:
                 const nodes = Array.from(document.querySelectorAll("#owners button"));
                 if (step === 0) window.originals = nodes;
                 return [nodes.map(node => node.textContent), document.activeElement.id,
-                        window.originals.map(node => nodes.includes(node) && node.isConnected)];
+                        nodes.map(node => window.originals.indexOf(node)),
+                        window.originals.map(node => node.isConnected)];
             """, [starter, step, focus])
             expected = [f"Hello, {name}! You've been greeted from Rust!" for name in names] if starter else names
             active = "row1" if step == 0 else focus
             if (active == "row1" and step >= 2) or (active == "row2" and step == 4):
                 active = ""
-            if observed != [expected, active, [step < 2, step < 4]]:
+            identities = ([0, 1], [1, 0], [1], [1, -1], [])[step]
+            if observed != [expected, active, identities, [step < 2, step < 4]]:
                 raise BrowserRuntimeError(f"ownership divergence at starter={starter}, step={step}: {observed}")
 
 

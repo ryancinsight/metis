@@ -1,5 +1,5 @@
 use super::result::update_result_explorer;
-use super::{BridgeStatus, BrowserState, events, generation_is_current, view};
+use super::{BridgeStatus, BrowserState, generation_is_current, view};
 use crate::epoch::Generation;
 use metis_core::error::{ErrorCode, MetisError};
 use metis_frontend::{AsyncFrontendApp, FormState, component::FormMessage};
@@ -93,24 +93,21 @@ pub(super) fn submit(
             _ => None,
         };
         let event = match expected {
-            Some(expected) if result.is_ok() => {
-                events::receive_result_event(&mut app, expected).await
-            }
+            Some(expected) if result.is_ok() => app
+                .recv_event()
+                .await
+                .and_then(|event| crate::session::verify_event(&event, &expected)),
             _ => Ok(None),
         };
         let event_error = event.as_ref().err().cloned();
-        let outcome = event_error
-            .clone()
-            .map_or_else(|| app.state().clone(), FormState::Disconnected);
         if !generation_is_current(generation) {
             let _ = task_cleanup.borrow_mut().take();
             return;
         }
-        // A local preparation failure never put a request on the wire.
-        // Only a correlated exchange or that local refusal retains the client.
-        let usable = event_error.is_none()
-            && (result.is_ok() || matches!(app.state(), FormState::Failed(_)));
-        *result_app.borrow_mut() = Some(app);
+        let response = app.state().clone();
+        let (client, outcome) = crate::session::finish_exchange(app, response, &event);
+        let usable = client.is_some();
+        *result_app.borrow_mut() = client;
         {
             let mut state = result_state.borrow_mut();
             state.bridge = if usable {

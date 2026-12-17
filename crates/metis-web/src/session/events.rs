@@ -1,13 +1,11 @@
+//! Verify the typed event independently of the transport and the page epoch.
 use metis_core::error::{ErrorCode, MetisError};
-use metis_core::protocol::ClinicalCalcResponsePayload;
-use metis_frontend::AsyncFrontendApp;
-use metis_ipc::BrowserWebSocketTransport;
+use metis_core::protocol::{ClinicalCalcResponsePayload, RemoteEventPayload};
 
-pub(super) async fn receive_result_event(
-    app: &mut AsyncFrontendApp<BrowserWebSocketTransport>,
-    expected: ClinicalCalcResponsePayload,
-) -> metis_core::error::Result<Option<String>> {
-    let event = app.recv_event().await?;
+pub(crate) fn verify_event(
+    event: &RemoteEventPayload,
+    expected: &ClinicalCalcResponsePayload,
+) -> metis_core::Result<Option<String>> {
     let received = event.decode_as::<ClinicalCalcResponsePayload>()?;
     if event.event_id().get() != expected.audit_sequence_id {
         return Err(MetisError::protocol(
@@ -15,7 +13,7 @@ pub(super) async fn receive_result_event(
             "Remote event identifier differs from its correlated response",
         ));
     }
-    if received != expected {
+    if &received != expected {
         return Err(MetisError::protocol(
             ErrorCode::SequenceMismatch,
             "Remote event result differs from its correlated response",

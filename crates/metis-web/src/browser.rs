@@ -10,8 +10,6 @@ mod commands;
 mod config;
 #[path = "browser/dialog.rs"]
 mod dialog;
-#[path = "browser/events.rs"]
-mod events;
 #[path = "browser/explorer.rs"]
 mod explorer;
 #[path = "browser/file_drop.rs"]
