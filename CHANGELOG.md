@@ -117,6 +117,12 @@
 
 ### Fixed
 
+- [patch] Render supported Japanese identifiers with embedded M PLUS 1p
+  in both weights. Align advances, clipping and pointer placement, preserve
+  flat curve coordinates and sweep active edges for nonzero winding.
+  Hash the original bytes of every embedded font in visual evidence
+  ([#695](https://github.com/ryancinsight/metis/issues/695)).
+
 - [patch] Bound virtual-list overscan even at `usize::MAX` and exclude
   trailing empty rows when a viewport exceeds the content height
   ([#696](https://github.com/ryancinsight/metis/issues/696)).

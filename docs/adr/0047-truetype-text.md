@@ -32,16 +32,15 @@ draws antialiased text; the bitmap font is deleted.
   error of a quadratic spanning parameter length `h` is `|p₀ − 2p₁ + p₂|·h²/4`
   — and at most 2¹⁸ segments per outline; past that bound no further curve is
   walked. A glyph's coverage may span at most four million pixels.
-- A single-component outline is rasterized by exact area accumulation: every
-  segment is split at pixel row and column boundaries and each piece's signed
-  area accumulated, so a prefix sum over each row gives the exact area the
-  outline covers in every pixel. Accumulation adds overlapping areas, so it is
-  exact only without overlapping contours; a test over every simple glyph of
-  both faces proves the winding number never exceeds one there.
-- An outline placed from several components — an `Å` whose ring overlaps its
-  `A` — is rasterized by the nonzero winding rule on 64 rows per pixel with
-  exact horizontal coverage, so overlaps count once. Its error is half a row
-  per unit the coverage varies down the pixel.
+- Simple Atkinson outlines use signed-area accumulation. Each edge splits
+  at pixel boundaries. A row prefix sum gives the signed area in each cell.
+  This requires one winding sign with magnitude at most one. Dense sample
+  rows check this premise across both Atkinson weights.
+- Composites and all M PLUS outlines use nonzero winding on 64 midpoint
+  rows per pixel with exact horizontal overlaps. This counts overlapping
+  ink once and handles mixed directions in simple glyphs such as 赤. An
+  in-place sweep retains precisely the edges spanning each sample height.
+  The error is half a sample interval per unit of vertical variation.
 - Glyphs sit at fractional pen positions and composite by coverage. A run's
   layout box is its advance, as in CSS: ink may overhang it by the glyphs'
   side bearings ('j' left of its pen, 'q' and combining marks past their
@@ -49,7 +48,10 @@ draws antialiased text; the bitmap font is deleted.
   reach the surface.
 - Atkinson Hyperlegible Regular and Bold, designed by the Braille Institute of
   America for legibility, are embedded under the SIL Open Font License 1.1.
-  Static faces keep weight a choice of face rather than variable-font deltas.
+  [The fallback design](../../crates/metis-platform/src/typeface/faces/design.md)
+  adds M PLUS 1p Regular and Bold under the same license. Drawing and
+  measurement use the same selected face, with the primary line metrics.
+  The bounded glyph cache distinguishes family, weight and glyph index.
 - `TextStyle` carries a validated `TextSize` in device pixels per em; layout
   multiplies the authored CSS size by the display scale, measures runs by the
   sum of their `hmtx` advances and the `hhea` line height, and rounds extents
@@ -107,9 +109,8 @@ for every glyph against fontTools; all findings are fixed above.
 
 ## Limits
 
-No hinting, kerning, ligatures, bidirectional text or shaping; characters the
-faces lack draw the missing-glyph box. Glyphs are rasterized on every draw; a
-glyph cache is a separate measured increment. The nonzero rule tests every
-segment on every sample row, so a composite at the largest size takes up to
-78 ms against 6 ms for accumulation; an active-edge sweep would bound that
-work, and until then composites at display sizes stay the costly case.
+The renderer omits hinting, kerning, ligatures, bidirectional text and
+shaping. Uncovered characters share the primary missing glyph. The
+[coverage table](../../crates/metis-platform/fonts/mplus/README.md) identifies
+the selected ranges. A cache miss at large display sizes can still require
+substantial scanline and compositing work.

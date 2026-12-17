@@ -388,3 +388,81 @@ fn composite_transforms_place_components_as_the_specification_defines() {
         })
     ));
 }
+
+#[test]
+fn mixed_winding_single_component_matches_point_sampling() {
+    use super::{GlyphWeight, TextSize, TextStyle, draw_text, faces::Cascade};
+    use crate::{Color, Framebuffer};
+    use tracing::info_span;
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    // The first contour of M PLUS 1p Regular U+8D64 runs counter to
+    // parts of the remaining ink. Component count alone cannot dispatch it.
+    let (style, outline, mut frame) = info_span!("arrange").in_scope(|| {
+        let style = TextStyle::new(Color::BLACK, TextSize::new(37.5).expect("size"));
+        let chosen = Cascade::new(GlyphWeight::Regular).resolve('赤');
+        let mut outline = Outline::default();
+        let scale = style.size.pixels() / 1000.0;
+        chosen
+            .face
+            .outline(
+                chosen.id,
+                &Transform::device(scale, 0., 950_f64.mul_add(scale, 0.)),
+                &mut outline,
+            )
+            .expect("outline");
+        let mut frame = Framebuffer::new(48, 48).expect("frame");
+        frame.clear(Color::WHITE);
+        (style, outline, frame)
+    });
+    info_span!("act").in_scope(|| draw_text(&mut frame, 0, 0, "赤", style));
+    let _assert = info_span!("assert").entered();
+    assert_eq!(outline.components(), 1);
+    let samples = u32::from(NONZERO_SUBROWS);
+    let offset = |n| (f64::from(n) + 0.5) / f64::from(samples);
+    // Independent point-in-polygon at horizontal cell midpoints. One
+    // crossing can displace at most half a sample. The final alpha byte
+    // contributes another half of one quantization step.
+    for y in 0..48_i32 {
+        let mut ink = [0_u32; 48];
+        let mut cuts = [0_u32; 48];
+        for subrow in 0..samples {
+            let found = crossings(outline.lines(), f64::from(y) + offset(subrow));
+            if found.is_empty() {
+                continue;
+            }
+            for x in 0..48_u16 {
+                let left = f64::from(x);
+                let i = usize::from(x);
+                for &(at, _) in &found {
+                    cuts[i] += u32::from((left..left + 1.).contains(&at));
+                }
+                for subcol in 0..samples {
+                    let point = left + offset(subcol);
+                    let winding: i32 = found
+                        .iter()
+                        .filter(|(at, _)| *at < point)
+                        .map(|(_, d)| d)
+                        .sum();
+                    ink[i] += u32::from(winding != 0);
+                }
+            }
+        }
+        for x in 0..48_u16 {
+            let i = usize::from(x);
+            let actual = u32::from(255 - frame.get_pixel(i32::from(x), y).r);
+            let total = samples * samples;
+            // Multiply by 2 * 255 * total to keep the bound exact.
+            assert!(
+                2 * (actual * total).abs_diff(255 * ink[i]) <= 255 * cuts[i] + total,
+                "pixel ({x},{y}): {actual}/255 vs {}/{total}, {} crossings",
+                ink[i],
+                cuts[i]
+            );
+        }
+    }
+}

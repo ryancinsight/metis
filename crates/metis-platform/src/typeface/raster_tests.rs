@@ -247,13 +247,144 @@ impl Canvas {
     /// The most bytes [`Self::trim`] leaves retained: each buffer at its limit.
     pub(in crate::typeface) const fn retained_bound() -> usize {
         (ACCUMULATION_CELLS + RETAINED_CELLS + RETAINED_OUTLINE_ENTRIES) * size_of::<f64>()
-            + RETAINED_OUTLINE_ENTRIES * size_of::<(f64, i32)>()
+            + RETAINED_OUTLINE_ENTRIES * size_of::<sweep::Event>()
     }
 
     /// Bytes of buffer capacity retained.
     pub(in crate::typeface) fn retained_bytes(&self) -> usize {
         (self.accumulation.capacity() + self.coverage.capacity() + self.crossings.capacity())
             * size_of::<f64>()
-            + self.windings.capacity() * size_of::<(f64, i32)>()
+            + self.windings.capacity() * size_of::<sweep::Event>()
     }
+}
+
+#[test]
+fn flat_quadratic_keeps_its_constant_coordinate_exact() {
+    use tracing::info_span;
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    // One horizontal segment of 乭. Transpose and reverse it, and include
+    // both binary64 neighbours of the integral lower edge.
+    for edge in [58.0_f64.next_down(), 58.0, 58.0_f64.next_up(), -58.0] {
+        for vertical in [false, true] {
+            let [a, b, c] = info_span!("arrange", edge, vertical).in_scope(|| {
+                [613.5, 576., 510.].map(|x| {
+                    if vertical {
+                        point(edge, x)
+                    } else {
+                        point(x, edge)
+                    }
+                })
+            });
+            let mut outline = Outline::default();
+            info_span!("act").in_scope(|| {
+                outline.quadratic(a, b, c);
+                outline.quadratic(c, b, a);
+            });
+            info_span!("assert").in_scope(|| {
+                assert_eq!(outline.lines.first().expect("nonempty").0, a);
+                assert!(outline.lines.iter().any(|&(_, p)| p == c));
+                assert_eq!(outline.lines.last().expect("closed").1, a);
+                for (_, p) in outline.lines {
+                    let fixed = if vertical { p.x } else { p.y };
+                    assert_eq!(fixed.to_bits(), edge.to_bits(), "{fixed} vs {edge}");
+                }
+            });
+        }
+    }
+}
+
+#[test]
+fn sweep_matches_full_scan_at_shared_and_adjacent_endpoints() {
+    use tracing::info_span;
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let (lines, rows) = info_span!("arrange").in_scope(|| {
+        let endpoints: [f64; 6] = [-2., -0.5, 0., 0.5, 0.5_f64.next_up(), 2.];
+        let lines = endpoints
+            .into_iter()
+            .flat_map(|from| {
+                endpoints
+                    .into_iter()
+                    .map(move |to| (point(1., from), point(4., to)))
+            })
+            .collect::<Vec<_>>();
+        let mut rows = endpoints
+            .into_iter()
+            .flat_map(|y| [y.next_down(), y, y.next_up()])
+            .collect::<Vec<_>>();
+        rows.sort_by(f64::total_cmp);
+        (lines, rows)
+    });
+    for rotation in 0..lines.len() {
+        let mut edges = lines.clone();
+        edges.rotate_left(rotation);
+        let mut scratch = Vec::new();
+        let mut sweep = sweep::Sweep::new(&edges, &mut scratch);
+        for &y in &rows {
+            let found = info_span!("act", rotation, y)
+                .in_scope(|| sweep.crossings(y, 0.25).collect::<Vec<_>>());
+            info_span!("assert").in_scope(|| {
+                // Full scan from the original winding implementation.
+                let mut expected = Vec::new();
+                for &(a, b) in &edges {
+                    let (lo, hi, sign) = if a.y < b.y { (a, b, 1) } else { (b, a, -1) };
+                    if lo.y <= y && y < hi.y {
+                        let x = (y - lo.y) / (hi.y - lo.y) * (hi.x - lo.x) + lo.x;
+                        expected.push((x - 0.25, sign));
+                    }
+                }
+                expected.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let bits = |(x, d): &(f64, i32)| (x.to_bits(), *d);
+                assert!(
+                    found.iter().map(bits).eq(expected.iter().map(bits)),
+                    "sample {y}"
+                );
+            });
+        }
+    }
+}
+
+#[test]
+fn coincident_crossings_keep_contour_order_at_alpha_tie() {
+    use tracing::info_span;
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let outline = info_span!("arrange").in_scope(|| {
+        let mut outline = Outline::default();
+        // Both rectangles intersect all sample rows. On x=0.4 the
+        // first contour exits before the second enters. A start-y
+        // sort alone would reverse those events, changing rounding.
+        for (left, right, top) in [(0.2, 0.4, 1. / 256.), (0.4, 0.7, 0.)] {
+            outline.begin_component();
+            polygon(
+                &mut outline,
+                &[
+                    point(left, top),
+                    point(left, 1.),
+                    point(right, 1.),
+                    point(right, top),
+                ],
+            );
+        }
+        outline
+    });
+    let (_, pixels) = info_span!("act").in_scope(|| coverage(&outline));
+    info_span!("assert").in_scope(|| {
+        // Contour-order contributions sum to exactly half a pixel.
+        assert_eq!(crate::framebuffer::coverage_alpha(255, pixels[0]), 128);
+        assert_eq!(pixels[0].to_bits(), 0.5_f64.to_bits());
+    });
 }

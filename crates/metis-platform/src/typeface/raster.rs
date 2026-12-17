@@ -10,11 +10,11 @@
 //!
 //! Accumulation adds the area of overlapping contours instead of taking their
 //! union, so it is exact only for an outline whose contours do not overlap.
-//! The simple glyphs of the embedded faces are overlap-free, as a test over
-//! every glyph proves, but a composite may place components that overlap — a
-//! ring touching an `A`, a cedilla crossing a `C`. An outline built from more
-//! than one component is therefore rasterized by the nonzero winding rule on
-//! [`NONZERO_SUBROWS`] rows per pixel, exact along x.
+//! Dense scanlines check the signed-area premise for simple Atkinson
+//! glyphs. Composites and all M PLUS glyphs use the nonzero winding
+//! rule on [`NONZERO_SUBROWS`] rows per pixel, exact along x.
+
+mod sweep;
 
 use super::glyf::Point;
 use crate::conversion::pixel;
@@ -153,9 +153,19 @@ impl Outline {
         for step in 1..=steps {
             let t = f64::from(step) / f64::from(steps);
             let u = 1.0 - t;
+            // The Bernstein weights sum to one in real arithmetic. Their
+            // rounded sum can push an exactly flat edge across a pixel
+            // boundary. Preserve identical inputs on each axis bit for bit.
+            let axis = |a: f64, b: f64, c: f64| {
+                if a.to_bits() == b.to_bits() && b.to_bits() == c.to_bits() {
+                    a
+                } else {
+                    (u * u).mul_add(a, (2.0 * u * t).mul_add(b, t * t * c))
+                }
+            };
             let point = Point {
-                x: (u * u).mul_add(from.x, (2.0 * u * t).mul_add(control.x, t * t * to.x)),
-                y: (u * u).mul_add(from.y, (2.0 * u * t).mul_add(control.y, t * t * to.y)),
+                x: axis(from.x, control.x, to.x),
+                y: axis(from.y, control.y, to.y),
             };
             self.line(previous, point);
             if self.exceeded {
@@ -274,6 +284,7 @@ impl Outline {
         } = canvas;
         coverage.clear();
         coverage.resize(width * height, 0.0);
+        let mut sweep = sweep::Sweep::new(&self.lines, windings);
         let share = 1.0 / f64::from(NONZERO_SUBROWS);
         let left = f64::from(bounds.left);
         for (row, pixels) in coverage.chunks_exact_mut(width).enumerate() {
@@ -281,29 +292,13 @@ impl Outline {
                 + f64::from(u32::try_from(row).expect("invariant: rows fit u32"));
             for sample in 0..NONZERO_SUBROWS {
                 let y = (f64::from(sample) + 0.5).mul_add(share, top);
-                windings.clear();
-                for (from, to) in &self.lines {
-                    let (low, high) = if from.y < to.y {
-                        (from, to)
-                    } else {
-                        (to, from)
-                    };
-                    // Half-open in y, so a vertex shared by two segments is
-                    // crossed once.
-                    if y < low.y || y >= high.y {
-                        continue;
-                    }
-                    let x = (y - low.y) / (high.y - low.y) * (high.x - low.x) + low.x;
-                    windings.push((x - left, if from.y < to.y { 1 } else { -1 }));
-                }
-                windings.sort_by(|a, b| a.0.total_cmp(&b.0));
                 crossings.clear();
                 let mut winding = 0_i32;
-                for (x, direction) in windings.iter() {
+                for (x, direction) in sweep.crossings(y, left) {
                     let before = winding;
                     winding += direction;
                     if (before == 0) != (winding == 0) {
-                        crossings.push(*x);
+                        crossings.push(x);
                     }
                 }
                 for span in crossings.chunks_exact(2) {
@@ -340,7 +335,7 @@ pub(super) struct Canvas {
     /// Coverage of the last rasterized outline, row-major over its bounds.
     pub(super) coverage: Vec<f64>,
     crossings: Vec<f64>,
-    windings: Vec<(f64, i32)>,
+    windings: Vec<sweep::Event>,
 }
 
 impl Canvas {

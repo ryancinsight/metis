@@ -182,3 +182,66 @@ fn text_admission_counts_scalars_and_never_sends_a_partial_batch() {
 }
 
 mod editing;
+
+#[test]
+fn distinct_identifiers_render_distinct_pixels() {
+    use metis_platform::native::{AccessibilityAction, AccessibilityActionRequest};
+
+    let _trace = super::tests::trace_patient_edits();
+    let _case = info_span!(
+        "distinct_identifiers_render_distinct_pixels",
+        form = std::any::type_name::<NativeForm<MemoryTransport>>()
+    )
+    .entered();
+    let render = |value: &str| {
+        let mut form = info_span!("arrange").in_scope(driver);
+        info_span!("act", value).in_scope(|| {
+            form.dispatch(&[WindowEvent::AccessibilityAction {
+                request: AccessibilityActionRequest {
+                    target_node: super::native_accessibility::patient_input_identity(),
+                    action: AccessibilityAction::SetValue,
+                    value: Some(value.to_owned()),
+                    delta: None,
+                },
+            }])
+            .expect("set identifier");
+        });
+        info_span!("assert").in_scope(|| {
+            assert_presentation(&form);
+            assert_eq!(form.application().app.inputs().patient_id, value);
+            let tree = form.application().app.semantic_tree().expect("tree");
+            let field = tree
+                .root
+                .children
+                .iter()
+                .flat_map(|node| &node.children)
+                .flat_map(|node| &node.children)
+                .find(|node| node.id.as_deref() == Some("label-patient"))
+                .expect("patient field");
+            assert_eq!(field.value.as_deref(), Some(value));
+            assert_eq!((form.frame().width, form.frame().height), (800, 600));
+        });
+        form
+    };
+    let first = render("東京");
+    let second = render("大阪");
+    let bounds = painted_rect(&first.application().app, "label-patient").expect("field");
+    let changed = |a: &[u8], b: &[u8]| {
+        assert_eq!(a.len(), b.len());
+        a.chunks_exact(4)
+            .zip(b.chunks_exact(4))
+            .enumerate()
+            .filter(|(index, (l, r))| {
+                let i = i32::try_from(*index).expect("frame size");
+                bounds.contains(i % 800, i / 800) && l != r
+            })
+            .count()
+    };
+    let latin = changed(render("AB").frame().rgba, render("CD").frame().rgba);
+    let cjk = changed(first.frame().rgba, second.frame().rgba);
+    info_span!("assert").in_scope(|| {
+        assert_ne!(first.accessibility_tree(), second.accessibility_tree());
+        assert!(latin > 0, "Latin controls must change the field");
+        assert!(cjk > 0, "Japanese identifiers must change the field");
+    });
+}
