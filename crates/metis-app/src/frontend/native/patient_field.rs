@@ -1,12 +1,13 @@
 //! Bounded edits of the authored patient identifier.
 //!
-//! Every edit validates the replacement suffix before allocating and commits it
-//! through [`FrontendApp::set_inputs`], so a rejected or unrenderable edit
-//! leaves the document, the form inputs and the painted frame unchanged.
+//! Reject invalid suffixes before allocation or mutation. An admitted edit
+//! uses [`FrontendApp::set_inputs`], which retains its new inputs on render
+//! failure. Such errors propagate and terminate the native session.
 
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_frontend::FrontendApp;
 use metis_ipc::IpcTransport;
+use metis_platform::native::controls::last_grapheme_start;
 
 /// Maximum UTF-8 bytes a native patient identifier may hold.
 pub(super) const MAX_PATIENT_ID_BYTES: usize = 128;
@@ -29,11 +30,13 @@ pub(super) fn append_patient_text<T: IpcTransport>(
     replace_patient_suffix(app, patient_id, patient_id.len(), text)
 }
 
-pub(super) fn remove_patient_character<T: IpcTransport>(
+/// The caret is always at the end of this field. As in the native panel,
+/// segment the whole prefix so paired flags and joiners retain their context.
+pub(super) fn remove_patient_grapheme<T: IpcTransport>(
     app: &mut FrontendApp<T>,
     patient_id: &mut String,
 ) -> Result<bool> {
-    let Some((start, _)) = patient_id.char_indices().next_back() else {
+    let Some(start) = last_grapheme_start(patient_id) else {
         return Ok(false);
     };
     replace_patient_suffix(app, patient_id, start, "")
@@ -47,7 +50,7 @@ pub(super) fn set_patient_value<T: IpcTransport>(
     replace_patient_suffix(app, patient_id, 0, value)
 }
 
-// The retained prefix ends at a scalar boundary (start, end or last char).
+// The retained prefix ends at a grapheme boundary (start, end or last cluster).
 // The existing identifier is valid, so only the new suffix needs scanning.
 // Check by subtraction before addition to bound both allocation and copying.
 fn replace_patient_suffix<T: IpcTransport>(

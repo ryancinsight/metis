@@ -20,6 +20,9 @@ each external hold with an owner and an observable re-open condition.
 
 ### Workspace 0.6.0
 
+- [x] [minor] Share native Backspace boundaries and guard pending input against submit, cancellation and focus changes ([#694](https://github.com/ryancinsight/metis/issues/694)).
+- [x] [patch] Check both list representations against linear prefixes at extreme offsets, margins and viewport sizes ([#696](https://github.com/ryancinsight/metis/issues/696)).
+- [x] [patch] Record the [Rune implementation audit](../adr/0003-framework-conformance/rune.md) and [remaining host work](../../gap_audit.md#rune-comparison-patch). Qualification remains open below.
 - [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).
 - [x] [patch] Reject unreadable PNG data with valid CRCs and reject shortcut icon overrides.
 - [ ] [minor] Run the [Windows identity workflow](../manual/windows-identity.md#verify-on-windows) against an authorized certificate and verify the released PAL 0.12.2 dependency.
@@ -270,6 +273,10 @@ for that contract.
 | [ ] **0.6.10+** | METIS-DESKTOP-001, METIS-MACOS-001, METIS-LINUX-001 or METIS-WEBVIEW-RUST-001 | Record an individual patch for each compatible host fix needed to obtain the missing installed permission, input or shutdown receipt. | Create the next numbered patch row with the failing reproducer, owner and exact rerun. Check compatibility before initiating the patch. |
 
 ## 0.7, close input and presentation behavior
+
+- [ ] [patch] For 0.7.2 and 0.7.3, rerun the [paired editing and glyph cases](../adr/0003-framework-conformance/rune.md#reproduced-gaps) in debug and release. Verify visible text and selection alongside semantic state. Retain installed IME checks.
+- [ ] [patch] For 0.7.6, check overscan at integer limits and compare the [mixed-height jump](../adr/0003-framework-conformance/rune.md#what-the-hosts-still-need) with prefix sums before both host journeys.
+- [ ] [patch] For 0.7.7, record semantic and pixel observations at the same controlled times. Check interruption, reduced motion and that no animation tick remains pending after settling.
 
 | Sprint | Backlog and packages | Acceptance | Implementation and verification |
 | --- | --- | --- | --- |

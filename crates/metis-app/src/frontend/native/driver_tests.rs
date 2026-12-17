@@ -180,3 +180,5 @@ fn text_admission_counts_scalars_and_never_sends_a_partial_batch() {
     );
     assert_presentation(&driver);
 }
+
+mod editing;
