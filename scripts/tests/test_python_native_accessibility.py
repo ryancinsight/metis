@@ -51,7 +51,7 @@ class NativeAccessibilityTests(unittest.TestCase):
         self.assertEqual(parsed.manifest, pathlib.Path("trace.json"))
 
     def test_script_contains_real_uia_actions_and_bounded_tree(self) -> None:
-        script = capture._powershell_script(42, "UIA-PATIENT")
+        script = capture.UIA_SCRIPT.read_text(encoding="ascii")
         self.assertIn("AutomationElement]::FromHandle", script)
         self.assertIn("ValuePattern]::Pattern", script)
         self.assertIn("ValuePattern.SetValue", script)
@@ -60,7 +60,7 @@ class NativeAccessibilityTests(unittest.TestCase):
         self.assertIn("records.Count -gt 256", script)
 
     def test_webview2_script_targets_real_dom_controls_and_live_status(self) -> None:
-        script = capture._powershell_script(42, "UIA-PATIENT", "webview2")
+        script = capture.UIA_SCRIPT.read_text(encoding="ascii")
         self.assertIn("AutomationId -eq 'patient-id'", script)
         self.assertIn("Name -eq 'Submit calculation'", script)
         self.assertIn("AutomationId -eq 'result'", script)
@@ -68,28 +68,26 @@ class NativeAccessibilityTests(unittest.TestCase):
         self.assertIn("surface = $surface", script)
 
     def test_cache_applies_to_one_observation_and_actions_stay_live(self) -> None:
-        for surface in ("native", "webview2"):
-            with self.subTest(surface=surface):
-                script = capture._powershell_script(42, "UIA-PATIENT", surface)
-                self.assertIn("CacheRequest]::new()", script)
-                self.assertIn("AutomationElementMode]::Full", script)
-                self.assertIn("Automation]::RawViewCondition", script)
-                self.assertLess(script.index("$cache.Push()"), script.index("$root.FindAll"))
-                self.assertLess(script.index("$root.FindAll"), script.index("$cache.Pop()"))
-                for prop in ("Name", "AutomationId", "ControlType", "IsEnabled", "IsKeyboardFocusable"):
-                    self.assertIn(f"AutomationElement]::{prop}Property", script)
-                    self.assertIn(f".Cached.{prop}", script)
-                self.assertIn("$patient = Get-Patient $nodes", script)
-                self.assertIn("$submit = Get-Submit $nodes", script)
-                self.assertIn("$tree = @(Get-TreeRecord $nodes)", script)
-                edit = script.index("$valuePattern.SetValue($requested)")
-                submit = script.index("$invokePattern.Invoke()")
-                self.assertIn("Get-Nodes $root", script[edit:submit])
-                self.assertIn(".Current.Value", script[edit:submit])
-                self.assertIn("[string]::Equals($after, $requested, [StringComparison]::Ordinal)", script[edit:submit])
-                self.assertIn("if (-not $applied)", script[edit:submit])
-                self.assertIn("Get-Nodes $root", script[submit:])
-                self.assertNotIn(".Cached.Value", script)
+        script = capture.UIA_SCRIPT.read_text(encoding="ascii")
+        self.assertIn("CacheRequest]::new()", script)
+        self.assertIn("AutomationElementMode]::Full", script)
+        self.assertIn("Automation]::RawViewCondition", script)
+        self.assertLess(script.index("$cache.Push()"), script.index("$root.FindAll"))
+        self.assertLess(script.index("$root.FindAll"), script.index("$cache.Pop()"))
+        for prop in ("Name", "AutomationId", "ControlType", "IsEnabled", "IsKeyboardFocusable"):
+            self.assertIn(f"AutomationElement]::{prop}Property", script)
+            self.assertIn(f".Cached.{prop}", script)
+        self.assertIn("$patient = Get-Patient $nodes", script)
+        self.assertIn("$submit = Get-Submit $nodes", script)
+        self.assertIn("$tree = @(Get-TreeRecord $nodes)", script)
+        edit = script.index("$valuePattern.SetValue($requested)")
+        submit = script.index("$invokePattern.Invoke()")
+        self.assertIn("Get-Nodes $root", script[edit:submit])
+        self.assertIn(".Current.Value", script[edit:submit])
+        self.assertIn("[string]::Equals($after, $requested, [StringComparison]::Ordinal)", script[edit:submit])
+        self.assertIn("if (-not $applied)", script[edit:submit])
+        self.assertIn("Get-Nodes $root", script[submit:])
+        self.assertNotIn(".Cached.Value", script)
 
     def test_timeout_reports_only_known_timing_markers(self) -> None:
         for stderr in (b"METIS-UIA load 0\r\nMETIS-UIA edit 670\r\nother data",
@@ -100,26 +98,40 @@ class NativeAccessibilityTests(unittest.TestCase):
             with self.subTest(stderr=stderr):
                 self.assertEqual(capture._last_phase(stderr), "process startup")
 
-    def test_timeout_diagnostic_excludes_the_encoded_command_and_raw_output(self) -> None:
+    def test_timeout_diagnostic_excludes_command_and_raw_output(self) -> None:
         error = subprocess.TimeoutExpired(
-            ["powershell.exe", "-EncodedCommand", "opaque-argument"], 20,
+            ["powershell.exe", "-File", "private-script.ps1"], 20,
             output=b"private output", stderr=b"METIS-UIA result 518\r\nother output",
         )
         self.assertEqual(capture._timeout_message(error),
                          "Windows UI Automation timed out after 20 s. Last phase was result at 518 ms.")
 
-    def test_probe_fits_windows_command_line_and_has_ordered_phase_markers(self) -> None:
+    def test_probe_uses_a_static_script_and_keeps_input_out_of_argv(self) -> None:
+        self.assertEqual(capture.UIA_PROCESS_SECONDS, 20)
+        script = capture.UIA_SCRIPT.read_text(encoding="utf-8")
         for surface in ("native", "webview2"):
-            script = capture._powershell_script(2**63 - 1, "x" * capture.MAX_VALUE_BYTES, surface)
-            payload = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
-            command = subprocess.list2cmdline(["powershell.exe", "-NoProfile", "-NonInteractive",
-                                              "-ExecutionPolicy", "Bypass", "-EncodedCommand", payload])
-            # CreateProcessW accepts at most 32,767 UTF-16 units including the terminator.
+            argv = capture._probe_command(2**63 - 1, surface)
+            self.assertIn("-File", argv)
+            self.assertEqual(argv[argv.index("-File") + 1], str(capture.UIA_SCRIPT))
+            self.assertNotIn("-EncodedCommand", argv)
+            self.assertIn(surface, argv)
+            self.assertIn(str(2**63 - 1), argv)
+            command = subprocess.list2cmdline(argv)
             self.assertLessEqual(len(command.encode("utf-16-le")) // 2 + 1, 32767)
-            offsets = [script.index(f"Start-Phase '{name}'")
-                       for name in ("load", "discovery", "edit", "submit", "result", "complete")]
-            self.assertEqual(offsets, sorted(offsets))
-            self.assertIn("phase_starts_ms = $phases", script)
+            for text in ("A11Y-V03", "東京’$", "x" * capture.MAX_VALUE_BYTES):
+                line = capture._probe_input(text)
+                self.assertNotIn(text, command)
+                self.assertNotIn(line.strip(), command)
+                self.assertEqual(base64.b64decode(line.strip(), validate=True), text.encode("utf-8"))
+        self.assertIn("[Console]::In.ReadLine()", script)
+        offsets = [script.index(f"Start-Phase '{name}'")
+                   for name in ("load", "discovery", "edit", "submit", "result", "complete")]
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertIn("phase_starts_ms = $phases", script)
+        with self.assertRaises(ValueError):
+            capture._probe_command(42, "unsupported")
+        with self.assertRaises(ValueError):
+            capture._probe_input("界" * 43)
 
     def test_surface_preparation_primes_only_webview2_focus(self) -> None:
         with patch.object(capture.focus, "focus_window") as focus:

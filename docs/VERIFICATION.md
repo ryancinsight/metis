@@ -3048,6 +3048,9 @@ one observation for both controls and the tree. Full element references
 keep the action patterns live. After editing, rediscover the field and
 read its current value. After invoking, poll fresh status observations.
 
+[The observation script](../scripts/native_capture/windows/observe.ps1)
+runs as a file. The Python driver sends the validated value over standard
+input and records `uia.process_elapsed_ms` around the subprocess.
 `uia.phase_starts_ms` records monotone elapsed milliseconds from inside
 PowerShell for load, discovery, edit, submit, result and completion.
 Subtract adjacent offsets for phase durations. The parent enforces 20

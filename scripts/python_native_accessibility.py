@@ -10,6 +10,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 from typing import Any
 
 from native_capture import limits, model
@@ -18,6 +19,7 @@ from native_capture.windows import gdi, processes, window
 from native_input.windows import focus, keyboard, queue
 
 
+UIA_SCRIPT = pathlib.Path(__file__).resolve().parent / "native_capture" / "windows" / "observe.ps1"
 MAX_VALUE_BYTES = 128
 MAX_UIA_OUTPUT_BYTES = 256 * 1024
 UIA_TIMEOUT_SECONDS = 15
@@ -92,178 +94,25 @@ def _validate_paths(
     return executable
 
 
-def _powershell_script(handle: int, value: str, surface: str = "native") -> str:
+def _probe_command(handle: int, surface: str) -> list[str]:
     if surface not in {"native", "webview2"}:
         raise ValueError(f"unsupported accessibility surface: {surface!r}")
-    encoded_value = base64.b64encode(value.encode("utf-8")).decode("ascii")
-    return f"""
-$ErrorActionPreference = 'Stop'
-$clock = [Diagnostics.Stopwatch]::StartNew()
-$phases = [ordered]@{{}}
-function Start-Phase([string] $name) {{
-    $ms = $clock.ElapsedMilliseconds
-    $phases[$name] = $ms
-    [Console]::Error.WriteLine("METIS-UIA $name $ms")
-}}
-Start-Phase 'load'
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
-$handle = [IntPtr]{handle}
-$requested = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{encoded_value}'))
-$surface = '{surface}'
-$scope = [System.Windows.Automation.TreeScope]::Descendants
-$trueCondition = [System.Windows.Automation.Condition]::TrueCondition
+    return [
+        "powershell.exe",
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File", str(UIA_SCRIPT),
+        "-WindowHandle", str(handle),
+        "-Surface", surface,
+        "-PollSeconds", str(UIA_TIMEOUT_SECONDS),
+        "-PollMilliseconds", str(UIA_POLL_MILLISECONDS),
+    ]
 
-# Cache only properties for elements returned by this FindAll. Request
-# the raw view to preserve every descendant. Full references keep action
-# patterns live. The next retrieval builds a fresh observation.
-$cache = [System.Windows.Automation.CacheRequest]::new()
-$cache.TreeScope = [System.Windows.Automation.TreeScope]::Element
-$cache.TreeFilter = [System.Windows.Automation.Automation]::RawViewCondition
-$cache.AutomationElementMode = [System.Windows.Automation.AutomationElementMode]::Full
-$cache.Add([System.Windows.Automation.AutomationElement]::NameProperty)
-$cache.Add([System.Windows.Automation.AutomationElement]::AutomationIdProperty)
-$cache.Add([System.Windows.Automation.AutomationElement]::ControlTypeProperty)
-$cache.Add([System.Windows.Automation.AutomationElement]::IsEnabledProperty)
-$cache.Add([System.Windows.Automation.AutomationElement]::IsKeyboardFocusableProperty)
 
-function Get-Nodes([System.Windows.Automation.AutomationElement] $root) {{
-    $cache.Push()
-    try {{ @($root.FindAll($scope, $trueCondition)) }}
-    finally {{ $cache.Pop() }}
-}}
-
-function Get-Patient([System.Windows.Automation.AutomationElement[]] $nodes) {{
-    if ($surface -eq 'webview2') {{
-        $nodes | Where-Object {{
-            $_.Cached.AutomationId -eq 'patient-id' -and
-            $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Edit'
-        }} | Select-Object -First 1
-        return
-    }}
-    $nodes | Where-Object {{
-        $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Edit' -and
-        $_.Cached.Name -eq 'Patient ID'
-    }} | Select-Object -First 1
-}}
-
-function Get-Submit([System.Windows.Automation.AutomationElement[]] $nodes) {{
-    if ($surface -eq 'webview2') {{
-        $nodes | Where-Object {{
-            $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Button' -and
-            $_.Cached.Name -eq 'Submit calculation'
-        }} | Select-Object -First 1
-        return
-    }}
-    $nodes | Where-Object {{
-        $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Button' -and
-        $_.Cached.Name -like '*SUBMIT CALCULATION*'
-    }} | Select-Object -First 1
-}}
-
-function Get-Status([System.Windows.Automation.AutomationElement[]] $nodes) {{
-    if ($surface -eq 'webview2') {{
-        $nodes | Where-Object {{
-            $_.Cached.AutomationId -eq 'result' -and
-            $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.StatusBar'
-        }} | Select-Object -First 1
-        return
-    }}
-    $nodes | Where-Object {{
-        $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Group' -and
-        $_.Cached.Name -like 'Backend Calculation Output*'
-    }} | Select-Object -First 1
-}}
-
-function Get-TreeRecord([System.Windows.Automation.AutomationElement[]] $nodes) {{
-    $records = @($nodes | Where-Object {{ $_.Cached.Name -or $_.Cached.AutomationId }} | ForEach-Object {{
-        [pscustomobject]@{{
-            role = $_.Cached.ControlType.ProgrammaticName
-            name = $_.Cached.Name
-            automation_id = $_.Cached.AutomationId
-            enabled = $_.Cached.IsEnabled
-            keyboard_focusable = $_.Cached.IsKeyboardFocusable
-        }}
-    }})
-    if ($records.Count -eq 0 -or $records.Count -gt 256) {{ throw 'bounded UI Automation tree is empty or oversized' }}
-    $records
-}}
-
-function Get-StatusText([System.Windows.Automation.AutomationElement] $statusNode) {{
-    if ($surface -eq 'webview2') {{
-        $text = Get-Nodes $statusNode | Where-Object {{
-            $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Text' -and
-            $_.Cached.Name
-        }} | Select-Object -First 1
-        if ($null -ne $text) {{ return [string]$text.Cached.Name }}
-    }}
-    return [string]$statusNode.Cached.Name
-}}
-
-Start-Phase 'discovery'
-$patient = $null
-$submit = $null
-$discoveryDeadline = $clock.Elapsed.TotalSeconds + {UIA_TIMEOUT_SECONDS}
-do {{
-    $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
-    if ($null -ne $root) {{
-        $nodes = @(Get-Nodes $root)
-        $patient = Get-Patient $nodes
-        $submit = Get-Submit $nodes
-    }}
-    if ($null -ne $patient -and $null -ne $submit) {{ break }}
-    Start-Sleep -Milliseconds {UIA_POLL_MILLISECONDS}
-}} while ($clock.Elapsed.TotalSeconds -lt $discoveryDeadline)
-if ($null -eq $patient -or $null -eq $submit) {{ throw 'required UI Automation controls are missing' }}
-$tree = @(Get-TreeRecord $nodes)
-Start-Phase 'edit'
-$valuePattern = $patient.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-$invokePattern = $submit.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-$before = $valuePattern.Current.Value
-$patient.SetFocus()
-$valuePattern.SetValue($requested)
-$deadline = $clock.Elapsed.TotalSeconds + {UIA_TIMEOUT_SECONDS}
-$after = $null
-do {{
-    $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
-    $patient = Get-Patient @(Get-Nodes $root)
-    if ($null -ne $patient) {{ $after = $patient.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }}
-    $applied = [string]::Equals($after, $requested, [StringComparison]::Ordinal)
-    if ($applied) {{ break }}
-    Start-Sleep -Milliseconds {UIA_POLL_MILLISECONDS}
-}} while ($clock.Elapsed.TotalSeconds -lt $deadline)
-if (-not $applied) {{ throw 'UI Automation SetValue did not apply the requested value' }}
-Start-Phase 'submit'
-$invokePattern.Invoke()
-Start-Phase 'result'
-$status = $null
-do {{
-    $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
-    $statusNode = Get-Status @(Get-Nodes $root)
-    if ($null -ne $statusNode) {{ $status = Get-StatusText $statusNode }}
-    if ($surface -eq 'webview2') {{
-        if ($status -and $status -notlike 'No calculation submitted.' -and $status -notlike 'Submitting*') {{ break }}
-    }} elseif ($status -and $status -notlike '*Awaiting Backend Calculation*') {{ break }}
-    Start-Sleep -Milliseconds {UIA_POLL_MILLISECONDS}
-}} while ($clock.Elapsed.TotalSeconds -lt $deadline)
-if ($surface -eq 'webview2') {{
-    if (-not $status -or $status -like 'No calculation submitted.' -or $status -like 'Submitting*') {{ throw 'UI Automation submit did not produce a WebView2 result' }}
-}} elseif (-not $status -or $status -like '*Awaiting Backend Calculation*') {{ throw 'UI Automation submit did not produce a backend result' }}
-Start-Phase 'complete'
-[pscustomobject]@{{
-    schema = 1
-    phase_starts_ms = $phases
-    surface = $surface
-    controls = [pscustomobject]@{{
-        patient = [pscustomobject]@{{ role = $patient.Cached.ControlType.ProgrammaticName; name = $patient.Cached.Name }}
-        submit = [pscustomobject]@{{ role = $submit.Cached.ControlType.ProgrammaticName; name = $submit.Cached.Name }}
-    }}
-    tree = [pscustomobject]@{{ named_count = $tree.Count; nodes = $tree }}
-    value = [pscustomobject]@{{ before = $before; after = $after; action = 'ValuePattern.SetValue' }}
-    submit_action = 'InvokePattern.Invoke'
-    status = $status
-}} | ConvertTo-Json -Compress -Depth 8
-"""
+def _probe_input(value: str) -> str:
+    return base64.b64encode(_validate_value(value).encode("utf-8")).decode("ascii") + "\n"
 
 
 def _prepare_surface(handle: int, surface: str) -> int:
@@ -290,38 +139,35 @@ def _last_phase(stderr: bytes | str | None) -> str:
 
 
 def _timeout_message(error: subprocess.TimeoutExpired) -> str:
-    # TimeoutExpired.__str__ includes argv and the encoded patient value.
+    # Report a phase marker only. Do not echo argv or captured output.
     return (f"Windows UI Automation timed out after {error.timeout} s. "
             f"Last phase was {_last_phase(error.stderr)}.")
 
 
 def _run_uia(handle: int, value: str, surface: str = "native") -> dict[str, Any]:
-    script = _powershell_script(handle, value, surface)
-    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    command = _probe_command(handle, surface)
+    payload = _probe_input(value)
+    started = time.monotonic_ns()
     try:
         completed = subprocess.run(
-            [
-                "powershell.exe",
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-EncodedCommand",
-                encoded,
-            ],
+            command,
+            input=payload,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             check=False,
             timeout=UIA_PROCESS_SECONDS,
         )
     except subprocess.TimeoutExpired as error:
         raise RuntimeError(_timeout_message(error)) from None
+    elapsed = (time.monotonic_ns() - started) // 1_000_000
     stdout = completed.stdout.strip()
     stderr = completed.stderr.strip()
     if completed.returncode != 0:
         detail = stderr or stdout or f"PowerShell exited with {completed.returncode}"
         raise RuntimeError(f"Windows UI Automation probe failed: {detail}")
-    return _parse_trace(stdout)
+    trace = _parse_trace(stdout)
+    trace["process_elapsed_ms"] = elapsed
+    return trace
 
 
 def _parse_trace(stdout: str) -> dict[str, Any]:
