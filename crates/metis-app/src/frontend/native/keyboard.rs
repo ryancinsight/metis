@@ -6,12 +6,15 @@
 //! Space as text. Keyboard activation of the menu button opens the menu with
 //! focus on its first item, as the menu-button pattern does.
 
-use super::{NativeForm, submit};
+use super::{
+    BACKSPACE_KEY, ESCAPE_KEY, NativeForm, patient_field::remove_patient_grapheme, submit,
+    submit_shortcut,
+};
 use metis_core::error::Result;
 use metis_core::input::{Accelerator, Key, Modifiers};
 use metis_frontend::{ApplicationCommand, FocusDirection, FocusOrigin};
 use metis_ipc::IpcTransport;
-use metis_platform::native::ModifierState;
+use metis_platform::native::{ModifierState, NativeFlow};
 
 const TAB_KEY: u32 = 0x09;
 const SPACE_KEY: u32 = 0x20;
@@ -36,22 +39,51 @@ pub(super) fn accelerator(virtual_key: u32, held: ModifierState) -> Option<Accel
 }
 
 impl<T: IpcTransport> NativeForm<T> {
-    /// Handles the keys this module owns: a first press of a command
-    /// accelerator, then focus keys. Returns whether the frame changed, or
-    /// `None` for a key that other handlers own.
+    /// Composition owns editing keys and accelerators until commit or
+    /// cancellation. Escape cancels the preview first. Tab transfers focus.
     pub(super) fn handle_key_down(
         &mut self,
         virtual_key: u32,
         repeated: bool,
         modifiers: ModifierState,
-    ) -> Result<Option<bool>> {
-        if !repeated
+    ) -> Result<NativeFlow> {
+        let repaint = if self.app.composition().is_some() && virtual_key != TAB_KEY {
+            if virtual_key == ESCAPE_KEY && !repeated && modifiers == ModifierState::NONE {
+                self.app.set_composition(None)?;
+                true
+            } else {
+                false
+            }
+        } else if !repeated
             && let Some(accelerator) = accelerator(virtual_key, modifiers)
             && self.app.activate_shortcut(accelerator)?
         {
-            return Ok(Some(true));
-        }
-        self.handle_focus_key(virtual_key, repeated, modifiers)
+            true
+        } else if let Some(changed) = self.handle_focus_key(virtual_key, repeated, modifiers)? {
+            changed
+        } else {
+            match virtual_key {
+                ESCAPE_KEY if !repeated => {
+                    if !self.app.close_command_menu()? {
+                        return Ok(NativeFlow::Exit);
+                    }
+                    true
+                }
+                RETURN_KEY if !repeated && submit_shortcut(modifiers).is_some() => {
+                    submit(&mut self.app, self.pid)?
+                }
+                BACKSPACE_KEY
+                    if self.patient_has_focus()
+                        && !modifiers.ctrl()
+                        && !modifiers.alt()
+                        && !modifiers.meta() =>
+                {
+                    remove_patient_grapheme(&mut self.app, &mut self.patient_id)?
+                }
+                _ => false,
+            }
+        };
+        Ok(NativeFlow::Continue { repaint })
     }
 
     /// Handles a focus key, returning whether the frame changed, or `None`
@@ -104,8 +136,7 @@ impl<T: IpcTransport> NativeForm<T> {
             return Ok(true);
         }
         if id == SUBMIT {
-            submit(&mut self.app, self.pid)?;
-            return Ok(true);
+            return submit(&mut self.app, self.pid);
         }
         Ok(false)
     }

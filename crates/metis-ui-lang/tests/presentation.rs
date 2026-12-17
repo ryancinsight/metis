@@ -425,3 +425,6 @@ fn transition_cubic_pivot_rounding_survives_duration_conversion() {
 
 #[path = "presentation/affine.rs"]
 mod affine;
+
+#[path = "presentation/virtual_list.rs"]
+mod virtual_list;

@@ -5,6 +5,21 @@ use metis_core::input::Key;
 use std::{io, ops::Range};
 use unicode_segmentation::UnicodeSegmentation;
 
+/// Returns the starting UTF-8 byte of the last extended grapheme cluster,
+/// or `None` for empty input. For backward editing, pass the complete prefix
+/// ending at a grapheme boundary so regional-indicator parity is preserved.
+///
+/// ```
+/// use metis_platform::native::controls::last_grapheme_start;
+/// assert_eq!(last_grapheme_start(""), None);
+/// assert_eq!(last_grapheme_start("界e\u{301}"), Some(3));
+/// assert_eq!(last_grapheme_start("A🇯🇵"), Some(1));
+/// ```
+#[must_use]
+pub fn last_grapheme_start(text: &str) -> Option<usize> {
+    text.grapheme_indices(true).next_back().map(|(i, _)| i)
+}
+
 pub(super) fn valid_line(text: &str) -> bool {
     text.len() <= MAX_ACCESSIBILITY_TEXT_BYTES
         && !text
@@ -49,10 +64,7 @@ impl Editor {
             let tail = &self.text[self.cursor..];
             self.cursor + tail.graphemes(true).next().map_or(0, str::len)
         } else {
-            self.text[..self.cursor]
-                .grapheme_indices(true)
-                .next_back()
-                .map_or(0, |(i, _)| i)
+            last_grapheme_start(&self.text[..self.cursor]).unwrap_or(0)
         }
     }
 

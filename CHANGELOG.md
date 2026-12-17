@@ -38,6 +38,12 @@
 
 ### Added
 
+- [minor] Share the panel's extended grapheme boundary through
+  `metis_platform::native::controls::last_grapheme_start`. In the native form,
+  Backspace removes the last cluster. Active composition protects committed
+  input and blocks submission. Moving focus away cancels the preview
+  ([#694](https://github.com/ryancinsight/metis/issues/694)).
+
 - [minor] Add single-line text inputs, dropdowns, radio groups and tabs
   to the native panel. Compose responsive rows, columns, grids and tab
   pages with `Layout` and `Panel::with_layout`. The `native_form` example
@@ -110,6 +116,10 @@
 ## [0.5.1] - Unreleased
 
 ### Fixed
+
+- [patch] Bound virtual-list overscan even at `usize::MAX` and exclude
+  trailing empty rows when a viewport exceeds the content height
+  ([#696](https://github.com/ryancinsight/metis/issues/696)).
 
 - [patch] Reject exactly singular affine image placements and inverse overflow.
   Preserve nearest-neighbor texel boundaries for translated, clipped and

@@ -69,6 +69,11 @@ Both selection endpoints use the same UAX #29 segmenter as
 dependency belongs to the non-WASM platform target. The browser retains
 its own UTF-16 selection policy. Native offsets count UTF-8 bytes. Re-segment
 after replacement because adjacent clusters may join across a splice.
+A panel passes the prefix ending at its caret to `last_grapheme_start`.
+The native form passes its entire identifier. Both use the same boundary
+without a second registry dependency or a scalar-only shortcut. A byte
+limit still belongs to the field that admits the edit. The paired driver
+tests distinguish combining marks, joined emoji, flags and skin tones.
 Composition previews leave the value unchanged until commit. Reject
 invalid edits atomically. An empty composition keeps the selection visible.
 A rejected update keeps both the last accepted preview and the IME's

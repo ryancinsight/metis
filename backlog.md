@@ -275,8 +275,8 @@ for the unreleased native controls.
 - Scope: DOM text first; grapheme selection, composition/preedit/commit/cancel, clipboard/undo, wrapping, fallback fonts, bidi and text scaling. Custom renderer requires its own admitted text contract.
 - Acceptance: Unicode fixture strings/selection ranges and caret/line geometry match the contract; native IME exercised per OS, including CJK, combining marks, emoji and mixed-direction input.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), editing specimen with actual composition and committed captures, locale/font details and keyboard instructions.
-- [patch] Reproduce the [native editing and missing glyph cases](docs/adr/0003-framework-conformance/rune.md#reproduced-gaps) on each change. Check committed text, preedit, semantic values and actual painted pixels independently.
-- [minor] Share native composition and deletion rules, preserving each field's admission limits. Use one shaped layout for fallback glyphs, visual caret stops, drawing and hit testing. Qualify installed input separately.
+- [minor] [#694](https://github.com/ryancinsight/metis/issues/694) shares the native grapheme boundary and protects committed text during preedit. Retain each field's admission limits. Installed IME qualification remains open.
+- [patch] [#695](https://github.com/ryancinsight/metis/issues/695) requires [distinct native glyphs](docs/adr/0003-framework-conformance/rune.md#reproduced-gaps). Verify semantic values and painted pixels independently. Track shaping and caret geometry in [#697](https://github.com/ryancinsight/metis/issues/697).
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-text-001).
 - Lease discharged: `scripts/browser_text_geometry.py`, `scripts/browser_text_stability.py`, `scripts/browser_text_font.py`, `scripts/tests/test_browser_text_geometry.py`, `scripts/tests/test_browser_text_stability.py`, `docs/manual/browser.md`, `docs/VERIFICATION.md` and `backlog.md`.
 - Residuals: selected fallback-face identity, cross-engine and native bidi/line/font geometry, trusted clipboard contents/permissions, an installed CJK or other native IME journey and assistive-technology acceptance remain open.
@@ -485,7 +485,7 @@ for the unreleased native controls.
 - Scope: connect the [extent index](crates/metis-ui-lang/src/layout/virtual_list.rs) to a shared keyed window, DOM spacers and software paint. The overflow declaration needs its admitted-style decision in [ADR 0013](docs/adr/0013-strict-style-contract.md) first.
 - Acceptance: at each offset the built rows and spacers equal the fresh-list oracle; one wheel step moves the window by the scrolled extent; a 10,000-row capture is inspected before it enters the manual.
 - basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
-- [patch] Bound overscan before adding it to the exclusive end. Check the [integer boundary](docs/adr/0003-framework-conformance/rune.md#reproduced-gaps) in debug and release.
+- [patch] [#696](https://github.com/ryancinsight/metis/issues/696) bounds overscan before addition and excludes trailing empty rows from the visible interval. Keep the [prefix comparisons](crates/metis-ui-lang/tests/presentation/virtual_list.rs) in both profiles.
 - [minor] Decide whether to admit `overflow`, then verify the [20,000-row jump](docs/adr/0003-framework-conformance/rune.md#what-the-hosts-still-need), focus and scroll anchors after prepend and resize. Measure key scans separately from row builds.
 
 <a id="METIS-LIST-003"></a>
