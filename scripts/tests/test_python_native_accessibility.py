@@ -5,6 +5,8 @@ from __future__ import annotations
 import base64
 import json
 import pathlib
+import shutil
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -94,23 +96,28 @@ class NativeAccessibilityTests(unittest.TestCase):
                        "METIS-UIA edit 670\nMETIS-UIA unknown 52"):
             with self.subTest(stderr=stderr):
                 self.assertEqual(capture._last_phase(stderr), "edit at 670 ms")
-        for stderr in (None, b"", b"METIS-UIA edit 23 private", b"METIS-UIA private 0", b"invalid\xff"):
+        interrupted = b"METIS-UIA load 0\r\nMETIS-UIA result 5"
+        self.assertEqual(capture._last_phase(interrupted), "load at 0 ms")
+        for stderr in (None, b"", b"METIS-UIA edit 23 private\n", b"METIS-UIA private 0\n", b"invalid\xff"):
             with self.subTest(stderr=stderr):
-                self.assertEqual(capture._last_phase(stderr), "process startup")
+                self.assertEqual(capture._last_phase(stderr), "unobserved")
 
-    def test_timeout_diagnostic_excludes_command_and_raw_output(self) -> None:
+    def test_timeout_diagnostic_uses_the_marker_stream_without_argv_or_output(self) -> None:
         error = subprocess.TimeoutExpired(
-            ["powershell.exe", "-File", "private-script.ps1"], 20,
-            output=b"private output", stderr=b"METIS-UIA result 518\r\nother output",
+            ["pwsh.exe", "-File", "private-script.ps1"], 20,
+            output=b"private output", stderr=None,
         )
-        self.assertEqual(capture._timeout_message(error),
-                         "Windows UI Automation timed out after 20 s. Last phase was result at 518 ms.")
+        with tempfile.TemporaryFile() as progress:
+            progress.write(b"METIS-UIA load 0\r\nMETIS-UIA result 518\r\nother output")
+            self.assertEqual(capture._timeout_message(error, progress),
+                             "Windows UI Automation timed out after 20 s in pwsh.exe. Last phase was result at 518 ms.")
 
     def test_probe_uses_a_static_script_and_keeps_input_out_of_argv(self) -> None:
         self.assertEqual(capture.UIA_PROCESS_SECONDS, 20)
         script = capture.UIA_SCRIPT.read_text(encoding="utf-8")
         for surface in ("native", "webview2"):
             argv = capture._probe_command(2**63 - 1, surface)
+            self.assertEqual(argv[0], shutil.which("pwsh.exe") or "powershell.exe")
             self.assertIn("-File", argv)
             self.assertEqual(argv[argv.index("-File") + 1], str(capture.UIA_SCRIPT))
             self.assertNotIn("-EncodedCommand", argv)

@@ -8,10 +8,12 @@ import hashlib
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
-from typing import Any
+from typing import Any, BinaryIO
 
 from native_capture import limits, model
 from native_capture.images import files
@@ -98,7 +100,10 @@ def _probe_command(handle: int, surface: str) -> list[str]:
     if surface not in {"native", "webview2"}:
         raise ValueError(f"unsupported accessibility surface: {surface!r}")
     return [
-        "powershell.exe",
+        # Prefer the PowerShell runtime used by the Windows workflow.
+        # Hosts without it keep the built-in Windows PowerShell client.
+        shutil.which("pwsh.exe") or "powershell.exe",
+        "-NoLogo",
         "-NoProfile",
         "-NonInteractive",
         "-ExecutionPolicy",
@@ -131,42 +136,50 @@ def _prepare_surface(handle: int, surface: str) -> int:
 def _last_phase(stderr: bytes | str | None) -> str:
     """Report only probe-generated markers, even if the last line is partial."""
     text = stderr.decode("ascii", "replace") if isinstance(stderr, bytes) else stderr or ""
-    for line in reversed(text.splitlines()):
-        match = re.fullmatch(r"METIS-UIA ([a-z]+) ([0-9]{1,5})", line)
+    # A process killed amid a numeric timestamp can leave an otherwise
+    # valid prefix. Only a newline completes a marker.
+    for line in reversed(text.split("\n")[:-1]):
+        match = re.fullmatch(r"METIS-UIA ([a-z]+) ([0-9]{1,5})", line.removesuffix("\r"))
         if match and match[1] in UIA_PHASES:
             return f"{match[1]} at {match[2]} ms"
-    return "process startup"
+    return "unobserved"
 
 
-def _timeout_message(error: subprocess.TimeoutExpired) -> str:
-    # Report a phase marker only. Do not echo argv or captured output.
-    return (f"Windows UI Automation timed out after {error.timeout} s. "
-            f"Last phase was {_last_phase(error.stderr)}.")
+def _timeout_message(error: subprocess.TimeoutExpired, progress: BinaryIO) -> str:
+    # The timeout can interrupt pipe readers. A directly inherited file
+    # retains flushed phase markers even if the process is terminated.
+    progress.seek(0)
+    phase = _last_phase(progress.read(MAX_UIA_OUTPUT_BYTES))
+    engine = pathlib.Path(error.cmd[0]).name
+    return (f"Windows UI Automation timed out after {error.timeout} s in {engine}. "
+            f"Last phase was {phase}.")
 
 
 def _run_uia(handle: int, value: str, surface: str = "native") -> dict[str, Any]:
     command = _probe_command(handle, surface)
     payload = _probe_input(value)
-    started = time.monotonic_ns()
-    try:
-        completed = subprocess.run(
-            command,
-            input=payload,
-            capture_output=True,
-            encoding="utf-8",
-            check=False,
-            timeout=UIA_PROCESS_SECONDS,
-        )
-    except subprocess.TimeoutExpired as error:
-        raise RuntimeError(_timeout_message(error)) from None
-    elapsed = (time.monotonic_ns() - started) // 1_000_000
-    stdout = completed.stdout.strip()
-    stderr = completed.stderr.strip()
-    if completed.returncode != 0:
-        detail = stderr or stdout or f"PowerShell exited with {completed.returncode}"
-        raise RuntimeError(f"Windows UI Automation probe failed: {detail}")
-    trace = _parse_trace(stdout)
+    with tempfile.TemporaryFile() as progress:
+        started = time.monotonic_ns()
+        try:
+            completed = subprocess.run(
+                command,
+                input=payload,
+                stdout=subprocess.PIPE,
+                stderr=progress,
+                encoding="utf-8",
+                check=False,
+                timeout=UIA_PROCESS_SECONDS,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError(_timeout_message(error, progress)) from None
+        elapsed = (time.monotonic_ns() - started) // 1_000_000
+        if completed.returncode != 0:
+            progress.seek(0)
+            detail = progress.read(MAX_UIA_OUTPUT_BYTES).decode("utf-8", "replace").strip()
+            raise RuntimeError(f"UI Automation probe exited with {completed.returncode}. {detail}")
+    trace = _parse_trace(completed.stdout.strip())
     trace["process_elapsed_ms"] = elapsed
+    trace["engine"] = pathlib.Path(command[0]).name
     return trace
 
 

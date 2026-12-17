@@ -9,7 +9,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $clock = [Diagnostics.Stopwatch]::StartNew()
-[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $phases = [ordered]@{}
 function Start-Phase([string] $name) {
     $ms = $clock.ElapsedMilliseconds
@@ -18,6 +17,7 @@ function Start-Phase([string] $name) {
     [Console]::Error.Flush()
 }
 Start-Phase 'load'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $handle = [IntPtr]$WindowHandle

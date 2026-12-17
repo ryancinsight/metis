@@ -3049,15 +3049,20 @@ keep the action patterns live. After editing, rediscover the field and
 read its current value. After invoking, poll fresh status observations.
 
 [The observation script](../scripts/native_capture/windows/observe.ps1)
-runs as a file. The Python driver sends the validated value over standard
-input and records `uia.process_elapsed_ms` around the subprocess.
+runs as a file in `pwsh.exe` when installed, otherwise in the built-in
+`powershell.exe`. The trace identifies the selected engine in `uia.engine`.
+The driver sends the validated value over standard input and records
+`uia.process_elapsed_ms` around the whole subprocess call. This measurement
+includes OS process creation and teardown.
 `uia.phase_starts_ms` records monotone elapsed milliseconds from inside
 PowerShell for load, discovery, edit, submit, result and completion.
 Subtract adjacent offsets for phase durations. The parent enforces 20
-seconds including startup and serialization. Discovery and post-edit
+seconds for communication, including script startup and serialization.
+Discovery and post-edit
 polling each have an inner 15-second limit. Neither extends the outer
 deadline. A timeout exposes only the last recognized phase and timestamp,
-or process startup if the script has emitted no complete marker.
+or reports the phase as unobserved when the temporary marker file lacks
+a complete entry.
 The real Windows job validates the controls. A pass cannot establish
 screen-reader speech or eliminate the possibility of future timeouts.
 
