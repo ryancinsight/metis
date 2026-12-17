@@ -66,9 +66,9 @@ pub(crate) fn run_semantic_capture(
     let mut app = FrontendApp::new(transport, 800, 600)?;
     app.set_inputs(
         "demo",
-        weight.parse()?,
-        concentration.parse()?,
-        dose.parse()?,
+        metis_core::units::patient_mass_kg(weight.parse()?),
+        metis_core::units::drug_concentration_mg_per_ml(concentration.parse()?),
+        metis_core::units::MicrogramsPerKilogramMinute::new(dose.parse()?),
     )?;
     let tree = app.semantic_tree()?;
     let capture = SemanticCapture::try_from(&tree)?;
@@ -203,15 +203,17 @@ pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>>
     app.init(pid, principal_id)?;
     app.set_inputs(
         "demo",
-        weight.parse()?,
-        concentration.parse()?,
-        dose.parse()?,
+        metis_core::units::patient_mass_kg(weight.parse()?),
+        metis_core::units::drug_concentration_mg_per_ml(concentration.parse()?),
+        metis_core::units::MicrogramsPerKilogramMinute::new(dose.parse()?),
     )?;
     app.submit_calculation()?;
     match app.state() {
         FormState::Success(response) => eprintln!(
             "frontend_pid={pid} rate_ml_hr={} drug_rate_mg_hr={} audit_sequence={}",
-            response.rate_ml_hr, response.drug_rate_mg_hr, response.audit_sequence_id
+            response.rate_ml_hr.value(),
+            response.drug_rate_mg_hr.value(),
+            response.audit_sequence_id
         ),
         FormState::Rejected(error) => {
             return Err(format!(

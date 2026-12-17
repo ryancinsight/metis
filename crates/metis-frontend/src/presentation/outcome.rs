@@ -29,9 +29,9 @@ pub(crate) fn write_outcome(
         }
         FormState::Success(response) => {
             rate.push_str("Rate: ");
-            write_result_number(rate, response.rate_ml_hr, 3)?;
+            write_result_number(rate, response.rate_ml_hr.value(), 3)?;
             rate.push_str(" mL/hr (");
-            write_result_number(rate, response.drug_rate_mg_hr, 2)?;
+            write_result_number(rate, response.drug_rate_mg_hr.value(), 2)?;
             rate.push_str(" mg/hr)");
             write!(
                 status,

@@ -10,6 +10,9 @@ use metis_core::protocol::{
     PluginInvocationPayload, PluginInvocationResponsePayload, PluginOperation, RemoteEventPayload,
     TargetCapability, TargetCapabilityPayload, build_frame,
 };
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use moirai_async::io::{AsyncReadExt, AsyncWriteExt};
 use moirai_async::net::{TcpListener, TcpStream};
 use moirai_http::WebSocketConfig;
@@ -251,9 +254,9 @@ async fn run_valid_exchange() -> io::Result<(Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>,
         let calculation = ClinicalCalcRequestPayload {
             token: token.clone(),
             patient_id: "PT-9042-ALPHA".to_owned(),
-            weight_kg: 72.5,
-            concentration_mg_ml: 4.0,
-            target_dose_mcg_kg_min: 0.5,
+            weight_kg: patient_mass_kg(72.5),
+            concentration_mg_ml: drug_concentration_mg_per_ml(4.0),
+            target_dose_mcg_kg_min: MicrogramsPerKilogramMinute::new(0.5),
         }
         .encode()
         .map_err(|error| io::Error::new(ErrorKind::InvalidData, error.to_string()))?;
@@ -325,8 +328,11 @@ fn authenticated_loopback_preserves_handshake_and_clinical_values() {
     assert_eq!(calculation_header.msg_type, MessageType::ClinicalCalcResp);
     let result =
         ClinicalCalcResponsePayload::decode(&calculation_payload).expect("calculation payload");
-    assert_eq!(result.rate_ml_hr.to_bits(), 0.54375_f64.to_bits());
-    assert_eq!(result.drug_rate_mg_hr.to_bits(), 2.175_f64.to_bits());
+    assert_eq!(result.rate_ml_hr.value().to_bits(), 0.54375_f64.to_bits());
+    assert_eq!(
+        result.drug_rate_mg_hr.value().to_bits(),
+        2.175_f64.to_bits()
+    );
     assert!(!result.is_pediatric);
     assert_ne!(token.signature, [0; 32]);
     let mut event_wire = event_wire.as_slice();

@@ -77,19 +77,22 @@ fn render_theme_and_inputs(document: &WebDocument, state: &mut BrowserState) -> 
         dom_cache,
         document,
         "result-weight",
-        &format!("{:.2} kg", inputs.weight_kg),
+        &format!("{:.2} kg", metis_core::units::kilograms(inputs.weight_kg)),
     )?;
     set_text(
         dom_cache,
         document,
         "result-concentration",
-        &format!("{:.2} mg/mL", inputs.concentration_mg_ml),
+        &format!(
+            "{:.2} mg/mL",
+            metis_core::units::milligrams_per_millilitre(inputs.concentration_mg_ml)
+        ),
     )?;
     set_text(
         dom_cache,
         document,
         "result-dose",
-        &format!("{:.3} mcg/kg/min", inputs.target_dose_mcg_kg_min),
+        &format!("{:.3} mcg/kg/min", inputs.target_dose_mcg_kg_min.value()),
     )?;
     Ok(())
 }

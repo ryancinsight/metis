@@ -3,6 +3,10 @@ use super::{
     ScalePercent, Theme, change_control_field, input_control_field, input_field, update_control,
 };
 use metis_core::protocol::ClinicalCalcResponsePayload;
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, MilligramsPerHour, MillilitersPerHour,
+    drug_concentration_mg_per_ml, kilograms, milligrams_per_millilitre, patient_mass_kg,
+};
 
 #[test]
 fn control_state_applies_checked_unit_and_scale_changes() {
@@ -96,8 +100,8 @@ fn control_state_rejects_invalid_checked_and_scale_values() {
 fn view_control_updates_preserve_a_backend_result() {
     let response = ClinicalCalcResponsePayload {
         audit_sequence_id: 4,
-        rate_ml_hr: 0.54375,
-        drug_rate_mg_hr: 2.175,
+        rate_ml_hr: MillilitersPerHour::new(0.54375),
+        drug_rate_mg_hr: MilligramsPerHour::new(2.175),
         is_pediatric: false,
         result_signature: [0; 32],
     };
@@ -150,16 +154,26 @@ fn view_control_updates_preserve_a_backend_result() {
 
 #[test]
 fn numeric_input_update_rejects_non_finite_values() {
-    let mut inputs = FormInputs::new("PT-1", 70.0, 4.0, 0.5);
+    let mut inputs = FormInputs::new(
+        "PT-1",
+        patient_mass_kg(70.0),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    );
     let mut state = FormState::Idle;
     super::update_input(&mut inputs, &mut state, super::InputField::Weight, "NaN");
     assert!(matches!(state, FormState::Failed(_)));
-    assert_eq!(inputs.weight_kg.to_bits(), 70.0_f64.to_bits());
+    assert_eq!(kilograms(inputs.weight_kg).to_bits(), 70.0_f64.to_bits());
 }
 
 #[test]
 fn numeric_input_update_preserves_each_declared_field() {
-    let mut inputs = FormInputs::new("PT-1", 70.0, 4.0, 0.5);
+    let mut inputs = FormInputs::new(
+        "PT-1",
+        patient_mass_kg(70.0),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    );
     let mut state = FormState::Idle;
     super::update_input(&mut inputs, &mut state, super::InputField::Patient, "PT-2");
     super::update_input(
@@ -170,8 +184,14 @@ fn numeric_input_update_preserves_each_declared_field() {
     );
     super::update_input(&mut inputs, &mut state, super::InputField::Dose, "0.75");
     assert_eq!(inputs.patient_id, "PT-2");
-    assert_eq!(inputs.concentration_mg_ml.to_bits(), 5.0_f64.to_bits());
-    assert_eq!(inputs.target_dose_mcg_kg_min.to_bits(), 0.75_f64.to_bits());
+    assert_eq!(
+        milligrams_per_millilitre(inputs.concentration_mg_ml).to_bits(),
+        5.0_f64.to_bits()
+    );
+    assert_eq!(
+        inputs.target_dose_mcg_kg_min.value().to_bits(),
+        0.75_f64.to_bits()
+    );
 }
 
 #[test]

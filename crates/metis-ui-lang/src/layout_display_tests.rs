@@ -90,7 +90,11 @@ fn an_element_owns_the_commands_it_paints_and_no_others() {
     assert_eq!(display.element_id(badge), Some(BADGE));
     assert_eq!(
         display.element_transition(badge),
-        Transition::new(TransitionProperty::Color, 150, Easing::Linear)
+        Transition::new(
+            TransitionProperty::Color,
+            std::time::Duration::from_millis(150),
+            Easing::Linear
+        )
     );
     let painted = owned(&display, badge);
     assert_eq!(painted.len(), 2, "{painted:?}");

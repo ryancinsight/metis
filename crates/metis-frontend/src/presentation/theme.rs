@@ -5,7 +5,7 @@ use crate::app::FrontendApp;
 use crate::commands::ApplicationTheme;
 use metis_core::Result;
 use metis_ipc::IpcTransport;
-use metis_platform::rasterizer::GradientStop;
+use metis_platform::rasterizer::{GradientBearing, GradientStop};
 use metis_ui_lang::{Color, ComputedStyle, LinearGradient};
 use std::sync::Arc;
 
@@ -99,12 +99,12 @@ impl<T: IpcTransport> FrontendApp<T> {
 }
 
 /// A two-stop gradient between `from` and `to` at `degrees`.
-fn ramp(degrees: f64, from: Color, to: Color) -> LinearGradient {
+fn ramp(bearing: GradientBearing, from: Color, to: Color) -> LinearGradient {
     let stops = [from, to].map(|color| GradientStop {
         color,
         position: None,
     });
-    LinearGradient::new(degrees, &stops)
+    LinearGradient::new(bearing, &stops)
         .expect("invariant: two stops at a finite angle form a gradient")
 }
 
@@ -144,24 +144,40 @@ impl ThemePalette {
             ApplicationTheme::System => ThemePalette {
                 page: Color::rgb(240, 244, 248),
                 surface: Color::WHITE,
-                header: ramp(135.0, Color::DARK_BLUE, Color::rgb(44, 82, 130)),
+                header: ramp(
+                    GradientBearing::from_degrees(135.0),
+                    Color::DARK_BLUE,
+                    Color::rgb(44, 82, 130),
+                ),
                 text: Color::rgb(45, 55, 72),
                 muted: Color::rgb(74, 85, 104),
                 border: Color::rgb(226, 232, 240),
                 panel: Color::rgb(226, 232, 240),
                 accent: Color::rgb(43, 108, 176),
-                control: ramp(180.0, Color::rgb(44, 120, 196), Color::rgb(38, 98, 168)),
+                control: ramp(
+                    GradientBearing::from_degrees(180.0),
+                    Color::rgb(44, 120, 196),
+                    Color::rgb(38, 98, 168),
+                ),
             },
             ApplicationTheme::Dark => ThemePalette {
                 page: Color::rgb(15, 23, 42),
                 surface: Color::rgb(30, 41, 59),
-                header: ramp(135.0, Color::rgb(51, 65, 85), Color::rgb(38, 50, 70)),
+                header: ramp(
+                    GradientBearing::from_degrees(135.0),
+                    Color::rgb(51, 65, 85),
+                    Color::rgb(38, 50, 70),
+                ),
                 text: Color::rgb(226, 232, 240),
                 muted: Color::rgb(186, 230, 253),
                 border: Color::rgb(100, 116, 139),
                 panel: Color::rgb(39, 52, 72),
                 accent: Color::rgb(56, 189, 248),
-                control: ramp(180.0, Color::rgb(14, 116, 144), Color::rgb(21, 94, 117)),
+                control: ramp(
+                    GradientBearing::from_degrees(180.0),
+                    Color::rgb(14, 116, 144),
+                    Color::rgb(21, 94, 117),
+                ),
             },
         }
     }

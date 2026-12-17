@@ -14,6 +14,17 @@
 
 ### Breaking
 
+- [major] Clinical, canvas and presentation quantities are typed. Workspace crates move from 0.5.0 to 0.6.0. `aequitas` 0.12.0 is a direct dependency of `metis-core`, `metis-platform` and `metis-web`.
+  - `PatientWeightKg::new` takes `PatientMass`. `DrugConcentrationMgMl::new` takes `DrugConcentration`. `TargetDoseRate::new` takes `MicrogramsPerKilogramMinute`. `SafetyEnvelope::new` takes `AdultInfusionCeiling`, `PediatricInfusionCeiling` and `PatientMass`.
+  - Wire fields `weight_kg` and `concentration_mg_ml` are aequitas quantities whose kilogram and mg/mL scales are one. Dose, infusion rate and drug rate stay in transparent canonical newtypes so the binary64 frame bytes are unchanged. The rate identity uses the aequitas hour/minute quotient and the kilo prefix factor, both the integers 60 and 1000.
+  - `FormInputs` and `set_inputs` take those three distinct types.
+  - `DisplaySpacing::new` takes `RowSpacing` and `ColumnSpacing` in millimetres. The exact aspect division still sees the stored bits.
+  - `PointerDrag::try_new` takes a `PointerPoint` and a `PointerScale`. `displacement` returns `PointerDisplacement`. Host coordinates are stored as aequitas `Position` in metres (scale one).
+  - `LinearGradient::new` takes `GradientBearing`. The degree bits are preserved; `GradientBearing::angle` projects them into aequitas `Angle`.
+  - `Transition::new` takes `std::time::Duration` and admits only whole milliseconds up to 2000.
+  - `ImagePlacement::new` takes `TexelRect` and `DeviceRect`.
+  Consumers to update: electra `metis-probe` (`PointerDrag`), and any crate on metis 0.5.0 that constructs these APIs. `gaia-mesh` 0.9 and `leto` 0.53 still require aequitas 0.11.0, so the lock contains both 0.11.0 and 0.12.0 until those pins move.
+
 - [major] Windows applications that set `default-features = false` on
   `metis-platform` must add `features = ["webview2"]` to keep using
   `native::WebViewSurface` and the associated types and limits. For

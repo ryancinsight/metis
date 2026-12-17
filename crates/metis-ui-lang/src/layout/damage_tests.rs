@@ -1,5 +1,5 @@
 use super::*;
-use crate::style::{Color, LinearGradient};
+use crate::style::{Color, GradientBearing, LinearGradient};
 use metis_platform::framebuffer::{Damage, Framebuffer};
 use metis_platform::rasterizer::{BoxShadow, CornerRadius, LineCap, LineJoin, StrokeWidth};
 use metis_platform::typeface::{GlyphWeight, TextSize, TextStyle};
@@ -74,9 +74,12 @@ impl Sequence {
                 DisplayCommand::FillGradient {
                     rect,
                     radius,
-                    gradient: LinearGradient::new(f64::from(self.in_range(0, 359)), &stops)
-                        .expect("two finite stops")
-                        .into(),
+                    gradient: LinearGradient::new(
+                        GradientBearing::from_degrees(f64::from(self.in_range(0, 359))),
+                        &stops,
+                    )
+                    .expect("two finite stops")
+                    .into(),
                 }
             }
             4 => DisplayCommand::DrawBorder {

@@ -7,6 +7,10 @@ use metis_core::protocol::{
     PROTOCOL_VERSION, PluginInvocationPayload, PluginInvocationResponsePayload, RemoteEventPayload,
     build_frame,
 };
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, MilligramsPerHour, MillilitersPerHour,
+    drug_concentration_mg_per_ml, patient_mass_kg,
+};
 
 fn request() -> ClinicalCalcRequestPayload {
     ClinicalCalcRequestPayload {
@@ -20,9 +24,9 @@ fn request() -> ClinicalCalcRequestPayload {
             b"fixture signing key",
         ),
         patient_id: "patient-α".to_owned(),
-        weight_kg: 70.0,
-        concentration_mg_ml: 1.25,
-        target_dose_mcg_kg_min: 2.5,
+        weight_kg: patient_mass_kg(70.0),
+        concentration_mg_ml: drug_concentration_mg_per_ml(1.25),
+        target_dose_mcg_kg_min: MicrogramsPerKilogramMinute::new(2.5),
     }
 }
 
@@ -53,8 +57,8 @@ fn payloads_roundtrip_all_semantic_fields() {
     );
     let clinical = ClinicalCalcResponsePayload {
         audit_sequence_id: 19,
-        rate_ml_hr: 1.25,
-        drug_rate_mg_hr: 2.5,
+        rate_ml_hr: MillilitersPerHour::new(1.25),
+        drug_rate_mg_hr: MilligramsPerHour::new(2.5),
         is_pediatric: true,
         result_signature: [4; 32],
     };
@@ -77,8 +81,8 @@ fn payloads_roundtrip_all_semantic_fields() {
 fn clinical_response_codec_roundtrips_through_remote_event_envelope() {
     let response = ClinicalCalcResponsePayload {
         audit_sequence_id: 19,
-        rate_ml_hr: 1.25,
-        drug_rate_mg_hr: 2.5,
+        rate_ml_hr: MillilitersPerHour::new(1.25),
+        drug_rate_mg_hr: MilligramsPerHour::new(2.5),
         is_pediatric: true,
         result_signature: [4; 32],
     };
@@ -211,8 +215,8 @@ fn fixed_payloads_reject_noncanonical_lengths() {
     };
     let clinical = ClinicalCalcResponsePayload {
         audit_sequence_id: 1,
-        rate_ml_hr: 1.0,
-        drug_rate_mg_hr: 1.0,
+        rate_ml_hr: MillilitersPerHour::new(1.0),
+        drug_rate_mg_hr: MilligramsPerHour::new(1.0),
         is_pediatric: false,
         result_signature: [2; 32],
     };

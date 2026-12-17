@@ -12,7 +12,7 @@ pub use events::{
     CanvasKeyboardPhase, CanvasModifiers, CanvasPointerEvent, CanvasPointerPhase,
     CanvasPointerType, CanvasWheelEvent, CanvasWheelUnit,
 };
-pub use frame::{CanvasFrame, DisplaySpacing};
+pub use frame::{CanvasFrame, ColumnSpacing, DisplaySpacing, RowSpacing};
 
 #[cfg(target_arch = "wasm32")]
 pub use surface::CanvasSurface;

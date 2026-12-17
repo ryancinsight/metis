@@ -3,6 +3,7 @@
 use super::{ImagePlacement, ImageSampling, ImageTransform, RasterImage, image_error};
 use metis_core::error::Result;
 use metis_platform::framebuffer::Rect;
+use metis_platform::{DeviceRect, TexelRect};
 use std::sync::Arc;
 
 impl ImagePlacement {
@@ -99,8 +100,13 @@ impl ImagePlacement {
             i32::try_from(image.height())
                 .map_err(|_| image_error("Image height exceeds source coordinate range"))?,
         );
-        ImagePlacement::new(image, source, destination, ImageSampling::Nearest)
-            .map(|placement| placement.with_transform(transform))
+        ImagePlacement::new(
+            image,
+            TexelRect::new(source),
+            DeviceRect::new(destination),
+            ImageSampling::Nearest,
+        )
+        .map(|placement| placement.with_transform(transform))
     }
 }
 

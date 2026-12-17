@@ -1,5 +1,8 @@
 use super::patient_field::{MAX_PATIENT_ID_BYTES, append_patient_character, append_patient_text};
 use super::{NativeForm, painted_rect};
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_frontend::{ApplicationTheme, FrontendApp};
 use metis_ipc::MemoryTransport;
 use metis_platform::DisplayScale;
@@ -24,8 +27,13 @@ fn committed_composition_uses_the_same_patient_transition_as_text_input() {
     let (transport, _peer) = MemoryTransport::pair();
     let mut app = FrontendApp::new(transport, 800, 600).expect("form");
     let mut value = String::from("patient");
-    app.set_inputs(&value, 70.0, 4.0, 0.5)
-        .expect("initial patient value");
+    app.set_inputs(
+        &value,
+        patient_mass_kg(70.0),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )
+    .expect("initial patient value");
     app.set_composition(Some("東京".to_owned()))
         .expect("preedit value");
     append_patient_text(&mut app, &mut value, "東京").expect("commit value");
@@ -38,8 +46,13 @@ fn committed_composition_uses_the_same_patient_transition_as_text_input() {
 fn native_composition_events_keep_preedit_transient_and_cancel_on_focus_loss() {
     let (transport, _peer) = MemoryTransport::pair();
     let mut app = FrontendApp::new(transport, 800, 600).expect("form");
-    app.set_inputs("patient", 70.0, 4.0, 0.5)
-        .expect("initial patient value");
+    app.set_inputs(
+        "patient",
+        patient_mass_kg(70.0),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )
+    .expect("initial patient value");
     let mut form = NativeForm {
         app,
         pid: 1,
@@ -130,8 +143,13 @@ fn native_accessibility_focus_targets_the_authored_submit_control() {
 fn native_accessibility_patient_input_accepts_focus_and_bounded_value() {
     let (transport, _peer) = MemoryTransport::pair();
     let mut app = FrontendApp::new(transport, 800, 600).expect("form");
-    app.set_inputs("patient", 70.0, 4.0, 0.5)
-        .expect("patient value");
+    app.set_inputs(
+        "patient",
+        patient_mass_kg(70.0),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )
+    .expect("patient value");
     let mut form = NativeForm {
         app,
         pid: 1,
@@ -192,7 +210,13 @@ fn native_accessibility_patient_input_rejects_invalid_values() {
     let (transport, _peer) = MemoryTransport::pair();
     let mut form = tracing::info_span!("arrange").in_scope(|| {
         let mut app = FrontendApp::new(transport, 800, 600).expect("form");
-        app.set_inputs("patient", 70.0, 4.0, 0.5).expect("patient");
+        app.set_inputs(
+            "patient",
+            patient_mass_kg(70.0),
+            drug_concentration_mg_per_ml(4.0),
+            MicrogramsPerKilogramMinute::new(0.5),
+        )
+        .expect("patient");
         NativeForm {
             app,
             pid: 1,
@@ -453,8 +477,13 @@ fn rejected_patient_edits_leave_the_next_event_live() {
         let initial = "x".repeat(MAX_PATIENT_ID_BYTES - 1);
         let mut form = tracing::info_span!("arrange").in_scope(|| {
             let mut app = FrontendApp::new(transport, 800, 600).expect("form");
-            app.set_inputs(&initial, 70.0, 4.0, 0.5)
-                .expect("initial inputs");
+            app.set_inputs(
+                &initial,
+                patient_mass_kg(70.0),
+                drug_concentration_mg_per_ml(4.0),
+                MicrogramsPerKilogramMinute::new(0.5),
+            )
+            .expect("initial inputs");
             NativeForm {
                 app,
                 pid: 1,

@@ -7,6 +7,10 @@ use metis_core::protocol::{
     ClinicalCalcRequestPayload, ClinicalCalcResponsePayload, FrameHeader, HEADER_SIZE,
     HandshakeRequestPayload, MAX_PAYLOAD_SIZE, MessageType, PROTOCOL_VERSION, build_frame,
 };
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, MilligramsPerHour, MillilitersPerHour,
+    drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_ipc::frame::read_frame;
 
 #[test]
@@ -88,9 +92,9 @@ fn test_clinical_calc_request_roundtrip() {
     let req = ClinicalCalcRequestPayload {
         token,
         patient_id: "PT-VERIFY-1".to_string(),
-        weight_kg: 68.5,
-        concentration_mg_ml: 2.0,
-        target_dose_mcg_kg_min: 0.25,
+        weight_kg: patient_mass_kg(68.5),
+        concentration_mg_ml: drug_concentration_mg_per_ml(2.0),
+        target_dose_mcg_kg_min: MicrogramsPerKilogramMinute::new(0.25),
     };
     let encoded = req.encode().expect("bounded request");
     let decoded = ClinicalCalcRequestPayload::decode(&encoded).expect("Decode failed");
@@ -101,8 +105,8 @@ fn test_clinical_calc_request_roundtrip() {
 fn test_clinical_calc_response_roundtrip() {
     let resp = ClinicalCalcResponsePayload {
         audit_sequence_id: 7,
-        rate_ml_hr: 51.375,
-        drug_rate_mg_hr: 102.75,
+        rate_ml_hr: MillilitersPerHour::new(51.375),
+        drug_rate_mg_hr: MilligramsPerHour::new(102.75),
         is_pediatric: false,
         result_signature: [0xCC; 32],
     };

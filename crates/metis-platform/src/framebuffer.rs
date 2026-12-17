@@ -123,6 +123,44 @@ impl fmt::Display for Color {
     }
 }
 
+/// Image-texel rectangle. Distinct from [`DeviceRect`].
+#[repr(transparent)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TexelRect(Rect);
+
+impl TexelRect {
+    /// Wraps a rectangle in texel space.
+    #[must_use]
+    pub const fn new(rect: Rect) -> Self {
+        Self(rect)
+    }
+
+    /// The underlying rectangle.
+    #[must_use]
+    pub const fn rect(self) -> Rect {
+        self.0
+    }
+}
+
+/// Device-pixel rectangle. Distinct from [`TexelRect`].
+#[repr(transparent)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeviceRect(Rect);
+
+impl DeviceRect {
+    /// Wraps a rectangle in device-pixel space.
+    #[must_use]
+    pub const fn new(rect: Rect) -> Self {
+        Self(rect)
+    }
+
+    /// The underlying rectangle.
+    #[must_use]
+    pub const fn rect(self) -> Rect {
+        self.0
+    }
+}
+
 /// Half-open integer rectangle; nonpositive dimensions describe an empty area.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Rect {

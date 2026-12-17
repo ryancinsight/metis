@@ -1,6 +1,6 @@
 //! Borrowed raster fixtures for pixel and spacing admission.
 
-use crate::canvas::{CanvasFrame, DisplaySpacing};
+use crate::canvas::{CanvasFrame, ColumnSpacing, DisplaySpacing, RowSpacing};
 use std::io;
 
 pub(super) struct Frame<'a> {
@@ -59,7 +59,10 @@ pub(super) fn aspect_frame(case: &str) -> io::Result<Frame<'static>> {
         _ => return Err(io::Error::other("unknown fixture presentation case")),
     };
     let mut frame = Frame::new(width, height, pixels);
-    frame.spacing = Some(DisplaySpacing::try_new(row, column)?);
+    frame.spacing = Some(DisplaySpacing::new(
+        RowSpacing::try_millimetres(row)?,
+        ColumnSpacing::try_millimetres(column)?,
+    ));
     Ok(frame)
 }
 
