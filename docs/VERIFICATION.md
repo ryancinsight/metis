@@ -3036,6 +3036,28 @@ destinations, and every supported glyph at three scales, through both the span
 route and per-pixel `blend_pixel`, and asserts the framebuffers are equal. The
 change is therefore bit-identical, not an approximation traded for speed.
 
+### Windows UI Automation observations — 2026-12-17
+
+[Issue 701](https://github.com/ryancinsight/metis/issues/701) records three
+timeouts at the process limit. For the packaged WebView2 form, continue
+to require the initial value `demo`, the exact edit `A11Y-V03`, the live
+submit action and the terminal rate and audit text. Keep the 256-node
+bound. A [UI Automation cache request](https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/caching-in-ui-automation-clients)
+batches the five properties for each returned element. Discovery uses
+one observation for both controls and the tree. Full element references
+keep the action patterns live. After editing, rediscover the field and
+read its current value. After invoking, poll fresh status observations.
+
+`uia.phase_starts_ms` records monotone elapsed milliseconds from inside
+PowerShell for load, discovery, edit, submit, result and completion.
+Subtract adjacent offsets for phase durations. The parent enforces 20
+seconds including startup and serialization. Discovery and post-edit
+polling each have an inner 15-second limit. Neither extends the outer
+deadline. A timeout exposes only the last recognized phase and timestamp,
+or process startup if the script has emitted no complete marker.
+The real Windows job validates the controls. A pass cannot establish
+screen-reader speech or eliminate the possibility of future timeouts.
+
 ### Windows UI Automation action evidence — 2026-09-21
 
 The optional `scripts/python_native_accessibility.py` journey exercises the

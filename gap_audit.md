@@ -6,6 +6,13 @@ The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failur
 [#695](https://github.com/ryancinsight/metis/issues/695) maps 5,497 extra scalars per weight. The native field for 東京 and 大阪 now differs at 275 pixels in both profiles. Unmapped characters can still share a box.
 [#697](https://github.com/ryancinsight/metis/issues/697) tracks host projection, shaping, composition and installed input qualification.
 
+## Windows UI Automation and package checks [patch]
+
+The [WebView2 job](https://github.com/ryancinsight/metis/actions/runs/50126061629) exceeded 20 seconds on three attempts at `a113d355`. The same tree passed on the PR. The old logs cannot isolate the delay.
+[#701](https://github.com/ryancinsight/metis/issues/701) batches properties within one observation, refreshes after actions and records [phase timings](docs/VERIFICATION.md#windows-ui-automation-observations--2026-12-17). The outer limit remains 20 seconds.
+[#700](https://github.com/ryancinsight/metis/issues/700) blocks registry qualification. Both `875e913a` and `04de7f3` fail archive verification with E0277 in Mnemosyne arena 0.8.0. A fresh registry consumer fails too.
+The packaged arena requires memory-core 0.3.x, but backend 0.6.1 implements the 0.4.0 trait. Verify a compatible upstream graph before release.
+
 ## Windows gate tools [patch]
 
 A [cold Windows QUIC run](https://github.com/ryancinsight/metis/actions/runs/49101786433/job/151041341883) failed extracting cargo-binstall without unzip.
