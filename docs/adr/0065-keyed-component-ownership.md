@@ -1,6 +1,6 @@
 # 0065 — Keyed component ownership
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 
@@ -23,7 +23,9 @@ browser epoch, capability checks and host error types.
 A single root may own its component directly. A collection owns mounts by
 stable key, a separate permutation for display order and optional focused key.
 A mount retains its concrete binding handles and one replaceable pending
-effect. Dispatch invalidates earlier work. Only the current effect can apply
+effect. Dispatch invalidates earlier work. For a browser submission,
+cancel the right to publish on edit. The page drains the correlated exchange
+to recover its client and cancels the transport on page teardown. Only the current effect can apply
 its result. Reordering changes neither identity nor focus. Removal clears
 focus, revokes work, cancels it and drops the handles exactly once.
 
