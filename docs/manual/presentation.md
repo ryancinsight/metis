@@ -13,8 +13,11 @@ pixel buffer supplies both the BMP inspection artifact and the manual snapshot.
 
 Use one root element, matching case-sensitive tags, quoted attributes and literal
 text. Self-closing elements, comments and boolean attributes are supported. Use
-the word “and” when needed: `&amp;` is preserved literally. Characters the
-embedded Atkinson Hyperlegible faces lack draw a missing-glyph box.
+the word “and” when needed: `&amp;` is preserved literally. Software text uses
+Atkinson Hyperlegible, then [M PLUS 1p](../../crates/metis-platform/fonts/mplus/README.md)
+for selected punctuation, kana, Han and width variants in the same weight.
+東京 and 大阪 render distinctly. Uncovered characters can still share the
+missing-glyph box. Verify the actual identifiers your application accepts.
 
 Layout supports sequential rows and columns, pixel, percentage and minimum
 dimensions, automatic width/content height, padding, margins, gaps, colors,

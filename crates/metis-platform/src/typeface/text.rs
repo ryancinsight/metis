@@ -54,7 +54,8 @@ pub enum GlyphWeight {
 }
 
 impl GlyphWeight {
-    /// The embedded face for this weight.
+    /// The primary Atkinson face for this weight. Text runs also resolve
+    /// supported East Asian characters in the matching M PLUS face.
     #[must_use]
     pub fn face(self) -> &'static Typeface<'static> {
         match self {
@@ -174,13 +175,13 @@ impl TextStyle {
     /// Newlines have no advance.
     #[must_use]
     pub fn advance(self, text: &str) -> f64 {
-        let face = self.weight.face();
+        let fonts = faces::Cascade::new(self.weight);
         let units: f64 = text
             .chars()
             .filter(|character| *character != '\n')
-            .map(|character| f64::from(face.advance(face.glyph(character))))
+            .map(|character| f64::from(fonts.resolve(character).advance()))
             .sum();
-        units * self.scale(face)
+        units * self.scale(fonts.primary)
     }
 
     /// Height of one line box in device pixels.
@@ -227,20 +228,23 @@ impl TextStyle {
 /// Renders one horizontal text run whose line box has its top-left corner at
 /// `(x, y)`; newline characters have no advance.
 ///
-/// Glyphs are placed at fractional pen positions and antialiased by exact
-/// area coverage, so a run measures what [`TextStyle::advance`] reports.
-/// Characters the face lacks draw its missing-glyph box.
+/// Fractional positions use the same advances as [`TextStyle::advance`].
+/// Simple Atkinson outlines use signed-area accumulation. Composites and
+/// M PLUS use exact horizontal overlaps on 64 midpoint rows per pixel.
+/// Supported East Asian glyphs use the matching M PLUS weight when absent
+/// from Atkinson. Remaining gaps draw the primary missing-glyph box.
 ///
 /// # Panics
 ///
-/// Does not panic: every glyph of the embedded faces decodes, as the face
+/// Does not panic: every selected glyph decodes, as the face
 /// tests prove, and drawing clips to the surface.
 pub fn draw_text(fb: &mut Framebuffer, x: i32, y: i32, text: &str, style: TextStyle) {
     let color = style.color;
     if SourceOver::new(color).is_transparent() {
         return;
     }
-    let face = style.weight.face();
+    let fonts = faces::Cascade::new(style.weight);
+    let face = fonts.primary;
     let scale = style.scale(face);
     let baseline = f64::from(face.ascender()).mul_add(scale, f64::from(y));
     let clip = fb.clip();
@@ -259,13 +263,15 @@ pub fn draw_text(fb: &mut Framebuffer, x: i32, y: i32, text: &str, style: TextSt
             if pen + overhang >= clip_right {
                 break;
             }
-            let glyph = face.glyph(character);
-            let key = GlyphKey::new(style.weight, glyph, scale, pen, baseline, color.a);
+            let glyph = fonts.resolve(character);
+            let key = GlyphKey::new(glyph.source, glyph.id, scale, pen, baseline, color.a);
             let transform = Transform::device(scale, pen, baseline);
-            pen += f64::from(face.advance(glyph)) * scale;
+            pen += f64::from(glyph.advance()) * scale;
             let lookup = memo.get_or_render(key, || {
                 outline.clear();
-                face.outline(glyph, &transform, outline)
+                glyph
+                    .face
+                    .outline(glyph.id, &transform, outline)
                     .expect("invariant: every glyph of the embedded faces decodes");
                 let Some(bounds) = outline.bounds() else {
                     return Some(GlyphMask {
@@ -284,7 +290,13 @@ pub fn draw_text(fb: &mut Framebuffer, x: i32, y: i32, text: &str, style: TextSt
                 {
                     return None;
                 }
-                outline.rasterize(bounds, canvas);
+                // Only the primary family qualifies for the signed-area
+                // optimization on simple outlines. M PLUS 1p Regular 赤
+                // has mixed winding even within a single component.
+                match glyph.source {
+                    faces::FaceId::Atkinson(_) => outline.rasterize(bounds, canvas),
+                    faces::FaceId::MPlus(_) => outline.rasterize_nonzero(bounds, canvas),
+                }
                 Some(GlyphMask {
                     bounds: Some(bounds),
                     alphas: canvas

@@ -2640,6 +2640,27 @@ content and the cap at the available width, and fail when content sizing is
 removed. The submit label lands at x 337, centred in its 328-pixel content
 box.
 
+### Japanese identifier coverage — 2026-12-17
+
+For [#695](https://github.com/ryancinsight/metis/issues/695), the 800 × 600
+native driver sets each synthetic value in a fresh form and checks the model,
+accessibility tree, semantic value and rendered field. In debug and release,
+東京 and 大阪 differed at 0 pixels on `875e913a` and 275 with the
+[fallback](../crates/metis-platform/fonts/mplus/README.md). The Latin pair AB
+and CD differed at 158 on both builds. Each Latin frame matched its baseline
+byte for byte. The test requires differences inside the field.
+
+The two weights use independently derived fontTools 4.69.1 glyph IDs, widths
+and quadratic areas. For each weight 5,497 selected mappings decode and fit
+the primary metrics. Check mixed runs, clipping and pointer midpoint ties
+at 96 and 144 DPI. A reversed contour in 赤 exercises the winding rule
+against independent point sampling. Flat coordinates in 乭 remain exact.
+The sweep agrees with a full scan at shared vertices and adjacent floats.
+A local release comparison of 112 complete buffers across both weights and
+eight sizes from 1 to 1,024 px found zero changed bytes in 236,986,736.
+This evidence covers software rendering. Installed IME and assistive
+technology journeys remain open.
+
 ### Antialiased TrueType text — 2026-09-22
 
 The software renderer draws text from Atkinson Hyperlegible Regular and Bold

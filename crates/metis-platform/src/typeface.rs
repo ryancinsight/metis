@@ -6,8 +6,8 @@
 //! 1.9, chapters of the same names). Every read is bounds-checked, so a
 //! malformed font is a typed [`TypefaceError`], never a panic. Hinting
 //! instructions and GPOS kerning are not interpreted: outlines are rasterized
-//! unhinted with exact area coverage, and glyphs advance by their `hmtx`
-//! widths.
+//! unhinted using signed area or nonzero winding, and glyphs advance by
+//! the selected face’s `hmtx` widths.
 
 mod cmap;
 mod faces;

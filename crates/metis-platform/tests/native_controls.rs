@@ -302,3 +302,6 @@ mod choices;
 mod fields;
 #[path = "native_controls/layouts.rs"]
 mod layouts;
+
+#[path = "native_controls/japanese.rs"]
+mod japanese;

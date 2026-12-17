@@ -11,8 +11,8 @@
 //! [`crate::memo`] generations'.
 
 use super::GlyphId;
+use super::faces::FaceId;
 use super::raster::PixelBounds;
-use super::text::GlyphWeight;
 use crate::memo::{Footprint, GenerationalMemo};
 use std::mem::size_of;
 
@@ -23,7 +23,7 @@ pub(super) const GENERATION_BYTES: usize = 2 * 1024 * 1024;
 /// Everything that determines one glyph's alpha mask.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) struct GlyphKey {
-    weight: GlyphWeight,
+    face: FaceId,
     glyph: GlyphId,
     scale: u64,
     pen: u64,
@@ -33,7 +33,7 @@ pub(super) struct GlyphKey {
 
 impl GlyphKey {
     pub(super) fn new(
-        weight: GlyphWeight,
+        face: FaceId,
         glyph: GlyphId,
         scale: f64,
         pen: f64,
@@ -41,7 +41,7 @@ impl GlyphKey {
         alpha: u8,
     ) -> Self {
         Self {
-            weight,
+            face,
             glyph,
             scale: scale.to_bits(),
             pen: pen.to_bits(),
@@ -70,13 +70,20 @@ pub(super) type GlyphCache = GenerationalMemo<GlyphKey, GlyphMask, GENERATION_BY
 
 #[cfg(test)]
 mod tests {
-    use super::{GlyphCache, GlyphKey, GlyphMask};
+    use super::{FaceId, GlyphCache, GlyphKey, GlyphMask};
     use crate::typeface::GlyphId;
     use crate::typeface::raster::PixelBounds;
     use crate::typeface::text::GlyphWeight;
 
     fn key(pen: f64) -> GlyphKey {
-        GlyphKey::new(GlyphWeight::Regular, GlyphId::NOTDEF, 0.01, pen, 12.5, 255)
+        GlyphKey::new(
+            FaceId::Atkinson(GlyphWeight::Regular),
+            GlyphId::NOTDEF,
+            0.01,
+            pen,
+            12.5,
+            255,
+        )
     }
 
     fn entry(values: usize) -> GlyphMask {

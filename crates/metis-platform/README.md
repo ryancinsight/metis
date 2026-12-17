@@ -213,11 +213,13 @@ assert_eq!(pixels.get_pixel(4, 4), metis_platform::Color::RED);
 Framebuffer allocation is limited to 16,777,216 pixels (64 MiB); the virtual
 surface queue holds at most 1,024 events. Pixel storage uses straight alpha;
 source-over composition includes destination opacity. Text uses the embedded
-Atkinson Hyperlegible Regular and Bold faces (SIL Open Font License 1.1,
-`fonts/OFL.txt`), rasterized unhinted with exact area coverage at fractional
-positions; characters the faces lack draw the missing-glyph box. Glyphs
-advance by their `hmtx` widths without kerning, and it is not a Unicode
-shaping engine. Rasterized coverage is memoized per rendering thread, keyed on
+Atkinson Hyperlegible Regular and Bold faces ([OFL 1.1](fonts/OFL.txt)).
+The matching [M PLUS 1p weight](fonts/mplus/README.md) covers 5,497 more
+code points, including the characters in 東京 and 大阪. Unmapped characters
+still draw the missing-glyph box. Glyphs advance by the chosen face's
+`hmtx` widths without shaping or kerning. Simple Atkinson outlines use
+signed area. Composites and M PLUS use nonzero winding with exact horizontal
+coverage at 64 midpoint rows per pixel. Rasterized coverage is memoized per rendering thread, keyed on
 face, glyph, scale and the exact device pen and baseline, so a repaint that
 redraws a glyph where it was reproduces it bit for bit without rasterizing
 again; two generations of at most 2 MiB each bound the memo.

@@ -6,6 +6,7 @@ import json
 import os
 import pathlib
 import struct
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ import zlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import visual
+from verification.visual_sources import source_digest
 
 
 def png_fixture(width, height, pixels, *, filters=None, idat_parts=1, extra=(), header=None,
@@ -186,14 +188,17 @@ class EvidenceTests(unittest.TestCase):
                                   255, 0, 0, 255, 0, 0, 0, 255))
         (self.root / "docs/manual/images").mkdir(parents=True)
         self.sources = {}
+        fonts = ("AtkinsonHyperlegible-Regular.ttf", "AtkinsonHyperlegible-Bold.ttf",
+                 "mplus/MPLUS1p-Regular.ttf", "mplus/MPLUS1p-Bold.ttf")
         for relative in ("examples/presentation.rs", "examples/presentation/capture.rs", "examples/image.rs",
-                         "crates/metis-platform/fonts/AtkinsonHyperlegible-Regular.ttf",
-                         "crates/metis-platform/fonts/AtkinsonHyperlegible-Bold.ttf",
-                         "crates/metis-frontend/src/presentation.rs"):
+                         "crates/metis-frontend/src/presentation.rs", *(f"crates/metis-platform/fonts/{f}" for f in fonts)):
             path = self.root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(f"// Fixture source: {relative}\n", encoding="utf-8")
-            self.sources[str(path.resolve())] = visual.source_digest(path)
+            if path.suffix == ".ttf":
+                path.write_bytes((pathlib.Path(__file__).resolve().parents[2] / relative).read_bytes())
+            else:
+                path.write_text(f"// Fixture source: {relative}\n", encoding="utf-8")
+            self.sources[str(path.resolve())] = source_digest(path)
         self.lock = b"# Independent comparison fixture lock\n"
         (self.root / "Cargo.lock").write_bytes(self.lock)
         self.provenance = {"sources": self.sources, "host": "independent-fixture",
@@ -272,13 +277,13 @@ class EvidenceTests(unittest.TestCase):
 
         source = self.root / "examples/presentation/capture.rs"
         source.write_text("// Changed trace\n", encoding="utf-8")
-        self.provenance["sources"][str(source.resolve())] = visual.source_digest(source)
+        self.provenance["sources"][str(source.resolve())] = source_digest(source)
         # Compare the unchanged capture run against the new source provenance.
         second = visual.compare(self.root, self.output, self.provenance)
         self.assertEqual(second["status"], "passed")
         self.assertNotEqual(second["fixture_sha256"], first["fixture_sha256"])
         self.assertEqual(second["provenance"]["sources"][str(source.resolve())],
-                         visual.source_digest(source))
+                         source_digest(source))
         self.assertEqual(baseline_path.read_bytes(), baseline)
 
         (self.output / "form.png").write_bytes(solid_png("#ff0000", 1))
@@ -341,25 +346,29 @@ class EvidenceTests(unittest.TestCase):
         digest = visual._fixture(self.root, self.provenance)
         with tempfile.TemporaryDirectory() as other_directory:
             other_root = pathlib.Path(other_directory).resolve()
-            (other_root / "Cargo.lock").write_bytes(self.lock)
-            copied_sources = {}
-            for source, source_digest in self.sources.items():
-                original = pathlib.Path(source)
-                copied = other_root / original.relative_to(self.root)
-                copied.parent.mkdir(parents=True, exist_ok=True)
-                copied.write_bytes(original.read_bytes())
-                copied_sources[str(copied)] = source_digest
+            shutil.copytree(self.root, other_root, dirs_exist_ok=True)
+            copied_sources = {str(other_root / pathlib.Path(key).relative_to(self.root)): value
+                              for key, value in self.sources.items()}
             other_provenance = {**self.provenance, "sources": copied_sources}
             self.assertEqual(visual._fixture(other_root, other_provenance), digest)
-        path = self.root / "examples/presentation/capture.rs"
-        path.write_text("// Changed trace\n", encoding="utf-8")
-        with self.assertRaisesRegex(visual.VisualError, "Stale source"):
-            visual._fixture(self.root, self.provenance)
-        self.provenance["sources"][str(path.resolve())] = visual.source_digest(path)
-        self.assertNotEqual(visual._fixture(self.root, self.provenance), digest)
-        del self.provenance["sources"][str(path.resolve())]
-        with self.assertRaisesRegex(visual.VisualError, "Missing fixture source"):
-            visual._fixture(self.root, self.provenance)
+        for key, original_digest in list(self.sources.items()):
+            path = pathlib.Path(key)
+            with self.subTest(path=path.name):
+                original = path.read_bytes()
+                if path.suffix == ".ttf":
+                    self.assertEqual(original_digest, hashlib.sha256(original).hexdigest())
+                    path.write_bytes(original.replace(b"\r", b"\n", 1))
+                else:
+                    path.write_bytes(original + b"// Changed trace\n")
+                with self.assertRaisesRegex(visual.VisualError, "Stale source"):
+                    visual._fixture(self.root, self.provenance)
+                self.sources[key] = source_digest(path)
+                self.assertNotEqual(visual._fixture(self.root, self.provenance), digest)
+                del self.sources[key]
+                with self.assertRaisesRegex(visual.VisualError, "Missing fixture source"):
+                    visual._fixture(self.root, self.provenance)
+                path.write_bytes(original)
+                self.sources[key] = original_digest
 
     def test_fixture_digest_uses_canonical_lf_source_bytes(self):
         digest = visual._fixture(self.root, self.provenance)
@@ -367,10 +376,10 @@ class EvidenceTests(unittest.TestCase):
         original = path.read_bytes()
         canonical = original.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
         path.write_bytes(canonical.replace(b"\n", b"\r\n"))
-        self.assertEqual(visual.source_digest(path), self.sources[str(path.resolve())])
+        self.assertEqual(source_digest(path), self.sources[str(path.resolve())])
         lock = self.root / "Cargo.lock"
         lock.write_bytes(self.lock.replace(b"\n", b"\r\n"))
-        self.assertEqual(visual.source_digest(lock), self.provenance["lock_sha256"])
+        self.assertEqual(source_digest(lock), self.provenance["lock_sha256"])
         self.assertEqual(visual._fixture(self.root, self.provenance), digest)
 
     def test_source_provenance_rejects_stale_lock_and_missing_host(self):
