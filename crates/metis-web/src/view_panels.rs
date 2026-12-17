@@ -15,11 +15,12 @@ pub(super) fn render_result(
     message: &str,
 ) -> io::Result<()> {
     let BrowserState {
-        state: form_state,
+        form,
         controls,
         dom_cache,
         ..
     } = &mut *state;
+    let form_state = form.view().state;
     let metrics = match form_state {
         FormState::Success(response) => match controls.display_unit() {
             DisplayUnit::Volume => format!("Volume rate: {:.6} mL/hr", response.rate_ml_hr),

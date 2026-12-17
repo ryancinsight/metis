@@ -1,12 +1,12 @@
 //! Unprivileged form transitions and correlated backend requests.
 use crate::commands::{ApplicationTheme, CommandMenuState};
+use crate::component::{ClinicalForm, Component, FormMessage};
 use crate::document::TrackedDocument;
 use crate::focus::Focus;
 use crate::presentation::{CLINICAL_SCREEN_XML, RenderCache, Transitions};
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_core::protocol::{
-    ClinicalCalcRequestPayload, ClinicalCalcResponsePayload, ErrorResponsePayload, MessageType,
-    RemoteEventPayload,
+    ClinicalCalcResponsePayload, ErrorResponsePayload, MessageType, RemoteEventPayload,
 };
 use metis_ipc::client::{HandshakeError, IpcClient};
 use metis_ipc::transport::IpcTransport;
@@ -75,9 +75,8 @@ pub struct FrontendApp<T> {
     pub(crate) client: Option<IpcClient<T>>,
     pub(crate) doc: TrackedDocument,
     pub(crate) framebuffer: Framebuffer,
-    pub(crate) inputs: FormInputs,
+    pub(crate) form: ClinicalForm,
     pub(crate) composition: Option<String>,
-    pub(crate) state: FormState,
     pub(crate) display_scale: DisplayScale,
     pub(crate) command_menu: CommandMenuState,
     pub(crate) command_status: String,
@@ -114,9 +113,8 @@ impl<T: IpcTransport> FrontendApp<T> {
             client: Some(IpcClient::new(transport)),
             doc: TrackedDocument::new(parse_markup(CLINICAL_SCREEN_XML)?),
             framebuffer: Framebuffer::new(width, height)?,
-            inputs: FormInputs::new("PT-9042-ALPHA", 72.5, 4.0, 0.5),
+            form: ClinicalForm::default(),
             composition: None,
-            state: FormState::Idle,
             display_scale: DisplayScale::ONE,
             command_menu: CommandMenuState::default(),
             command_status: "Commands ready".to_owned(),
@@ -138,12 +136,12 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// Outcome associated with current inputs; edits invalidate it.
     #[must_use]
     pub const fn state(&self) -> &FormState {
-        &self.state
+        self.form.state()
     }
     /// Exact captured inputs, including values the backend may reject.
     #[must_use]
     pub const fn inputs(&self) -> &FormInputs {
-        &self.inputs
+        self.form.inputs()
     }
 
     /// Returns the current uncommitted native text composition, if any.
@@ -222,7 +220,7 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// Preserves peer/local handshake failures and closes the transport on failure.
     /// If rendering fails, the operation outcome remains in `state()`.
     pub fn init(&mut self, process_id: u32, principal: [u8; 16]) -> Result<(), HandshakeError> {
-        self.state = FormState::Pending;
+        self.form.update(FormMessage::Outcome(FormState::Pending));
         self.render()?;
         let outcome = self
             .client
@@ -232,13 +230,16 @@ impl<T: IpcTransport> FrontendApp<T> {
             .and_then(|client| client.handshake(process_id, principal));
         match outcome {
             Ok(_) => {
-                self.state = FormState::Idle;
+                self.form.update(FormMessage::Outcome(FormState::Idle));
                 self.render()?;
                 Ok(())
             }
             Err(error) => {
                 self.client = None;
-                self.state = FormState::SessionFailed(error.clone());
+                self.form
+                    .update(FormMessage::Outcome(FormState::SessionFailed(
+                        error.clone(),
+                    )));
                 self.render()?;
                 Err(error)
             }
@@ -256,14 +257,13 @@ impl<T: IpcTransport> FrontendApp<T> {
         conc: f64,
         dose: f64,
     ) -> Result<()> {
-        self.inputs = FormInputs {
+        self.form.update(FormMessage::Inputs(FormInputs {
             patient_id: patient_id.into(),
             weight_kg: weight,
             concentration_mg_ml: conc,
             target_dose_mcg_kg_min: dose,
-        };
+        }));
         self.composition = None;
-        self.state = FormState::Idle;
         self.render()
     }
 
@@ -339,28 +339,30 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// failures close it because the transaction outcome is uncertain. The cause
     /// remains in `state()` even if subsequent rendering fails.
     pub fn submit_calculation(&mut self) -> Result<()> {
-        self.state = FormState::Pending;
+        self.form.update(FormMessage::Outcome(FormState::Pending));
         self.render()?;
         let payload = match self.request_payload() {
             Ok(payload) => payload,
             Err(error) => {
-                self.state = if self.client.is_none() {
-                    FormState::Disconnected(error.clone())
-                } else {
-                    FormState::Failed(error.clone())
-                };
+                self.form
+                    .update(FormMessage::Outcome(if self.client.is_none() {
+                        FormState::Disconnected(error.clone())
+                    } else {
+                        FormState::Failed(error.clone())
+                    }));
                 self.render()?;
                 return Err(error);
             }
         };
         match self.exchange(&payload) {
             Ok(state) => {
-                self.state = state;
+                self.form.update(FormMessage::Outcome(state));
                 self.render()
             }
             Err(error) => {
                 self.client = None;
-                self.state = FormState::Disconnected(error.clone());
+                self.form
+                    .update(FormMessage::Outcome(FormState::Disconnected(error.clone())));
                 self.render()?;
                 Err(error)
             }
@@ -395,36 +397,12 @@ impl<T: IpcTransport> FrontendApp<T> {
     }
     fn request_payload(&self) -> Result<Vec<u8>> {
         let client = self.client.as_ref().ok_or_else(Self::closed)?;
-        let token = client.active_token().cloned().ok_or_else(|| {
-            MetisError::capability(
-                ErrorCode::MissingCapability,
-                "Establish a session before submitting",
-            )
-        })?;
-        ClinicalCalcRequestPayload {
-            token,
-            patient_id: self.inputs.patient_id.clone(),
-            weight_kg: self.inputs.weight_kg,
-            concentration_mg_ml: self.inputs.concentration_mg_ml,
-            target_dose_mcg_kg_min: self.inputs.target_dose_mcg_kg_min,
-        }
-        .encode()
+        self.form.encode_request(client.active_token())
     }
     fn exchange(&mut self, payload: &[u8]) -> Result<FormState> {
         let client = self.client.as_mut().ok_or_else(Self::closed)?;
         let (kind, response) = client.send_and_recv(MessageType::ClinicalCalcReq, payload)?;
-        match kind {
-            MessageType::ClinicalCalcResp => {
-                ClinicalCalcResponsePayload::decode(&response).map(FormState::Success)
-            }
-            MessageType::ErrorResp => {
-                ErrorResponsePayload::decode(&response).map(FormState::Rejected)
-            }
-            other => Err(MetisError::protocol(
-                ErrorCode::UnexpectedMessageType,
-                format!("Unexpected response type: {other:?}"),
-            )),
-        }
+        FormState::correlated(kind, &response)
     }
 }
 

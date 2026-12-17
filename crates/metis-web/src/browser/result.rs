@@ -16,7 +16,7 @@ pub(super) fn result_state_update(
         state.result_explorer.fail(error.clone());
         return Ok(());
     }
-    match &state.state {
+    match state.form.view().state {
         FormState::Success(response) => state
             .result_explorer
             .record_response(patient_id, response)

@@ -94,3 +94,21 @@ browser nodes, listeners and active focus. Check the shipping starter submit
 and clinical request paths separately so fixture behavior cannot mask a
 disconnected host. A full list projection is tracked by
 [#708](https://github.com/ryancinsight/metis/issues/708).
+
+## Reproduce
+
+Run `cargo nextest run --locked -p metis-starter --example ownership`
+for the software renderer. Use the same invocation with `--release` for
+the optimized build. The order test enumerates 341 candidate sequences of
+length zero through four on three live keys and one absent key. Exactly
+3! = 6 preserve the live set with no duplicates.
+
+For the DOM run `python scripts/browser_components.py --build`, then
+`python scripts/browser_components.py --engine chromium --driver-url http://127.0.0.1:9515 --headless`
+with ChromeDriver listening there. The script runs the shipping starter and
+the ownership example in separate documents. CI also exercises Firefox and
+WebKit. The additional [exchange check](../../../../scripts/browser_component_exchange.py)
+uses `python scripts/browser.py build`, `cargo build --locked -p metis-app` and
+`python scripts/browser_component_exchange.py --app target/debug/metis-app --driver-url http://127.0.0.1:9515`.
+It launches a fresh service at the WebSocket port admitted by the workbench
+content security policy.

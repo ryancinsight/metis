@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-[METIS-COMPONENT-001](../../backlog.md#METIS-COMPONENT-001) and
+[METIS-COMPONENT-001](https://github.com/ryancinsight/metis/blob/01b90d2eac64a5c58da16bae7344f3fd87164383/backlog.md#METIS-COMPONENT-001) and
 [#703](https://github.com/ryancinsight/metis/issues/703) require clinical and
 starter applications to share a lifecycle. The [earlier proposal](https://github.com/ryancinsight/metis/pull/487)
 left browser projection and keyed children open. Its proposed number now

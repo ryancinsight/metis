@@ -1,8 +1,8 @@
 use super::result::update_result_explorer;
-use super::{BridgeStatus, BrowserState, events, generation_is_current, view};
+use super::{BridgeStatus, BrowserState, generation_is_current, view};
 use crate::epoch::Generation;
 use metis_core::error::{ErrorCode, MetisError};
-use metis_frontend::{AsyncFrontendApp, FormState};
+use metis_frontend::{AsyncFrontendApp, FormState, component::FormMessage};
 use metis_ipc::BrowserWebSocketTransport;
 use moirai_pal::wasm::{LocalTaskHandle, WebDocument, spawn_local_with_handle};
 use std::{cell::RefCell, rc::Rc};
@@ -26,12 +26,6 @@ pub(super) fn submit(
         return;
     }
     if task_slot.borrow().is_some() {
-        let mut state = state.borrow_mut();
-        state.state = FormState::Pending;
-        state.result_explorer.begin_loading();
-        if let Err(error) = view::render(document, &mut state) {
-            view::set_mount_error(document, &error);
-        }
         return;
     }
     // Fragment dispatch temporarily owns the same frontend slot. Ignore a
@@ -40,32 +34,54 @@ pub(super) fn submit(
     if fragment_task_slot.borrow().is_some() {
         return;
     }
+    {
+        let mut state = state.borrow_mut();
+        match super::listeners::capture(document, &mut state) {
+            Ok(true) => {}
+            Ok(false) => {
+                if let Err(error) = view::render(document, &mut state) {
+                    view::set_mount_error(document, &error);
+                }
+                return;
+            }
+            Err(error) => {
+                view::set_mount_error(document, &error);
+                return;
+            }
+        }
+    }
     let Some(mut app) = app_slot.borrow_mut().take() else {
         let mut state = state.borrow_mut();
-        state.state = FormState::Disconnected(MetisError::transport(
-            ErrorCode::ConnectionClosed,
-            "No authorized browser backend bridge is configured",
-        ));
+        state
+            .form
+            .update(FormMessage::Outcome(FormState::Disconnected(
+                MetisError::transport(
+                    ErrorCode::ConnectionClosed,
+                    "No authorized browser backend bridge is configured",
+                ),
+            )));
         if let Err(error) = view::render(document, &mut state) {
             view::set_mount_error(document, &error);
         }
         return;
     };
-    let inputs = state.borrow().inputs.clone();
+    let inputs = state.borrow().form.view().inputs.clone();
     app.set_inputs(
         &inputs.patient_id,
         inputs.weight_kg,
         inputs.concentration_mg_ml,
         inputs.target_dose_mcg_kg_min,
     );
-    {
+    let ticket = {
         let mut state = state.borrow_mut();
-        state.state = FormState::Pending;
+        state.bridge = BridgeStatus::Submitting;
+        state.form.update(FormMessage::Outcome(FormState::Pending));
         state.result_explorer.begin_loading();
         if let Err(error) = view::render(document, &mut state) {
             view::set_mount_error(document, &error);
         }
-    }
+        state.form.track()
+    };
     let task_cleanup = Rc::clone(task_slot);
     let result_state = Rc::clone(state);
     let result_app = Rc::clone(app_slot);
@@ -77,45 +93,53 @@ pub(super) fn submit(
             _ => None,
         };
         let event = match expected {
-            Some(expected) if result.is_ok() => {
-                events::receive_result_event(&mut app, expected).await
-            }
+            Some(expected) if result.is_ok() => app
+                .recv_event()
+                .await
+                .and_then(|event| crate::session::verify_event(&event, &expected)),
             _ => Ok(None),
         };
         let event_error = event.as_ref().err().cloned();
-        let outcome = event_error
-            .clone()
-            .map_or_else(|| app.state().clone(), FormState::Disconnected);
         if !generation_is_current(generation) {
             let _ = task_cleanup.borrow_mut().take();
             return;
         }
-        let bridge = submission_bridge(&result, event_error.as_ref());
-        *result_app.borrow_mut() = Some(app);
+        let response = app.state().clone();
+        let (client, outcome) = crate::session::finish_exchange(app, response, &event);
+        let usable = client.is_some();
+        *result_app.borrow_mut() = client;
         {
             let mut state = result_state.borrow_mut();
-            state.bridge = bridge;
-            if result.is_err() || event_error.is_some() {
+            state.bridge = if usable {
+                BridgeStatus::Ready
+            } else {
+                BridgeStatus::Disabled
+            };
+            if !usable {
                 "Host capabilities: unavailable".clone_into(&mut state.capabilities);
             }
-            match (&event, &outcome) {
-                (Ok(Some(summary)), _) => summary.clone_into(&mut state.event_status),
-                (Ok(None), FormState::Rejected(_)) => {
-                    "Remote events: none (request rejected)".clone_into(&mut state.event_status);
+            // The page must drain its exclusive exchange even when an edit
+            // revoked the right to publish the reply and event (ADR 0065).
+            if state.form.complete(ticket, FormMessage::Outcome(outcome)) {
+                match (&event, state.form.view().state) {
+                    (Ok(Some(summary)), _) => summary.clone_into(&mut state.event_status),
+                    (Ok(None), FormState::Rejected(_)) => {
+                        "Remote events: none (request rejected)"
+                            .clone_into(&mut state.event_status);
+                    }
+                    (Err(error), _) => {
+                        state.event_status =
+                            format!("Remote event unavailable [{}]", error.code.as_str());
+                    }
+                    _ => {}
                 }
-                (Err(error), _) => {
-                    state.event_status =
-                        format!("Remote event unavailable [{}]", error.code.as_str());
-                }
-                _ => {}
+                update_result_explorer(
+                    &mut state,
+                    &inputs.patient_id,
+                    &result,
+                    event_error.as_ref(),
+                );
             }
-            state.state = outcome;
-            update_result_explorer(
-                &mut state,
-                &inputs.patient_id,
-                &result,
-                event_error.as_ref(),
-            );
             if let Err(error) = view::render(&result_document, &mut state) {
                 view::set_mount_error(&result_document, &error);
             }
@@ -123,15 +147,4 @@ pub(super) fn submit(
         let _ = task_cleanup.borrow_mut().take();
     });
     *task_slot.borrow_mut() = Some(task);
-}
-
-pub(super) fn submission_bridge(
-    result: &metis_core::error::Result<()>,
-    event_error: Option<&MetisError>,
-) -> BridgeStatus {
-    if result.is_ok() && event_error.is_none() {
-        BridgeStatus::Ready
-    } else {
-        BridgeStatus::Disabled
-    }
 }

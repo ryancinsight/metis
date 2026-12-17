@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] - Unreleased
+### Added
+- [minor] [Keyed component ownership](docs/adr/0065-keyed-component-ownership.md) preserves state, bindings and focus across reorder. The clinical form and starter share the typed update and view contract.
+
+### Fixed
+- [patch] Discard superseded browser results and events while draining the exchange so a subsequent submit can reuse the session ([#718](https://github.com/ryancinsight/metis/issues/718)). Reject [incomplete numeric captures](https://github.com/ryancinsight/metis/issues/719) and [retain the session after local encoding errors](https://github.com/ryancinsight/metis/issues/720).
+
 ## [0.6.1] - Unreleased (metis-cli)
 
 ### Fixed

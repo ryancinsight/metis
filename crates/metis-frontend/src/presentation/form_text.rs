@@ -1,6 +1,7 @@
 //! Form text rendering for input labels and outcome display.
 
 use crate::FrontendApp;
+use crate::component::Component;
 use crate::document::TrackedDocument;
 use metis_core::{ErrorCode, MetisError, Result};
 use metis_ui_lang::MAX_SEMANTIC_TEXT_BYTES;
@@ -102,7 +103,8 @@ impl<T: metis_ipc::IpcTransport> FrontendApp<T> {
     pub(crate) fn render_form_text(&mut self) -> Result<()> {
         let [text, detail] = &mut self.cache.text;
         let doc = &mut self.doc;
-        let inputs = &self.inputs;
+        let view = self.form.view();
+        let inputs = view.inputs;
         text.clear();
         text.push_str("Patient ID: ");
         push_preview(text, &inputs.patient_id, PATIENT_PREVIEW_GLYPHS);
@@ -147,7 +149,7 @@ impl<T: metis_ipc::IpcTransport> FrontendApp<T> {
         }
         text.clear();
         detail.clear();
-        let signature = written_outcome(write_outcome(&self.state, text, detail))?;
+        let signature = written_outcome(write_outcome(view.state, text, detail))?;
         set_text(doc, "output-rate", text)?;
         set_text(doc, "output-status", detail)?;
         set_text(doc, "output-signature", signature)
