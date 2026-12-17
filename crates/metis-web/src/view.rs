@@ -62,11 +62,12 @@ pub(super) fn render_lifecycle(
 
 fn render_theme_and_inputs(document: &WebDocument, state: &mut BrowserState) -> io::Result<()> {
     let BrowserState {
-        inputs,
+        form,
         controls,
         dom_cache,
         ..
     } = &mut *state;
+    let inputs = form.view().inputs;
     let theme = controls.theme().css_value();
     if dom_cache.write_attribute(DOCUMENT_BODY_TARGET, "data-metis-theme", theme) {
         document.body()?.set_attribute("data-metis-theme", theme)?;
@@ -95,9 +96,10 @@ fn render_theme_and_inputs(document: &WebDocument, state: &mut BrowserState) -> 
 }
 
 fn status_message(state: &BrowserState) -> String {
-    match &state.state {
+    match state.form.view().state {
         FormState::Idle => match state.bridge {
             BridgeStatus::Disabled => "Controls active; no authorized backend bridge configured",
+            BridgeStatus::Submitting => "Waiting for the previous exchange",
             BridgeStatus::Connecting => "Connecting to authorized backend",
             BridgeStatus::Ready => "Authorized backend session ready",
         }
@@ -160,12 +162,12 @@ fn render_status(
     render_clipboard(document, state)?;
     let BrowserState {
         bridge,
-        state: form_state,
+        form,
         dom_cache,
         ..
     } = &mut *state;
     let submit_disabled =
-        !matches!(bridge, BridgeStatus::Ready) || matches!(form_state, FormState::Pending);
+        !matches!(bridge, BridgeStatus::Ready) || matches!(form.view().state, FormState::Pending);
     set_disabled(dom_cache, document, "submit-calculation", submit_disabled)?;
     Ok(())
 }
@@ -204,7 +206,7 @@ fn render_commands(document: &WebDocument, state: &mut BrowserState) -> io::Resu
 }
 
 fn set_request_busy_attributes(document: &WebDocument, state: &mut BrowserState) -> io::Result<()> {
-    let request_busy = matches!(state.state, FormState::Pending);
+    let request_busy = matches!(state.form.view().state, FormState::Pending);
     let busy_value = if request_busy { "true" } else { "false" };
     let BrowserState { dom_cache, .. } = &mut *state;
     for id in [

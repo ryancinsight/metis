@@ -1,6 +1,9 @@
 use crate::Theme;
 use metis_core::error::{ErrorCode, MetisError};
-use metis_frontend::{FormInputs, FormState};
+use metis_frontend::{
+    FormState,
+    component::{ClinicalForm, FormMessage, Mounted},
+};
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) const BROWSER_MARKUP: &str = r#"
@@ -187,37 +190,33 @@ pub(crate) fn input_field(id: &str) -> Option<InputField> {
     }
 }
 
-pub(crate) fn update_input(
-    inputs: &mut FormInputs,
-    form_state: &mut FormState,
-    field: InputField,
-    value: &str,
-) {
+pub(crate) fn update_input(form: &mut Mounted<ClinicalForm>, field: InputField, value: &str) {
+    let mut inputs = form.view().inputs.clone();
     match field {
         InputField::Patient => value.clone_into(&mut inputs.patient_id),
         InputField::Weight => {
             let Some(value) = parse_finite(value) else {
-                *form_state = invalid_input("weight");
+                form.update(FormMessage::Outcome(invalid_input("weight")));
                 return;
             };
             inputs.weight_kg = value;
         }
         InputField::Concentration => {
             let Some(value) = parse_finite(value) else {
-                *form_state = invalid_input("concentration");
+                form.update(FormMessage::Outcome(invalid_input("concentration")));
                 return;
             };
             inputs.concentration_mg_ml = value;
         }
         InputField::Dose => {
             let Some(value) = parse_finite(value) else {
-                *form_state = invalid_input("dose");
+                form.update(FormMessage::Outcome(invalid_input("dose")));
                 return;
             };
             inputs.target_dose_mcg_kg_min = value;
         }
     }
-    *form_state = FormState::Idle;
+    form.update(FormMessage::Inputs(inputs));
 }
 
 #[derive(Clone, Copy)]
@@ -425,13 +424,13 @@ impl ControlState {
 
 pub(crate) fn update_control(
     controls: &mut ControlState,
-    form_state: &mut FormState,
+    form: &mut Mounted<ClinicalForm>,
     field: ControlField,
     checked: Option<bool>,
     value: Option<&str>,
 ) {
     if !controls.apply(field, checked, value) {
-        *form_state = invalid_control(field.name());
+        form.update(FormMessage::Outcome(invalid_control(field.name())));
     }
 }
 

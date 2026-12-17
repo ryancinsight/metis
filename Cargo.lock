@@ -1668,7 +1668,12 @@ dependencies = [
 name = "metis-starter"
 version = "0.5.0"
 dependencies = [
+ "metis-frontend",
+ "metis-platform",
+ "metis-ui-lang",
  "moirai-pal",
+ "tracing",
+ "tracing-subscriber",
  "wasm-bindgen",
 ]
 

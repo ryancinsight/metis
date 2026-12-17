@@ -277,13 +277,15 @@ for that contract.
 
 ## 0.7, close input and presentation behavior
 
+- [x] [minor] **0.7.0** · Verify [keyed mounts](../adr/0065-keyed-component-ownership.md) and superseded browser calculations in [#703](https://github.com/ryancinsight/metis/issues/703) and [#718](https://github.com/ryancinsight/metis/issues/718).
+
 - [ ] [patch] For 0.7.2 and 0.7.3, rerun the [paired editing and glyph cases](../adr/0003-framework-conformance/rune.md#reproduced-gaps) in debug and release. Verify visible text and selection alongside semantic state. Retain installed IME checks.
 - [ ] [patch] For 0.7.6, check overscan at integer limits and compare the [mixed-height jump](../adr/0003-framework-conformance/rune.md#what-the-hosts-still-need) with prefix sums before both host journeys.
 - [ ] [patch] For 0.7.7, record semantic and pixel observations at the same controlled times. Check interruption, reduced motion and that no animation tick remains pending after settling.
 
 | Sprint | Backlog and packages | Acceptance | Implementation and verification |
 | --- | --- | --- | --- |
-| [ ] **0.7.0** | METIS-COMPONENT-001, METIS-INPUT-001 · frontend, platform, web | Record the component lifecycle decision and run one shared fixture in the software and DOM hosts. Preserve existing form behavior through state changes and subscription disposal. | Evaluate the `metis-frontend::reactive` subscription boundary and existing native/browser adapters. Exercise form and starter through mount/update/dispose and reject residual subscriptions. |
+| [x] **0.7.0** | METIS-COMPONENT-001, METIS-INPUT-001 · frontend, platform, web, starter | Record the component lifecycle decision and run one shared fixture in the software and DOM hosts. Preserve existing form behavior through state changes and subscription disposal. | Run [software and DOM scenarios](../../crates/metis-frontend/src/component/design.md#host-observations) and the [delayed exchange](../../scripts/browser_component_exchange.py). Check state, original DOM nodes, focus, subscription cleanup and rejection of late results. |
 | [ ] **0.7.1** | METIS-INPUT-001 · frontend, platform, web | Run shared disabled-control, pointer capture, drag/drop, wheel, keyboard accelerator, and focus-retention cases. Assert equal model results and actual hit geometry across applicable hosts. | Use the current focus traversal and control suites before revisiting #585. Add physical Tab wrap, disabled target and rerender/focus checks through the normal commands in both hosts. |
 | [ ] **0.7.2** | METIS-TEXT-001 · frontend, ui-lang, web | Check selection, caret/line geometry and text scaling for CJK, combining characters, emoji, mixed-direction text and fallback fonts on Chromium, Firefox and WebKit. | Use `scripts/browser_text_cross_engine.py` and the text-geometry runner. Record selected face, font size and exact selection/fixture identity with engine-specific geometry evidence. |
 | [ ] **0.7.3** | METIS-TEXT-001 · frontend, platform, app, webview-page | Exercise installed IME preedit, commit and cancel with exact text and selection. Include trusted clipboard, undo and recovery after focus changes. | Run `python_native_ime_capture.py` or the applicable installed host input fixture, with actual preedit/commit/cancel and native clipboard policy. Keep scripted DOM checks as separate evidence. |

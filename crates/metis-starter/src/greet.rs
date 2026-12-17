@@ -18,6 +18,23 @@ pub fn greet(name: &str) -> String {
     format!("Hello, {name}! You've been greeted from Rust!")
 }
 
+/// The starter form. A submitted name replaces the previous greeting.
+#[derive(Default, Debug, PartialEq, Eq)]
+pub struct Greeting(String);
+
+impl metis_frontend::component::Component for Greeting {
+    type Message = String;
+    type View<'a> = &'a str;
+
+    fn update(&mut self, name: String) {
+        self.0 = greet(&name);
+    }
+
+    fn view(&self) -> &str {
+        &self.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::greet;

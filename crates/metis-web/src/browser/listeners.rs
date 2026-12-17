@@ -83,14 +83,10 @@ pub(super) fn input_listener(
                 return;
             };
             let mut state = listener_state.borrow_mut();
-            let BrowserState {
-                inputs,
-                state: form_state,
-                ..
-            } = &mut *state;
-            controls::update_input(inputs, form_state, field, &value);
+            controls::update_input(&mut state.form, field, &value);
+            state.result_explorer.cancel_loading();
             if let Some(app) = listener_app.borrow_mut().as_mut() {
-                let inputs = &state.inputs;
+                let inputs = state.form.view().inputs;
                 app.set_inputs(
                     &inputs.patient_id,
                     inputs.weight_kg,
@@ -138,12 +134,11 @@ pub(super) fn apply_control_event(
     let checked = target.as_ref().and_then(WebElement::checked);
     let value = event.value();
     let mut state = state.borrow_mut();
-    let BrowserState {
-        controls,
-        state: form_state,
-        ..
-    } = &mut *state;
-    controls::update_control(controls, form_state, field, checked, value.as_deref());
+    let BrowserState { controls, form, .. } = &mut *state;
+    controls::update_control(controls, form, field, checked, value.as_deref());
+    if matches!(form.view().state, metis_frontend::FormState::Failed(_)) {
+        state.result_explorer.cancel_loading();
+    }
     if let Err(error) = view::render(document, &mut state) {
         view::set_mount_error(document, &error);
     }

@@ -6,6 +6,10 @@ The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failur
 [#695](https://github.com/ryancinsight/metis/issues/695) maps 5,497 extra scalars per weight. The native field for 東京 and 大阪 now differs at 275 pixels in both profiles. Unmapped characters can still share a box.
 [#697](https://github.com/ryancinsight/metis/issues/697) tracks host projection, shaping, composition and installed input qualification.
 
+## Component ownership [minor]
+
+[ADR 0065](docs/adr/0065-keyed-component-ownership.md) defines [#703](https://github.com/ryancinsight/metis/issues/703) for the two host projections. In [#718](https://github.com/ryancinsight/metis/issues/718) at `dead845b`, editing 72.5 to 80 kg left 0.543750 mL/hr from the old capture beside 80 kg. The [real browser probe](scripts/browser_component_exchange.py) requires no stale result, event or explorer row, then 0.600000 mL/hr on resubmission and an empty remount. This synthetic case tests UI ownership. [Virtual lists](https://github.com/ryancinsight/metis/issues/708) remain separate.
+
 ## Windows UI Automation and package checks [patch]
 
 The [WebView2 job](https://github.com/ryancinsight/metis/actions/runs/50126061629) exceeded 20 seconds on three attempts at `a113d355`. The same tree passed on the PR. The old logs cannot isolate the delay.

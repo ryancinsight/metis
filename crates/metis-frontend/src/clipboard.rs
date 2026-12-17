@@ -39,7 +39,7 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// Returns rendering failures; copy failures remain in the status line.
     pub(crate) fn copy_result_to_clipboard(&mut self) -> Result<()> {
         let previous_status = self.command_status.clone();
-        let outcome = match &self.state {
+        let outcome = match self.state() {
             FormState::Success(response) => {
                 let sentence = result_text(response)?;
                 match self.request_clipboard_write(&sentence) {
