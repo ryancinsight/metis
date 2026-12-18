@@ -24,7 +24,7 @@ pub(crate) fn verify_event(
         event.name(),
         event.event_id().get(),
         received.audit_sequence_id,
-        received.rate_ml_hr,
-        received.drug_rate_mg_hr,
+        received.rate_ml_hr.value(),
+        received.drug_rate_mg_hr.value(),
     )))
 }
