@@ -195,12 +195,8 @@ fn apply(
     {
         let mut state = state.borrow_mut();
         if let Some(value) = command.theme_value() {
-            let BrowserState {
-                controls,
-                state: form_state,
-                ..
-            } = &mut *state;
-            controls::update_control(controls, form_state, ControlField::Theme, None, Some(value));
+            let BrowserState { controls, form, .. } = &mut *state;
+            controls::update_control(controls, form, ControlField::Theme, None, Some(value));
             view::element(document, "theme-mode")?.set_value(value)?;
         }
         state.commands.menu_open = false;

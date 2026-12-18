@@ -37,6 +37,17 @@ impl ResultExplorer {
         self.status = ExplorerStatus::Loading;
     }
 
+    /// Discards a superseded load without touching retained rows or selection.
+    pub fn cancel_loading(&mut self) {
+        if matches!(self.status, ExplorerStatus::Loading) {
+            self.status = if self.rows.is_empty() {
+                ExplorerStatus::Empty
+            } else {
+                ExplorerStatus::Ready
+            };
+        }
+    }
+
     /// Records a producer failure while retaining already valid rows.
     pub fn fail(&mut self, error: MetisError) {
         self.status = ExplorerStatus::Error(error);

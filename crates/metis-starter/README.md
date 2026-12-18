@@ -23,6 +23,10 @@ assert_eq!(
 );
 ```
 
+The `Greeting` component owns the displayed message and its mount holds the
+submit listener. Run `cargo test -p metis-starter --example ownership` from
+the workspace to exercise the same lifecycle as the clinical form.
+
 ## Run it
 
 Install the `metis` command and the WebAssembly prerequisites once:

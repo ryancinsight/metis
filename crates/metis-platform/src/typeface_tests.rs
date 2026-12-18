@@ -81,7 +81,7 @@ fn every_glyph_of_the_embedded_faces_decodes() {
 
 /// Rasterizes one glyph and returns its coverage total and flattened
 /// perimeter.
-fn rasterized_area(
+pub(super) fn rasterized_area(
     face: &Typeface<'_>,
     glyph: GlyphId,
     size: f64,
@@ -257,7 +257,7 @@ fn text_sizes_are_validated() {
 
 /// Darkness of black text on white: the alpha each pixel composited, in
 /// units of full coverage.
-fn darkness(fb: &Framebuffer) -> f64 {
+pub(super) fn darkness(fb: &Framebuffer) -> f64 {
     fb.pixels()
         .iter()
         .map(|packed| f64::from(255 - packed.to_be_bytes()[1]) / 255.0)

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] - Unreleased
+### Added
+- [minor] [Keyed component ownership](docs/adr/0065-keyed-component-ownership.md) preserves state, bindings and focus across reorder. The clinical form and starter share the typed update and view contract.
+
+### Fixed
+- [patch] Discard superseded browser results and events while draining the exchange so a subsequent submit can reuse the session ([#718](https://github.com/ryancinsight/metis/issues/718)). Reject [incomplete numeric captures](https://github.com/ryancinsight/metis/issues/719) and [retain the session after local encoding errors](https://github.com/ryancinsight/metis/issues/720).
+
 ## [0.6.1] - Unreleased (metis-cli)
 
 ### Fixed
@@ -48,6 +55,12 @@
   0.12 integer division and `abs` changes do not reach Métis output.
 
 ### Added
+
+- [minor] Share the panel's extended grapheme boundary through
+  `metis_platform::native::controls::last_grapheme_start`. In the native form,
+  Backspace removes the last cluster. Active composition protects committed
+  input and blocks submission. Moving focus away cancels the preview
+  ([#694](https://github.com/ryancinsight/metis/issues/694)).
 
 - [minor] Add single-line text inputs, dropdowns, radio groups and tabs
   to the native panel. Compose responsive rows, columns, grids and tab
@@ -121,6 +134,20 @@
 ## [0.5.1] - Unreleased
 
 ### Fixed
+
+- [patch] Batch Windows UI Automation reads, verify exact input and report
+  the last phase on timeout without echoing the encoded command
+  ([#701](https://github.com/ryancinsight/metis/issues/701)).
+
+- [patch] Render supported Japanese identifiers with embedded M PLUS 1p
+  in both weights. Align advances, clipping and pointer placement, preserve
+  flat curve coordinates and sweep active edges for nonzero winding.
+  Hash the original bytes of every embedded font in visual evidence
+  ([#695](https://github.com/ryancinsight/metis/issues/695)).
+
+- [patch] Bound virtual-list overscan even at `usize::MAX` and exclude
+  trailing empty rows when a viewport exceeds the content height
+  ([#696](https://github.com/ryancinsight/metis/issues/696)).
 
 - [patch] Reject exactly singular affine image placements and inverse overflow.
   Preserve nearest-neighbor texel boundaries for translated, clipped and

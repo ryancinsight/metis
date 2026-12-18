@@ -1,5 +1,22 @@
 # Open capability and evidence risks
 
+## Rune comparison [patch]
+
+The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failures on `875e913a` in both profiles. [#694](https://github.com/ryancinsight/metis/issues/694) protects preedit and deletes whole graphemes. [#696](https://github.com/ryancinsight/metis/issues/696) clips content and bounds overscan.
+[#695](https://github.com/ryancinsight/metis/issues/695) maps 5,497 extra scalars per weight. The native field for 東京 and 大阪 now differs at 275 pixels in both profiles. Unmapped characters can still share a box.
+[#697](https://github.com/ryancinsight/metis/issues/697) tracks host projection, shaping, composition and installed input qualification.
+
+## Component ownership [minor]
+
+[ADR 0065](docs/adr/0065-keyed-component-ownership.md) defines [#703](https://github.com/ryancinsight/metis/issues/703) for the two host projections. In [#718](https://github.com/ryancinsight/metis/issues/718) at `dead845b`, editing 72.5 to 80 kg left 0.543750 mL/hr from the old capture beside 80 kg. The [real browser probe](scripts/browser_component_exchange.py) requires no stale result, event or explorer row, then 0.600000 mL/hr on resubmission and an empty remount. The synthetic test also blocks [partial captures](https://github.com/ryancinsight/metis/issues/719) and preserves the client on [local rejection](https://github.com/ryancinsight/metis/issues/720). [Virtual lists](https://github.com/ryancinsight/metis/issues/708) remain separate.
+
+## Windows UI Automation and package checks [patch]
+
+The [WebView2 job](https://github.com/ryancinsight/metis/actions/runs/50126061629) exceeded 20 seconds on three attempts at `a113d355`. The same tree passed on the PR. The old logs cannot isolate the delay.
+[#701](https://github.com/ryancinsight/metis/issues/701) batches properties within one observation, refreshes after actions and records [phase timings](docs/VERIFICATION.md#windows-ui-automation-observations--2026-12-17). The outer limit remains 20 seconds.
+[#700](https://github.com/ryancinsight/metis/issues/700) blocks registry qualification. Both `875e913a` and `04de7f3` fail archive verification with E0277 in Mnemosyne arena 0.8.0. A fresh registry consumer fails too.
+The packaged arena requires memory-core 0.3.x, but backend 0.6.1 implements the 0.4.0 trait. Verify a compatible upstream graph before release.
+
 ## Windows gate tools [patch]
 
 A [cold Windows QUIC run](https://github.com/ryancinsight/metis/actions/runs/49101786433/job/151041341883) failed extracting cargo-binstall without unzip.
@@ -231,32 +248,16 @@ The 0.6.0 changes are available from Git until the separate release.
 
 ## Native forms
 
-[minor] 0.6.0, 2026-12-13. [PR #687](https://github.com/ryancinsight/metis/pull/687)
-adds [form controls](crates/metis-platform/src/native/controls/design.md) missing at
-`a21d6287` (E0432 and E0599). Stable horizontal scrolling keeps a stationary caret at
-byte 83 instead of selecting 76..83. Drag release works without intermediate moves.
+[minor] 0.6.0, 2026-12-13. [PR #687](https://github.com/ryancinsight/metis/pull/687) adds [form controls](crates/metis-platform/src/native/controls/design.md) missing at `a21d6287` (E0432 and E0599). Stable horizontal scrolling keeps a stationary caret at byte 83 instead of selecting 76..83. Drag release works without intermediate moves.
 
-Review at `1b02cc7b` reproduced four failures. A minimized panel lost focus and IME
-cancellation events, leaving a dropdown ready to commit or blocking typing after
-restore. Empty composition hid selected text. With one byte free, a two-byte preview
-let Backspace delete committed text. At `836dafbe` suspension clears transient state
-and retains focus-loss handling. Invalid previews keep the IME active. All 27 driver
-tests pass, including exact cancellation pixels, within 211 desktop platform tests.
+Review at `1b02cc7b` reproduced four failures. A minimized panel lost focus and IME cancellation events, leaving a dropdown ready to commit or blocking typing after restore. Empty composition hid selected text. With one byte free, a two-byte preview let Backspace delete committed text. At `836dafbe` suspension clears transient state and retains focus-loss handling. Invalid previews keep the IME active. All 27 driver tests pass, including exact cancellation pixels, within 211 desktop platform tests.
 
 ```sh
 cargo nextest run --locked -p metis-platform --no-default-features --features desktop
 cargo run --locked -p metis-platform --no-default-features --features desktop --example native_form -- --check-window
 ```
 
-The [first run](https://github.com/ryancinsight/metis/actions/runs/49075894257) passed
-AppKit, Win32, X11, Wayland, WebView2 and three browser engines. The non-WASM
-Unicode dependency rule and [#685](https://github.com/ryancinsight/metis/pull/685)
-archive fix resolved both build failures in [combined verification](https://github.com/ryancinsight/metis/actions/runs/49076335791).
-A Git consumer checked layout at 31 widths and four DPI levels and matched all
-1,474,560 form bytes. The original panel retained its RGBA SHA-256
-`648fdba4c352d67439ee2048417ff2d0fa791b4581c1aa688874fbaaad25a182`.
-Live sessions dispatch window-local events. System IME, screen readers, unlocked
-desktop captures, shared DOM lifecycle and release authorization remain separate.
+The [first run](https://github.com/ryancinsight/metis/actions/runs/49075894257) passed AppKit, Win32, X11, Wayland, WebView2 and three browser engines. The non-WASM Unicode dependency rule and [#685](https://github.com/ryancinsight/metis/pull/685) archive fix resolved both build failures in [combined verification](https://github.com/ryancinsight/metis/actions/runs/49076335791). A Git consumer checked layout at 31 widths and four DPI levels and matched all 1,474,560 form bytes. The original panel retained its RGBA SHA-256 `648fdba4c352d67439ee2048417ff2d0fa791b4581c1aa688874fbaaad25a182`. Live sessions dispatch window-local events. System IME, screen readers, unlocked desktop captures, shared DOM lifecycle and release authorization remain separate.
 
 ## Native controls
 

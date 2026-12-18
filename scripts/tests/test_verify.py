@@ -87,11 +87,12 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
     def test_native_driver_tracing_is_development_only(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"
-        for name in ("tracing", "tracing-subscriber"):
-            self.assertTrue(admits("metis-platform", name, crates_io, kind="dev"))
-            for kind in (None, "build"):
-                self.assertFalse(admits("metis-platform", name, crates_io, kind=kind))
-            self.assertFalse(admits("metis-platform", name, "registry+https://example.invalid", kind="dev"))
+        for package in ("metis-platform", "metis-starter"):
+            for name in ("tracing", "tracing-subscriber"):
+                self.assertTrue(admits(package, name, crates_io, kind="dev"))
+                for kind in (None, "build"):
+                    self.assertFalse(admits(package, name, crates_io, kind=kind))
+                self.assertFalse(admits(package, name, "registry+https://example.invalid", kind="dev"))
 
     def test_rust_browser_entries_own_only_the_wasm_start_abi_dependency(self):
         admits = self.verify["workspace"].registry_boundary
@@ -108,6 +109,15 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
                     )
                 )
         self.assertFalse(admits("metis-core", "wasm-bindgen", crates_io))
+
+    def test_published_aequitas_is_admitted_only_for_quantity_owners(self):
+        admits = self.verify["workspace"].registry_boundary
+        crates_io = "registry+https://github.com/rust-lang/crates.io-index"
+        for owner in ("metis-core", "metis-platform", "metis-web"):
+            with self.subTest(owner=owner):
+                self.assertTrue(admits(owner, "aequitas", crates_io))
+                self.assertFalse(admits(owner, "aequitas", "registry+https://example.invalid/index"))
+        self.assertFalse(admits("metis-frontend", "aequitas", crates_io))
 
     def test_published_eunomia_is_admitted_only_for_the_layout_owners(self):
         admits = self.verify["workspace"].registry_boundary

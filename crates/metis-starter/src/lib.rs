@@ -4,7 +4,7 @@
 
 mod greet;
 
-pub use greet::greet;
+pub use greet::{Greeting, greet};
 
 #[cfg(target_arch = "wasm32")]
 mod browser;

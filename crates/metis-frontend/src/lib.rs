@@ -5,6 +5,7 @@ pub mod app;
 pub mod async_app;
 mod clipboard;
 mod commands;
+pub mod component;
 mod document;
 mod focus;
 pub mod navigation;

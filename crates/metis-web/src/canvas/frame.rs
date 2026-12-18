@@ -169,7 +169,7 @@ pub trait CanvasFrame {
     /// [`RowSpacing::try_millimetres`] and [`ColumnSpacing::try_millimetres`],
     /// so the host never receives an invalid
     /// physical extent.
-    fn display_spacing_of(&self) -> Option<DisplaySpacing> {
+    fn display_spacing(&self) -> Option<DisplaySpacing> {
         None
     }
 }
@@ -209,7 +209,7 @@ mod tests {
         assert_eq!(fixture.width(), 2);
         assert_eq!(fixture.height(), 1);
         assert_eq!(fixture.rgba(), &[1; 8]);
-        assert_eq!(fixture.display_spacing_of(), None);
+        assert_eq!(fixture.display_spacing(), None);
     }
 
     #[test]

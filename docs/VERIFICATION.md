@@ -2640,6 +2640,27 @@ content and the cap at the available width, and fail when content sizing is
 removed. The submit label lands at x 337, centred in its 328-pixel content
 box.
 
+### Japanese identifier coverage — 2026-12-17
+
+For [#695](https://github.com/ryancinsight/metis/issues/695), the 800 × 600
+native driver sets each synthetic value in a fresh form and checks the model,
+accessibility tree, semantic value and rendered field. In debug and release,
+東京 and 大阪 differed at 0 pixels on `875e913a` and 275 with the
+[fallback](../crates/metis-platform/fonts/mplus/README.md). The Latin pair AB
+and CD differed at 158 on both builds. Each Latin frame matched its baseline
+byte for byte. The test requires differences inside the field.
+
+The two weights use independently derived fontTools 4.69.1 glyph IDs, widths
+and quadratic areas. For each weight 5,497 selected mappings decode and fit
+the primary metrics. Check mixed runs, clipping and pointer midpoint ties
+at 96 and 144 DPI. A reversed contour in 赤 exercises the winding rule
+against independent point sampling. Flat coordinates in 乭 remain exact.
+The sweep agrees with a full scan at shared vertices and adjacent floats.
+A local release comparison of 112 complete buffers across both weights and
+eight sizes from 1 to 1,024 px found zero changed bytes in 236,986,736.
+This evidence covers software rendering. Installed IME and assistive
+technology journeys remain open.
+
 ### Antialiased TrueType text — 2026-09-22
 
 The software renderer draws text from Atkinson Hyperlegible Regular and Bold
@@ -3014,6 +3035,36 @@ composites 512 randomized clipped rectangles over both transparent and opaque
 destinations, and every supported glyph at three scales, through both the span
 route and per-pixel `blend_pixel`, and asserts the framebuffers are equal. The
 change is therefore bit-identical, not an approximation traded for speed.
+
+### Windows UI Automation observations — 2026-12-17
+
+[Issue 701](https://github.com/ryancinsight/metis/issues/701) records three
+timeouts at the process limit. For the packaged WebView2 form, continue
+to require the initial value `demo`, the exact edit `A11Y-V03`, the live
+submit action and the terminal rate and audit text. Keep the 256-node
+bound. A [UI Automation cache request](https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/caching-in-ui-automation-clients)
+batches the five properties for each returned element. Discovery uses
+one observation for both controls and the tree. Full element references
+keep the action patterns live. After editing, rediscover the field and
+read its current value. After invoking, poll fresh status observations.
+
+[The observation script](../scripts/native_capture/windows/observe.ps1)
+runs as a file in `pwsh.exe` when installed, otherwise in the built-in
+`powershell.exe`. The trace identifies the selected engine in `uia.engine`.
+The driver sends the validated value over standard input and records
+`uia.process_elapsed_ms` around the whole subprocess call. This measurement
+includes OS process creation and teardown.
+`uia.phase_starts_ms` records monotone elapsed milliseconds from inside
+PowerShell for load, discovery, edit, submit, result and completion.
+Subtract adjacent offsets for phase durations. The parent enforces 20
+seconds for communication, including script startup and serialization.
+Discovery and post-edit
+polling each have an inner 15-second limit. Neither extends the outer
+deadline. A timeout exposes only the last recognized phase and timestamp,
+or reports the phase as unobserved when the temporary marker file lacks
+a complete entry.
+The real Windows job validates the controls. A pass cannot establish
+screen-reader speech or eliminate the possibility of future timeouts.
 
 ### Windows UI Automation action evidence — 2026-09-21
 

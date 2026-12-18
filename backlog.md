@@ -7,6 +7,7 @@
 - [x] [patch] Share the package file limit with the Linux archive reader and its standalone test build.
 - [x] [minor] Implement [Windows icons and opt-in signing](docs/manual/windows-identity.md) in the CLI. Verify the resource bytes and reject invalid certificate selectors.
 - [x] [patch] Decode every PNG before linking and let nonadvertised Start Menu shortcuts inherit the installed EXE artwork.
+- [ ] [patch] Recheck [#700](https://github.com/ryancinsight/metis/issues/700) after the Mnemosyne registry graph is compatible. Require both a verified platform archive and a clean published consumer.
 - [ ] [minor] Qualify custom Cargo runners and Cargo-provided DLL directories for branded Windows development launches.
 - [ ] [minor] Verify both Authenticode signatures on Windows with an authorized certificate. Keep trusted timestamps and public distribution separate.
 - [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
@@ -35,7 +36,9 @@
 - [x] [patch] Check [native-only Windows compilation](gap_audit.md#native-integration-review) with WebView2 disabled after combining the display-scale change with the desktop host.
 - [x] [patch] Pin [Hermes SIMD 0.11](gap_audit.md#native-controls) for clean native control consumers. Confirm its registry availability separately before release.
 - [x] [minor] Compose [native forms](crates/metis-platform/examples/native_form.rs) from text fields, dropdowns, radio groups, tab pages and responsive layouts. Preserve committed state across suspension and rejected IME updates. Retain the browser and embedded page routes. See [verification](gap_audit.md#native-forms).
-- [x] [minor] Compose [native controls](crates/metis-platform/src/native/controls/design.md) in the retained host. Verify input, focus, exact slider steps and redraws through the public driver. Track the shared DOM lifecycle separately in METIS-COMPONENT-001.
+- [x] [minor] Compose [native controls](crates/metis-platform/src/native/controls/design.md) in the retained host. Verify input, focus, exact slider steps and redraws through the public driver. See the component lifetime evidence below.
+- [x] [arch] METIS-COMPONENT-001 · [ADR 0065](docs/adr/0065-keyed-component-ownership.md) specifies [keyed ownership](https://github.com/ryancinsight/metis/issues/703). The [same scenarios](crates/metis-starter/examples/ownership/scenario.rs) run the clinical form and greeting on software and DOM hosts. An [edit during submission](https://github.com/ryancinsight/metis/issues/718) revokes publication while the page drains the authenticated exchange.
+- [ ] [minor] Apply stable keys to [virtual row projections](https://github.com/ryancinsight/metis/issues/708) under [METIS-LIST-002](#METIS-LIST-002) after settling overflow. The [remaining Rune issues](https://github.com/ryancinsight/metis/issues/697) track independent host qualifications.
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
 - [x] [minor] Present and step native framebuffer windows on AppKit, Win32, X11 and Wayland through the [desktop provider](crates/metis-platform/src/native/desktop/design.md). See [platform verification status](gap_audit.md#desktop-window-sessions).
 - [x] [major] Separate the [native-only executable](crates/metis-app/README.md#select-the-desktop-runtime) from the optional WebView2 runtime. Preserve the default Windows host and the browser service.
@@ -270,22 +273,25 @@ for the unreleased native controls.
 
 <a id="METIS-TEXT-001"></a>
 ## METIS-TEXT-001 — Text, selection and IME [minor]
-- Status: todo; priority: feature; owner: Metis input/presentation; last-update: 2026-09-22; dependencies: METIS-INPUT-001; risk: text corruption
+- Status: todo; priority: feature; owner: Metis input/presentation; last-update: 2026-12-17; dependencies: METIS-INPUT-001; risk: text corruption
 - milestone: M-input.
 - Scope: DOM text first; grapheme selection, composition/preedit/commit/cancel, clipboard/undo, wrapping, fallback fonts, bidi and text scaling. Custom renderer requires its own admitted text contract.
 - Acceptance: Unicode fixture strings/selection ranges and caret/line geometry match the contract; native IME exercised per OS, including CJK, combining marks, emoji and mixed-direction input.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), editing specimen with actual composition and committed captures, locale/font details and keyboard instructions.
+- [minor] [#694](https://github.com/ryancinsight/metis/issues/694) shares the native grapheme boundary and protects committed text during preedit. Retain each field's admission limits. Installed IME qualification remains open.
+- [patch] [#695](https://github.com/ryancinsight/metis/issues/695) distinguishes 東京 and 大阪 in the native form. Verify both weights and full and half-width advances with the [embedded face set](crates/metis-platform/fonts/mplus/README.md). Track shaping, missing scripts and caret geometry in [#697](https://github.com/ryancinsight/metis/issues/697).
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-text-001).
 - Lease discharged: `scripts/browser_text_geometry.py`, `scripts/browser_text_stability.py`, `scripts/browser_text_font.py`, `scripts/tests/test_browser_text_geometry.py`, `scripts/tests/test_browser_text_stability.py`, `docs/manual/browser.md`, `docs/VERIFICATION.md` and `backlog.md`.
 - Residuals: selected fallback-face identity, cross-engine and native bidi/line/font geometry, trusted clipboard contents/permissions, an installed CJK or other native IME journey and assistive-technology acceptance remain open.
 
 <a id="METIS-A11Y-001"></a>
 ## METIS-A11Y-001 — Accessible application interaction [minor]
-- Status: todo; priority: feature; owner: Metis host/UI; last-update: 2026-09-22; dependencies: METIS-INPUT-001; risk: inaccessible controls
+- Status: todo; priority: feature; owner: Metis host/UI; last-update: 2026-12-17; dependencies: METIS-INPUT-001; risk: inaccessible controls
 - milestone: M-input.
 - Scope: semantic DOM roles/names/states, focus/action mapping, announcements, reduced motion/high contrast/zoom; OS accessibility bridge for any custom UI path.
 - Acceptance: semantic tree identity/actions and keyboard-only completion pass; actual supported screen readers traverse and operate the application; document platform limits instead of claiming certification from tree presence.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), readable focus/contrast/zoom captures plus semantic/action and assistive-technology evidence.
+- [patch] [#701](https://github.com/ryancinsight/metis/issues/701) batches Windows UI Automation properties per observation and records action timings. Retain the real edit, submit and result assertions on Windows.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-a11y-001).
 - Residuals: supported screen-reader speech, host-specific forced-colors/reduced-motion acceptance and installed-client traversal remain open.
 
@@ -477,20 +483,21 @@ for the unreleased native controls.
 
 <a id="METIS-LIST-002"></a>
 ## METIS-LIST-002 — Scroll and project the virtualized window in both hosts [minor]
-- Status: todo; priority: feature; needs: none; ADR: 0055 (PR #484, not yet on main)
+- Status: todo; priority: feature; needs: none
 - milestone: M-input.
 - Outcome: a user scrolls a long list with the wheel and keyboard, and each host builds only the rows the window shows.
-- Scope: a scroll container and offset policy in the DOM projection (`metis-frontend::list`), the software host's list paint, and its visual capture. The overflow declaration needs its admitted-style decision in [ADR 0013](docs/adr/0013-strict-style-contract.md) first.
+- Scope: connect the [extent index](crates/metis-ui-lang/src/layout/virtual_list.rs) to a shared keyed window, DOM spacers and software paint. The overflow declaration needs its admitted-style decision in [ADR 0013](docs/adr/0013-strict-style-contract.md) first.
 - Acceptance: at each offset the built rows and spacers equal the fresh-list oracle; one wheel step moves the window by the scrolled extent; a 10,000-row capture is inspected before it enters the manual.
 - basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
-- next: decide whether `overflow` enters the admitted CSS subset, then add the scroll container with its offset tests.
+- [patch] [#696](https://github.com/ryancinsight/metis/issues/696) bounds overscan before addition and excludes trailing empty rows from the visible interval. Keep the [prefix comparisons](crates/metis-ui-lang/tests/presentation/virtual_list.rs) in both profiles.
+- [minor] Decide whether to admit `overflow`, then verify the [20,000-row jump](docs/adr/0003-framework-conformance/rune.md#what-the-hosts-still-need), focus and scroll anchors after prepend and resize. Measure key scans separately from row builds.
 
 <a id="METIS-LIST-003"></a>
 ## METIS-LIST-003 — Measure the changed-row rebuild before adding per-row updates [tightening]
 - Status: blocked; priority: tightening; needs: none; note: measurement closed the item
 - milestone: M-input.
 - Outcome: the `VirtualList` rebuild after a change is replaced by per-row Fenwick updates only if it measurably costs more than a frame.
-- Scope: `metis-ui-lang` layout `virtual_list` and `metis-frontend::list`; no production change before the measurement.
+- Scope: `metis-ui-lang` layout `virtual_list` and its future host projections under METIS-LIST-002. Measure before changing production code.
 - Acceptance: a controlled local benchmark (median with confidence interval, pinned 10⁵-row model, one change per query) records the rebuild cost; per-row updates land only when that cost exceeds the frame budget, and match the rebuild oracle.
 - basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
 - Measured (2026-10-23): `crates/metis-ui-lang/benches/virtual_list.rs` measures the pinned 10^5-row model of four repeating extents with criterion's 100 samples and 95% intervals — construction `VirtualList::variable` 113.21 µs (111.20–115.29), one changed row `set_extent` 5.96 ns (5.797–6.124), one window query 101.39 ns (98.06–104.66). A changed row is already a Fenwick update (`ExtentTree::set` walks O(log n) sums and `VirtualList::set_extent` delegates to it), so the rebuild this item anticipated does not exist: 5.96 ns is about 2.8 million times under a 16.67 ms frame, and even a full 10^5-row reconstruction is 0.7% of a frame. Per-row updates are therefore not warranted and none were added, which is this item's own acceptance condition. `VirtualList` has no production consumer yet — `METIS-LIST-002` wires it into a host — so these are a floor for that work, not a profile of a shipped path.
@@ -508,16 +515,6 @@ for the unreleased native controls.
 - Delivered (2026-10-22, overlay): `DisplayList` carries a sparse owner index — `command_owner`, `elements`, `element_id`, `element_transition`, `element_index`, `element_color`, `recolor` — populated only for elements whose style declares a transition and shared as an `Arc` between a layout and the frames copied from it, so an unchanged render requests exactly one vector whether or not the document animates (`render_allocations` passes for the authored form, which now declares one). `Transitions` in `metis-frontend` samples at the paint boundary, re-resolves each run from its authored id across a relayout, retargets an interruption from the sampled value, and damages only the recolor extent; `FrontendApp::{painted_display, set_now, set_motion_preference, next_tick, advance_transitions}` expose it, and a palette change settles in one frame instead of interpolating. `NativeApplication::next_tick` (default `None`) shortens the host wait to `min(wait, tick)` and `MotionPreference` gates the cadence. The authored `status-badge` declares `transition: color 150ms ease-out`, so a session change animates on the software host. `cargo test -p metis-ui-lang -p metis-frontend -p metis-platform -p metis-app` passes (154 + 68 + 164 + 56 unit, 13 integration, 29 doctests) and `cargo clippy --all-targets -- -D warnings` is clean.
 - Delivered (2026-10-23, capture): `capture_transition` steps the host clock through the declared 150 ms and writes the frame painted at 75 ms as `output/form-transition.png`; `scripts/visual.py` compares it pixel for pixel against `docs/manual/images/form-transition.png` as the `form-transition` asset, beside `image-placement`. The oracle is executable rather than a golden alone — both endpoints exact, every interior sample inside them and equal to neither, and no channel reversing or overshooting — with the samples in `output/form-transition-steps.json` (`0 → #9ae6b4`, `50 → #cbcdb3`, `75 → #dec2b3`, `100 → #eebab2`, `150 → #feb2b2`). The gate reports `status: passed` for ten captures, three probes and both assets. The figure is referenced from [Animated status color](docs/manual/applications.md#animated-status-color) and the authoring contract from [Animate a property](docs/manual/presentation.md#animate-a-property).
 - next: none — every acceptance criterion above is met. `METIS-PERF-IDLE-001` is still absent from this board; its delivered record lives in `docs/VERIFICATION.md`, and restoring or re-closing it is a separate board reconciliation.
-
-<a id="METIS-COMPONENT-001"></a>
-## METIS-COMPONENT-001 — General component lifecycle for application state and views [arch] [minor]
-- Status: todo; priority: architecture; needs: none
-- milestone: M-input.
-- Outcome: an application defines state, messages, update and view once; the clinical form and the starter page use that model instead of `FrontendApp`'s bespoke `FormInputs` path.
-- Scope: `metis-frontend` (`app`, `reactive`), `metis-platform::native::NativeApplication` and the browser host in `metis-web`.
-- Acceptance: an ADR chooses the seam (Iced 0.14's update/view model and Freya's hook state as comparators) and rejects the alternatives; the clinical form and the starter pass one shared component test set on the software and DOM hosts.
-- basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
-- next: claim the ADR number in the claim PR, then draft the ADR before the lifecycle slice.
 
 <a id="METIS-DOCS-ADR-001"></a>
 ## METIS-DOCS-ADR-001 — Compact the ADRs over their 150-line budget [patch]

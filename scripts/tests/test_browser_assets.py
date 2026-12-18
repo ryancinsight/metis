@@ -554,7 +554,7 @@ class BrowserAssetContractTests(unittest.TestCase):
         ):
             self.assertIn(fragment, controls)
         for fragment in (
-            'let request_busy = matches!(state.state, FormState::Pending);',
+            'let request_busy = matches!(state.form.view().state, FormState::Pending);',
             'set_attribute("aria-busy", busy_value)',
             'matches!(explorer.status(), ExplorerStatus::Loading)',
         ):
