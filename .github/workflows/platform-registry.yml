@@ -7,8 +7,7 @@ on:
       - 'Cargo.*'
       - 'crates/metis-platform/**'
       - 'crates/metis-core/**'
-  schedule:
-    - cron: "42 8 * * 5"
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

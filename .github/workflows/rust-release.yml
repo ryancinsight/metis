@@ -133,3 +133,11 @@ jobs:
       id-token: write # OIDC trusted publishing; no stored registry token
     with:
       rust-toolchain: "1.97.0"
+
+  qualify-platform:
+    name: Verify published platform
+    needs: publish-pending
+    if: needs.publish-pending.result == 'success'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/platform-registry.yml
