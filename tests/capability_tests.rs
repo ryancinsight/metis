@@ -35,33 +35,89 @@ fn test_capability_issuance_and_verification() {
     assert_eq!(proof.token_id(), 1001);
 }
 
-#[test]
-fn test_tampered_token_rejection() {
-    let principal = [0x12; 16];
-    let now = 1_700_000_000;
-    let mut token = CapabilityToken::issue(
+fn sample_token(now: u64, duration_secs: u64) -> CapabilityToken {
+    CapabilityToken::issue(
         1002,
-        principal,
+        [0x12; 16],
         CapabilityScope::SUBMIT_CALCULATION,
         now,
-        3600,
-        1,
+        duration_secs,
+        77,
         &MASTER_KEY,
-    );
+    )
+}
 
-    // Tamper with scope (escalation attempt to SYSTEM_ADMIN)
-    token.scope = CapabilityScope::SYSTEM_ADMIN;
-    let err = token
-        .verify(CapabilityScope::SYSTEM_ADMIN, now + 10, &MASTER_KEY)
-        .expect_err("invalid input must be rejected");
+type TokenMutator = fn(&mut CapabilityToken);
+
+#[test]
+fn test_tampered_token_rejection() {
+    let now = 1_700_000_000;
+    let cases: &[(&str, TokenMutator, CapabilityScope)] = &[
+        (
+            "token_id",
+            |token| token.token_id ^= 1,
+            CapabilityScope::SUBMIT_CALCULATION,
+        ),
+        (
+            "principal_id",
+            |token| token.principal_id[0] ^= 0xFF,
+            CapabilityScope::SUBMIT_CALCULATION,
+        ),
+        (
+            "scope",
+            |token| token.scope = CapabilityScope::SYSTEM_ADMIN,
+            CapabilityScope::SYSTEM_ADMIN,
+        ),
+        (
+            "issued_at_secs",
+            |token| token.issued_at_secs += 1,
+            CapabilityScope::SUBMIT_CALCULATION,
+        ),
+        (
+            "expires_at_secs",
+            |token| token.expires_at_secs += 1,
+            CapabilityScope::SUBMIT_CALCULATION,
+        ),
+        (
+            "nonce",
+            |token| token.nonce ^= 1,
+            CapabilityScope::SUBMIT_CALCULATION,
+        ),
+        (
+            "signature",
+            |token| token.signature[0] ^= 0x01,
+            CapabilityScope::SUBMIT_CALCULATION,
+        ),
+    ];
+
+    for (field, mutate, required_scope) in cases {
+        let mut token = sample_token(now, 3600);
+        mutate(&mut token);
+        let err = token
+            .verify(*required_scope, now + 10, &MASTER_KEY)
+            .expect_err("tampered field must fail MAC verification");
+        assert_eq!(
+            err.code,
+            ErrorCode::InvalidCapabilitySignature,
+            "mutating {field} must invalidate the MAC"
+        );
+    }
+
+    // Attempting to extend an expired token past `now` must fail MAC verification, not pass.
+    let mut expired = sample_token(now, 60);
+    expired.expires_at_secs = now + 3600;
+    let err = expired
+        .verify(CapabilityScope::SUBMIT_CALCULATION, now + 120, &MASTER_KEY)
+        .expect_err("extending expires_at_secs must fail MAC verification");
     assert_eq!(err.code, ErrorCode::InvalidCapabilitySignature);
 
-    // Tamper with principal ID
-    token.principal_id[0] ^= 0xFF;
-    let err2 = token
-        .verify(CapabilityScope::SUBMIT_CALCULATION, now + 10, &MASTER_KEY)
-        .expect_err("invalid input must be rejected");
-    assert_eq!(err2.code, ErrorCode::InvalidCapabilitySignature);
+    // Verification with a different master key must fail MAC verification.
+    let wrong_key = [0xA5; 32];
+    let valid = sample_token(now, 3600);
+    let err = valid
+        .verify(CapabilityScope::SUBMIT_CALCULATION, now + 10, &wrong_key)
+        .expect_err("wrong key must fail MAC verification");
+    assert_eq!(err.code, ErrorCode::InvalidCapabilitySignature);
 }
 
 #[test]

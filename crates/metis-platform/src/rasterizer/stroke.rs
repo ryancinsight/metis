@@ -95,6 +95,7 @@ pub fn draw_polyline(
     let Some((min_x, max_x, min_y, max_y)) = stroke_bounds(fb, points, width, join) else {
         return;
     };
+    let simplified = collapse_consecutive_duplicates(points);
     let radius = f64::from(width.get()) / 2.0;
     let geometry = StrokeGeometry {
         radius,
@@ -104,11 +105,21 @@ pub fn draw_polyline(
     };
     for y in min_y..=max_y {
         for x in min_x..=max_x {
-            if polyline_contains(f64::from(x), f64::from(y), points, geometry) {
+            if polyline_contains(f64::from(x), f64::from(y), &simplified, geometry) {
                 fb.blend_pixel(x, y, color);
             }
         }
     }
+}
+
+fn collapse_consecutive_duplicates(points: &[(i32, i32)]) -> Vec<(i32, i32)> {
+    let mut simplified = Vec::with_capacity(points.len());
+    for &point in points {
+        if simplified.last().copied() != Some(point) {
+            simplified.push(point);
+        }
+    }
+    simplified
 }
 
 /// The device pixels [`draw_polyline`] can change, or `None` without points.
@@ -187,28 +198,55 @@ fn stroke_bounds(
     ))
 }
 
+fn next_distinct(
+    points: &[(i32, i32)],
+    mut index: usize,
+    value: (i32, i32),
+) -> Option<(usize, (i32, i32))> {
+    while let Some(&candidate) = points.get(index) {
+        if candidate != value {
+            return Some((index, candidate));
+        }
+        index += 1;
+    }
+    None
+}
+
 fn polyline_contains(x: f64, y: f64, points: &[(i32, i32)], geometry: StrokeGeometry) -> bool {
-    if points.len() == 1 {
+    let Some(&first) = points.first() else {
+        return false;
+    };
+    let Some((second_index, mut current)) = next_distinct(points, 1, first) else {
         return endpoint_contains(
             x,
             y,
-            f64::from(points[0].0),
-            f64::from(points[0].1),
+            f64::from(first.0),
+            f64::from(first.1),
             (0.0, 0.0),
             geometry,
             true,
         );
-    }
-    for (index, segment) in points.windows(2).enumerate() {
-        let start_cap = index == 0;
-        let end_cap = index + 2 == points.len();
-        if segment_contains(x, y, segment[0], segment[1], geometry, start_cap, end_cap) {
+    };
+    let mut previous = first;
+    let mut cursor = second_index + 1;
+    let mut start_cap = true;
+    loop {
+        let next = next_distinct(points, cursor, current);
+        let end_cap = next.is_none();
+        if segment_contains(x, y, previous, current, geometry, start_cap, end_cap) {
             return true;
         }
+        let Some((next_index, after)) = next else {
+            return false;
+        };
+        if join_contains(x, y, previous, current, after, geometry) {
+            return true;
+        }
+        previous = current;
+        current = after;
+        cursor = next_index + 1;
+        start_cap = false;
     }
-    points
-        .windows(3)
-        .any(|vertex| join_contains(x, y, vertex[0], vertex[1], vertex[2], geometry))
 }
 
 fn segment_contains(
