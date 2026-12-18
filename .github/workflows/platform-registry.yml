@@ -1,0 +1,36 @@
+name: Platform package and registry
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/platform-registry.yml'
+      - 'scripts/qualify_platform.py'
+      - 'Cargo.*'
+      - 'crates/metis-platform/**'
+      - 'crates/metis-core/**'
+  workflow_run:
+    workflows: ['Crates.io Release']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        mode: ${{ fromJSON(github.event_name == 'pull_request' && '["candidate"]' || '["package","default","desktop","pair","arenas"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13'
+      - run: rustup toolchain install 1.97.0 --profile minimal
+      - run: python scripts/qualify_platform.py ${{ matrix.mode }}
