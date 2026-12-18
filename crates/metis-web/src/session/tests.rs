@@ -3,6 +3,7 @@ use super::{finish_exchange, verify_event};
 use metis_core::{
     ErrorCode,
     protocol::{ClinicalCalcResponsePayload, MessageType, RemoteEventPayload},
+    units::{MilligramsPerHour, MillilitersPerHour},
 };
 use metis_frontend::FormState;
 use metis_ipc::{IpcTransport, MemoryTransport};
@@ -18,8 +19,8 @@ fn only_a_verified_result_returns_the_endpoint_to_the_shared_slot() {
     let _case = tracing::info_span!("clinical_exchange").entered();
     let response = ClinicalCalcResponsePayload {
         audit_sequence_id: 7,
-        rate_ml_hr: 0.6,
-        drug_rate_mg_hr: 2.4,
+        rate_ml_hr: MillilitersPerHour::new(0.6),
+        drug_rate_mg_hr: MilligramsPerHour::new(2.4),
         is_pediatric: false,
         result_signature: [0x35; 32],
     };
