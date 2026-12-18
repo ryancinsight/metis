@@ -1,16 +1,13 @@
 //! Event-driven browser form state and bounded asynchronous requests.
 
+use crate::component::{ClinicalForm, Component, FormMessage};
 use crate::{FormInputs, FormState};
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_core::protocol::{
-    CapabilityCatalogPayload, ClinicalCalcRequestPayload, ClinicalCalcResponsePayload,
-    ErrorResponsePayload, FragmentAction, FragmentPatchSet, MessageType, PluginInvocationPayload,
-    RemoteEventPayload, TargetCapabilityPayload,
+    CapabilityCatalogPayload, FragmentAction, FragmentPatchSet, MessageType,
+    PluginInvocationPayload, RemoteEventPayload, TargetCapabilityPayload,
 };
-use metis_core::units::{
-    DrugConcentration, MicrogramsPerKilogramMinute, PatientMass, drug_concentration_mg_per_ml,
-    patient_mass_kg,
-};
+use metis_core::units::{DrugConcentration, MicrogramsPerKilogramMinute, PatientMass};
 use metis_ipc::async_client::AsyncIpcClient;
 use metis_ipc::client::{
     CapabilityError, HandshakeError, PluginInvocationError, TargetCapabilityError,
@@ -23,8 +20,7 @@ pub struct AsyncFrontendApp<T> {
     client: Option<AsyncIpcClient<T>>,
     capabilities: Option<CapabilityCatalogPayload>,
     target_capabilities: Option<TargetCapabilityPayload>,
-    inputs: FormInputs,
-    state: FormState,
+    form: ClinicalForm,
 }
 
 impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
@@ -37,26 +33,20 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
             client: Some(AsyncIpcClient::new(transport, request_timeout)?),
             capabilities: None,
             target_capabilities: None,
-            inputs: FormInputs::new(
-                "PT-9042-ALPHA",
-                patient_mass_kg(72.5),
-                drug_concentration_mg_per_ml(4.0),
-                MicrogramsPerKilogramMinute::new(0.5),
-            ),
-            state: FormState::Idle,
+            form: ClinicalForm::default(),
         })
     }
 
     /// Returns the outcome associated with the current inputs.
     #[must_use]
     pub const fn state(&self) -> &FormState {
-        &self.state
+        self.form.state()
     }
 
     /// Returns the exact values captured from browser controls.
     #[must_use]
     pub const fn inputs(&self) -> &FormInputs {
-        &self.inputs
+        self.form.inputs()
     }
 
     /// Returns the capability catalog acquired during initialization.
@@ -82,7 +72,7 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
         process_id: u32,
         principal: [u8; 16],
     ) -> std::result::Result<(), HandshakeError> {
-        self.state = FormState::Pending;
+        self.form.update(FormMessage::Outcome(FormState::Pending));
         let outcome =
             match self.client.as_mut() {
                 Some(client) => {
@@ -119,14 +109,17 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
             Ok((_, catalog, target)) => {
                 self.capabilities = Some(catalog);
                 self.target_capabilities = Some(target);
-                self.state = FormState::Idle;
+                self.form.update(FormMessage::Outcome(FormState::Idle));
                 Ok(())
             }
             Err(error) => {
                 self.client = None;
                 self.capabilities = None;
                 self.target_capabilities = None;
-                self.state = FormState::SessionFailed(error.clone());
+                self.form
+                    .update(FormMessage::Outcome(FormState::SessionFailed(
+                        error.clone(),
+                    )));
                 Err(error)
             }
         }
@@ -140,8 +133,12 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
         concentration: DrugConcentration,
         dose: MicrogramsPerKilogramMinute,
     ) {
-        self.inputs = FormInputs::new(patient_id, weight, concentration, dose);
-        self.state = FormState::Idle;
+        self.form.update(FormMessage::Inputs(FormInputs::new(
+            patient_id,
+            weight,
+            concentration,
+            dose,
+        )));
     }
 
     /// Cancels all requests left outstanding by a dropped browser task.
@@ -155,7 +152,7 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
             .as_mut()
             .map_or(0, AsyncIpcClient::cancel_all_requests);
         if cancelled != 0 {
-            self.state = FormState::Idle;
+            self.form.update(FormMessage::Outcome(FormState::Idle));
         }
         cancelled
     }
@@ -167,26 +164,28 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
     /// the application when its outcome is uncertain; the exact cause remains
     /// in [`Self::state`].
     pub async fn submit_calculation(&mut self) -> Result<()> {
-        self.state = FormState::Pending;
+        self.form.update(FormMessage::Outcome(FormState::Pending));
         let payload = match self.request_payload() {
             Ok(payload) => payload,
             Err(error) => {
-                self.state = if self.client.is_none() {
-                    FormState::Disconnected(error.clone())
-                } else {
-                    FormState::Failed(error.clone())
-                };
+                self.form
+                    .update(FormMessage::Outcome(if self.client.is_none() {
+                        FormState::Disconnected(error.clone())
+                    } else {
+                        FormState::Failed(error.clone())
+                    }));
                 return Err(error);
             }
         };
         match self.exchange(&payload).await {
             Ok(state) => {
-                self.state = state;
+                self.form.update(FormMessage::Outcome(state));
                 Ok(())
             }
             Err(error) => {
                 self.client = None;
-                self.state = FormState::Disconnected(error.clone());
+                self.form
+                    .update(FormMessage::Outcome(FormState::Disconnected(error.clone())));
                 Err(error)
             }
         }
@@ -255,20 +254,7 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
 
     fn request_payload(&self) -> Result<Vec<u8>> {
         let client = self.client.as_ref().ok_or_else(Self::closed)?;
-        let token = client.active_token().cloned().ok_or_else(|| {
-            MetisError::capability(
-                ErrorCode::MissingCapability,
-                "Establish a session before submitting",
-            )
-        })?;
-        ClinicalCalcRequestPayload {
-            token,
-            patient_id: self.inputs.patient_id.clone(),
-            weight_kg: self.inputs.weight_kg,
-            concentration_mg_ml: self.inputs.concentration_mg_ml,
-            target_dose_mcg_kg_min: self.inputs.target_dose_mcg_kg_min,
-        }
-        .encode()
+        self.form.encode_request(client.active_token())
     }
 
     async fn exchange(&mut self, payload: &[u8]) -> Result<FormState> {
@@ -276,18 +262,7 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
         let (kind, response) = client
             .send_and_recv(MessageType::ClinicalCalcReq, payload)
             .await?;
-        match kind {
-            MessageType::ClinicalCalcResp => {
-                ClinicalCalcResponsePayload::decode(&response).map(FormState::Success)
-            }
-            MessageType::ErrorResp => {
-                ErrorResponsePayload::decode(&response).map(FormState::Rejected)
-            }
-            other => Err(MetisError::protocol(
-                ErrorCode::UnexpectedMessageType,
-                format!("Unexpected response type: {other:?}"),
-            )),
-        }
+        FormState::correlated(kind, &response)
     }
 }
 
@@ -295,6 +270,7 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
 mod tests {
     use super::*;
     use metis_core::protocol::FrameHeader;
+    use metis_core::units::{drug_concentration_mg_per_ml, patient_mass_kg};
     use std::future::{Future, ready};
     use std::pin::Pin;
     use std::task::{Context, Poll, Waker};
@@ -395,7 +371,7 @@ mod tests {
     fn cancelling_a_dropped_request_returns_the_form_to_idle() {
         let mut app =
             AsyncFrontendApp::new(OpenTransport, Duration::from_secs(1)).expect("positive timeout");
-        app.state = FormState::Pending;
+        app.form.update(FormMessage::Outcome(FormState::Pending));
         app.client
             .as_mut()
             .expect("client")

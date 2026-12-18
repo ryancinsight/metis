@@ -4,7 +4,8 @@
 //! navigation, reads the name and writes the greeting. The generated module
 //! loader invokes [`start`] as part of WebAssembly initialization.
 
-use crate::greet;
+use crate::Greeting;
+use metis_frontend::component::Mounted;
 use moirai_pal::wasm::{WebDocument, WebElement, WebEventListener};
 use std::cell::RefCell;
 use std::io;
@@ -13,9 +14,11 @@ const FORM: &str = "greet-form";
 const INPUT: &str = "greet-input";
 const MESSAGE: &str = "greet-msg";
 
+type MountedGreeting = Mounted<Greeting, WebEventListener>;
+
 thread_local! {
     /// The submit listener; dropping it would detach the handler.
-    static SUBMIT: RefCell<Option<WebEventListener>> = const { RefCell::new(None) };
+    static SUBMIT: RefCell<Option<MountedGreeting>> = const { RefCell::new(None) };
 }
 
 /// Starts the page and marks the form `data-metis-ready` once Rust owns submission.
@@ -40,15 +43,20 @@ fn bind() -> io::Result<()> {
                 input.value().ok_or_else(|| {
                     io::Error::new(io::ErrorKind::InvalidInput, "#greet-input is not an input")
                 })
-            })
-            .map(|name| greet(&name));
+            });
         match greeting {
-            Ok(greeting) => show(&greeting),
+            Ok(name) => SUBMIT.with_borrow_mut(|slot| {
+                if let Some(model) = slot {
+                    model.update(name);
+                    show(model.view());
+                }
+            }),
             Err(error) => show(&format!("The name could not be read: {error}")),
         }
     })?;
-    SUBMIT.with_borrow_mut(|slot| *slot = Some(listener));
-    form.set_attribute("data-metis-ready", "true")
+    form.set_attribute("data-metis-ready", "true")?;
+    SUBMIT.with_borrow_mut(|slot| *slot = Some(Mounted::new(Greeting::default(), listener)));
+    Ok(())
 }
 
 fn element(document: &WebDocument, id: &str) -> io::Result<WebElement> {

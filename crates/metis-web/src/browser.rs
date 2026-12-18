@@ -10,8 +10,6 @@ mod commands;
 mod config;
 #[path = "browser/dialog.rs"]
 mod dialog;
-#[path = "browser/events.rs"]
-mod events;
 #[path = "browser/explorer.rs"]
 mod explorer;
 #[path = "browser/file_drop.rs"]
@@ -46,7 +44,10 @@ use crate::epoch::{Epoch, Generation};
 use crate::fragment;
 use crate::session::connect_failure_state;
 use file_drop::Transfer;
-use metis_frontend::{AsyncFrontendApp, FormInputs, FormState};
+use metis_frontend::{
+    AsyncFrontendApp,
+    component::{ClinicalForm, Mounted},
+};
 use metis_ipc::BrowserWebSocketTransport;
 use moirai_pal::wasm::{LocalTaskHandle, WebDocument, WebEventListener};
 use std::cell::RefCell;
@@ -56,8 +57,8 @@ use std::rc::Rc;
 pub use shell::{metis_browser_start, metis_browser_stop};
 
 struct BrowserState {
-    inputs: FormInputs,
-    state: FormState,
+    form: Mounted<ClinicalForm>,
+    capture_valid: bool,
     bridge: BridgeStatus,
     capabilities: String,
     plugins: String,
@@ -76,8 +77,8 @@ struct BrowserState {
 impl Default for BrowserState {
     fn default() -> Self {
         Self {
-            inputs: FormInputs::new("PT-9042-ALPHA", 72.5, 4.0, 0.5),
-            state: FormState::Idle,
+            form: Mounted::new(ClinicalForm::default(), ()),
+            capture_valid: true,
             bridge: BridgeStatus::Disabled,
             capabilities: "Host capabilities: unavailable".to_owned(),
             plugins: view::plugin_summary(),
@@ -99,6 +100,7 @@ impl Default for BrowserState {
 enum BridgeStatus {
     Disabled,
     Connecting,
+    Submitting,
     Ready,
 }
 

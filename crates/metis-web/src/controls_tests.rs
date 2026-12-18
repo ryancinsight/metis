@@ -1,11 +1,15 @@
 use super::{
-    ControlField, ControlState, DisplayUnit, FormInputs, FormState, InputField, ResultDetail,
-    ScalePercent, Theme, change_control_field, input_control_field, input_field, update_control,
+    ControlField, ControlState, DisplayUnit, FormState, InputField, ResultDetail, ScalePercent,
+    Theme, change_control_field, input_control_field, input_field, update_control,
 };
 use metis_core::protocol::ClinicalCalcResponsePayload;
 use metis_core::units::{
     MicrogramsPerKilogramMinute, MilligramsPerHour, MillilitersPerHour,
     drug_concentration_mg_per_ml, kilograms, milligrams_per_millilitre, patient_mass_kg,
+};
+use metis_frontend::{
+    FormInputs,
+    component::{ClinicalForm, FormMessage, Mounted},
 };
 
 #[test]
@@ -106,7 +110,8 @@ fn view_control_updates_preserve_a_backend_result() {
         result_signature: [0; 32],
     };
     let mut controls = ControlState::default();
-    let mut state = FormState::Success(response.clone());
+    let mut state = Mounted::new(ClinicalForm::default(), ());
+    state.update(FormMessage::Outcome(FormState::Success(response.clone())));
 
     update_control(
         &mut controls,
@@ -137,7 +142,7 @@ fn view_control_updates_preserve_a_backend_result() {
         Some("audit"),
     );
 
-    assert_eq!(state, FormState::Success(response));
+    assert_eq!(state.view().state, &FormState::Success(response));
     assert!(!controls.show_events());
     assert_eq!(controls.display_unit(), DisplayUnit::DrugMass);
     assert_eq!(controls.scale().value(), 120);
@@ -154,42 +159,42 @@ fn view_control_updates_preserve_a_backend_result() {
 
 #[test]
 fn numeric_input_update_rejects_non_finite_values() {
-    let mut inputs = FormInputs::new(
+    let mut state = Mounted::new(ClinicalForm::default(), ());
+    state.update(FormMessage::Inputs(FormInputs::new(
         "PT-1",
         patient_mass_kg(70.0),
         drug_concentration_mg_per_ml(4.0),
         MicrogramsPerKilogramMinute::new(0.5),
+    )));
+    state.update(super::capture("PT-1".into(), "NaN", "4", "0.5"));
+    assert!(matches!(state.view().state, FormState::Failed(_)));
+    assert_eq!(
+        kilograms(state.view().inputs.weight_kg).to_bits(),
+        70.0_f64.to_bits()
     );
-    let mut state = FormState::Idle;
-    super::update_input(&mut inputs, &mut state, super::InputField::Weight, "NaN");
-    assert!(matches!(state, FormState::Failed(_)));
-    assert_eq!(kilograms(inputs.weight_kg).to_bits(), 70.0_f64.to_bits());
 }
 
 #[test]
 fn numeric_input_update_preserves_each_declared_field() {
-    let mut inputs = FormInputs::new(
+    let mut state = Mounted::new(ClinicalForm::default(), ());
+    state.update(FormMessage::Inputs(FormInputs::new(
         "PT-1",
         patient_mass_kg(70.0),
         drug_concentration_mg_per_ml(4.0),
         MicrogramsPerKilogramMinute::new(0.5),
-    );
-    let mut state = FormState::Idle;
-    super::update_input(&mut inputs, &mut state, super::InputField::Patient, "PT-2");
-    super::update_input(
-        &mut inputs,
-        &mut state,
-        super::InputField::Concentration,
-        "5.0",
-    );
-    super::update_input(&mut inputs, &mut state, super::InputField::Dose, "0.75");
-    assert_eq!(inputs.patient_id, "PT-2");
+    )));
+    state.update(super::capture("PT-2".into(), "70", "5.0", "0.75"));
     assert_eq!(
-        milligrams_per_millilitre(inputs.concentration_mg_ml).to_bits(),
+        kilograms(state.view().inputs.weight_kg).to_bits(),
+        70.0_f64.to_bits()
+    );
+    assert_eq!(state.view().inputs.patient_id, "PT-2");
+    assert_eq!(
+        milligrams_per_millilitre(state.view().inputs.concentration_mg_ml).to_bits(),
         5.0_f64.to_bits()
     );
     assert_eq!(
-        inputs.target_dose_mcg_kg_min.value().to_bits(),
+        state.view().inputs.target_dose_mcg_kg_min.value().to_bits(),
         0.75_f64.to_bits()
     );
 }

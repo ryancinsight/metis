@@ -34,7 +34,7 @@ pub(super) fn control_listeners(
     } = context;
     let root = view::element(document, "metis-app")?;
     let mut listeners = Vec::new();
-    listeners.push(input_listener(document, state, app, &root)?);
+    listeners.push(input_listener(document, state, &root)?);
     listeners.push(change_listener(document, state, &root)?);
     listeners.extend(commands::listeners(
         document,
@@ -64,39 +64,63 @@ pub(super) fn control_listeners(
     Ok(listeners)
 }
 
+/// Read a coherent live capture on both input and submit. Browser autofill
+/// and programmatic assignment need not deliver a separate input event.
+pub(super) fn capture(document: &WebDocument, state: &mut BrowserState) -> io::Result<bool> {
+    use controls::InputField;
+    let read = |field: InputField| {
+        view::element(document, field.id())?
+            .value()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, field.id()))
+    };
+    let snapshot = || -> io::Result<_> {
+        Ok(controls::capture(
+            read(InputField::Patient)?,
+            &read(InputField::Weight)?,
+            &read(InputField::Concentration)?,
+            &read(InputField::Dose)?,
+        ))
+    };
+    let message = match snapshot() {
+        Ok(message) => message,
+        Err(error) => {
+            state.capture_valid = false;
+            state.result_explorer.cancel_loading();
+            state
+                .form
+                .update(metis_frontend::component::FormMessage::Outcome(
+                    metis_frontend::FormState::Failed(metis_core::MetisError::protocol(
+                        metis_core::ErrorCode::MalformedPayload,
+                        "Unable to read the clinical form",
+                    )),
+                ));
+            view::render(document, state)?;
+            return Err(error);
+        }
+    };
+    state.capture_valid = matches!(message, metis_frontend::component::FormMessage::Inputs(_));
+    state.form.update(message);
+    state.result_explorer.cancel_loading();
+    Ok(state.capture_valid)
+}
+
 pub(super) fn input_listener(
     document: &WebDocument,
     state: &Rc<RefCell<BrowserState>>,
-    app: &Rc<RefCell<Option<AsyncFrontendApp<BrowserWebSocketTransport>>>>,
     root: &WebElement,
 ) -> io::Result<WebEventListener> {
     let listener_document = document.clone();
     let listener_state = Rc::clone(state);
-    let listener_app = Rc::clone(app);
     root.add_event_listener("input", move |event| {
         let Some(target) = event.target() else {
             return;
         };
         let id = target.id();
-        if let Some(field) = controls::input_field(&id) {
-            let Some(value) = event.value() else {
-                return;
-            };
+        if controls::input_field(&id).is_some() {
             let mut state = listener_state.borrow_mut();
-            let BrowserState {
-                inputs,
-                state: form_state,
-                ..
-            } = &mut *state;
-            controls::update_input(inputs, form_state, field, &value);
-            if let Some(app) = listener_app.borrow_mut().as_mut() {
-                let inputs = &state.inputs;
-                app.set_inputs(
-                    &inputs.patient_id,
-                    inputs.weight_kg,
-                    inputs.concentration_mg_ml,
-                    inputs.target_dose_mcg_kg_min,
-                );
+            if let Err(error) = capture(&listener_document, &mut state) {
+                view::set_mount_error(&listener_document, &error);
+                return;
             }
             if let Err(error) = view::render(&listener_document, &mut state) {
                 view::set_mount_error(&listener_document, &error);
@@ -138,12 +162,11 @@ pub(super) fn apply_control_event(
     let checked = target.as_ref().and_then(WebElement::checked);
     let value = event.value();
     let mut state = state.borrow_mut();
-    let BrowserState {
-        controls,
-        state: form_state,
-        ..
-    } = &mut *state;
-    controls::update_control(controls, form_state, field, checked, value.as_deref());
+    let BrowserState { controls, form, .. } = &mut *state;
+    controls::update_control(controls, form, field, checked, value.as_deref());
+    if matches!(form.view().state, metis_frontend::FormState::Failed(_)) {
+        state.result_explorer.cancel_loading();
+    }
     if let Err(error) = view::render(document, &mut state) {
         view::set_mount_error(document, &error);
     }

@@ -241,7 +241,7 @@ def source_state(metadata, configs):
                 inputs.update(path for path in (directory / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts)
             if package["name"] == "metis-python":
                 inputs.add(directory / "pyproject.toml")
-    from visual import source_digest
+    from verification.visual_sources import source_digest
     return {str(path.resolve()): source_digest(path) for path in sorted(inputs)}
 
 def run_gate():
@@ -254,7 +254,8 @@ def run_gate():
     arguments = parser.parse_args()
     evidence()
     # Import and configuration failures must invalidate the previous success too.
-    from visual import begin_run, source_digest
+    from visual import begin_run
+    from verification.visual_sources import source_digest
     run_nonce = begin_run(OUTPUT)
     TOOLCHAIN = tomllib.loads((ROOT / "rust-toolchain.toml").read_text(encoding="utf-8"))["toolchain"]["channel"]
     BASELINE = resolution()

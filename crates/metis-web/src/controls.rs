@@ -1,6 +1,9 @@
 use crate::Theme;
 use metis_core::error::{ErrorCode, MetisError};
-use metis_frontend::{FormInputs, FormState};
+use metis_frontend::{
+    FormInputs, FormState,
+    component::{ClinicalForm, FormMessage, Mounted},
+};
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) const BROWSER_MARKUP: &str = r#"
@@ -177,48 +180,47 @@ pub(crate) enum InputField {
     Dose,
 }
 
-pub(crate) fn input_field(id: &str) -> Option<InputField> {
-    match id {
-        "patient-id" => Some(InputField::Patient),
-        "weight-kg" => Some(InputField::Weight),
-        "concentration-mg-ml" => Some(InputField::Concentration),
-        "target-dose" => Some(InputField::Dose),
-        _ => None,
+impl InputField {
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            Self::Patient => "patient-id",
+            Self::Weight => "weight-kg",
+            Self::Concentration => "concentration-mg-ml",
+            Self::Dose => "target-dose",
+        }
     }
 }
 
-pub(crate) fn update_input(
-    inputs: &mut FormInputs,
-    form_state: &mut FormState,
-    field: InputField,
-    value: &str,
-) {
-    match field {
-        InputField::Patient => value.clone_into(&mut inputs.patient_id),
-        InputField::Weight => {
-            let Some(value) = parse_finite(value) else {
-                *form_state = invalid_input("weight");
-                return;
-            };
-            inputs.weight_kg = metis_core::units::patient_mass_kg(value);
-        }
-        InputField::Concentration => {
-            let Some(value) = parse_finite(value) else {
-                *form_state = invalid_input("concentration");
-                return;
-            };
-            inputs.concentration_mg_ml = metis_core::units::drug_concentration_mg_per_ml(value);
-        }
-        InputField::Dose => {
-            let Some(value) = parse_finite(value) else {
-                *form_state = invalid_input("dose");
-                return;
-            };
-            inputs.target_dose_mcg_kg_min =
-                metis_core::units::MicrogramsPerKilogramMinute::new(value);
-        }
-    }
-    *form_state = FormState::Idle;
+pub(crate) fn input_field(id: &str) -> Option<InputField> {
+    use InputField::{Concentration, Dose, Patient, Weight};
+    [Patient, Weight, Concentration, Dose]
+        .into_iter()
+        .find(|field| field.id() == id)
+}
+
+/// Commit only a complete capture. Reading every field prevents a successful
+/// edit elsewhere from admitting an old value for a blank numeric control.
+pub(crate) fn capture(
+    patient: String,
+    weight: &str,
+    concentration: &str,
+    dose: &str,
+) -> FormMessage {
+    let Some(weight) = parse_finite(weight) else {
+        return FormMessage::Outcome(invalid_input("weight"));
+    };
+    let Some(concentration) = parse_finite(concentration) else {
+        return FormMessage::Outcome(invalid_input("concentration"));
+    };
+    let Some(dose) = parse_finite(dose) else {
+        return FormMessage::Outcome(invalid_input("dose"));
+    };
+    FormMessage::Inputs(FormInputs::new(
+        patient,
+        metis_core::units::patient_mass_kg(weight),
+        metis_core::units::drug_concentration_mg_per_ml(concentration),
+        metis_core::units::MicrogramsPerKilogramMinute::new(dose),
+    ))
 }
 
 #[derive(Clone, Copy)]
@@ -426,13 +428,13 @@ impl ControlState {
 
 pub(crate) fn update_control(
     controls: &mut ControlState,
-    form_state: &mut FormState,
+    form: &mut Mounted<ClinicalForm>,
     field: ControlField,
     checked: Option<bool>,
     value: Option<&str>,
 ) {
     if !controls.apply(field, checked, value) {
-        *form_state = invalid_control(field.name());
+        form.update(FormMessage::Outcome(invalid_control(field.name())));
     }
 }
 

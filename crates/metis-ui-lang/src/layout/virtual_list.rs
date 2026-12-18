@@ -169,7 +169,8 @@ impl VirtualList {
     /// `offset`, widened by the overscan.
     #[must_use]
     pub fn window(&self, offset: u64, viewport: u32) -> VisibleWindow {
-        let offset = offset.min(self.max_offset(viewport));
+        let total = self.total_extent();
+        let offset = offset.min(total.saturating_sub(u64::from(viewport)));
         let len = self.len();
         let first = self.index_at(offset);
         if first >= len || viewport == 0 {
@@ -183,9 +184,14 @@ impl VirtualList {
                 offset,
             };
         }
-        let last_offset = offset + u64::from(viewport) - 1;
-        let last = self.index_at(last_offset).min(len - 1);
-        let items = first.saturating_sub(self.overscan)..(last + 1 + self.overscan).min(len);
+        // A positive viewport with a first row has a nonempty intersection.
+        // Clamp in pixels before finding the final row so trailing empty
+        // rows enter only through overscan. The clamped sum fits in u64
+        // since the total is at most 2^36 and the viewport fits in u32.
+        let stop = (offset + u64::from(viewport)).min(total);
+        let end = self.index_at(stop - 1) + 1;
+        // end <= len. Bound the increment before adding even for usize::MAX.
+        let items = first.saturating_sub(self.overscan)..end + self.overscan.min(len - end);
         VisibleWindow {
             start: self.prefix(items.start),
             end: self.prefix(items.end),

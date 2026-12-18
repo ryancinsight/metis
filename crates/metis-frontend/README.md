@@ -105,6 +105,34 @@ Backend responses carry a MAC which this frontend does not verify. See the
 [process contract](../../docs/INTERFACE.md) and [verification](../../docs/VERIFICATION.md).
 This package is unpublished.
 
+## Keyed components
+
+A `Component` applies a typed message and borrows its view. `Mounted` retains
+bindings until disposal. `Keyed` separates display order from ownership.
+For example, the form stays focused when another sibling moves before it.
+
+```rust
+use metis_frontend::component::{ClinicalForm, FormMessage, Keyed};
+use metis_frontend::FormInputs;
+
+let mut forms = Keyed::<_, ClinicalForm>::new();
+for key in ["left", "right"] {
+    forms.mount(key, || Ok::<_, std::convert::Infallible>((ClinicalForm::default(), ())))
+        .expect("unique key");
+}
+assert!(forms.update(&"left", FormMessage::Inputs(FormInputs::new("PT-A", 80.0, 4.0, 0.5))));
+assert!(forms.focus(&"left"));
+assert!(forms.reorder(&["right", "left"]));
+assert_eq!(forms.focused(), Some(&"left"));
+assert_eq!(forms.view(&"left").expect("mounted").inputs.patient_id, "PT-A");
+```
+
+When attaching a store, verify `Subscription::is_active` and stage the initial
+notification until all bindings succeed. Give delayed work a ticket. Use
+`begin` for owned work that must cancel on edit or removal. Use `track`
+for an exchange that the host must drain even after the component has
+revoked its result. Only `complete` may publish that result.
+
 ## Reactive stores
 
 `metis_frontend::reactive` provides Svelte-style stores for Rust-owned state.

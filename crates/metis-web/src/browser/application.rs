@@ -7,7 +7,7 @@ use super::{
 };
 use crate::epoch::Generation;
 use crate::file_transfer::FileTransfer;
-use metis_frontend::{AsyncFrontendApp, FormState};
+use metis_frontend::{AsyncFrontendApp, component::FormMessage};
 use metis_ipc::{BrowserWebSocketTransport, client::HandshakeError};
 use moirai_pal::wasm::{WebDocument, spawn_local_with_handle};
 use std::{cell::RefCell, io, rc::Rc, time::Duration};
@@ -95,7 +95,7 @@ impl BrowserApplication {
                 .map_err(HandshakeError::from)?;
                 let mut frontend = AsyncFrontendApp::new(transport, Duration::from_secs(5))
                     .map_err(HandshakeError::from)?;
-                let inputs = state.borrow().inputs.clone();
+                let inputs = state.borrow().form.view().inputs.clone();
                 frontend.set_inputs(
                     &inputs.patient_id,
                     inputs.weight_kg,
@@ -122,13 +122,14 @@ impl BrowserApplication {
                     *app_slot.borrow_mut() = Some(frontend);
                     let mut state = state.borrow_mut();
                     state.bridge = BridgeStatus::Ready;
-                    state.state = FormState::Idle;
                     state.capabilities = capabilities;
                 }
                 Err(error) => {
                     let mut state = state.borrow_mut();
                     state.bridge = BridgeStatus::Disabled;
-                    state.state = connect_failure_state(error);
+                    state
+                        .form
+                        .update(FormMessage::Outcome(connect_failure_state(error)));
                     "Host capabilities: unavailable".clone_into(&mut state.capabilities);
                 }
             }

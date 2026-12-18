@@ -16,11 +16,11 @@ cargo run --locked -p metis-app -- --metis-native-window 60 2 0.2
 ```
 
 The `Metis native form` window renders the production software framebuffer.
-The form opens with focus on the patient reference: typed Unicode characters
-extend it and Backspace removes its last scalar; every edit clears a prior
-calculation through `FrontendApp::set_inputs`. **Tab** and **Shift+Tab** move
-focus through the controls and paint a focus ring; typing reaches the patient
-reference only while it holds focus. **Enter** or **Space** activates a focused
+The form opens with focus on the patient reference. Typed text extends it.
+**Backspace** removes one extended grapheme cluster, including a combining
+sequence or a joined emoji. A committed edit clears the previous result.
+**Tab** and **Shift+Tab** move focus through the controls and paint a focus ring.
+Typing reaches the patient reference only while it holds focus. **Enter** or **Space** activates a focused
 button, and on the Commands button opens the menu with focus on its first
 item. With the patient reference focused, press **Enter** or **Ctrl+Enter**,
 or click the blue **Submit calculation** surface, to send the
@@ -29,8 +29,11 @@ without a ring. Alt/Windows-modified Enter is
 left to the operating system instead of triggering the application shortcut.
 The result and audit sequence are painted by the same frontend state machine as
 the headless workflow. Resize the window to exercise framebuffer replacement;
-DPI, focus and close events are consumed by the host. **Escape** or the window
-close control ends the child cleanly. When the authored **Commands** menu is
+DPI, focus and close events are consumed by the host. During IME preedit,
+**Escape** cancels the preview. Backspace, text input and submission cannot
+alter or submit the committed identifier until composition ends. Moving focus
+away dismisses the preview. Unfocused windows ignore queued keystrokes.
+When idle, **Escape** or the window close control ends the child cleanly. When the authored **Commands** menu is
 open, it floats at the laid-out Commands button without moving the form.
 Clicking outside it or switching away from the window dismisses it; an outside
 click does not activate the underlying control. Escape closes that menu first;

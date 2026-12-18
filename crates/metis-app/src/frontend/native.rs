@@ -18,9 +18,7 @@ pub(crate) mod drive;
 mod keyboard;
 mod patient_field;
 
-use patient_field::{
-    append_patient_character, append_patient_text, remove_patient_character, set_patient_value,
-};
+use patient_field::{append_patient_character, append_patient_text, set_patient_value};
 
 const INITIAL_WIDTH: u32 = 800;
 const INITIAL_HEIGHT: u32 = 600;
@@ -132,38 +130,25 @@ impl<T: IpcTransport> NativeApplication for NativeForm<T> {
         self.app.set_now(self.started.elapsed());
         let mut repaint = false;
         for (index, event) in events.iter().enumerate() {
-            if let WindowEvent::KeyDown {
-                virtual_key,
-                repeated,
-                modifiers,
-            } = event
-                && let Some(changed) = self.handle_key_down(*virtual_key, *repeated, *modifiers)?
-            {
-                repaint |= changed;
-                continue;
-            }
             match event {
                 WindowEvent::CloseRequested | WindowEvent::Destroyed => {
                     return Ok(NativeFlow::Exit);
                 }
+                // A focus-loss event invalidates even keys already queued
+                // in this batch. Wait for explicit focus before dispatch.
+                WindowEvent::KeyDown { .. } if !self.focused => {}
                 WindowEvent::KeyDown {
-                    virtual_key: ESCAPE_KEY,
-                    ..
-                } => {
-                    if self.app.close_command_menu()? {
-                        repaint = true;
-                    } else {
-                        return Ok(NativeFlow::Exit);
-                    }
-                }
+                    virtual_key,
+                    repeated,
+                    modifiers,
+                } => match self.handle_key_down(*virtual_key, *repeated, *modifiers)? {
+                    NativeFlow::Continue { repaint: changed } => repaint |= changed,
+                    other => return Ok(other),
+                },
                 WindowEvent::FocusGained => self.focused = true,
                 WindowEvent::FocusLost => {
                     self.focused = false;
                     repaint |= self.app.close_command_menu()?;
-                    if self.app.composition().is_some() {
-                        self.app.set_composition(None)?;
-                        repaint = true;
-                    }
                 }
                 WindowEvent::Resized { width, height }
                     if *width > 0
@@ -188,20 +173,6 @@ impl<T: IpcTransport> NativeApplication for NativeForm<T> {
                 } => {
                     repaint |= self.handle_pointer_up(*x, *y)?;
                 }
-                WindowEvent::KeyDown {
-                    virtual_key: RETURN_KEY,
-                    repeated: false,
-                    modifiers,
-                } if submit_shortcut(*modifiers).is_some() => {
-                    submit(&mut self.app, self.pid)?;
-                    repaint = true;
-                }
-                WindowEvent::KeyDown {
-                    virtual_key: BACKSPACE_KEY,
-                    ..
-                } if self.patient_has_focus() => {
-                    repaint |= remove_patient_character(&mut self.app, &mut self.patient_id)?;
-                }
                 WindowEvent::AccessibilityAction { request } => {
                     repaint |= self.apply_accessibility_action(request)?;
                 }
@@ -211,6 +182,12 @@ impl<T: IpcTransport> NativeApplication for NativeForm<T> {
                         repaint |= changed;
                     }
                 }
+            }
+            // Window, keyboard, pointer and accessibility focus changes
+            // all end preedit before the next event in this same batch.
+            if self.app.composition().is_some() && !self.patient_has_focus() {
+                self.app.set_composition(None)?;
+                repaint = true;
             }
         }
         // A batch that repainted already sampled at this instant, so a second
@@ -229,6 +206,7 @@ impl<T: IpcTransport> NativeForm<T> {
         match event {
             WindowEvent::TextInput { character } => Ok(Some(
                 self.patient_has_focus()
+                    && self.app.composition().is_none()
                     && append_patient_character(&mut self.app, &mut self.patient_id, *character)?,
             )),
             WindowEvent::TextComposition { phase, text } if self.patient_has_focus() => {
@@ -244,8 +222,11 @@ impl<T: IpcTransport> NativeForm<T> {
                         self.app.set_composition(Some(text.clone()))?;
                     }
                     CompositionPhase::Committed => {
-                        self.app.set_composition(None)?;
-                        append_patient_text(&mut self.app, &mut self.patient_id, text)?;
+                        // A successful edit clears preedit in set_inputs. A
+                        // rejected commit also ends the IME transaction.
+                        if !append_patient_text(&mut self.app, &mut self.patient_id, text)? {
+                            self.app.set_composition(None)?;
+                        }
                     }
                     CompositionPhase::Canceled => self.app.set_composition(None)?,
                 }
@@ -301,10 +282,7 @@ impl<T: IpcTransport> NativeForm<T> {
         match request.target_node {
             target if target == native_accessibility::submit_button_identity() => {
                 match request.action {
-                    AccessibilityAction::Activate => {
-                        submit(&mut self.app, self.pid)?;
-                        Ok(true)
-                    }
+                    AccessibilityAction::Activate => submit(&mut self.app, self.pid),
                     _ => Ok(false),
                 }
             }
@@ -403,7 +381,12 @@ const fn classify_submit_modifier_class(class: SubmitModifierClass) -> Option<Su
     }
 }
 
-fn submit<T: IpcTransport>(app: &mut FrontendApp<T>, pid: u32) -> Result<()> {
+fn submit<T: IpcTransport>(app: &mut FrontendApp<T>, pid: u32) -> Result<bool> {
+    // A pending candidate is neither final nor part of the backend request.
+    // Never submit the previous identifier on behalf of an active editor.
+    if app.composition().is_some() {
+        return Ok(false);
+    }
     app.submit_calculation()?;
     if let FormState::Success(response) = app.state() {
         eprintln!(
@@ -415,7 +398,7 @@ fn submit<T: IpcTransport>(app: &mut FrontendApp<T>, pid: u32) -> Result<()> {
             app.framebuffer().height()
         );
     }
-    Ok(())
+    Ok(true)
 }
 
 /// Reports whether the event before `following` is skipped because the

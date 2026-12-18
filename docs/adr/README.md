@@ -73,4 +73,5 @@
 | [0062](0062-eunomia-010-public-layout-identity.md) | Eunomia 0.10 public layout trait identity | Accepted |
 | [0063](0063-release-scope-1-0.md) | Release scope for 1.0 | Accepted |
 | [0064](0064-clipboard-write-frame.md) | Bound clipboard writes by the invocation frame | Accepted |
-| [0065](0065-typed-clinical-and-presentation-quantities.md) | Typed clinical and presentation quantities | Accepted |
+| [0065](0065-keyed-component-ownership.md) | Keyed component ownership | Accepted |
+| [0066](0066-typed-clinical-and-presentation-quantities.md) | Typed clinical and presentation quantities | Accepted |
