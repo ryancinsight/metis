@@ -449,7 +449,7 @@ fn every_dispatched_outcome_is_recorded_without_patient_text() {
     assert_eq!(service.ledger().verify_chain(), Ok(()));
 }
 
-#[path = "safety_interlock/result_signature.rs"]
-mod result_signature;
 #[path = "safety_interlock/extra.rs"]
 mod extra;
+#[path = "safety_interlock/result_signature.rs"]
+mod result_signature;

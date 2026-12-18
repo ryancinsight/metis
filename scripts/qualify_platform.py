@@ -70,6 +70,20 @@ def consumer(directory, mode):
         cargo(directory, "run", "--locked", "--release")
 
 
+def published_tests(directory):
+    lock = tomllib.loads((directory / "Cargo.lock").read_text("utf8"))
+    entry, = [p for p in lock["package"] if p["name"] == "metis-platform"]
+    cache = Path(os.environ["CARGO_HOME"]) / "registry/cache"
+    archive, = cache.glob(f"*/metis-platform-{VERSION}.crate")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if digest != entry["checksum"]:
+        raise ValueError("registry archive checksum mismatch")
+    print("Testing published archive", digest, flush=True)
+    with tarfile.open(archive) as source:
+        source.extractall(directory.parent, filter="data")
+    cargo(directory.parent / archive.stem, "test", "--locked", "--lib", "--tests")
+
+
 def package(directory, candidate):
     selected = ["-p", "metis-core"] if candidate else []
     cargo(ROOT, "package", "--locked", *selected, "-p", "metis-platform")
@@ -98,3 +112,5 @@ if __name__ == "__main__":
             package(work, mode == "candidate")
         else:
             consumer(work / mode, mode)
+            if mode == "default":
+                published_tests(work / mode)
