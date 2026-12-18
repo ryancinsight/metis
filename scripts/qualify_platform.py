@@ -85,6 +85,8 @@ def published_tests(directory):
 
 
 def package(directory, candidate):
+    if candidate:
+        cargo(ROOT, "test", "--locked", "-p", "metis-platform", "--lib", "--tests")
     selected = ["-p", "metis-core"] if candidate else []
     cargo(ROOT, "package", "--locked", *selected, "-p", "metis-platform")
     archive = ROOT / "target/package" / f"metis-platform-{VERSION}.crate"
