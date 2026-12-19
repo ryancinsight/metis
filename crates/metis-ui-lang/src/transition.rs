@@ -206,40 +206,26 @@ impl Transition {
         if elapsed.is_zero() {
             return from;
         }
-        // Interior elapsed time and the bounded duration fit in 31 bits.
-        let elapsed_ns = u64::from(elapsed.subsec_nanos()) + elapsed.as_secs() * 1_000_000_000;
-        let total = u64::from(self.span.0);
+        // Interior elapsed time is below the bounded duration, so it fits the
+        // duration's `u32` nanoseconds.
+        let total = self.span.0;
+        let elapsed_ns = u32::try_from(elapsed.as_nanos()).unwrap_or(total);
         if self.easing == Easing::Linear
-            || (self.easing == Easing::EaseInOut && 2 * elapsed_ns == total)
+            || (self.easing == Easing::EaseInOut && u64::from(elapsed_ns) * 2 == u64::from(total))
         {
-            return interpolate_ratio(from, to, elapsed_ns, total);
+            // Premultiplied endpoint weights over the exact ratio, unassociated
+            // without first rounding alpha.
+            return from.interpolate_premultiplied(to, elapsed_ns, total);
         }
         // Preserve the cubic solver's seconds-domain rounding at bisection
         // pivots. Both the old ms/1000 and ns/10^9 have exactly representable
         // operands and round the same rational duration once.
         let fraction = elapsed.as_secs_f64() / (f64::from(self.span.0) / 1_000_000_000.0);
         let progress = self.easing.progress(fraction);
-        // CSS Color 4 §13.5. For straight channels the effective target
-        // weight is t*b / ((1-t)*a + t*b). Do not quantize alpha first.
-        let weight = if from.a == to.a {
-            if from.a == 0 {
-                return Color::TRANSPARENT;
-            }
-            progress
-        } else {
-            let start = (1.0 - progress) * f64::from(from.a);
-            let end = progress * f64::from(to.a);
-            if start + end == 0.0 {
-                return Color::TRANSPARENT;
-            }
-            end / (start + end)
-        };
-        Color {
-            r: mix(from.r, to.r, weight),
-            g: mix(from.g, to.g, weight),
-            b: mix(from.b, to.b, weight),
-            a: mix(from.a, to.a, progress),
-        }
+        // CSS Color 4 §13.5 premultiplied interpolation at the eased
+        // progress; Iris owns the law (bit-identical to the former local
+        // effective-weight and `mix` arithmetic).
+        from.interpolate_premultiplied_f64(to, progress)
     }
 
     /// The declared duration.
@@ -247,42 +233,6 @@ impl Transition {
     pub fn duration(self) -> Duration {
         Duration::from_nanos(u64::from(self.span.0))
     }
-}
-
-/// At t = n/d, premultiplied endpoint weights have denominator d.
-/// Dividing by their sum unassociates the color without first rounding
-/// alpha. The largest numerator including rounding is bounded by
-/// d * 255 * (255 + 1/2) < 2^47. For nonnegative integer p and q > 0,
-/// floor((p + floor(q/2)) / q) rounds nearest with exact ties upward.
-fn interpolate_ratio(from: Color, to: Color, n: u64, d: u64) -> Color {
-    let start = (d - n) * u64::from(from.a);
-    let end = n * u64::from(to.a);
-    let alpha = start + end;
-    if alpha == 0 {
-        return Color::TRANSPARENT;
-    }
-    let round = |p: u64, q: u64| {
-        u8::try_from((p + q / 2) / q).expect("a convex combination of bytes is a byte")
-    };
-    let channel = |x: u8, y: u8| round(start * u64::from(x) + end * u64::from(y), alpha);
-    Color {
-        r: channel(from.r, to.r),
-        g: channel(from.g, to.g),
-        b: channel(from.b, to.b),
-        a: round(alpha, d),
-    }
-}
-
-/// One channel moved `progress` of the way from `from` to `to`.
-fn mix(from: u8, to: u8, progress: f64) -> u8 {
-    let value = f64::from(from) + (f64::from(to) - f64::from(from)) * progress;
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "a progress in [0, 1] keeps the value in [0, 255]"
-    )]
-    let byte = value.round().clamp(0.0, 255.0) as u8;
-    byte
 }
 
 /// One coordinate of a cubic bezier whose endpoints are `0` and `1`.

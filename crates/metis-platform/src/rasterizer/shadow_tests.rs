@@ -2,6 +2,7 @@
 
 use super::kernel::{Kernel, normal_cdf, small_float};
 use super::*;
+use crate::framebuffer::palette;
 use crate::rasterizer::fill_rect;
 use crate::rasterizer::round_rect::{
     RoundRect, RowSamples, SUBSAMPLES, composite_pixel, pixel_coverage, sample_row,
@@ -120,7 +121,7 @@ fn kernel_taps_hold_the_gaussian_mass_of_each_pixel() {
 fn shadow_description_rejects_an_unbounded_blur() {
     assert!(BoxShadow::new(0, 0, BoxShadow::MAX_BLUR, Color::BLACK).is_some());
     assert!(BoxShadow::new(0, 0, BoxShadow::MAX_BLUR + 1, Color::BLACK).is_none());
-    let described = shadow((-3, 5), 7, Color::BLUE);
+    let described = shadow((-3, 5), 7, palette::BLUE);
     assert_eq!(
         (
             described.offset_x(),
@@ -128,7 +129,7 @@ fn shadow_description_rejects_an_unbounded_blur() {
             described.blur(),
             described.color()
         ),
-        (-3, 5, 7, Color::BLUE)
+        (-3, 5, 7, palette::BLUE)
     );
 }
 

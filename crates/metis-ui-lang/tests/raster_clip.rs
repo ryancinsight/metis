@@ -1,5 +1,5 @@
 //! Raster and placement equivalence on clipped paths.
-use metis_platform::{Color, Framebuffer, RasterLine, Rect, draw_line};
+use metis_platform::{Color, Framebuffer, RasterLine, Rect, draw_line, palette};
 use metis_ui_lang::{PlacementObstacle, PlacementRegion};
 fn trace() -> tracing::subscriber::DefaultGuard {
     tracing::subscriber::set_default(
@@ -28,8 +28,8 @@ fn clipped_pixels_are_a_crop_of_the_full_ordered_line() {
         for end in points.clone() {
             full.clear(Color::TRANSPARENT);
             crop.clear(Color::TRANSPARENT);
-            draw_line(&mut full, offset(start), offset(end), Color::BLUE);
-            draw_line(&mut crop, start, end, Color::BLUE);
+            draw_line(&mut full, offset(start), offset(end), palette::BLUE);
+            draw_line(&mut crop, start, end, palette::BLUE);
             let visible = RasterLine::clipped(start, end, Rect::new(0, 0, 5, 5));
             let _assert = tracing::info_span!("assert", ?end).entered();
             for y in 0..5 {
@@ -42,7 +42,7 @@ fn clipped_pixels_are_a_crop_of_the_full_ordered_line() {
                     );
                     assert_eq!(
                         visible.is_some_and(|path| path.intersects(Rect::new(x, y, 1, 1))),
-                        expected == Color::BLUE,
+                        expected == palette::BLUE,
                         "{start:?} -> {end:?}, ({x},{y})"
                     );
                 }

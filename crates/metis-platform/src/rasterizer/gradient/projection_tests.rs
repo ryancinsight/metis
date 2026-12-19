@@ -1,6 +1,7 @@
 //! Exercise CSS direction and stop boundaries through the public rasterizer.
 
 use super::*;
+use crate::framebuffer::palette;
 use crate::rasterizer::trace;
 
 #[test]
@@ -46,7 +47,7 @@ fn check_diagonals(edge: Option<f64>) {
                 Rect::new(-(1 << 30), -(1 << 30), i32::MAX, i32::MAX),
             ] {
                 let (mut fb, ramp) = tracing::info_span!("arrange", degrees, ?rect, ?edge)
-                    .in_scope(|| (surface(20, 17, Color::RED), gradient(degrees, &stops)));
+                    .in_scope(|| (surface(20, 17, palette::RED), gradient(degrees, &stops)));
                 tracing::info_span!("act")
                     .in_scope(|| fill_gradient(&mut fb, rect, CornerRadius::SQUARE, &ramp));
                 let _assert = tracing::info_span!("assert").entered();
@@ -55,7 +56,7 @@ fn check_diagonals(edge: Option<f64>) {
                         let (x, y) = (column - rect.x, row - rect.y);
                         let actual = fb.get_pixel(column, row);
                         if !(0..rect.width).contains(&x) || !(0..rect.height).contains(&y) {
-                            assert_eq!(actual, Color::RED);
+                            assert_eq!(actual, palette::RED);
                             continue;
                         }
                         // Manhattan distance from the starting corner in
@@ -131,7 +132,7 @@ fn diagonal_reduction_preserves_the_side_of_a_neighboring_axis() {
     // The center always lies exactly on the hard edge, independently
     // of the angle or the rounding of its direction components.
     for angle in 0..360 {
-        let mut fb = tracing::info_span!("arrange").in_scope(|| surface(3, 3, Color::RED));
+        let mut fb = tracing::info_span!("arrange").in_scope(|| surface(3, 3, palette::RED));
         let ramp = gradient(f64::from(angle), &stops);
         tracing::info_span!("act").in_scope(|| {
             fill_gradient(&mut fb, Rect::new(0, 0, 3, 3), CornerRadius::SQUARE, &ramp);
@@ -145,7 +146,7 @@ fn diagonal_reduction_preserves_the_side_of_a_neighboring_axis() {
         ((-90.0_f64).next_down(), black, white),
     ] {
         let (mut fb, ramp) = tracing::info_span!("arrange", degrees)
-            .in_scope(|| (surface(1, 3, Color::RED), gradient(degrees, &stops)));
+            .in_scope(|| (surface(1, 3, palette::RED), gradient(degrees, &stops)));
         tracing::info_span!("act").in_scope(|| {
             fill_gradient(&mut fb, Rect::new(0, 0, 1, 3), CornerRadius::SQUARE, &ramp);
         });
@@ -161,7 +162,7 @@ fn diagonal_and_axis_projection_share_exact_half_pixel_distances() {
     for (angle, x, y) in [(270.0, 3, 0), (90.0, 11, 0), (0.0, 0, 3), (180.0, 0, 11)] {
         let (mut fb, ramp) = tracing::info_span!("arrange").in_scope(|| {
             let pair = [stop(Color::rgb(0, 0, 0), None), stop(Color::WHITE, None)];
-            (surface(15, 15, Color::RED), gradient(angle, &pair))
+            (surface(15, 15, palette::RED), gradient(angle, &pair))
         });
         tracing::info_span!("act").in_scope(|| {
             fill_gradient(

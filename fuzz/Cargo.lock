@@ -61,6 +61,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "aequitas"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6e3faed630fb2e7b938e5aea5164ac71cfb2a562ee6935e810d930ac2e18c7a"
+dependencies = [
+ "eunomia 0.13.6",
+ "typenum",
+]
+
+[[package]]
 name = "aes"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -461,9 +471,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.0"
+version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "602c8f4215e0869681cee0ad6107f84df243e21999764ea95fec66d7dfa5e32a"
+checksum = "12f4f8f581d6b2b831ab7b3df301391efeab795c5436c176f13851893a1eb785"
 dependencies = [
  "bytemuck",
  "eunomia-derive",
@@ -665,7 +675,7 @@ version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d2025387b63c20c3a016cee511ad792564178169ab5868d4e46dc0a09c10218"
 dependencies = [
- "eunomia 0.13.0",
+ "eunomia 0.13.6",
  "hermes-simd-core",
  "hermes-simd-intrinsics",
  "hermes-simd-macros",
@@ -680,7 +690,7 @@ version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2f505e794c360826914feec99e47cf907dbf5c45dfebb2e65bd23f39070d8051"
 dependencies = [
- "eunomia 0.13.0",
+ "eunomia 0.13.6",
  "rkyv",
  "themis-topology 0.11.6 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
@@ -691,7 +701,7 @@ version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2aa12f77b4fd3e1646c2ca013c359c10057c66eee422b972b509bdb16a34cb6"
 dependencies = [
- "eunomia 0.13.0",
+ "eunomia 0.13.6",
  "hermes-simd-core",
  "hermes-simd-macros",
 ]
@@ -779,9 +789,13 @@ dependencies = [
 
 [[package]]
 name = "iris-viz"
-version = "0.2.2"
+version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e033960c391ca8d5a8c1479d126de4d0358be5f3aadee1ca87c0e823927d3b63"
+checksum = "17574b80f137aa4bcdf15bff67bed3ec3ac6bbfdc70c8d46e582897807ea73ee"
+dependencies = [
+ "aequitas",
+ "eunomia 0.13.6",
+]
 
 [[package]]
 name = "itoa"
@@ -929,8 +943,9 @@ dependencies = [
 name = "metis-platform"
 version = "0.5.0"
 dependencies = [
- "eunomia 0.13.0",
+ "eunomia 0.13.6",
  "hermes-simd",
+ "iris-viz",
  "metis-core",
  "moirai-async",
  "moirai-http",
@@ -944,7 +959,7 @@ name = "metis-ui-lang"
 version = "0.5.0"
 dependencies = [
  "consus-raster",
- "eunomia 0.13.0",
+ "eunomia 0.13.6",
  "flate2",
  "iris-viz",
  "metis-core",

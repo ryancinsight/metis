@@ -1,8 +1,14 @@
 # Changelog
 
 ## [0.7.0] - Unreleased
+### Breaking
+- [major] `metis_platform::Color` is now Iris's shared 8-bit color, `iris::color::Rgba8` (iris-viz 0.2.6), so Metis pixels and other Atlas raster hosts share one type and Iris's byte laws (source-over, premultiplication, the packed `0xAARRGGBB` word, hex parsing). Constructors, `BLACK`/`WHITE`/`TRANSPARENT`, `from_hex`, `is_opaque` and `Display` are unchanged; the theme constants `Color::RED`, `GREEN`, `BLUE`, `GRAY`, `LIGHT_GRAY` and `DARK_BLUE` move to `metis_platform::palette` (re-exported as `metis_ui_lang::palette`). Pixel output is unchanged.
+
 ### Added
 - [minor] [Keyed component ownership](docs/adr/0065-keyed-component-ownership.md) preserves state, bindings and focus across reorder. The clinical form and starter share the typed update and view contract.
+
+### Changed
+- [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 
 ### Fixed
 - [patch] Collapse consecutive duplicate vertices in `draw_polyline` and `polyline_contains` so joins and square/round end caps match the deduplicated path ([#692](https://github.com/ryancinsight/metis/issues/692)).

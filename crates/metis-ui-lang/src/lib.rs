@@ -34,6 +34,6 @@ pub use semantics::{
 };
 pub use style::{
     AlignItems, Color, ComputedStyle, Display, EdgeValues, FlexDirection, FlexGrow, FontWeight,
-    JustifyContent, LinearGradient, Shadow, Size,
+    JustifyContent, LinearGradient, Shadow, Size, palette,
 };
 pub use transition::{Easing, MAX_TRANSITION_MILLIS, Transition, TransitionProperty};

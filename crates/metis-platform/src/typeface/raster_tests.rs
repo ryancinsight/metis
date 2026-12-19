@@ -384,7 +384,7 @@ fn coincident_crossings_keep_contour_order_at_alpha_tie() {
     let (_, pixels) = info_span!("act").in_scope(|| coverage(&outline));
     info_span!("assert").in_scope(|| {
         // Contour-order contributions sum to exactly half a pixel.
-        assert_eq!(crate::framebuffer::coverage_alpha(255, pixels[0]), 128);
+        assert_eq!(crate::Color::WHITE.with_coverage(pixels[0]).a, 128);
         assert_eq!(pixels[0].to_bits(), 0.5_f64.to_bits());
     });
 }

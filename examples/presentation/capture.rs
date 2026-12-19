@@ -2,7 +2,7 @@
 use iris::render::RenderBackend;
 use metis_frontend::{BADGE_CLOSED, BADGE_READY, FormState, FrontendApp};
 use metis_ipc::transport::MemoryTransport;
-use metis_platform::{Color, Framebuffer};
+use metis_platform::{Color, Framebuffer, palette};
 use metis_ui_lang::{
     DisplayCommand, DomDocument, Edit, LayoutViewport, TransitionProperty, compute_layout,
 };
@@ -365,7 +365,7 @@ pub(super) fn comparator_probes(initial: &DomDocument) -> Result<(), Box<dyn std
                 let badge = document
                     .find_element_by_id_mut("status-badge")
                     .ok_or("Missing probe label")?;
-                badge.computed_style.text_color = Color::RED;
+                badge.computed_style.text_color = palette::RED;
             }
             _ => unreachable!("invariant: the probe set is declared above"),
         }

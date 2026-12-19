@@ -1,6 +1,10 @@
 //! Straight-alpha source-over compositing onto packed ARGB pixels.
+//!
+//! Iris owns the law ([`Color::over`] and [`Color::over_opaque`]); the span
+//! and lane kernels here evaluate it over packed `0xAARRGGBB` words and are
+//! held to it by the tests below.
 
-use super::{Color, pack_color, unpack_color};
+use super::Color;
 
 /// Alpha denominator when the destination is opaque: `255 * 255`.
 const OPAQUE_ALPHA: u32 = 255 * 255;
@@ -12,7 +16,7 @@ const OPAQUE_ALPHA: u32 = 255 * 255;
 /// stay identical to compositing each pixel on its own.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct SourceOver {
-    packed: u32,
+    color: Color,
     alpha: u32,
     inverse_alpha: u32,
     numerators: [u32; 3],
@@ -24,7 +28,7 @@ impl SourceOver {
         let alpha = u32::from(src.a);
         let scaled = alpha * 255;
         Self {
-            packed: pack_color(src),
+            color: src,
             alpha,
             inverse_alpha: 255 - alpha,
             numerators: [
@@ -36,21 +40,10 @@ impl SourceOver {
     }
 
     /// The source `color` with its opacity scaled by an antialiasing
-    /// `coverage`, clamped to `[0, 1]` and rounded half away from zero.
-    ///
-    /// The rounding is written out rather than calling `f64::round`, which on
-    /// the baseline x86-64 target is a library call per pixel; the product
-    /// lies in `[0, 255]`, where truncating and comparing the exact fraction
-    /// with one half is the same rounding. A NaN coverage yields a
-    /// transparent source, as the saturating cast of `f64::round` does.
+    /// `coverage` as [`Color::with_coverage`] rounds it.
     #[inline]
     pub(crate) fn covering(color: Color, coverage: f64) -> Self {
-        Self::new(Color::rgba(
-            color.r,
-            color.g,
-            color.b,
-            coverage_alpha(color.a, coverage),
-        ))
+        Self::new(color.with_coverage(coverage))
     }
 
     /// Reports a source that leaves the destination unchanged.
@@ -65,41 +58,45 @@ impl SourceOver {
 
     /// The packed replacement value for an opaque source.
     pub(crate) const fn packed(self) -> u32 {
-        self.packed
+        self.color.to_argb32()
     }
 
-    /// Composites this source over one packed destination pixel.
+    /// Composites this non-transparent source over one packed destination
+    /// pixel, giving exactly [`Color::over`].
     ///
-    /// Both arms evaluate the same source-over expression; the reference
-    /// test holds them to its definition for every source alpha.
+    /// This is a host kernel of Iris's law, not a second definition: the
+    /// per-source products are precomputed once per span, and calling
+    /// [`Color::over`] per pixel measured 7–8% slower over translucent
+    /// destinations even with Iris 0.2.6 inlining it. The reference test
+    /// holds both arms to [`Color::over`] for every source alpha.
+    ///
+    /// The caller skips transparent sources (a transparent source over a
+    /// transparent pixel would divide by zero here, where [`Color::over`]
+    /// returns the destination).
     #[inline]
     pub(crate) fn apply(self, dst: u32) -> u32 {
+        debug_assert!(
+            !self.is_transparent(),
+            "invariant: callers skip transparent sources"
+        );
         if dst >> 24 == 0xFF {
             return self.over_opaque(dst);
         }
-        let dst = unpack_color(dst);
+        let dst = Color::from_argb32(dst);
         let dest_weight = u32::from(dst.a) * self.inverse_alpha;
         let alpha = self.alpha * 255 + dest_weight;
         let channel = |numerator: u32, dest: u8| {
             normalized_channel((numerator + u32::from(dest) * dest_weight + alpha / 2) / alpha)
         };
-        pack_color(Color::rgba(
+        Color::rgba(
             channel(self.numerators[0], dst.r),
             channel(self.numerators[1], dst.g),
             channel(self.numerators[2], dst.b),
             normalized_channel((alpha + 127) / 255),
-        ))
+        )
+        .to_argb32()
     }
 
-    /// Composites over a destination known to be opaque.
-    ///
-    /// The alpha denominator is then the constant `255 * 255`, which the
-    /// compiler reduces to a multiply and shift, and the channels stay in
-    /// the packed word: with `sa` the source alpha, a channel numerator is at
-    /// most `255 * sa * 255 + 255 * (255 - sa) * 255 = 255 * OPAQUE_ALPHA`,
-    /// so each rounded quotient is at most 255 and fits its byte without a
-    /// checked conversion. That keeps the loop free of panicking branches, so
-    /// a span over an opaque surface compiles to straight-line code.
     /// Composites this source over every pixel of `span`, each of which must
     /// be opaque, giving each exactly [`Self::over_opaque`]'s result.
     ///
@@ -114,7 +111,7 @@ impl SourceOver {
             span.iter().all(|pixel| pixel >> 24 == 0xFF),
             "invariant: the destination span is opaque"
         );
-        let src = unpack_color(self.packed);
+        let src = self.color;
         let alpha = u16::from(src.a);
         let weight = 255 - alpha;
         // Little-endian lanes of `0xAARRGGBB`: blue, green, red, alpha.
@@ -136,6 +133,15 @@ impl SourceOver {
         }
     }
 
+    /// Composites over a destination known to be opaque.
+    ///
+    /// The alpha denominator is then the constant `255 * 255`, which the
+    /// compiler reduces to a multiply and shift, and the channels stay in
+    /// the packed word: with `sa` the source alpha, a channel numerator is at
+    /// most `255 * sa * 255 + 255 * (255 - sa) * 255 = 255 * OPAQUE_ALPHA`,
+    /// so each rounded quotient is at most 255 and fits its byte without a
+    /// checked conversion. That keeps the loop free of panicking branches, so
+    /// a span over an opaque surface compiles to straight-line code.
     #[inline]
     pub(crate) fn over_opaque(self, dst: u32) -> u32 {
         let dest_weight = self.inverse_alpha * 255;
@@ -148,21 +154,6 @@ impl SourceOver {
             | channel(self.numerators[1], 8)
             | channel(self.numerators[2], 0)
     }
-}
-
-/// `alpha` scaled by an antialiasing `coverage` clamped to `[0, 1]`, rounded
-/// half up; a NaN coverage gives zero. [`SourceOver::covering`] uses exactly
-/// this alpha, so a stored result composites as the coverage would.
-#[inline]
-pub(crate) fn coverage_alpha(alpha: u8, coverage: f64) -> u8 {
-    let scaled = f64::from(alpha) * coverage.clamp(0.0, 1.0);
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "a clamped coverage times a byte channel lies in [0, 255]"
-    )]
-    let whole = scaled as u8;
-    whole + u8::from(scaled - f64::from(whole) >= 0.5)
 }
 
 /// `color` at `alpha` composited over the opaque pixel `dst`: exactly what
@@ -206,8 +197,7 @@ impl super::Framebuffer {
         }
         for (pixel, &alpha) in span.iter_mut().zip(alphas) {
             if alpha > 0 {
-                *pixel =
-                    SourceOver::new(Color::rgba(color.r, color.g, color.b, alpha)).apply(*pixel);
+                *pixel = SourceOver::new(color.with_alpha(alpha)).apply(*pixel);
             }
         }
     }
@@ -240,28 +230,6 @@ fn normalized_channel(value: u32) -> u8 {
 mod tests {
     use super::*;
 
-    /// Source-over straight RGBA written out from its definition: output
-    /// alpha `sa * 255 + da * (255 - sa)` over `255 * 255`, and each channel
-    /// the alpha-weighted sum over that numerator, all rounded to nearest.
-    fn reference(src: Color, dst: Color) -> Color {
-        let (sa, da) = (u64::from(src.a), u64::from(dst.a));
-        let alpha = sa * 255 + da * (255 - sa);
-        if alpha == 0 {
-            return dst;
-        }
-        let channel = |s: u8, d: u8| {
-            let value =
-                (u64::from(s) * sa * 255 + u64::from(d) * da * (255 - sa) + alpha / 2) / alpha;
-            u8::try_from(value).expect("a weighted mean of bytes is a byte")
-        };
-        Color::rgba(
-            channel(src.r, dst.r),
-            channel(src.g, dst.g),
-            channel(src.b, dst.b),
-            u8::try_from((alpha + 127) / 255).expect("an alpha numerator over 255 is a byte"),
-        )
-    }
-
     #[test]
     fn covering_rounds_exactly_as_the_library_does() {
         let reference = |alpha: u8, coverage: f64| {
@@ -285,7 +253,7 @@ mod tests {
             for &coverage in &coverages {
                 let color = Color::rgba(9, 99, 199, alpha);
                 assert_eq!(
-                    unpack_color(SourceOver::covering(color, coverage).packed()).a,
+                    Color::from_argb32(SourceOver::covering(color, coverage).packed()).a,
                     reference(alpha, coverage),
                     "alpha {alpha} coverage {coverage:e}"
                 );
@@ -305,12 +273,12 @@ mod tests {
             for &value in &channels {
                 let src = Color::rgba(value, 255 - value, value / 3, source_alpha);
                 let source = SourceOver::new(src);
-                let mut span: Vec<u32> = (0..=255).map(|d| pack_color(destination(d))).collect();
+                let mut span: Vec<u32> = (0..=255).map(|d| destination(d).to_argb32()).collect();
                 source.over_opaque_span(&mut span);
                 for (d, &pixel) in (0..=255_u8).zip(&span) {
                     assert_eq!(
-                        unpack_color(pixel),
-                        reference(src, destination(d)),
+                        Color::from_argb32(pixel),
+                        src.over_opaque(destination(d)),
                         "{src:?} over {:?}",
                         destination(d)
                     );
@@ -320,11 +288,11 @@ mod tests {
         let source = SourceOver::new(Color::rgba(49, 130, 206, 128));
         for length in 0..=33_u8 {
             let mut span: Vec<u32> = (0..length)
-                .map(|d| pack_color(destination(d * 7)))
+                .map(|d| destination(d * 7).to_argb32())
                 .collect();
             source.over_opaque_span(&mut span);
             let expected: Vec<u32> = (0..length)
-                .map(|d| source.over_opaque(pack_color(destination(d * 7))))
+                .map(|d| source.over_opaque(destination(d * 7).to_argb32()))
                 .collect();
             assert_eq!(span, expected, "span of {length}");
         }
@@ -343,16 +311,15 @@ mod tests {
             for color in [Color::rgba(15, 23, 42, 40), Color::rgba(250, 128, 3, 255)] {
                 let mut row = super::super::Framebuffer::new(256, 1).expect("test row");
                 for (index, pixel) in row.pixels.iter_mut().enumerate() {
-                    *pixel = pack_color(destination(index, destination_alpha));
+                    *pixel = destination(index, destination_alpha).to_argb32();
                 }
                 row.composite_alpha_row(0, 0, &alphas, color);
                 for (index, (&pixel, &alpha)) in row.pixels.iter().zip(&alphas).enumerate() {
-                    let before = pack_color(destination(index, destination_alpha));
-                    let expected = if alpha == 0 {
-                        before
-                    } else {
-                        SourceOver::new(Color::rgba(color.r, color.g, color.b, alpha)).apply(before)
-                    };
+                    let before = destination(index, destination_alpha).to_argb32();
+                    let expected = color
+                        .with_alpha(alpha)
+                        .over(Color::from_argb32(before))
+                        .to_argb32();
                     assert_eq!(pixel, expected, "alpha {alpha} over {destination_alpha}");
                 }
             }
@@ -371,8 +338,8 @@ mod tests {
                     for &dest in &channels {
                         let dst = Color::rgba(dest, dest / 3, 255 - dest, dest_alpha);
                         assert_eq!(
-                            unpack_color(source.apply(pack_color(dst))),
-                            reference(src, dst),
+                            Color::from_argb32(source.apply(dst.to_argb32())),
+                            src.over(dst),
                             "{src:?} over {dst:?}"
                         );
                     }

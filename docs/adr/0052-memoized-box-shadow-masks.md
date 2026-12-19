@@ -23,7 +23,7 @@ through a shadow. Each still recomputed the field from scratch.
 Each shadow's per-pixel alpha is rendered once into a mask and memoized.
 
 - The mask holds one byte per pixel of the shadow's extent clamped to the
-  surface: `coverage_alpha(color.a, value × uncovered)`, where `value` is the
+  surface: `color.with_coverage(value × uncovered).a`, where `value` is the
   blurred field and `uncovered` is the share of the pixel outside the border
   box. That is exactly the alpha the direct path composited, so compositing the
   mask gives every pixel the same source as before, bit for bit. Pixels the

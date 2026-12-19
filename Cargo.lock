@@ -954,9 +954,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.5"
+version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72709d9d054992f0348a97588bcf3e0f9ca0e9f6113a1217dc07e9826651551a"
+checksum = "12f4f8f581d6b2b831ab7b3df301391efeab795c5436c176f13851893a1eb785"
 dependencies = [
  "bytemuck",
  "eunomia-derive",
@@ -1429,9 +1429,13 @@ dependencies = [
 
 [[package]]
 name = "iris-viz"
-version = "0.2.2"
+version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e033960c391ca8d5a8c1479d126de4d0358be5f3aadee1ca87c0e823927d3b63"
+checksum = "17574b80f137aa4bcdf15bff67bed3ec3ac6bbfdc70c8d46e582897807ea73ee"
+dependencies = [
+ "aequitas",
+ "eunomia",
+]
 
 [[package]]
 name = "itertools"
@@ -1814,6 +1818,7 @@ dependencies = [
  "criterion",
  "eunomia",
  "hermes-simd",
+ "iris-viz",
  "metis-core",
  "moirai-async",
  "moirai-executor 0.12.1 (git+https://github.com/ryancinsight/Moirai.git)",

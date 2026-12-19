@@ -48,10 +48,10 @@ impl NativeApplication for PresentationApplication {
 #[test]
 fn generic_host_presents_initial_and_resized_frames_then_closes() {
     let mut initial = Framebuffer::new(2, 2).expect("bounded initial framebuffer");
-    initial.clear(crate::Color::BLUE);
+    initial.clear(crate::palette::BLUE);
     let initial_pixels = initial.pixels().to_vec();
     let mut resized = Framebuffer::new(3, 2).expect("bounded resized framebuffer");
-    resized.clear(crate::Color::GREEN);
+    resized.clear(crate::palette::GREEN);
     let resized_pixels = resized.pixels().to_vec();
     let application = PresentationApplication {
         framebuffer: initial,

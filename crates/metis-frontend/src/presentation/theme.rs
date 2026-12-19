@@ -6,7 +6,7 @@ use crate::commands::ApplicationTheme;
 use metis_core::Result;
 use metis_ipc::IpcTransport;
 use metis_platform::rasterizer::GradientStop;
-use metis_ui_lang::{Color, ComputedStyle, LinearGradient};
+use metis_ui_lang::{Color, ComputedStyle, LinearGradient, palette};
 use std::sync::Arc;
 
 impl<T: IpcTransport> FrontendApp<T> {
@@ -144,7 +144,7 @@ impl ThemePalette {
             ApplicationTheme::System => ThemePalette {
                 page: Color::rgb(240, 244, 248),
                 surface: Color::WHITE,
-                header: ramp(135.0, Color::DARK_BLUE, Color::rgb(44, 82, 130)),
+                header: ramp(135.0, palette::DARK_BLUE, Color::rgb(44, 82, 130)),
                 text: Color::rgb(45, 55, 72),
                 muted: Color::rgb(74, 85, 104),
                 border: Color::rgb(226, 232, 240),

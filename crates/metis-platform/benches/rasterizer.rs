@@ -6,7 +6,7 @@
 //! of the destination values, so accumulated blending does not move the timing.
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use metis_platform::framebuffer::{Color, Framebuffer, Rect};
+use metis_platform::framebuffer::{Color, Framebuffer, Rect, palette};
 use metis_platform::rasterizer::{
     BoxShadow, CornerRadius, GradientStop, LinearGradient, draw_box_shadow, draw_rect_outline,
     fill_gradient, fill_rect,
@@ -42,7 +42,7 @@ fn fills(c: &mut Criterion) {
                 &mut opaque,
                 black_box(full),
                 CornerRadius::SQUARE,
-                black_box(Color::DARK_BLUE),
+                black_box(palette::DARK_BLUE),
             );
             opaque.get_pixel(0, 0)
         });
@@ -78,7 +78,7 @@ fn fills(c: &mut Criterion) {
                     black_box(rect),
                     1,
                     CornerRadius::SQUARE,
-                    black_box(Color::LIGHT_GRAY),
+                    black_box(palette::LIGHT_GRAY),
                 );
             }
             cards.get_pixel(24, 24)
@@ -107,7 +107,7 @@ fn styled_cards(c: &mut Criterion) {
                     black_box(rect),
                     1,
                     radius,
-                    black_box(Color::LIGHT_GRAY),
+                    black_box(palette::LIGHT_GRAY),
                 );
             }
             rounded.get_pixel(24, 24)
@@ -135,7 +135,7 @@ fn styled_cards(c: &mut Criterion) {
     });
     // The demo header's diagonal ramp: a diagonal varies along every row, so
     // this is the per-pixel path rather than the per-row span.
-    let stops = [Color::DARK_BLUE, Color::rgb(44, 82, 130)].map(|color| GradientStop {
+    let stops = [palette::DARK_BLUE, Color::rgb(44, 82, 130)].map(|color| GradientStop {
         color,
         position: None,
     });
@@ -152,7 +152,7 @@ fn styled_cards(c: &mut Criterion) {
                     black_box(rect),
                     1,
                     radius,
-                    black_box(Color::LIGHT_GRAY),
+                    black_box(palette::LIGHT_GRAY),
                 );
             }
             lit.get_pixel(24, 24)

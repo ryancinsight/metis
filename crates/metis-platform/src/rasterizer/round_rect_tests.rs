@@ -1,6 +1,7 @@
 //! Value-semantic tests for antialiased rounded rectangles.
 
 use super::*;
+use crate::framebuffer::palette;
 use crate::rasterizer::{draw_rect_outline, fill_bounds, fill_rect};
 
 /// Counts pixels that are neither untouched nor fully covered.
@@ -8,15 +9,10 @@ fn partial_pixels(fb: &Framebuffer, background: Color, foreground: Color) -> usi
     fb.pixels()
         .iter()
         .filter(|packed| {
-            let color = unpack(**packed);
+            let color = Color::from_argb32(**packed);
             color != background && color != foreground
         })
         .count()
-}
-
-fn unpack(packed: u32) -> Color {
-    let [a, r, g, b] = packed.to_be_bytes();
-    Color::rgba(r, g, b, a)
 }
 
 fn surface(width: u32, height: u32, background: Color) -> Framebuffer {
@@ -46,7 +42,7 @@ fn square_radius_reproduces_the_unrounded_fill_exactly() {
         Rect::new(-4, -2, 30, 25),
         Rect::new(0, 0, 32, 20),
     ] {
-        for color in [Color::BLUE, Color::rgba(200, 40, 90, 137)] {
+        for color in [palette::BLUE, Color::rgba(200, 40, 90, 137)] {
             let mut rounded = surface(32, 20, Color::WHITE);
             let mut square = surface(32, 20, Color::WHITE);
             fill_rect(&mut rounded, rect, CornerRadius::SQUARE, color);
@@ -72,7 +68,7 @@ fn rounded_corners_clear_the_corner_and_keep_the_centre() {
     let rect = Rect::new(0, 0, 40, 40);
     let radius = CornerRadius::clamped(12, rect);
     let mut fb = surface(40, 40, Color::WHITE);
-    fill_rect(&mut fb, rect, radius, Color::BLUE);
+    fill_rect(&mut fb, rect, radius, palette::BLUE);
     // The extreme corner pixel lies outside the arc and keeps the background.
     for (x, y) in [(0, 0), (39, 0), (0, 39), (39, 39)] {
         assert_eq!(
@@ -85,7 +81,7 @@ fn rounded_corners_clear_the_corner_and_keep_the_centre() {
     for (x, y) in [(20, 20), (20, 0), (0, 20), (39, 20), (20, 39)] {
         assert_eq!(
             fb.get_pixel(x, y),
-            Color::BLUE,
+            palette::BLUE,
             "({x}, {y}) is not fully covered"
         );
     }
@@ -96,9 +92,9 @@ fn corner_coverage_is_antialiased_and_symmetric() {
     let rect = Rect::new(0, 0, 40, 40);
     let radius = CornerRadius::clamped(12, rect);
     let mut fb = surface(40, 40, Color::WHITE);
-    fill_rect(&mut fb, rect, radius, Color::BLUE);
+    fill_rect(&mut fb, rect, radius, palette::BLUE);
     // An unantialiased arc produces only background or foreground pixels.
-    let partial = partial_pixels(&fb, Color::WHITE, Color::BLUE);
+    let partial = partial_pixels(&fb, Color::WHITE, palette::BLUE);
     assert!(
         partial >= 16,
         "only {partial} partially covered pixels; the arc is not antialiased"
@@ -125,13 +121,13 @@ fn rounded_border_leaves_the_interior_untouched() {
     let rect = Rect::new(0, 0, 40, 30);
     let radius = CornerRadius::clamped(10, rect);
     let mut fb = surface(40, 30, Color::WHITE);
-    draw_rect_outline(&mut fb, rect, 3, radius, Color::RED);
+    draw_rect_outline(&mut fb, rect, 3, radius, palette::RED);
     // Inside the ring the background survives; on the straight edge it does not.
     assert_eq!(fb.get_pixel(20, 15), Color::WHITE);
-    assert_eq!(fb.get_pixel(20, 0), Color::RED);
-    assert_eq!(fb.get_pixel(20, 2), Color::RED);
+    assert_eq!(fb.get_pixel(20, 0), palette::RED);
+    assert_eq!(fb.get_pixel(20, 2), palette::RED);
     assert_eq!(fb.get_pixel(20, 4), Color::WHITE);
-    assert_eq!(fb.get_pixel(0, 15), Color::RED);
+    assert_eq!(fb.get_pixel(0, 15), palette::RED);
     // The extreme corner is outside the outer arc.
     assert_eq!(fb.get_pixel(0, 0), Color::WHITE);
 }
@@ -141,8 +137,13 @@ fn a_radius_beyond_the_shape_and_an_empty_rectangle_paint_nothing_invalid() {
     let mut fb = surface(20, 20, Color::WHITE);
     // A fully clamped radius produces a capsule, never an inverted shape.
     let rect = Rect::new(2, 2, 16, 16);
-    fill_rect(&mut fb, rect, CornerRadius::clamped(999, rect), Color::BLUE);
-    assert_eq!(fb.get_pixel(10, 10), Color::BLUE);
+    fill_rect(
+        &mut fb,
+        rect,
+        CornerRadius::clamped(999, rect),
+        palette::BLUE,
+    );
+    assert_eq!(fb.get_pixel(10, 10), palette::BLUE);
     assert_eq!(fb.get_pixel(2, 2), Color::WHITE);
 
     for empty in [Rect::new(0, 0, 0, 8), Rect::new(0, 0, 8, -3)] {
@@ -151,20 +152,20 @@ fn a_radius_beyond_the_shape_and_an_empty_rectangle_paint_nothing_invalid() {
             &mut untouched,
             empty,
             CornerRadius::clamped(4, empty),
-            Color::RED,
+            palette::RED,
         );
         draw_rect_outline(
             &mut untouched,
             empty,
             2,
             CornerRadius::clamped(4, empty),
-            Color::RED,
+            palette::RED,
         );
         assert!(
             untouched
                 .pixels()
                 .iter()
-                .all(|p| unpack(*p) == Color::WHITE),
+                .all(|p| Color::from_argb32(*p) == Color::WHITE),
             "an empty rectangle painted pixels"
         );
     }
@@ -211,7 +212,7 @@ fn span_classification_matches_the_coverage_definition() {
         (5, 21, 2, Some(4)),
         (16, 16, 8, Some(8)),
     ] {
-        for color in [Color::rgba(200, 40, 90, 137), Color::BLUE] {
+        for color in [Color::rgba(200, 40, 90, 137), palette::BLUE] {
             for origin in [(0_i32, 0_i32), (-3, -5), (2, 1)] {
                 let rect = Rect::new(
                     origin.0,
@@ -291,7 +292,7 @@ fn off_surface_rounded_geometry_clips_to_the_visible_result() {
             untouched
                 .pixels()
                 .iter()
-                .all(|p| unpack(*p) == Color::WHITE),
+                .all(|p| Color::from_argb32(*p) == Color::WHITE),
             "off-surface geometry painted {rect:?}"
         );
     }
@@ -323,5 +324,9 @@ fn a_transparent_source_leaves_a_rounded_shape_untouched() {
     let mut fb = surface(20, 20, Color::WHITE);
     fill_rect(&mut fb, rect, radius, Color::TRANSPARENT);
     draw_rect_outline(&mut fb, rect, 2, radius, Color::TRANSPARENT);
-    assert!(fb.pixels().iter().all(|p| unpack(*p) == Color::WHITE));
+    assert!(
+        fb.pixels()
+            .iter()
+            .all(|p| Color::from_argb32(*p) == Color::WHITE)
+    );
 }
