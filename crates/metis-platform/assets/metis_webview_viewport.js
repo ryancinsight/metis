@@ -150,9 +150,12 @@
         e.stopPropagation();
         const mapped = mapClientPoint(e.clientX, e.clientY);
         if (mapped && onPick) {
+          // A new camera frame can supersede an in-flight pick without a scene change.
+          const clickedFrame = presented;
           onPick(Object.assign({}, mapped, {
             event: e,
-            isCurrent: () => !destroyed && isActive() && presented !== null && presented.generation === getGeneration() && presented.generation === mapped.generation,
+            isCurrent: () => !destroyed && isActive() && presented === clickedFrame &&
+              mapped.generation === getGeneration(),
           }));
         }
         return;
