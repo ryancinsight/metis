@@ -206,13 +206,16 @@ impl Transition {
         if elapsed.is_zero() {
             return from;
         }
-        // Interior elapsed time and the bounded duration fit in 31 bits.
-        let elapsed_ns = u64::from(elapsed.subsec_nanos()) + elapsed.as_secs() * 1_000_000_000;
-        let total = u64::from(self.span.0);
+        // Interior elapsed time is below the bounded duration, so it fits the
+        // duration's `u32` nanoseconds.
+        let total = self.span.0;
+        let elapsed_ns = u32::try_from(elapsed.as_nanos()).unwrap_or(total);
         if self.easing == Easing::Linear
-            || (self.easing == Easing::EaseInOut && 2 * elapsed_ns == total)
+            || (self.easing == Easing::EaseInOut && u64::from(elapsed_ns) * 2 == u64::from(total))
         {
-            return interpolate_ratio(from, to, elapsed_ns, total);
+            // Premultiplied endpoint weights over the exact ratio, unassociated
+            // without first rounding alpha.
+            return from.interpolate_premultiplied(to, elapsed_ns, total);
         }
         // Preserve the cubic solver's seconds-domain rounding at bisection
         // pivots. Both the old ms/1000 and ns/10^9 have exactly representable
@@ -246,30 +249,6 @@ impl Transition {
     #[must_use]
     pub fn duration(self) -> Duration {
         Duration::from_nanos(u64::from(self.span.0))
-    }
-}
-
-/// At t = n/d, premultiplied endpoint weights have denominator d.
-/// Dividing by their sum unassociates the color without first rounding
-/// alpha. The largest numerator including rounding is bounded by
-/// d * 255 * (255 + 1/2) < 2^47. For nonnegative integer p and q > 0,
-/// floor((p + floor(q/2)) / q) rounds nearest with exact ties upward.
-fn interpolate_ratio(from: Color, to: Color, n: u64, d: u64) -> Color {
-    let start = (d - n) * u64::from(from.a);
-    let end = n * u64::from(to.a);
-    let alpha = start + end;
-    if alpha == 0 {
-        return Color::TRANSPARENT;
-    }
-    let round = |p: u64, q: u64| {
-        u8::try_from((p + q / 2) / q).expect("a convex combination of bytes is a byte")
-    };
-    let channel = |x: u8, y: u8| round(start * u64::from(x) + end * u64::from(y), alpha);
-    Color {
-        r: channel(from.r, to.r),
-        g: channel(from.g, to.g),
-        b: channel(from.b, to.b),
-        a: round(alpha, d),
     }
 }
 

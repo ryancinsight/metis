@@ -260,7 +260,7 @@ fn frame_region(region: Rect, width: u32, height: u32) -> io::Result<FrameRegion
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Color, Framebuffer};
+    use crate::{Framebuffer, palette};
 
     #[test]
     fn frame_region_clips_damage_to_the_frame() {
@@ -287,9 +287,9 @@ mod tests {
                 .expect("bounded native configuration");
         let mut surface = NativeSurface::new(&config).expect("native surface");
         let mut framebuffer = Framebuffer::new(320, 240).expect("bounded framebuffer");
-        framebuffer.clear(Color::BLUE);
+        framebuffer.clear(palette::BLUE);
         surface.present(&framebuffer).expect("whole presentation");
-        framebuffer.clear(Color::GREEN);
+        framebuffer.clear(palette::GREEN);
         surface
             .present_region(&framebuffer, Rect::new(-10, 200, 400, 100))
             .expect("region presentation clipped to the frame");
@@ -303,7 +303,7 @@ mod tests {
                 .expect("bounded native configuration");
         let mut surface = NativeSurface::new(&config).expect("native surface");
         let mut framebuffer = Framebuffer::new(320, 240).expect("bounded framebuffer");
-        framebuffer.clear(Color::BLUE);
+        framebuffer.clear(palette::BLUE);
         surface.present(&framebuffer).expect("native presentation");
         let events = surface
             .wait_events(Duration::ZERO)
@@ -353,8 +353,8 @@ mod tests {
         let mut second = NativeSurface::new(&second_config).expect("second native surface");
         let mut first_frame = Framebuffer::new(320, 240).expect("first framebuffer");
         let mut second_frame = Framebuffer::new(400, 300).expect("second framebuffer");
-        first_frame.clear(Color::BLUE);
-        second_frame.clear(Color::DARK_BLUE);
+        first_frame.clear(palette::BLUE);
+        second_frame.clear(palette::DARK_BLUE);
         first.present(&first_frame).expect("first presentation");
         second.present(&second_frame).expect("second presentation");
 

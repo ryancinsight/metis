@@ -6,7 +6,7 @@ use super::glyf::Transform;
 use super::glyph_cache::{GlyphCache, GlyphKey, GlyphMask};
 use super::raster::{Canvas, Outline, PixelBounds};
 use crate::conversion::{layout_error, whole_pixels};
-use crate::framebuffer::{Color, Framebuffer, Rect, SourceOver, coverage_alpha};
+use crate::framebuffer::{Color, Framebuffer, Rect, SourceOver};
 use crate::memo::Lookup;
 use std::cell::RefCell;
 
@@ -302,7 +302,7 @@ pub fn draw_text(fb: &mut Framebuffer, x: i32, y: i32, text: &str, style: TextSt
                     alphas: canvas
                         .coverage
                         .iter()
-                        .map(|coverage| coverage_alpha(color.a, *coverage))
+                        .map(|coverage| color.with_coverage(*coverage).a)
                         .collect(),
                 })
             });

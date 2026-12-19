@@ -104,7 +104,7 @@ impl LinearGradient {
     pub fn color_at_fraction(&self, fraction: f64) -> Color {
         let mut from = self.first;
         if fraction <= from.position {
-            return straight(from.premultiplied);
+            return Color::from_premultiplied_f64(from.premultiplied);
         }
         for to in &self.rest {
             // Earlier stops returned for any fraction below their position,
@@ -120,11 +120,11 @@ impl LinearGradient {
                 {
                     *channel = (end - start).mul_add(weight, start);
                 }
-                return straight(channels);
+                return Color::from_premultiplied_f64(channels);
             }
             from = *to;
         }
-        straight(from.premultiplied)
+        Color::from_premultiplied_f64(from.premultiplied)
     }
 
     fn stops(&self) -> impl Iterator<Item = &ResolvedStop> {
@@ -213,7 +213,7 @@ fn resolve(stops: &[GradientStop]) -> Vec<ResolvedStop> {
         .map(|(stop, position)| ResolvedStop {
             position: position.expect("invariant: the fixup positions every stop"),
             inverse_span: 0.0,
-            premultiplied: premultiply(stop.color),
+            premultiplied: stop.color.to_premultiplied_f64(),
         })
         .collect();
     for index in 1..resolved.len() {
@@ -223,52 +223,6 @@ fn resolve(stops: &[GradientStop]) -> Vec<ResolvedStop> {
         }
     }
     resolved
-}
-
-fn premultiply(color: Color) -> [f64; 4] {
-    let alpha = f64::from(color.a);
-    let scale = alpha / 255.0;
-    [
-        f64::from(color.r) * scale,
-        f64::from(color.g) * scale,
-        f64::from(color.b) * scale,
-        alpha,
-    ]
-}
-
-/// Rounds premultiplied channels back to a straight byte color.
-fn straight(channels: [f64; 4]) -> Color {
-    let [red, green, blue, alpha] = channels;
-    if alpha <= 0.0 {
-        return Color::TRANSPARENT;
-    }
-    // Opaque colors are already straight; skipping the division matters
-    // because this runs once per pixel of a diagonal gradient.
-    let unscale = if alpha >= 255.0 { 1.0 } else { 255.0 / alpha };
-    Color::rgba(
-        byte(red * unscale),
-        byte(green * unscale),
-        byte(blue * unscale),
-        byte(alpha),
-    )
-}
-
-/// Rounds a channel in `[0, 255]` half up to a byte.
-///
-/// Adding one half and truncating matches `f64::round` on nonnegative values
-/// except for a fractional part within one ulp below one half, where the
-/// addition itself rounds up, and avoids the library call `round` compiles to
-/// on the baseline x86-64 target. The saturating float-to-byte cast already
-/// clamps both ends. Below zero, adding half yields less than one, and
-/// above 255 the cast still yields 255. A separate clamp is redundant.
-fn byte(value: f64) -> u8 {
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "the saturating cast truncates the shifted nonnegative channel and clamps both ends"
-    )]
-    let byte = (value + 0.5) as u8;
-    byte
 }
 
 /// A gradient placed over one box: the fraction along the gradient line is

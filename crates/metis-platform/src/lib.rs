@@ -42,7 +42,7 @@ pub use autostart::{Autostart, MAX_AUTOSTART_ARGUMENT_BYTES, MAX_AUTOSTART_ARGUM
 pub use conversion::whole_pixels;
 pub use display_scale::DisplayScale;
 pub use event::PlatformEvent;
-pub use framebuffer::{Clip, Color, Damage, Framebuffer, Rect};
+pub use framebuffer::{Clip, Color, Damage, Framebuffer, Rect, palette};
 pub use motion::MotionPreference;
 pub use rasterizer::{
     LineCap, LineJoin, MAX_STROKE_POINTS, RasterLine, StrokeWidth, draw_line, draw_polyline,

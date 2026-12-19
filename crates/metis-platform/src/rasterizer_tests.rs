@@ -1,6 +1,7 @@
 //! Value-semantic tests for clipped rectangle and line drawing.
 
 use super::*;
+use crate::framebuffer::palette;
 
 /// Deterministic xorshift source so a differential failure replays exactly.
 struct Sequence(u64);
@@ -79,7 +80,7 @@ fn extreme_geometry_clips_without_overflow() {
         &mut fb,
         Rect::new(-1, -1, i32::MAX, i32::MAX),
         CornerRadius::SQUARE,
-        Color::GREEN,
+        palette::GREEN,
     );
     assert_eq!(fb.pixels(), &[0xff38_a169; 4]);
 }
@@ -107,11 +108,11 @@ fn line_clips_extreme_endpoints_before_traversal() {
         &mut fb,
         (i32::MIN, i32::MIN),
         (i32::MAX, i32::MAX),
-        Color::BLUE,
+        palette::BLUE,
     );
-    assert_eq!(fb.get_pixel(0, 0), Color::BLUE);
-    assert_eq!(fb.get_pixel(1, 1), Color::BLUE);
-    assert_eq!(fb.get_pixel(2, 2), Color::BLUE);
+    assert_eq!(fb.get_pixel(0, 0), palette::BLUE);
+    assert_eq!(fb.get_pixel(1, 1), palette::BLUE);
+    assert_eq!(fb.get_pixel(2, 2), palette::BLUE);
     assert_eq!(fb.get_pixel(3, 0), Color::TRANSPARENT);
 }
 
@@ -139,8 +140,8 @@ fn line_rectangle_intersection_matches_half_open_pixel_bounds() {
 #[test]
 fn line_rectangle_intersection_preserves_drawn_raster_phase() {
     let mut framebuffer = Framebuffer::new(5, 3).expect("line surface");
-    draw_line(&mut framebuffer, (0, 0), (4, 2), Color::BLUE);
-    assert_eq!(framebuffer.get_pixel(1, 1), Color::BLUE);
+    draw_line(&mut framebuffer, (0, 0), (4, 2), palette::BLUE);
+    assert_eq!(framebuffer.get_pixel(1, 1), palette::BLUE);
     let line = RasterLine::new((0, 0), (4, 2));
     assert!(line.intersects(Rect::new(1, 1, 1, 1)));
     assert!(!line.intersects(Rect::new(1, 0, 1, 1)));
@@ -155,7 +156,7 @@ fn line_rectangle_intersection_rejects_disjoint_axis_ranges() {
     assert!(RasterLine::new((0, 30), (30, 0)).intersects(Rect::new(10, 17, 4, 4)));
 
     let mut fb = Framebuffer::new(4, 3).expect("line surface");
-    draw_line(&mut fb, (-10, -20), (20, 10), Color::BLUE);
+    draw_line(&mut fb, (-10, -20), (20, 10), palette::BLUE);
     for y in 0..3 {
         for x in 0..4 {
             assert_eq!(fb.get_pixel(x, y), Color::TRANSPARENT);
@@ -170,20 +171,20 @@ fn clipping_preserves_the_original_minor_axis_phase() {
     assert!(line.intersects(rect));
 
     let mut fb = Framebuffer::new(4, 3).expect("line surface");
-    draw_line(&mut fb, (-10, -4), (6, 3), Color::BLUE);
+    draw_line(&mut fb, (-10, -4), (6, 3), palette::BLUE);
     let expected = [
-        ((0, 0), Color::BLUE),
+        ((0, 0), palette::BLUE),
         ((1, 0), Color::TRANSPARENT),
         ((2, 0), Color::TRANSPARENT),
         ((3, 0), Color::TRANSPARENT),
         ((0, 1), Color::TRANSPARENT),
-        ((1, 1), Color::BLUE),
-        ((2, 1), Color::BLUE),
+        ((1, 1), palette::BLUE),
+        ((2, 1), palette::BLUE),
         ((3, 1), Color::TRANSPARENT),
         ((0, 2), Color::TRANSPARENT),
         ((1, 2), Color::TRANSPARENT),
         ((2, 2), Color::TRANSPARENT),
-        ((3, 2), Color::BLUE),
+        ((3, 2), palette::BLUE),
     ];
     for ((x, y), pixel) in expected {
         assert_eq!(fb.get_pixel(x, y), pixel);
@@ -201,10 +202,10 @@ fn raster_line_queries_match_drawn_pixels_across_small_domain() {
                     let end = (x1, y1);
                     let line = RasterLine::clipped(start, end, frame);
                     let mut framebuffer = Framebuffer::new(5, 5).expect("line surface");
-                    draw_line(&mut framebuffer, start, end, Color::BLUE);
+                    draw_line(&mut framebuffer, start, end, palette::BLUE);
                     for y in 0..5 {
                         for x in 0..5 {
-                            let painted = framebuffer.get_pixel(x, y) == Color::BLUE;
+                            let painted = framebuffer.get_pixel(x, y) == palette::BLUE;
                             assert_eq!(
                                 line.is_some_and(|line| { line.intersects(Rect::new(x, y, 1, 1)) }),
                                 painted,
@@ -223,12 +224,12 @@ fn clipped_raster_line_queries_keep_the_draw_phase() {
     let frame = Rect::new(0, 0, 4, 3);
     let line = RasterLine::clipped((-10, -4), (6, 3), frame).expect("line crosses frame");
     let mut framebuffer = Framebuffer::new(4, 3).expect("line surface");
-    draw_line(&mut framebuffer, (-10, -4), (6, 3), Color::BLUE);
+    draw_line(&mut framebuffer, (-10, -4), (6, 3), palette::BLUE);
     for y in 0..3 {
         for x in 0..4 {
             assert_eq!(
                 line.intersects(Rect::new(x, y, 1, 1)),
-                framebuffer.get_pixel(x, y) == Color::BLUE,
+                framebuffer.get_pixel(x, y) == palette::BLUE,
                 "pixel ({x}, {y})"
             );
         }

@@ -6,7 +6,7 @@ mod grow;
 pub use grow::FlexGrow;
 
 use metis_core::error::{ErrorCode, MetisError, Result};
-pub use metis_platform::framebuffer::Color;
+pub use metis_platform::framebuffer::{Color, palette};
 pub use metis_platform::rasterizer::LinearGradient;
 use std::sync::Arc;
 

@@ -154,8 +154,8 @@ use metis_platform::rasterizer::CornerRadius;
 
 let mut pixels = metis_platform::Framebuffer::new(32, 16)?;
 let square = metis_platform::Rect::new(0, 0, 8, 8);
-metis_platform::fill_rect(&mut pixels, square, CornerRadius::SQUARE, metis_platform::Color::BLUE);
-assert_eq!(pixels.get_pixel(2, 2), metis_platform::Color::BLUE);
+metis_platform::fill_rect(&mut pixels, square, CornerRadius::SQUARE, metis_platform::palette::BLUE);
+assert_eq!(pixels.get_pixel(2, 2), metis_platform::palette::BLUE);
 
 // The same entry point rounds its corners when given a radius. The radius is
 // clamped to half the shorter side, the corner arcs are antialiased by
@@ -192,9 +192,9 @@ metis_platform::draw_polyline(
     width,
     metis_platform::LineCap::Round,
     metis_platform::LineJoin::Bevel,
-    metis_platform::Color::BLUE,
+    metis_platform::palette::BLUE,
 );
-assert_eq!(pixels.get_pixel(4, 4), metis_platform::Color::BLUE);
+assert_eq!(pixels.get_pixel(4, 4), metis_platform::palette::BLUE);
 # Ok::<(), metis_core::error::MetisError>(())
 ```
 
@@ -204,9 +204,9 @@ metis_platform::draw_line(
     &mut pixels,
     (-4, -4),
     (12, 12),
-    metis_platform::Color::RED,
+    metis_platform::palette::RED,
 );
-assert_eq!(pixels.get_pixel(4, 4), metis_platform::Color::RED);
+assert_eq!(pixels.get_pixel(4, 4), metis_platform::palette::RED);
 # Ok::<(), metis_core::error::MetisError>(())
 ```
 

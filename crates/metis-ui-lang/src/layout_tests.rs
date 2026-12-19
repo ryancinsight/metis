@@ -1,5 +1,6 @@
 use super::{DisplayCommand, DisplayList, LayoutViewport, compute_layout};
 use crate::dom::{DomDocument, DomElement, DomNode};
+use crate::palette;
 use crate::parse_markup;
 use crate::parser::{MAX_DEPTH, MAX_NODES};
 use crate::style::{Color, Display, EdgeValues, Size};
@@ -53,7 +54,7 @@ fn extreme_styles_return_errors_without_wrapping() {
 fn programmatic_border_radius_reaches_the_fill_and_border_commands() {
     let mut root = DomElement::new("root");
     root.computed_style.border_radius = 6;
-    root.computed_style.background_color = Some(Color::RED);
+    root.computed_style.background_color = Some(palette::RED);
     root.computed_style.border_width = EdgeValues::all(2);
     root.computed_style.width = Size::Px(40);
     root.computed_style.height = Size::Px(30);
@@ -159,7 +160,7 @@ fn border_radius_is_clamped_to_the_laid_out_rectangle() {
     let mut root = DomElement::new("root");
     // Half of the shorter side is ten, so a larger request cannot round past it.
     root.computed_style.border_radius = 400;
-    root.computed_style.background_color = Some(Color::RED);
+    root.computed_style.background_color = Some(palette::RED);
     root.computed_style.width = Size::Px(40);
     root.computed_style.height = Size::Px(20);
     let display = compute_layout(&DomDocument::new(root), LayoutViewport::new(60, 60))
@@ -281,14 +282,14 @@ fn percentage_dimensions_use_the_physical_viewport_once() {
 fn display_line_command_renders_through_the_same_framebuffer() {
     let mut display = DisplayList::default();
     display
-        .append_line((-8, -8), (8, 8), Color::RED)
+        .append_line((-8, -8), (8, 8), palette::RED)
         .expect("line command");
     let mut framebuffer = Framebuffer::new(3, 3).expect("surface");
     display.render_to(&mut framebuffer);
     assert_eq!(display.commands().len(), 1);
-    assert_eq!(framebuffer.get_pixel(0, 0), Color::RED);
-    assert_eq!(framebuffer.get_pixel(1, 1), Color::RED);
-    assert_eq!(framebuffer.get_pixel(2, 2), Color::RED);
+    assert_eq!(framebuffer.get_pixel(0, 0), palette::RED);
+    assert_eq!(framebuffer.get_pixel(1, 1), palette::RED);
+    assert_eq!(framebuffer.get_pixel(2, 2), palette::RED);
     assert_eq!(framebuffer.get_pixel(2, 0), Color::TRANSPARENT);
 }
 
@@ -298,12 +299,18 @@ fn display_polyline_command_preserves_style_and_bounds_points() {
     let points = [(1, 1), (3, 1), (3, 3)];
     let mut display = DisplayList::default();
     display
-        .append_polyline(&points, width, LineCap::Round, LineJoin::Miter, Color::BLUE)
+        .append_polyline(
+            &points,
+            width,
+            LineCap::Round,
+            LineJoin::Miter,
+            palette::BLUE,
+        )
         .expect("polyline command");
     let mut framebuffer = Framebuffer::new(5, 5).expect("surface");
     display.render_to(&mut framebuffer);
     assert_eq!(display.commands().len(), 1);
-    assert_eq!(framebuffer.get_pixel(1, 1), Color::BLUE);
+    assert_eq!(framebuffer.get_pixel(1, 1), palette::BLUE);
     assert!(matches!(
         &display.commands()[0],
         DisplayCommand::DrawPolyline {
@@ -311,7 +318,7 @@ fn display_polyline_command_preserves_style_and_bounds_points() {
             width: stored_width,
             cap: LineCap::Round,
             join: LineJoin::Miter,
-            color: Color::BLUE,
+            color: palette::BLUE,
         } if **stored == points && *stored_width == width
     ));
 }
@@ -322,7 +329,7 @@ fn empty_or_oversized_polylines_are_rejected_before_storage() {
     let mut display = DisplayList::default();
     assert_eq!(
         display
-            .append_polyline(&[], width, LineCap::Butt, LineJoin::Bevel, Color::RED)
+            .append_polyline(&[], width, LineCap::Butt, LineJoin::Bevel, palette::RED)
             .expect_err("empty path")
             .code,
         ErrorCode::LayoutOverflow
@@ -330,7 +337,7 @@ fn empty_or_oversized_polylines_are_rejected_before_storage() {
     let points = vec![(0, 0); MAX_STROKE_POINTS + 1];
     assert_eq!(
         display
-            .append_polyline(&points, width, LineCap::Butt, LineJoin::Bevel, Color::RED)
+            .append_polyline(&points, width, LineCap::Butt, LineJoin::Bevel, palette::RED)
             .expect_err("point limit")
             .code,
         ErrorCode::LayoutOverflow

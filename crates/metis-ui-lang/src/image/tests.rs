@@ -1,9 +1,10 @@
 use super::*;
 use crate::layout::{DisplayCommand, DisplayList};
+use crate::palette;
 use metis_platform::rasterizer::CornerRadius;
 
 fn image_2x1() -> RasterImage {
-    RasterImage::new(2, 1, vec![Color::RED, Color::BLUE]).expect("image")
+    RasterImage::new(2, 1, vec![palette::RED, palette::BLUE]).expect("image")
 }
 
 #[test]
@@ -13,7 +14,7 @@ fn image_validation_rejects_empty_oversized_and_mismatched_storage() {
             .expect_err("invalid image dimensions");
         assert_eq!(error.code, ErrorCode::SurfaceAllocationError);
     }
-    let error = RasterImage::new(2, 1, vec![Color::RED]).expect_err("mismatched pixels");
+    let error = RasterImage::new(2, 1, vec![palette::RED]).expect_err("mismatched pixels");
     assert_eq!(error.code, ErrorCode::RenderFailure);
     assert!(error.message.contains("2x1"));
 }
@@ -34,7 +35,7 @@ fn rgba_bytes_preserve_row_major_channels_and_reject_length_mismatch() {
 
 #[test]
 fn owned_pixel_and_byte_buffers_become_the_image_storage() {
-    let pixels = vec![Color::RED, Color::BLUE];
+    let pixels = vec![palette::RED, palette::BLUE];
     let address = pixels.as_ptr();
     let image = RasterImage::new(2, 1, pixels).expect("owned pixels");
     assert_eq!(image.pixels().as_ptr(), address);
@@ -52,10 +53,10 @@ fn owned_pixel_and_byte_buffers_become_the_image_storage() {
 #[test]
 fn spare_pixel_capacity_is_released_into_the_image() {
     let mut pixels = Vec::with_capacity(1024);
-    pixels.extend([Color::RED, Color::BLUE]);
+    pixels.extend([palette::RED, palette::BLUE]);
     let image = RasterImage::new(2, 1, pixels).expect("pixels with spare capacity");
     assert_eq!(image.pixels.capacity(), 2);
-    assert_eq!(image.pixels(), &[Color::RED, Color::BLUE]);
+    assert_eq!(image.pixels(), &[palette::RED, palette::BLUE]);
 
     let mut bytes = Vec::with_capacity(4096);
     bytes.extend_from_slice(&[1, 2, 3, 4, 5, 6, 7, 8]);
@@ -126,9 +127,9 @@ fn nearest_scaling_clips_and_preserves_painter_order() {
     let mut framebuffer = Framebuffer::new(3, 2).expect("surface");
     list.render_to(&mut framebuffer);
     for y in 0..2 {
-        assert_eq!(framebuffer.get_pixel(0, y), Color::RED);
-        assert_eq!(framebuffer.get_pixel(1, y), Color::BLUE);
-        assert_eq!(framebuffer.get_pixel(2, y), Color::BLUE);
+        assert_eq!(framebuffer.get_pixel(0, y), palette::RED);
+        assert_eq!(framebuffer.get_pixel(1, y), palette::BLUE);
+        assert_eq!(framebuffer.get_pixel(2, y), palette::BLUE);
     }
 }
 
@@ -200,8 +201,12 @@ fn orientation_transforms_preserve_grid_order_without_copying_source() {
 #[test]
 fn affine_transform_validates_and_preserves_grid_order() {
     let yellow = Color::rgb(255, 200, 0);
-    let image = RasterImage::new(2, 2, vec![Color::RED, Color::GREEN, Color::BLUE, yellow])
-        .expect("affine fixture");
+    let image = RasterImage::new(
+        2,
+        2,
+        vec![palette::RED, palette::GREEN, palette::BLUE, yellow],
+    )
+    .expect("affine fixture");
     let affine = AffineTransform::new(1.0, 0.0, 0.0, 1.0, 0.0, 0.0).expect("identity affine");
     assert_eq!(affine, AffineTransform::identity());
     let placement = ImagePlacement::new(
@@ -221,7 +226,7 @@ fn affine_transform_validates_and_preserves_grid_order() {
             framebuffer.get_pixel(0, 1),
             framebuffer.get_pixel(1, 1),
         ],
-        [Color::RED, Color::GREEN, Color::BLUE, yellow]
+        [palette::RED, palette::GREEN, palette::BLUE, yellow]
     );
 
     let horizontal_flip =
@@ -243,7 +248,7 @@ fn affine_transform_validates_and_preserves_grid_order() {
             framebuffer.get_pixel(0, 1),
             framebuffer.get_pixel(1, 1),
         ],
-        [Color::GREEN, Color::RED, yellow, Color::BLUE]
+        [palette::GREEN, palette::RED, yellow, palette::BLUE]
     );
 }
 
@@ -290,8 +295,8 @@ fn affine_transform_scales_into_a_clipped_destination() {
         ],
         [
             Color::TRANSPARENT,
-            Color::RED,
-            Color::BLUE,
+            palette::RED,
+            palette::BLUE,
             Color::TRANSPARENT
         ]
     );

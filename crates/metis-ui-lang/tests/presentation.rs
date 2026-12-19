@@ -1,5 +1,5 @@
 //! Contract tests through public markup, layout and rendering entry points.
-use metis_platform::framebuffer::{Color, Framebuffer, Rect};
+use metis_platform::framebuffer::{Color, Framebuffer, Rect, palette};
 use metis_platform::rasterizer::{LineCap, LineJoin, StrokeWidth, draw_polyline};
 use metis_ui_lang::{
     AffineTransform, DisplayCommand, DomNode, Easing, ImagePlacement, ImageSampling,
@@ -99,7 +99,7 @@ fn backtracking_round_stroke_preserves_the_exterior_half_disc() {
                 StrokeWidth::new(6).expect("width"),
                 LineCap::Butt,
                 join,
-                Color::RED,
+                palette::RED,
             );
         });
         tracing::info_span!("assert").in_scope(|| {
@@ -110,7 +110,7 @@ fn backtracking_round_stroke_preserves_the_exterior_half_disc() {
                     assert_eq!(
                         target.get_pixel(x, y),
                         if inside {
-                            Color::RED
+                            palette::RED
                         } else {
                             Color::TRANSPARENT
                         }

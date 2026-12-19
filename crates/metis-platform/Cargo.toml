@@ -11,6 +11,7 @@ description = "Bounded software framebuffer and desktop native event/presentatio
 [dependencies]
 eunomia = { workspace = true, features = ["derive"] }
 hermes-simd = { workspace = true }
+iris.workspace = true
 metis-core = { workspace = true }
 moirai-pal = { workspace = true }
 moirai-async = { workspace = true }

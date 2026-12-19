@@ -106,7 +106,7 @@ fills, text and images. `StrokeWidth` rejects zero, and each path is bounded to
 4,096 vertices; caps and joins are explicit rather than hidden style defaults.
 
 ```rust
-use metis_platform::{Color, Framebuffer};
+use metis_platform::{Framebuffer, palette};
 use metis_ui_lang::{DisplayList, LineCap, LineJoin, StrokeWidth};
 
 let mut display = DisplayList::default();
@@ -115,11 +115,11 @@ display.append_polyline(
     StrokeWidth::new(2)?,
     LineCap::Square,
     LineJoin::Round,
-    Color::BLUE,
+    palette::BLUE,
 )?;
 let mut framebuffer = Framebuffer::new(16, 12)?;
 display.render_to(&mut framebuffer);
-assert_eq!(framebuffer.get_pixel(2, 2), Color::BLUE);
+assert_eq!(framebuffer.get_pixel(2, 2), palette::BLUE);
 # Ok::<(), metis_core::error::MetisError>(())
 ```
 
@@ -169,12 +169,12 @@ image decoding and orientation remain RITK-owned. The [native gallery](../../doc
 shows alpha, aspect, JPEG/EXIF orientation and rejection states on Windows.
 
 ```rust
-use metis_platform::{Color, Framebuffer, Rect};
+use metis_platform::{Framebuffer, Rect, palette};
 use metis_ui_lang::{
     DisplayList, ImagePlacement, ImageSampling, ImageTransform, RasterImage,
 };
 
-let image = RasterImage::new(1, 1, vec![Color::RED])?;
+let image = RasterImage::new(1, 1, vec![palette::RED])?;
 let placement = ImagePlacement::new(
     image,
     Rect::new(0, 0, 1, 1),
@@ -184,14 +184,14 @@ let placement = ImagePlacement::new(
 let mut display = DisplayList::default();
 display.append_image(placement)?;
 let rotated = ImagePlacement::new(
-    RasterImage::new(1, 1, vec![Color::RED])?,
+    RasterImage::new(1, 1, vec![palette::RED])?,
     Rect::new(0, 0, 1, 1),
     Rect::new(0, 0, 2, 2),
     ImageSampling::Nearest,
 )?.with_transform(ImageTransform::RotateClockwise);
 display.append_image(rotated)?;
 let affine = ImagePlacement::new(
-    RasterImage::new(1, 1, vec![Color::RED])?,
+    RasterImage::new(1, 1, vec![palette::RED])?,
     Rect::new(0, 0, 1, 1),
     Rect::new(0, 0, 2, 2),
     ImageSampling::Nearest,
@@ -202,7 +202,7 @@ let affine = ImagePlacement::new(
 display.append_image(affine)?;
 let mut framebuffer = Framebuffer::new(2, 2)?;
 display.render_to(&mut framebuffer);
-assert_eq!(framebuffer.get_pixel(1, 1), Color::RED);
+assert_eq!(framebuffer.get_pixel(1, 1), palette::RED);
 # Ok::<(), metis_core::error::MetisError>(())
 ```
 

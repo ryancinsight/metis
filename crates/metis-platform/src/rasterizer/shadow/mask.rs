@@ -17,7 +17,7 @@ use std::ops::Range;
 use super::TILE_WIDTH;
 use super::field::{Field, Shape};
 use super::kernel::{Kernel, small_float};
-use crate::framebuffer::{Color, Framebuffer, Rect, coverage_alpha};
+use crate::framebuffer::{Color, Framebuffer, Rect};
 use crate::memo::{Footprint, GenerationalMemo};
 use crate::rasterizer::BoxShadow;
 use crate::rasterizer::round_rect::{
@@ -126,7 +126,7 @@ impl ShadowMask {
     /// its extent on a `surface`-sized framebuffer, or `None` when no part
     /// of it is on the surface.
     ///
-    /// Each alpha is [`coverage_alpha`] of the blurred field times the share
+    /// Each alpha is [`Color::with_coverage`] of the blurred field times the share
     /// of the pixel the border box leaves uncovered, which is exactly the
     /// alpha compositing that coverage would use.
     pub(super) fn render(
@@ -175,7 +175,7 @@ impl ShadowMask {
         let mut field = Field::new(&kernel, &shape);
         let interior = field.interior();
         let interior = interior.start + origin_x..interior.end + origin_x;
-        let alpha = shadow.color().a;
+        let color = shadow.color();
         // Tiling bounds the field's scratch memory by the tile, not the width.
         let tiles = std::iter::successors(Some(columns.start), |start| Some(start + TILE_WIDTH))
             .take_while(|start| *start < columns.end)
@@ -196,7 +196,7 @@ impl ShadowMask {
                         origin: (origin_x, origin_y),
                         interior: interior.clone(),
                     },
-                    alpha,
+                    color,
                 );
             }
         }
@@ -314,7 +314,7 @@ fn render_row(
     alphas: &mut [u8],
     hole: (usize, usize),
     span: RowSpan,
-    alpha: u8,
+    color: Color,
 ) {
     let RowSpan {
         row: device_row,
@@ -367,7 +367,7 @@ fn render_row(
                 {
                     end = end.min(bounds.touched.0);
                 }
-                alphas[index(column)..run_end(end)].fill(coverage_alpha(alpha, interior_value));
+                alphas[index(column)..run_end(end)].fill(color.with_coverage(interior_value).a);
                 column = end;
                 continue;
             }
@@ -382,7 +382,7 @@ fn render_row(
             Coverage::Partial => 1.0 - pixel_coverage(&clip.samples, None, small_float(column)),
             _ => 1.0,
         };
-        alphas[index(column)] = coverage_alpha(alpha, value * uncovered);
+        alphas[index(column)] = color.with_coverage(value * uncovered).a;
         column += 1;
     }
 }
