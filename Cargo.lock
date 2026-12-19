@@ -1536,6 +1536,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "metis-android"
+version = "0.5.0"
+
+[[package]]
 name = "metis-app"
 version = "0.5.0"
 dependencies = [
