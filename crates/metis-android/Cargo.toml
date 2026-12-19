@@ -1,0 +1,11 @@
+[package]
+name = "metis-android"
+description = "Android lifecycle and permission boundary for native Metis commands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
