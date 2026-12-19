@@ -57,9 +57,15 @@ or browser renderer without allocating a second result list.
 
 ```rust
 use metis_frontend::{FormState, FrontendApp};
+use metis_core::units::{MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg};
 let (transport, peer) = metis_ipc::MemoryTransport::pair();
 let mut app = FrontendApp::new(transport, 800, 600)?;
-app.set_inputs("demo", 60.0, 2.0, 0.2)?;
+app.set_inputs(
+    "demo",
+    patient_mass_kg(60.0),
+    drug_concentration_mg_per_ml(2.0),
+    MicrogramsPerKilogramMinute::new(0.2),
+)?;
 assert_eq!(app.state(), &FormState::Idle);
 // A backend session must complete init before submission.
 assert_eq!(app.submit_calculation().expect_err("no session").code,
@@ -106,6 +112,7 @@ bindings until disposal. `Keyed` separates display order from ownership.
 For example, the form stays focused when another sibling moves before it.
 
 ```rust
+use metis_core::units::{MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg};
 use metis_frontend::component::{ClinicalForm, FormMessage, Keyed};
 use metis_frontend::FormInputs;
 
@@ -114,7 +121,13 @@ for key in ["left", "right"] {
     forms.mount(key, || Ok::<_, std::convert::Infallible>((ClinicalForm::default(), ())))
         .expect("unique key");
 }
-assert!(forms.update(&"left", FormMessage::Inputs(FormInputs::new("PT-A", 80.0, 4.0, 0.5))));
+let inputs = FormInputs::new(
+    "PT-A",
+    patient_mass_kg(80.0),
+    drug_concentration_mg_per_ml(4.0),
+    MicrogramsPerKilogramMinute::new(0.5),
+);
+assert!(forms.update(&"left", FormMessage::Inputs(inputs)));
 assert!(forms.focus(&"left"));
 assert!(forms.reorder(&["right", "left"]));
 assert_eq!(forms.focused(), Some(&"left"));

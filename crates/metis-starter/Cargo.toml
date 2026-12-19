@@ -13,6 +13,7 @@ readme = "README.md"
 metis-frontend.workspace = true
 
 [dev-dependencies]
+metis-core.workspace = true
 metis-ui-lang.workspace = true
 metis-platform.workspace = true
 tracing.workspace = true

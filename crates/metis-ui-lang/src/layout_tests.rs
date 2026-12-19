@@ -6,7 +6,9 @@ use crate::style::{Color, Display, EdgeValues, Size};
 use metis_core::error::ErrorCode;
 use metis_platform::DisplayScale;
 use metis_platform::framebuffer::{Framebuffer, Rect};
-use metis_platform::rasterizer::{BoxShadow, CornerRadius, GradientStop, LinearGradient};
+use metis_platform::rasterizer::{
+    BoxShadow, CornerRadius, GradientBearing, GradientStop, LinearGradient,
+};
 use metis_platform::rasterizer::{LineCap, LineJoin, MAX_STROKE_POINTS, StrokeWidth};
 use metis_platform::typeface::GlyphWeight;
 
@@ -451,7 +453,8 @@ fn background_gradient_paints_over_its_color_and_moves_with_its_box() {
         color,
         position: None,
     });
-    let gradient = LinearGradient::new(90.0, &stops).expect("two stops");
+    let gradient =
+        LinearGradient::new(GradientBearing::from_degrees(90.0), &stops).expect("two stops");
     assert_eq!(
         painted,
         [

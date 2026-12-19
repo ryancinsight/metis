@@ -106,7 +106,12 @@ fn damage_from_recolor_covers_the_visible_border() {
     let property = TransitionProperty::BorderColor;
     let mut list = tracing::info_span!("arrange").in_scope(|| {
         let mut list = DisplayList::default();
-        let t = Transition::new(property, 100, Easing::Linear).expect("transition");
+        let t = Transition::new(
+            property,
+            std::time::Duration::from_millis(100),
+            Easing::Linear,
+        )
+        .expect("transition");
         let parent = list.begin_element(Some("box"), Some(t)).expect("element");
         for rect in [Rect::new(i32::MIN, 0, 1, 1), ORIGIN] {
             list.push(DisplayCommand::DrawBorder {

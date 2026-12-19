@@ -22,9 +22,17 @@ use metis_ipc::transport::IpcTransport;
 pub(crate) fn result_text(response: &ClinicalCalcResponsePayload) -> Result<String> {
     let mut text = String::new();
     text.push_str("Rate: ");
-    written(write_result_number(&mut text, response.rate_ml_hr, 3))?;
+    written(write_result_number(
+        &mut text,
+        response.rate_ml_hr.value(),
+        3,
+    ))?;
     text.push_str(" mL/hr (");
-    written(write_result_number(&mut text, response.drug_rate_mg_hr, 2))?;
+    written(write_result_number(
+        &mut text,
+        response.drug_rate_mg_hr.value(),
+        2,
+    ))?;
     text.push_str(" mg/hr)");
     Ok(text)
 }

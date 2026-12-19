@@ -1,6 +1,7 @@
 //! Contract tests through public markup, layout and rendering entry points.
 use metis_platform::framebuffer::{Color, Framebuffer, Rect};
 use metis_platform::rasterizer::{LineCap, LineJoin, StrokeWidth, draw_polyline};
+use metis_platform::{DeviceRect, TexelRect};
 use metis_ui_lang::{
     AffineTransform, DisplayCommand, DomNode, Easing, ImagePlacement, ImageSampling,
     ImageTransform, LayoutViewport, RasterImage, Transition, TransitionProperty, compute_layout,
@@ -28,8 +29,8 @@ fn nearest_centres_agree_with_source_cell_intervals() {
         for dest in 1..=64 {
             let placement = ImagePlacement::new(
                 source.clone(),
-                Rect::new(0, 0, width.into(), 1),
-                Rect::new(0, 0, dest, 1),
+                TexelRect::new(Rect::new(0, 0, width.into(), 1)),
+                DeviceRect::new(Rect::new(0, 0, dest, 1)),
                 ImageSampling::Nearest,
             )
             .expect("placement");
@@ -67,7 +68,12 @@ fn translucent_colors_weight_visible_contributions_before_quantization() {
     let _trace = trace();
     for property in [TransitionProperty::Color, TransitionProperty::BorderColor] {
         let transition = tracing::info_span!("arrange").in_scope(|| {
-            Transition::new(property, 100, Easing::Linear).expect("linear transition")
+            Transition::new(
+                property,
+                std::time::Duration::from_millis(100),
+                Easing::Linear,
+            )
+            .expect("linear transition")
         });
         for (a, b, expected) in [
             (0, 255, Color::rgba(0, 0, 255, 128)),
@@ -282,8 +288,14 @@ fn fractional_percent_neighbors_and_overflow_are_not_snapped() {
 }
 
 fn triplet(easing: Easing, ms: u32, at: u64, from: Color, to: Color) -> [Color; 3] {
-    let transition = tracing::info_span!("arrange", ?easing, ms, at)
-        .in_scope(|| Transition::new(TransitionProperty::Color, ms, easing).expect("bounded"));
+    let transition = tracing::info_span!("arrange", ?easing, ms, at).in_scope(|| {
+        Transition::new(
+            TransitionProperty::Color,
+            std::time::Duration::from_millis(u64::from(ms)),
+            easing,
+        )
+        .expect("bounded")
+    });
     tracing::info_span!("act").in_scope(|| {
         [at - 1, at, at + 1].map(|ns| transition.sample(from, to, Duration::from_nanos(ns)))
     })
@@ -342,7 +354,12 @@ fn transition_ease_in_out_has_exact_midpoint() {
 fn transition_linear_bytes_own_their_half_open_rounding_cells() {
     let _trace = trace();
     let transition = tracing::info_span!("arrange").in_scope(|| {
-        Transition::new(TransitionProperty::BorderColor, 2000, Easing::Linear).expect("maximum")
+        Transition::new(
+            TransitionProperty::BorderColor,
+            std::time::Duration::from_secs(2),
+            Easing::Linear,
+        )
+        .expect("maximum")
     });
     assert_eq!(transition.duration(), Duration::from_secs(2));
     assert_eq!(transition.duration_millis(), 2000);

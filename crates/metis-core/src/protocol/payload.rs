@@ -1,9 +1,20 @@
 //! Exact-length payload codecs with validated UTF-8 and bounded strings.
+//!
+//! Clinical binary64 fields are canonical-unit values of the quantities in
+//! [`crate::units`]. The byte layout is three big-endian binary64 numbers
+//! with no extra tag: kilograms, milligrams per millilitre, and micrograms
+//! per kilogram per minute on a request; millilitres per hour and milligrams
+//! per hour on a response.
 use super::event::EventCodec;
 use super::plugin::{MAX_PLUGIN_NAME_BYTES, MAX_PLUGIN_OPERATION_NAME_BYTES, valid_identifier};
 use super::wire::{MAX_PAYLOAD_SIZE, check_length, finish, malformed, take};
 use crate::capability::CapabilityToken;
 use crate::error::{ErrorCode, MetisError, Result};
+use crate::units::{
+    DrugConcentration, MicrogramsPerKilogramMinute, MilligramsPerHour, MillilitersPerHour,
+    PatientMass, drug_concentration_mg_per_ml, kilograms, milligrams_per_millilitre,
+    patient_mass_kg,
+};
 const TOKEN_SIZE: usize = 84;
 const CLINICAL_PREFIX: usize = TOKEN_SIZE + 3 * 8 + 2;
 pub(super) const PLUGIN_INVOCATION_PREFIX: usize = TOKEN_SIZE + 2 + 2 + 4;
@@ -78,12 +89,12 @@ pub struct ClinicalCalcRequestPayload {
     pub token: CapabilityToken,
     /// UTF-8 patient reference, bounded by the frame payload capacity.
     pub patient_id: String,
-    /// Patient mass in kilograms; domain validation belongs to the backend.
-    pub weight_kg: f64,
-    /// Drug concentration in milligrams per milliliter.
-    pub concentration_mg_ml: f64,
-    /// Target dose in micrograms per kilogram per minute.
-    pub target_dose_mcg_kg_min: f64,
+    /// Patient mass. The frame stores kilograms. The kilogram scale is one.
+    pub weight_kg: PatientMass,
+    /// Drug concentration. The frame stores milligrams per millilitre. That scale is one.
+    pub concentration_mg_ml: DrugConcentration,
+    /// Target dose rate in micrograms per kilogram per minute.
+    pub target_dose_mcg_kg_min: MicrogramsPerKilogramMinute,
 }
 impl ClinicalCalcRequestPayload {
     /// Encodes the request without truncating its patient reference.
@@ -93,9 +104,9 @@ impl ClinicalCalcRequestPayload {
         let length = string_length(&self.patient_id, CLINICAL_PREFIX)?;
         let mut buf = Vec::with_capacity(CLINICAL_PREFIX + self.patient_id.len());
         encode_token(&self.token, &mut buf);
-        buf.extend_from_slice(&self.weight_kg.to_be_bytes());
-        buf.extend_from_slice(&self.concentration_mg_ml.to_be_bytes());
-        buf.extend_from_slice(&self.target_dose_mcg_kg_min.to_be_bytes());
+        buf.extend_from_slice(&kilograms(self.weight_kg).to_be_bytes());
+        buf.extend_from_slice(&milligrams_per_millilitre(self.concentration_mg_ml).to_be_bytes());
+        buf.extend_from_slice(&self.target_dose_mcg_kg_min.value().to_be_bytes());
         buf.extend_from_slice(&length.to_be_bytes());
         buf.extend_from_slice(self.patient_id.as_bytes());
         Ok(buf)
@@ -106,9 +117,10 @@ impl ClinicalCalcRequestPayload {
     pub fn decode(mut buf: &[u8]) -> Result<Self> {
         check_length(buf.len())?;
         let token = decode_token(&mut buf)?;
-        let weight_kg = f64::from_be_bytes(take(&mut buf)?);
-        let concentration_mg_ml = f64::from_be_bytes(take(&mut buf)?);
-        let target_dose_mcg_kg_min = f64::from_be_bytes(take(&mut buf)?);
+        let weight_kg = patient_mass_kg(f64::from_be_bytes(take(&mut buf)?));
+        let concentration_mg_ml = drug_concentration_mg_per_ml(f64::from_be_bytes(take(&mut buf)?));
+        let target_dose_mcg_kg_min =
+            MicrogramsPerKilogramMinute::new(f64::from_be_bytes(take(&mut buf)?));
         let patient_id = decode_string(&mut buf)?;
         Ok(Self {
             token,
@@ -124,10 +136,10 @@ impl ClinicalCalcRequestPayload {
 pub struct ClinicalCalcResponsePayload {
     /// Audit record identifying this calculation.
     pub audit_sequence_id: u64,
-    /// Infusion rate in milliliters per hour.
-    pub rate_ml_hr: f64,
+    /// Infusion rate in millilitres per hour.
+    pub rate_ml_hr: MillilitersPerHour,
     /// Drug delivery rate in milligrams per hour.
-    pub drug_rate_mg_hr: f64,
+    pub drug_rate_mg_hr: MilligramsPerHour,
     /// Whether the pediatric interlock applies.
     pub is_pediatric: bool,
     /// Backend signature, verified by the receiving trust boundary.
@@ -139,8 +151,8 @@ impl ClinicalCalcResponsePayload {
     pub fn encode(&self) -> Vec<u8> {
         let mut buf = Vec::with_capacity(57);
         buf.extend_from_slice(&self.audit_sequence_id.to_be_bytes());
-        buf.extend_from_slice(&self.rate_ml_hr.to_be_bytes());
-        buf.extend_from_slice(&self.drug_rate_mg_hr.to_be_bytes());
+        buf.extend_from_slice(&self.rate_ml_hr.value().to_be_bytes());
+        buf.extend_from_slice(&self.drug_rate_mg_hr.value().to_be_bytes());
         buf.push(u8::from(self.is_pediatric));
         buf.extend_from_slice(&self.result_signature);
         buf
@@ -150,8 +162,8 @@ impl ClinicalCalcResponsePayload {
     /// Rejects truncated/trailing bytes or a boolean other than zero or one.
     pub fn decode(mut buf: &[u8]) -> Result<Self> {
         let audit_sequence_id = u64::from_be_bytes(take(&mut buf)?);
-        let rate_ml_hr = f64::from_be_bytes(take(&mut buf)?);
-        let drug_rate_mg_hr = f64::from_be_bytes(take(&mut buf)?);
+        let rate_ml_hr = MillilitersPerHour::new(f64::from_be_bytes(take(&mut buf)?));
+        let drug_rate_mg_hr = MilligramsPerHour::new(f64::from_be_bytes(take(&mut buf)?));
         let is_pediatric = match take::<1>(&mut buf)? {
             [0] => false,
             [1] => true,

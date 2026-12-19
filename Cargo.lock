@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "ab_glyph"
-version = "0.2.32"
+version = "0.2.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01c0457472c38ea5bd1c3b5ada5e368271cb550be7a4ca4a0b4634e9913f6cc2"
+checksum = "b197ad61b81eb8cd7e6feaab2e6c3bbca6c3a6f0ab37555c193658a7ff2bffe9"
 dependencies = [
  "ab_glyph_rasterizer",
  "owned_ttf_parser",
@@ -81,6 +81,16 @@ name = "aequitas"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6e3faed630fb2e7b938e5aea5164ac71cfb2a562ee6935e810d930ac2e18c7a"
+dependencies = [
+ "eunomia",
+ "typenum",
+]
+
+[[package]]
+name = "aequitas"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe41f8003444281beb1724a105e7e98b991978a581474588614d9fb23fa4fff8"
 dependencies = [
  "eunomia",
  "typenum",
@@ -889,9 +899,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.5"
+version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72709d9d054992f0348a97588bcf3e0f9ca0e9f6113a1217dc07e9826651551a"
+checksum = "12f4f8f581d6b2b831ab7b3df301391efeab795c5436c176f13851893a1eb785"
 dependencies = [
  "bytemuck",
  "eunomia-derive",
@@ -1037,7 +1047,7 @@ name = "gaia-mesh"
 version = "0.9.0"
 source = "git+https://github.com/ryancinsight/gaia#35cb0776f7a4cbdb1c504b1c10c9de511507ba19"
 dependencies = [
- "aequitas",
+ "aequitas 0.11.0",
  "consus-zip",
  "eunomia",
  "geometry-predicates",
@@ -1423,7 +1433,7 @@ name = "leto"
 version = "0.53.0"
 source = "git+https://github.com/ryancinsight/leto.git#78ecf2dedd5156378dec45f0dd789ad57177c342"
 dependencies = [
- "aequitas",
+ "aequitas 0.11.0",
  "eunomia",
  "serde",
  "thiserror 2.0.21",
@@ -1537,7 +1547,7 @@ dependencies = [
 
 [[package]]
 name = "metis-app"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-backend",
  "metis-core",
@@ -1556,7 +1566,7 @@ dependencies = [
 
 [[package]]
 name = "metis-backend"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-core",
  "metis-ipc",
@@ -1594,8 +1604,9 @@ dependencies = [
 
 [[package]]
 name = "metis-core"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "aequitas 0.12.0",
  "moirai-crypto",
  "tracing",
  "tracing-subscriber",
@@ -1603,7 +1614,7 @@ dependencies = [
 
 [[package]]
 name = "metis-frontend"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
  "iris-viz",
@@ -1615,7 +1626,7 @@ dependencies = [
 
 [[package]]
 name = "metis-host"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "moirai-webview",
  "tracing-subscriber",
@@ -1623,7 +1634,7 @@ dependencies = [
 
 [[package]]
 name = "metis-ipc"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-core",
  "moirai-async",
@@ -1635,8 +1646,9 @@ dependencies = [
 
 [[package]]
 name = "metis-platform"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "aequitas 0.12.0",
  "criterion",
  "eunomia",
  "hermes-simd",
@@ -1655,7 +1667,7 @@ dependencies = [
 
 [[package]]
 name = "metis-python"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "metis-backend",
  "metis-core",
@@ -1666,8 +1678,9 @@ dependencies = [
 
 [[package]]
 name = "metis-starter"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "metis-core",
  "metis-frontend",
  "metis-platform",
  "metis-ui-lang",
@@ -1679,7 +1692,7 @@ dependencies = [
 
 [[package]]
 name = "metis-ui"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "consus-compression",
  "gaia-mesh",
@@ -1697,7 +1710,7 @@ dependencies = [
 
 [[package]]
 name = "metis-ui-lang"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "consus-raster",
  "criterion",
@@ -1716,8 +1729,9 @@ dependencies = [
 
 [[package]]
 name = "metis-web"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "aequitas 0.12.0",
  "iris-viz",
  "metis-core",
  "metis-frontend",
@@ -1732,7 +1746,7 @@ dependencies = [
 
 [[package]]
 name = "metis-webview-page"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "moirai-pal",
  "serde",
@@ -2640,9 +2654,9 @@ dependencies = [
 
 [[package]]
 name = "owned_ttf_parser"
-version = "0.25.1"
+version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b"
+checksum = "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
 dependencies = [
  "ttf-parser",
 ]

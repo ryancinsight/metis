@@ -155,10 +155,17 @@ pub struct Transition {
 }
 
 impl Transition {
-    /// A transition bounded to [`MAX_TRANSITION_MILLIS`]; `None` when the
-    /// duration exceeds it.
+    /// A whole-millisecond transition bounded to [`MAX_TRANSITION_MILLIS`].
+    ///
+    /// `None` when `duration` is not a whole number of milliseconds or exceeds
+    /// the bound. Storage stays a `u32` nanosecond count.
     #[must_use]
-    pub fn new(property: TransitionProperty, millis: u32, easing: Easing) -> Option<Self> {
+    pub fn new(property: TransitionProperty, duration: Duration, easing: Easing) -> Option<Self> {
+        let nanos = duration.as_nanos();
+        if !nanos.is_multiple_of(u128::from(NANOS_PER_MILLI)) {
+            return None;
+        }
+        let millis = u32::try_from(nanos / u128::from(NANOS_PER_MILLI)).ok()?;
         if millis > MAX_TRANSITION_MILLIS {
             return None;
         }
@@ -308,8 +315,12 @@ mod tests {
     #[test]
     fn endpoints_are_exact_for_every_easing() {
         for easing in EASINGS {
-            let transition =
-                Transition::new(TransitionProperty::Color, 150, easing).expect("bounded");
+            let transition = Transition::new(
+                TransitionProperty::Color,
+                Duration::from_millis(150),
+                easing,
+            )
+            .expect("bounded");
             assert_eq!(
                 transition.sample(SOURCE, TARGET, Duration::ZERO),
                 SOURCE,
@@ -327,8 +338,12 @@ mod tests {
 
     #[test]
     fn a_zero_duration_is_immediate() {
-        let transition =
-            Transition::new(TransitionProperty::BorderColor, 0, Easing::Ease).expect("bounded");
+        let transition = Transition::new(
+            TransitionProperty::BorderColor,
+            Duration::from_millis(0),
+            Easing::Ease,
+        )
+        .expect("bounded");
         assert!(transition.is_immediate());
         assert_eq!(transition.sample(SOURCE, TARGET, Duration::ZERO), TARGET);
     }
@@ -363,16 +378,24 @@ mod tests {
     fn alpha_interpolates_with_the_channels() {
         let from = Color::rgba(0, 0, 0, 0);
         let to = Color::rgba(0, 0, 0, 200);
-        let transition =
-            Transition::new(TransitionProperty::Color, 100, Easing::Linear).expect("bounded");
+        let transition = Transition::new(
+            TransitionProperty::Color,
+            Duration::from_millis(100),
+            Easing::Linear,
+        )
+        .expect("bounded");
         let middle = transition.sample(from, to, Duration::from_millis(50));
         assert_eq!(middle.a, 100);
     }
 
     #[test]
     fn sampling_repeats_exactly() {
-        let transition =
-            Transition::new(TransitionProperty::Color, 250, Easing::Ease).expect("bounded");
+        let transition = Transition::new(
+            TransitionProperty::Color,
+            Duration::from_millis(250),
+            Easing::Ease,
+        )
+        .expect("bounded");
         let elapsed = Duration::from_millis(90);
         assert_eq!(
             transition.sample(SOURCE, TARGET, elapsed),
@@ -385,7 +408,7 @@ mod tests {
         assert!(
             Transition::new(
                 TransitionProperty::Color,
-                MAX_TRANSITION_MILLIS,
+                Duration::from_millis(u64::from(MAX_TRANSITION_MILLIS)),
                 Easing::Linear
             )
             .is_some()
@@ -393,7 +416,7 @@ mod tests {
         assert!(
             Transition::new(
                 TransitionProperty::Color,
-                MAX_TRANSITION_MILLIS + 1,
+                Duration::from_millis(u64::from(MAX_TRANSITION_MILLIS) + 1),
                 Easing::Linear
             )
             .is_none()

@@ -1,6 +1,9 @@
 use super::{FrontendApp, MAX_COMPOSITION_BYTES};
 use crate::commands::ApplicationCommand;
 use metis_core::ErrorCode;
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_ipc::MemoryTransport;
 use metis_platform::DisplayScale;
 use metis_ui_lang::{DisplayCommand, TransitionProperty};
@@ -83,8 +86,13 @@ fn composition_is_transient_and_bounded() {
     assert_eq!(error.code, ErrorCode::PayloadTooLarge);
     assert_eq!(app.composition(), Some("東京"));
 
-    app.set_inputs("PT-2", 70.0, 4.0, 0.5)
-        .expect("committed input edit");
+    app.set_inputs(
+        "PT-2",
+        patient_mass_kg(70.0),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )
+    .expect("committed input edit");
     assert_eq!(app.composition(), None);
 }
 

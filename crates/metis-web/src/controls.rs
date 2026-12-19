@@ -215,7 +215,12 @@ pub(crate) fn capture(
     let Some(dose) = parse_finite(dose) else {
         return FormMessage::Outcome(invalid_input("dose"));
     };
-    FormMessage::Inputs(FormInputs::new(patient, weight, concentration, dose))
+    FormMessage::Inputs(FormInputs::new(
+        patient,
+        metis_core::units::patient_mass_kg(weight),
+        metis_core::units::drug_concentration_mg_per_ml(concentration),
+        metis_core::units::MicrogramsPerKilogramMinute::new(dose),
+    ))
 }
 
 #[derive(Clone, Copy)]

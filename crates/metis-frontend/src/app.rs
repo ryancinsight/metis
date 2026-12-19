@@ -8,6 +8,7 @@ use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_core::protocol::{
     ClinicalCalcResponsePayload, ErrorResponsePayload, MessageType, RemoteEventPayload,
 };
+use metis_core::units::{DrugConcentration, MicrogramsPerKilogramMinute, PatientMass};
 use metis_ipc::client::{HandshakeError, IpcClient};
 use metis_ipc::transport::IpcTransport;
 use metis_platform::{Damage, DisplayScale, Framebuffer, MotionPreference, Rect};
@@ -38,18 +39,21 @@ pub enum FormState {
 /// Maximum UTF-8 bytes retained for one uncommitted text composition.
 pub const MAX_COMPOSITION_BYTES: usize = 128;
 
-/// Raw captured inputs; domain validation remains exclusively in the backend.
+/// Captured inputs; domain validation remains exclusively in the backend.
+///
+/// The three quantities are distinct types, so a concentration cannot be
+/// stored as a weight or a dose.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct FormInputs {
     /// Exact patient reference sent on submission, including preview-omitted text.
     pub patient_id: String,
-    /// Captured mass, in kilograms.
-    pub weight_kg: f64,
-    /// Captured concentration, in milligrams per milliliter.
-    pub concentration_mg_ml: f64,
-    /// Captured target dose, in micrograms per kilogram per minute.
-    pub target_dose_mcg_kg_min: f64,
+    /// Captured patient mass.
+    pub weight_kg: PatientMass,
+    /// Captured drug concentration.
+    pub concentration_mg_ml: DrugConcentration,
+    /// Captured target dose rate.
+    pub target_dose_mcg_kg_min: MicrogramsPerKilogramMinute,
 }
 
 impl FormInputs {
@@ -57,9 +61,9 @@ impl FormInputs {
     #[must_use]
     pub fn new(
         patient_id: impl Into<String>,
-        weight_kg: f64,
-        concentration_mg_ml: f64,
-        target_dose_mcg_kg_min: f64,
+        weight_kg: PatientMass,
+        concentration_mg_ml: DrugConcentration,
+        target_dose_mcg_kg_min: MicrogramsPerKilogramMinute,
     ) -> Self {
         Self {
             patient_id: patient_id.into(),
@@ -253,9 +257,9 @@ impl<T: IpcTransport> FrontendApp<T> {
     pub fn set_inputs(
         &mut self,
         patient_id: &str,
-        weight: f64,
-        conc: f64,
-        dose: f64,
+        weight: PatientMass,
+        conc: DrugConcentration,
+        dose: MicrogramsPerKilogramMinute,
     ) -> Result<()> {
         self.form.update(FormMessage::Inputs(FormInputs {
             patient_id: patient_id.into(),

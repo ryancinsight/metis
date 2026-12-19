@@ -5,6 +5,9 @@
 //! projection and the layout scratch it already holds; the only request left
 //! is the new display list's command storage.
 
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_frontend::{FocusDirection, FrontendApp};
 use metis_ipc::MemoryTransport;
 use metis_ui_lang::DisplayCommand;
@@ -157,14 +160,24 @@ fn an_edit_requests_memory_for_what_it_changed() {
     let mut app = form();
     // Settle: the first edit after construction pays for the document's own
     // first projection, which is not what this measures.
-    app.set_inputs("PT-9042-ALPHA", 72.5, 4.0, 0.5)
-        .expect("invariant: the authored form renders");
+    app.set_inputs(
+        "PT-9042-ALPHA",
+        patient_mass_kg(72.5),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )
+    .expect("invariant: the authored form renders");
     app.render().expect("invariant: the authored form renders");
 
     COUNT.set(0);
     RECORDING.set(true);
-    app.set_inputs("PT-9042-ALPHAX", 72.5, 4.0, 0.5)
-        .expect("invariant: the authored form renders");
+    app.set_inputs(
+        "PT-9042-ALPHAX",
+        patient_mass_kg(72.5),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )
+    .expect("invariant: the authored form renders");
     RECORDING.set(false);
     let edit = COUNT.get();
 

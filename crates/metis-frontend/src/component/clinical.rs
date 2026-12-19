@@ -2,6 +2,9 @@
 mod exchange;
 use super::Component;
 use crate::{FormInputs, FormState};
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 
 /// One clinical form. Domain validation and calculations belong to the backend.
 pub struct ClinicalForm {
@@ -29,7 +32,12 @@ pub struct ClinicalView<'a> {
 impl Default for ClinicalForm {
     fn default() -> Self {
         Self {
-            inputs: FormInputs::new("PT-9042-ALPHA", 72.5, 4.0, 0.5),
+            inputs: FormInputs::new(
+                "PT-9042-ALPHA",
+                patient_mass_kg(72.5),
+                drug_concentration_mg_per_ml(4.0),
+                MicrogramsPerKilogramMinute::new(0.5),
+            ),
             state: FormState::Idle,
         }
     }

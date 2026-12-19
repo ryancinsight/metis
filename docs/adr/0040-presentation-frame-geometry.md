@@ -13,7 +13,7 @@ Driver: `METIS-PRESENTATION-GEOMETRY-001`.
 
 `metis-web::CanvasFrame` remains a borrowed RGBA8 contract and gains an
 optional validated `DisplaySpacing` value. A producer constructs the value only
-through `DisplaySpacing::try_new`; `CanvasSurface::present` validates the
+through `RowSpacing::try_millimetres` and `ColumnSpacing::try_millimetres`; `CanvasSurface::present` validates the
 resulting physical aspect against the frame dimensions before the Moirai
 provider upload. Pixel-only producers keep the default `None` value.
 

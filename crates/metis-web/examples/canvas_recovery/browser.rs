@@ -1,4 +1,4 @@
-use metis_web::{CanvasFrame, CanvasSurface, DisplaySpacing};
+use metis_web::{CanvasFrame, CanvasSurface, ColumnSpacing, DisplaySpacing, RowSpacing};
 use moirai_pal::wasm::{WebDocument, spawn_local};
 use std::cell::{Cell, RefCell};
 use std::io;
@@ -17,7 +17,10 @@ impl Frame {
     fn new(left: [u8; 4], right: [u8; 4]) -> io::Result<Self> {
         let mut frame = Self {
             pixels: [0; 32 * 32 * 4],
-            spacing: DisplaySpacing::try_new(f64::MAX, f64::MAX)?,
+            spacing: DisplaySpacing::new(
+                RowSpacing::try_millimetres(f64::MAX)?,
+                ColumnSpacing::try_millimetres(f64::MAX)?,
+            ),
         };
         for (index, pixel) in frame.pixels.chunks_exact_mut(4).enumerate() {
             pixel.copy_from_slice(if index % 32 < 16 { &left } else { &right });

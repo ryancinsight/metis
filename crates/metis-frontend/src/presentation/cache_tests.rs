@@ -1,6 +1,9 @@
 //! What the render cache serves equals what a fresh derivation gives.
 
 use crate::{ApplicationCommand, FocusDirection, FrontendApp};
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_ipc::MemoryTransport;
 use metis_platform::DisplayScale;
 use metis_ui_lang::{DisplayCommand, LayoutViewport, compute_layout};
@@ -30,12 +33,22 @@ fn fresh_layout(app: &App) -> Vec<DisplayCommand> {
 fn every_edit_paints_the_layout_a_fresh_computation_gives() {
     let edits: [(&str, Step); 9] = [
         ("keystroke", |app| {
-            app.set_inputs("PT-9042-ALPHAB", 72.5, 4.0, 0.5)
-                .expect("input");
+            app.set_inputs(
+                "PT-9042-ALPHAB",
+                patient_mass_kg(72.5),
+                drug_concentration_mg_per_ml(4.0),
+                MicrogramsPerKilogramMinute::new(0.5),
+            )
+            .expect("input");
         }),
         ("equal keystroke", |app| {
-            app.set_inputs("PT-9042-ALPHAB", 72.5, 4.0, 0.5)
-                .expect("input");
+            app.set_inputs(
+                "PT-9042-ALPHAB",
+                patient_mass_kg(72.5),
+                drug_concentration_mg_per_ml(4.0),
+                MicrogramsPerKilogramMinute::new(0.5),
+            )
+            .expect("input");
         }),
         ("composition", |app| {
             app.set_composition(Some("ひら".to_owned()))
@@ -55,7 +68,13 @@ fn every_edit_paints_the_layout_a_fresh_computation_gives() {
                 .expect("scale");
         }),
         ("shorter patient", |app| {
-            app.set_inputs("PT-1", 70.0, 4.0, 0.5).expect("input");
+            app.set_inputs(
+                "PT-1",
+                patient_mass_kg(70.0),
+                drug_concentration_mg_per_ml(4.0),
+                MicrogramsPerKilogramMinute::new(0.5),
+            )
+            .expect("input");
         }),
     ];
     let mut app = form();
@@ -76,16 +95,26 @@ fn the_document_revision_moves_only_when_the_form_changes() {
     let mut app = form();
     let settled = app.doc.revision();
     app.render().expect("render");
-    app.set_inputs("PT-9042-ALPHA", 72.5, 4.0, 0.5)
-        .expect("equal inputs");
+    app.set_inputs(
+        "PT-9042-ALPHA",
+        patient_mass_kg(72.5),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )
+    .expect("equal inputs");
     assert_eq!(
         app.doc.revision(),
         settled,
         "unchanged state is not an edit"
     );
 
-    app.set_inputs("PT-9042-ALPHAB", 72.5, 4.0, 0.5)
-        .expect("input");
+    app.set_inputs(
+        "PT-9042-ALPHAB",
+        patient_mass_kg(72.5),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )
+    .expect("input");
     assert_ne!(app.doc.revision(), settled, "a changed label is an edit");
 }
 

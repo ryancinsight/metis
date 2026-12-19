@@ -6,6 +6,9 @@ use crate::clinical::SafetyEnvelope;
 use crate::service::SystemClock;
 use metis_core::host::{HostContext, HostOrigin, HostPolicy, HostSessionId, WindowId};
 use metis_core::protocol::{ClinicalCalcRequestPayload, ClinicalCalcResponsePayload, MessageType};
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_ipc::{IpcClient, IpcTransport, QuicIpcTransport, quic_config};
 use moirai_core::executor::TaskSpawner;
 use moirai_executor::HybridExecutor;
@@ -115,9 +118,9 @@ fn calculation(
     ClinicalCalcRequestPayload {
         token,
         patient_id: "PT-9042-ALPHA".to_owned(),
-        weight_kg: weight,
-        concentration_mg_ml: 4.0,
-        target_dose_mcg_kg_min: 0.5,
+        weight_kg: patient_mass_kg(weight),
+        concentration_mg_ml: drug_concentration_mg_per_ml(4.0),
+        target_dose_mcg_kg_min: MicrogramsPerKilogramMinute::new(0.5),
     }
 }
 

@@ -1,6 +1,9 @@
 //! Compare each presented byte with the real form's packed raster.
 
 use super::{NativeForm, painted_rect};
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_frontend::FrontendApp;
 use metis_ipc::MemoryTransport;
 use metis_platform::Damage;
@@ -12,8 +15,13 @@ use tracing::info_span;
 fn driver() -> NativeDriver<NativeForm<MemoryTransport>> {
     let (transport, _peer) = MemoryTransport::pair();
     let mut app = FrontendApp::new(transport, 800, 600).expect("form");
-    app.set_inputs("drive", 60.0, 2.0, 0.2)
-        .expect("initial inputs");
+    app.set_inputs(
+        "drive",
+        patient_mass_kg(60.0),
+        drug_concentration_mg_per_ml(2.0),
+        MicrogramsPerKilogramMinute::new(0.2),
+    )
+    .expect("initial inputs");
     NativeDriver::new(NativeForm {
         app,
         pid: std::process::id(),

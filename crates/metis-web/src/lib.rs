@@ -13,7 +13,8 @@ mod canvas;
 pub use canvas::{
     CANVAS_EVENT_CAPACITY, CanvasEvent, CanvasEventError, CanvasEventTrust, CanvasFrame,
     CanvasKeyboardEvent, CanvasKeyboardPhase, CanvasModifiers, CanvasPointerEvent,
-    CanvasPointerPhase, CanvasPointerType, CanvasWheelEvent, CanvasWheelUnit, DisplaySpacing,
+    CanvasPointerPhase, CanvasPointerType, CanvasWheelEvent, CanvasWheelUnit, ColumnSpacing,
+    DisplaySpacing, RowSpacing,
 };
 
 #[cfg(target_arch = "wasm32")]

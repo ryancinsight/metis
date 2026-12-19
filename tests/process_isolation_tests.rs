@@ -2,6 +2,9 @@
 use metis_backend::{BackendService, clinical::SafetyEnvelope};
 use metis_core::error::ErrorCode;
 use metis_core::protocol::{ClinicalCalcResponsePayload, MessageType};
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
+};
 use metis_frontend::{BADGE_CLOSED, BADGE_READY, FormState, FrontendApp};
 use metis_ipc::{
     client::HandshakeError,
@@ -142,8 +145,8 @@ fn assert_result(app: &FrontendApp<MemoryTransport>, rate: f64, sequence: u64) {
     };
     // Four arithmetic operations and input rounding: gamma(6) bounds relative error.
     let bound = 6.0 * f64::EPSILON / (1.0 - 6.0 * f64::EPSILON);
-    assert!((result.rate_ml_hr - rate).abs() <= rate * bound);
-    assert!((result.drug_rate_mg_hr - rate * 2.0).abs() <= rate * 2.0 * bound);
+    assert!((result.rate_ml_hr.value() - rate).abs() <= rate * bound);
+    assert!((result.drug_rate_mg_hr.value() - rate * 2.0).abs() <= rate * 2.0 * bound);
     assert_eq!(result.audit_sequence_id, sequence);
     assert!(!result.is_pediatric);
     assert_eq!(
@@ -170,21 +173,32 @@ fn assert_clinical_event(app: &mut FrontendApp<MemoryTransport>, rate: f64, sequ
         .expect("typed clinical event");
     assert_eq!(response.audit_sequence_id, sequence);
     let bound = 6.0 * f64::EPSILON / (1.0 - 6.0 * f64::EPSILON);
-    assert!((response.rate_ml_hr - rate).abs() <= rate * bound);
-    assert!((response.drug_rate_mg_hr - rate * 2.0).abs() <= rate * 2.0 * bound);
+    assert!((response.rate_ml_hr.value() - rate).abs() <= rate * bound);
+    assert!((response.drug_rate_mg_hr.value() - rate * 2.0).abs() <= rate * 2.0 * bound);
 }
 
 #[test]
 fn form_edits_clear_result_before_rejection_and_recovery() {
     let (_, service) = session_trace(5, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("inputs");
         app.submit_calculation().expect("submission");
         assert_result(app, 0.36, 2);
         assert_clinical_event(app, 0.36, 2);
         let success_pixels = app.framebuffer().pixels().to_vec();
-        app.set_inputs("demo", 80.0, 2.0, 0.2)
-            .expect("edited inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(80.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("edited inputs");
         assert_eq!(app.state(), &FormState::Idle);
         assert_eq!(label(app, "label-weight"), "Weight: 80.00 kg");
         assert_eq!(
@@ -198,16 +212,26 @@ fn form_edits_clear_result_before_rejection_and_recovery() {
         app.submit_calculation().expect("changed submission");
         assert_result(app, 0.48, 3);
         assert_clinical_event(app, 0.48, 3);
-        app.set_inputs("demo", 0.0, 2.0, 0.2)
-            .expect("invalid domain input");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(0.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("invalid domain input");
         app.submit_calculation().expect("correlated rejection");
         let FormState::Rejected(error) = app.state() else {
             panic!("expected domain rejection, got {:?}", app.state());
         };
         assert_eq!(error.error_code, ErrorCode::InvalidPatientWeight as u16);
         assert_no_result(app, "Backend rejected request [0x3001]");
-        app.set_inputs("demo", 60.0, 2.0, 0.2)
-            .expect("corrected inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("corrected inputs");
         assert_eq!(app.state(), &FormState::Idle);
         app.submit_calculation().expect("recovery");
         assert_result(app, 0.36, 5);
@@ -239,7 +263,13 @@ fn missing_capability_is_visible_and_handshake_recovers() {
         assert_no_result(app, "Request not sent [0x2001]");
         app.init(1234, [1; 16])
             .expect("handshake after local failure");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("inputs");
         app.submit_calculation().expect("submission");
         assert_result(app, 0.36, 2);
     });
@@ -250,12 +280,23 @@ fn missing_capability_is_visible_and_handshake_recovers() {
 fn encoding_failure_preserves_session_without_sending_request() {
     let (_, service) = session_trace(3, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("inputs");
         app.submit_calculation().expect("first result");
         assert_result(app, 0.36, 2);
         let oversized_reference = "x".repeat(usize::from(u16::MAX) + 1);
-        app.set_inputs(&oversized_reference, 60.0, 2.0, 0.2)
-            .expect("domain input capture");
+        app.set_inputs(
+            &oversized_reference,
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("domain input capture");
         let error = app.submit_calculation().expect_err("wire string bound");
         assert_eq!(error.code, ErrorCode::PayloadTooLarge);
         assert_eq!(app.state(), &FormState::Failed(error));
@@ -265,8 +306,13 @@ fn encoding_failure_preserves_session_without_sending_request() {
             label(app, "label-patient"),
             format!("Patient ID: {}...", "x".repeat(40))
         );
-        app.set_inputs("demo", 60.0, 2.0, 0.2)
-            .expect("bounded reference");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("bounded reference");
         app.submit_calculation().expect("same-session recovery");
         assert_result(app, 0.36, 3);
     });
@@ -277,7 +323,13 @@ fn encoding_failure_preserves_session_without_sending_request() {
 fn closed_peer_replaces_success_and_new_session_recovers() {
     let (mut app, service) = session_trace(2, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("inputs");
         app.submit_calculation().expect("first result");
         assert_result(app, 0.36, 2);
     });
@@ -317,7 +369,13 @@ fn closed_peer_replaces_success_and_new_session_recovers() {
     assert_eq!(service.ledger().records().len(), 2);
     let (_, recovered) = session_trace(2, |app| {
         app.init(1234, [1; 16]).expect("new handshake");
-        app.set_inputs("demo", 80.0, 2.0, 0.2).expect("new inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(80.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("new inputs");
         app.submit_calculation().expect("new session result");
         assert_result(app, 0.48, 2);
     });
@@ -328,7 +386,13 @@ fn closed_peer_replaces_success_and_new_session_recovers() {
 fn repeated_handshake_clears_success_and_closes_session() {
     let (_, service) = session_trace(3, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(2.0),
+            MicrogramsPerKilogramMinute::new(0.2),
+        )
+        .expect("inputs");
         app.submit_calculation().expect("first result");
         assert_result(app, 0.36, 2);
         let error = app.init(1234, [1; 16]).expect_err("repeated handshake");
@@ -363,8 +427,13 @@ fn repeated_handshake_clears_success_and_closes_session() {
 fn accepted_small_inputs_keep_their_value_on_screen() {
     let (_, service) = session_trace(2, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 0.001, 0.0001)
-            .expect("small accepted inputs");
+        app.set_inputs(
+            "demo",
+            patient_mass_kg(60.0),
+            drug_concentration_mg_per_ml(0.001),
+            MicrogramsPerKilogramMinute::new(0.0001),
+        )
+        .expect("small accepted inputs");
         assert_eq!(label(app, "label-conc"), "Drug Concentration: 0.001 mg/mL");
         assert_eq!(label(app, "label-dose"), "Target Dose: 0.0001 mcg/kg/min");
         assert_current_pixels(app);
@@ -375,8 +444,8 @@ fn accepted_small_inputs_keep_their_value_on_screen() {
         // 60 kg * 0.0001 mcg/kg/min * 60 min/hr / 1000 mcg/mg = 0.00036 mg/hr.
         // Dividing by 0.001 mg/mL gives 0.36 mL/hr; gamma(6) includes input rounding.
         let bound = 6.0 * f64::EPSILON / (1.0 - 6.0 * f64::EPSILON);
-        assert!((result.rate_ml_hr - 0.36).abs() <= 0.36 * bound);
-        assert!((result.drug_rate_mg_hr - 0.00036).abs() <= 0.00036 * bound);
+        assert!((result.rate_ml_hr.value() - 0.36).abs() <= 0.36 * bound);
+        assert!((result.drug_rate_mg_hr.value() - 0.00036).abs() <= 0.00036 * bound);
         assert_eq!(result.audit_sequence_id, 2);
         assert_eq!(
             label(app, "output-rate"),
@@ -395,95 +464,5 @@ fn accepted_small_inputs_keep_their_value_on_screen() {
     );
 }
 
-#[derive(Clone, Copy, Debug)]
-enum ResponseFault {
-    Sequence,
-    Type,
-    Truncated,
-    Boolean,
-    Rejection,
-}
-
-#[test]
-fn response_faults_invalidate_success_and_stop_further_dispatch() {
-    for (fault, expected) in [
-        (ResponseFault::Sequence, ErrorCode::SequenceMismatch),
-        (ResponseFault::Type, ErrorCode::UnexpectedMessageType),
-        (ResponseFault::Truncated, ErrorCode::MalformedPayload),
-        (ResponseFault::Boolean, ErrorCode::MalformedPayload),
-        (ResponseFault::Rejection, ErrorCode::MalformedPayload),
-    ] {
-        let (front, mut back) = MemoryTransport::pair();
-        let mut executor = ExecutorBuilder::new()
-            .worker_threads(1)
-            .async_threads(1)
-            .build()
-            .expect("Moirai executor");
-        let server = executor
-            .spawn_blocking(move || {
-                let mut service = BackendService::new([0x77; 32], SafetyEnvelope::default());
-                for request_sequence in 1..=3 {
-                    let (header, payload) = back.recv_message().expect("real request");
-                    assert_eq!(header.sequence_id, request_sequence);
-                    let (mut kind, mut response) = service
-                        .handle_request(&header, &payload)
-                        .expect("real backend dispatch");
-                    let mut response_sequence = header.sequence_id;
-                    if request_sequence == 3 {
-                        assert_eq!(kind, MessageType::ClinicalCalcResp);
-                        match fault {
-                            ResponseFault::Sequence => response_sequence += 1,
-                            ResponseFault::Type => kind = MessageType::HeartbeatResp,
-                            ResponseFault::Truncated => response.truncate(1),
-                            // The canonical response stores three 8-byte values before its boolean.
-                            ResponseFault::Boolean => response[3 * 8] = 2,
-                            ResponseFault::Rejection => {
-                                kind = MessageType::ErrorResp;
-                                response.truncate(1);
-                            }
-                        }
-                    }
-                    back.send_message(kind, response_sequence, &response)
-                        .expect("fault boundary");
-                }
-                // A fourth request would fail this assertion; closure proves the client retires
-                // uncertain sessions rather than dispatching against a stale capability.
-                assert_eq!(
-                    back.recv_message()
-                        .expect_err("frontend closes session")
-                        .code,
-                    ErrorCode::ConnectionClosed
-                );
-                service
-            })
-            .expect("admit backend task");
-        let mut app = FrontendApp::new(front, 800, 600).expect("presentation");
-        app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
-        app.submit_calculation().expect("first result");
-        assert_result(&app, 0.36, 2);
-        let error = app.submit_calculation().expect_err("corrupted response");
-        assert_eq!(error.code, expected, "{fault:?}");
-        assert_eq!(app.state(), &FormState::Disconnected(error));
-        assert_no_result(
-            &app,
-            &format!("Connection failed [0x{:04X}] - reconnect", expected as u16),
-        );
-        let error = app.submit_calculation().expect_err("retired session");
-        assert_eq!(error.code, ErrorCode::ConnectionClosed);
-        assert_eq!(app.state(), &FormState::Disconnected(error));
-        assert_no_result(&app, "Connection failed [0x4002] - reconnect");
-        let service = server.join().expect("attached task").expect("backend task");
-        executor.shutdown().expect("Moirai shutdown");
-        service.ledger().verify_chain().expect("audit consistency");
-        assert_eq!(
-            service
-                .ledger()
-                .records()
-                .iter()
-                .map(|record| (record.sequence_id, record.outcome))
-                .collect::<Vec<_>>(),
-            [(1, None), (2, None), (3, None)]
-        );
-    }
-}
+#[path = "process_isolation/response_faults.rs"]
+mod response_faults;

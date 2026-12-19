@@ -45,9 +45,9 @@ fn native_client_runs_real_handshake_clinical_results_capabilities_and_events() 
         // Dimensional oracle: (0.5 mcg/kg/min * W kg * 60 min/hr) /
         // (4 mg/ml * 1000 mcg/mg). This is the existing native-precision law.
         let expected_rate = 0.5 * weight * 60.0 / (4.0 * 1000.0);
-        assert_eq!(result.rate_ml_hr.to_bits(), expected_rate.to_bits());
+        assert_eq!(result.rate_ml_hr.value().to_bits(), expected_rate.to_bits());
         assert_eq!(
-            result.drug_rate_mg_hr.to_bits(),
+            result.drug_rate_mg_hr.value().to_bits(),
             (expected_rate * 4.0).to_bits()
         );
         let event = client.recv_event().expect("backend clinical event");
@@ -140,6 +140,7 @@ fn two_sessions_share_udp_connection_with_independent_tokens_and_sequences() {
         ClinicalCalcResponsePayload::decode(&response)
             .expect("result")
             .rate_ml_hr
+            .value()
             .to_bits(),
         0.54375_f64.to_bits()
     );

@@ -1,7 +1,7 @@
 //! Renders a bounded raster image through the software display-list path.
 
 use metis_platform::rasterizer::CornerRadius;
-use metis_platform::{Color, Framebuffer, Rect};
+use metis_platform::{Color, DeviceRect, Framebuffer, Rect, TexelRect};
 use metis_ui_lang::{
     AffineTransform, DisplayCommand, DisplayList, ImagePlacement, ImageSampling, ImageTransform,
     LineCap, LineJoin, RasterImage, StrokeWidth,
@@ -26,21 +26,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     let placement = ImagePlacement::new(
         image.clone(),
-        Rect::new(0, 0, 3, 2),
-        Rect::new(24, 48, 120, 80),
+        TexelRect::new(Rect::new(0, 0, 3, 2)),
+        DeviceRect::new(Rect::new(24, 48, 120, 80)),
         ImageSampling::Nearest,
     )?;
     let rotated = ImagePlacement::new(
         image.clone(),
-        Rect::new(0, 0, 3, 2),
-        Rect::new(156, 30, 72, 108),
+        TexelRect::new(Rect::new(0, 0, 3, 2)),
+        DeviceRect::new(Rect::new(156, 30, 72, 108)),
         ImageSampling::Nearest,
     )?
     .with_transform(ImageTransform::RotateClockwise);
     let affine = ImagePlacement::new(
         image,
-        Rect::new(0, 0, 3, 2),
-        Rect::new(24, 148, 72, 24),
+        TexelRect::new(Rect::new(0, 0, 3, 2)),
+        DeviceRect::new(Rect::new(24, 148, 72, 24)),
         ImageSampling::Nearest,
     )?
     .with_transform(ImageTransform::Affine(AffineTransform::new(

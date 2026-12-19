@@ -2,6 +2,7 @@
 
 use crate::error::map_error;
 use metis_platform::framebuffer::{Color, Framebuffer, Rect as RustRect};
+use metis_platform::{DeviceRect, TexelRect};
 use metis_ui_lang::{ImagePlacement, ImageSampling, RasterImage};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -122,8 +123,8 @@ impl Canvas {
     ) -> PyResult<()> {
         let placement = ImagePlacement::new(
             image.inner.clone(),
-            source.inner,
-            destination.inner,
+            TexelRect::new(source.inner),
+            DeviceRect::new(destination.inner),
             ImageSampling::Nearest,
         )
         .map_err(|error| map_error(&error))?;

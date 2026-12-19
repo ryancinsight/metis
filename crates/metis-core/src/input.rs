@@ -25,7 +25,10 @@ pub use error::{AcceleratorError, PointerDragError, ShortcutError};
 pub use history::HistoryAction;
 pub use key::{Digit, FunctionKey, Key, Letter};
 pub use modifiers::Modifiers;
-pub use pointer_drag::PointerDrag;
+pub use pointer_drag::{
+    HorizontalPosition, HorizontalScale, PointerDisplacement, PointerDrag, PointerPoint,
+    PointerScale, VerticalPosition, VerticalScale,
+};
 pub use shortcut_map::{MAX_SHORTCUTS, ShortcutMap};
 
 #[cfg(test)]

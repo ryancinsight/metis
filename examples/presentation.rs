@@ -266,7 +266,12 @@ fn set_inputs(
     actions: &mut Vec<String>,
 ) -> Result<(), MetisError> {
     actions.push(format!("set inputs: patient_id=\"demo\", weight_kg={weight}, concentration_mg_ml=2, target_dose_mcg_kg_min=0.2"));
-    app.set_inputs("demo", weight, 2.0, 0.2)
+    app.set_inputs(
+        "demo",
+        metis_core::units::patient_mass_kg(weight),
+        metis_core::units::drug_concentration_mg_per_ml(2.0),
+        metis_core::units::MicrogramsPerKilogramMinute::new(0.2),
+    )
 }
 
 fn submit(
@@ -306,13 +311,16 @@ fn assert_result(
     sequence: u64,
 ) {
     assert_eq!(app.inputs().patient_id, "demo");
-    assert_eq!(app.inputs().weight_kg.to_bits(), weight.to_bits());
     assert_eq!(
-        app.inputs().concentration_mg_ml.to_bits(),
+        metis_core::units::kilograms(app.inputs().weight_kg).to_bits(),
+        weight.to_bits()
+    );
+    assert_eq!(
+        metis_core::units::milligrams_per_millilitre(app.inputs().concentration_mg_ml).to_bits(),
         2.0_f64.to_bits()
     );
     assert_eq!(
-        app.inputs().target_dose_mcg_kg_min.to_bits(),
+        app.inputs().target_dose_mcg_kg_min.value().to_bits(),
         0.2_f64.to_bits()
     );
     assert_label(app, "label-patient", "Patient ID: demo");
@@ -325,8 +333,8 @@ fn assert_result(
     // Four rate operations, the concentration multiplication and input rounding
     // fit gamma(6); these analytic values do not come from the backend algorithm.
     let bound = 6.0 * f64::EPSILON / (1.0 - 6.0 * f64::EPSILON);
-    assert!((result.rate_ml_hr - rate).abs() <= rate * bound);
-    assert!((result.drug_rate_mg_hr - drug_rate).abs() <= drug_rate * bound);
+    assert!((result.rate_ml_hr.value() - rate).abs() <= rate * bound);
+    assert!((result.drug_rate_mg_hr.value() - drug_rate).abs() <= drug_rate * bound);
     assert_eq!(result.audit_sequence_id, sequence);
     assert!(!result.is_pediatric);
     assert_label(

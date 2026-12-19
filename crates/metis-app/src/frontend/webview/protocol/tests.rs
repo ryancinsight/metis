@@ -23,18 +23,21 @@ fn capture() -> tracing::subscriber::DefaultGuard {
 /// Drug rates are respectively 1.875 and 0.9375; 31.25 kg is pediatric.
 fn calculated_message(audit_sequence_id: u64, weight: f64) -> PageMessage {
     let result = calculate_infusion_rate(
-        PatientWeightKg::new(weight).expect("valid vector weight"),
-        DrugConcentrationMgMl::new(1.875).expect("valid vector concentration"),
-        TargetDoseRate::new(0.5).expect("valid vector dose"),
+        PatientWeightKg::new(metis_core::units::patient_mass_kg(weight))
+            .expect("valid vector weight"),
+        DrugConcentrationMgMl::new(metis_core::units::drug_concentration_mg_per_ml(1.875))
+            .expect("valid vector concentration"),
+        TargetDoseRate::new(metis_core::units::MicrogramsPerKilogramMinute::new(0.5))
+            .expect("valid vector dose"),
         &SafetyEnvelope::default(),
     )
     .expect("analytically admitted rate");
     PageMessage::Result {
         status: "success",
         audit_sequence_id,
-        rate_ml_hr: result.rate_ml_hr,
-        drug_rate_mg_hr: result.drug_rate_mg_hr,
-        is_pediatric: result.is_pediatric,
+        rate_ml_hr: result.rate_ml_hr(),
+        drug_rate_mg_hr: result.drug_rate_mg_hr(),
+        is_pediatric: result.is_pediatric(),
     }
 }
 
@@ -130,8 +133,10 @@ fn error_object_preserves_actual_clinical_rejection() {
     let _trace = capture();
     let _test = tracing::info_span!("page_clinical_error_object").entered();
     let error = tracing::info_span!("arrange").in_scope(|| {
-        PatientWeightKg::new(PatientWeightKg::MIN_WEIGHT_KG / 2.0)
-            .expect_err("below the analytical lower bound")
+        PatientWeightKg::new(metis_core::units::patient_mass_kg(
+            PatientWeightKg::MIN_WEIGHT_KG / 2.0,
+        ))
+        .expect_err("below the analytical lower bound")
     });
     tracing::info_span!("assert", case = "actual_rejection").in_scope(|| {
         assert_eq!(error.code, ErrorCode::InvalidPatientWeight);

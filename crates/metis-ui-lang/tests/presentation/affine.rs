@@ -2,6 +2,7 @@ use super::{
     AffineTransform, Color, Framebuffer, ImagePlacement, ImageSampling, ImageTransform,
     RasterImage, Rect, trace,
 };
+use metis_platform::{DeviceRect, TexelRect};
 
 fn accepted(result: metis_core::error::Result<AffineTransform>, expected: [f64; 6]) {
     let mapping = result.expect("representable inverse");
@@ -53,8 +54,8 @@ fn affine_rank_retains_adjacent_invertible_transforms() {
                     .expect("nonzero determinant on either side");
                 let placement = ImagePlacement::new(
                     image.clone(),
-                    Rect::new(0, 0, 2, 1),
-                    Rect::new(0, 0, 1, 1),
+                    TexelRect::new(Rect::new(0, 0, 2, 1)),
+                    DeviceRect::new(Rect::new(0, 0, 1, 1)),
                     ImageSampling::Nearest,
                 )
                 .expect("full crop")
@@ -124,8 +125,8 @@ fn affine_rank_preserves_an_unchanged_axis_at_exact_texel_ties() {
         let mapping = AffineTransform::new(1.0, 0.0, 0.0, 2.0, 0.0, 0.0).expect("double height");
         let placement = ImagePlacement::new(
             image,
-            Rect::new(0, 0, 22, 1),
-            Rect::new(0, 0, 11, 1),
+            TexelRect::new(Rect::new(0, 0, 22, 1)),
+            DeviceRect::new(Rect::new(0, 0, 11, 1)),
             ImageSampling::Nearest,
         )
         .expect("horizontal crop")
@@ -153,8 +154,8 @@ fn affine_rank_keeps_the_pixel_centre_at_the_top_edge() {
             let mapping = AffineTransform::new(3.0, 1.0, 3.0, d, 0.0, 0.0).expect("full rank");
             let placement = ImagePlacement::new(
                 image.clone(),
-                Rect::new(0, 0, 2, 1),
-                Rect::new(0, 0, 1, 3),
+                TexelRect::new(Rect::new(0, 0, 2, 1)),
+                DeviceRect::new(Rect::new(0, 0, 1, 3)),
                 ImageSampling::Nearest,
             )
             .expect("full crop")
@@ -200,8 +201,8 @@ fn affine_rank_preserves_a_shared_rational_edge() {
             let mapping = AffineTransform::new(5.0, 9.0, 5.0, d, 0.0, 0.0).expect("full rank");
             let placement = ImagePlacement::new(
                 image.clone(),
-                Rect::new(0, 0, 2, 1),
-                Rect::new(0, 0, 3, 5),
+                TexelRect::new(Rect::new(0, 0, 2, 1)),
+                DeviceRect::new(Rect::new(0, 0, 3, 5)),
                 ImageSampling::Nearest,
             )
             .expect("full crop")
@@ -230,8 +231,8 @@ fn affine_rank_subnormal_shear_selects_opposite_sides_of_a_tie() {
                 AffineTransform::new(1.0, 0.0, shear, 1.0, 0.0, 0.0).expect("unit determinant");
             let placement = ImagePlacement::new(
                 image.clone(),
-                Rect::new(0, 0, 2, 1),
-                Rect::new(0, 0, 3, 5),
+                TexelRect::new(Rect::new(0, 0, 2, 1)),
+                DeviceRect::new(Rect::new(0, 0, 3, 5)),
                 ImageSampling::Nearest,
             )
             .expect("full crop")
@@ -267,8 +268,8 @@ fn affine_rank_clipped_reversed_shears_match_cell_inequalities() {
                 .expect("reflection");
             let placement = ImagePlacement::new(
                 image.clone(),
-                Rect::new(1, 1, 5, 3),
-                Rect::new(-2, -1, 13, 11),
+                TexelRect::new(Rect::new(1, 1, 5, 3)),
+                DeviceRect::new(Rect::new(-2, -1, 13, 11)),
                 ImageSampling::Nearest,
             )
             .expect("subregion")

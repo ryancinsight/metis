@@ -3,6 +3,10 @@ use super::{
     Theme, change_control_field, input_control_field, input_field, update_control,
 };
 use metis_core::protocol::ClinicalCalcResponsePayload;
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, MilligramsPerHour, MillilitersPerHour,
+    drug_concentration_mg_per_ml, kilograms, milligrams_per_millilitre, patient_mass_kg,
+};
 use metis_frontend::{
     FormInputs,
     component::{ClinicalForm, FormMessage, Mounted},
@@ -100,8 +104,8 @@ fn control_state_rejects_invalid_checked_and_scale_values() {
 fn view_control_updates_preserve_a_backend_result() {
     let response = ClinicalCalcResponsePayload {
         audit_sequence_id: 4,
-        rate_ml_hr: 0.54375,
-        drug_rate_mg_hr: 2.175,
+        rate_ml_hr: MillilitersPerHour::new(0.54375),
+        drug_rate_mg_hr: MilligramsPerHour::new(2.175),
         is_pediatric: false,
         result_signature: [0; 32],
     };
@@ -156,25 +160,41 @@ fn view_control_updates_preserve_a_backend_result() {
 #[test]
 fn numeric_input_update_rejects_non_finite_values() {
     let mut state = Mounted::new(ClinicalForm::default(), ());
-    state.update(FormMessage::Inputs(FormInputs::new("PT-1", 70.0, 4.0, 0.5)));
+    state.update(FormMessage::Inputs(FormInputs::new(
+        "PT-1",
+        patient_mass_kg(70.0),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )));
     state.update(super::capture("PT-1".into(), "NaN", "4", "0.5"));
     assert!(matches!(state.view().state, FormState::Failed(_)));
-    assert_eq!(state.view().inputs.weight_kg.to_bits(), 70.0_f64.to_bits());
+    assert_eq!(
+        kilograms(state.view().inputs.weight_kg).to_bits(),
+        70.0_f64.to_bits()
+    );
 }
 
 #[test]
 fn numeric_input_update_preserves_each_declared_field() {
     let mut state = Mounted::new(ClinicalForm::default(), ());
-    state.update(FormMessage::Inputs(FormInputs::new("PT-1", 70.0, 4.0, 0.5)));
+    state.update(FormMessage::Inputs(FormInputs::new(
+        "PT-1",
+        patient_mass_kg(70.0),
+        drug_concentration_mg_per_ml(4.0),
+        MicrogramsPerKilogramMinute::new(0.5),
+    )));
     state.update(super::capture("PT-2".into(), "70", "5.0", "0.75"));
-    assert_eq!(state.view().inputs.weight_kg.to_bits(), 70.0_f64.to_bits());
+    assert_eq!(
+        kilograms(state.view().inputs.weight_kg).to_bits(),
+        70.0_f64.to_bits()
+    );
     assert_eq!(state.view().inputs.patient_id, "PT-2");
     assert_eq!(
-        state.view().inputs.concentration_mg_ml.to_bits(),
+        milligrams_per_millilitre(state.view().inputs.concentration_mg_ml).to_bits(),
         5.0_f64.to_bits()
     );
     assert_eq!(
-        state.view().inputs.target_dose_mcg_kg_min.to_bits(),
+        state.view().inputs.target_dose_mcg_kg_min.value().to_bits(),
         0.75_f64.to_bits()
     );
 }

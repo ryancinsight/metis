@@ -2,8 +2,11 @@
 
 use crate::error::map_error;
 use metis_backend::clinical::{
-    DrugConcentrationMgMl, PatientWeightKg, SafetyEnvelope as RustSafetyEnvelope, TargetDoseRate,
-    calculate_infusion_rate as calculate,
+    AdultInfusionCeiling, DrugConcentrationMgMl, PatientWeightKg, PediatricInfusionCeiling,
+    SafetyEnvelope as RustSafetyEnvelope, TargetDoseRate, calculate_infusion_rate as calculate,
+};
+use metis_core::units::{
+    MicrogramsPerKilogramMinute, drug_concentration_mg_per_ml, patient_mass_kg,
 };
 use pyo3::prelude::*;
 
@@ -18,7 +21,7 @@ impl PatientWeight {
     /// Creates a bounded patient weight.
     #[new]
     fn new(kilograms: f64) -> PyResult<Self> {
-        PatientWeightKg::new(kilograms)
+        PatientWeightKg::new(patient_mass_kg(kilograms))
             .map(|inner| Self { inner })
             .map_err(|error| map_error(&error))
     }
@@ -26,7 +29,7 @@ impl PatientWeight {
     /// Returns the validated value in kilograms.
     #[getter]
     fn kilograms(&self) -> f64 {
-        self.inner.get()
+        self.inner.kilograms()
     }
 }
 
@@ -41,7 +44,7 @@ impl DrugConcentration {
     /// Creates a bounded drug concentration.
     #[new]
     fn new(milligrams_per_milliliter: f64) -> PyResult<Self> {
-        DrugConcentrationMgMl::new(milligrams_per_milliliter)
+        DrugConcentrationMgMl::new(drug_concentration_mg_per_ml(milligrams_per_milliliter))
             .map(|inner| Self { inner })
             .map_err(|error| map_error(&error))
     }
@@ -49,7 +52,7 @@ impl DrugConcentration {
     /// Returns the validated value in milligrams per milliliter.
     #[getter]
     fn milligrams_per_milliliter(&self) -> f64 {
-        self.inner.get()
+        self.inner.milligrams_per_millilitre()
     }
 }
 
@@ -64,15 +67,17 @@ impl TargetDose {
     /// Creates a bounded target dose.
     #[new]
     fn new(micrograms_per_kilogram_per_minute: f64) -> PyResult<Self> {
-        TargetDoseRate::new(micrograms_per_kilogram_per_minute)
-            .map(|inner| Self { inner })
-            .map_err(|error| map_error(&error))
+        TargetDoseRate::new(MicrogramsPerKilogramMinute::new(
+            micrograms_per_kilogram_per_minute,
+        ))
+        .map(|inner| Self { inner })
+        .map_err(|error| map_error(&error))
     }
 
     /// Returns the validated value in micrograms per kilogram per minute.
     #[getter]
     fn micrograms_per_kilogram_per_minute(&self) -> f64 {
-        self.inner.get()
+        self.inner.micrograms_per_kilogram_minute()
     }
 }
 
@@ -97,9 +102,9 @@ impl SafetyEnvelope {
         pediatric_weight_threshold_kg: f64,
     ) -> PyResult<Self> {
         RustSafetyEnvelope::new(
-            adult_rate_ml_hr,
-            pediatric_rate_ml_hr,
-            pediatric_weight_threshold_kg,
+            AdultInfusionCeiling::milliliters_per_hour(adult_rate_ml_hr),
+            PediatricInfusionCeiling::milliliters_per_hour(pediatric_rate_ml_hr),
+            patient_mass_kg(pediatric_weight_threshold_kg),
         )
         .map(|inner| Self { inner })
         .map_err(|error| map_error(&error))
@@ -138,9 +143,9 @@ impl InfusionResult {
 impl From<metis_backend::clinical::ClinicalCalculationResult> for InfusionResult {
     fn from(result: metis_backend::clinical::ClinicalCalculationResult) -> Self {
         Self {
-            rate_ml_hr: result.rate_ml_hr,
-            drug_rate_mg_hr: result.drug_rate_mg_hr,
-            is_pediatric: result.is_pediatric,
+            rate_ml_hr: result.rate_ml_hr(),
+            drug_rate_mg_hr: result.drug_rate_mg_hr(),
+            is_pediatric: result.is_pediatric(),
         }
     }
 }

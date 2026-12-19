@@ -77,6 +77,7 @@ REGISTRY_BOUNDARIES = {
 
 
 PUBLISHED_ATLAS_PROVIDERS = {
+    "aequitas": {"metis-core", "metis-platform", "metis-web"},
     "eunomia": {"metis-platform", "metis-ui-lang"},
     # Hermes SIMD dispatches the rasterizer kernels (ADR 0053) and shares
     # Eunomia's scalar identity, so it follows Eunomia to the registry.

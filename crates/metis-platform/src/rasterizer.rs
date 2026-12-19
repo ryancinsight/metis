@@ -9,7 +9,7 @@ mod shadow;
 mod stroke;
 
 use gradient::PlacedGradient;
-pub use gradient::{GradientStop, LinearGradient, MAX_GRADIENT_STOPS};
+pub use gradient::{GradientBearing, GradientStop, LinearGradient, MAX_GRADIENT_STOPS};
 pub use line::RasterLine;
 pub use round_rect::CornerRadius;
 use round_rect::{RoundRect, composite_shape};

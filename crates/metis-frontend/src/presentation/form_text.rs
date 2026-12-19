@@ -3,6 +3,7 @@
 use crate::FrontendApp;
 use crate::component::Component;
 use crate::document::TrackedDocument;
+use metis_core::units::{kilograms, milligrams_per_millilitre};
 use metis_core::{ErrorCode, MetisError, Result};
 use metis_ui_lang::MAX_SEMANTIC_TEXT_BYTES;
 use std::borrow::Cow;
@@ -123,18 +124,24 @@ impl<T: metis_ipc::IpcTransport> FrontendApp<T> {
             &bounded_accessible_value(&inputs.patient_id),
         )?;
         for (id, label, value, decimals, unit) in [
-            ("label-weight", "Weight", inputs.weight_kg, 2, "kg"),
+            (
+                "label-weight",
+                "Weight",
+                kilograms(inputs.weight_kg),
+                2,
+                "kg",
+            ),
             (
                 "label-conc",
                 "Drug Concentration",
-                inputs.concentration_mg_ml,
+                milligrams_per_millilitre(inputs.concentration_mg_ml),
                 2,
                 "mg/mL",
             ),
             (
                 "label-dose",
                 "Target Dose",
-                inputs.target_dose_mcg_kg_min,
+                inputs.target_dose_mcg_kg_min.value(),
                 3,
                 "mcg/kg/min",
             ),

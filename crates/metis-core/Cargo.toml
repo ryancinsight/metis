@@ -9,6 +9,7 @@ repository.workspace = true
 description = "Shared wire types, integrity primitives, capability tokens, and errors for Metis"
 
 [dependencies]
+aequitas.workspace = true
 moirai-crypto.workspace = true
 
 [dev-dependencies]

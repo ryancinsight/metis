@@ -66,7 +66,8 @@ fn scene(fb: &mut Framebuffer, seed: u64) {
             },
         ];
         let degrees = f64::from(sequence.in_range(0, 359));
-        let gradient = LinearGradient::new(degrees, &stops).expect("two finite stops");
+        let gradient = LinearGradient::new(GradientBearing::from_degrees(degrees), &stops)
+            .expect("two finite stops");
         fill_gradient(fb, sequence.rect(), radius, &gradient);
         draw_rect_outline(
             fb,

@@ -1,6 +1,7 @@
 use super::*;
 use crate::layout::{DisplayCommand, DisplayList};
 use metis_platform::rasterizer::CornerRadius;
+use metis_platform::{DeviceRect, TexelRect};
 
 fn image_2x1() -> RasterImage {
     RasterImage::new(2, 1, vec![Color::RED, Color::BLUE]).expect("image")
@@ -88,8 +89,8 @@ fn placement_validation_rejects_invalid_source_and_destination() {
     ] {
         let error = ImagePlacement::new(
             image.clone(),
-            source,
-            Rect::new(0, 0, 1, 1),
+            TexelRect::new(source),
+            DeviceRect::new(Rect::new(0, 0, 1, 1)),
             ImageSampling::Nearest,
         )
         .expect_err("invalid image source");
@@ -98,8 +99,8 @@ fn placement_validation_rejects_invalid_source_and_destination() {
     for destination in [Rect::new(0, 0, 0, 1), Rect::new(0, 0, 1, -1)] {
         let error = ImagePlacement::new(
             image.clone(),
-            Rect::new(0, 0, 2, 1),
-            destination,
+            TexelRect::new(Rect::new(0, 0, 2, 1)),
+            DeviceRect::new(destination),
             ImageSampling::Nearest,
         )
         .expect_err("invalid image destination");
@@ -112,8 +113,8 @@ fn nearest_scaling_clips_and_preserves_painter_order() {
     let image = image_2x1();
     let placement = ImagePlacement::new(
         image,
-        Rect::new(0, 0, 2, 1),
-        Rect::new(-1, 0, 4, 2),
+        TexelRect::new(Rect::new(0, 0, 2, 1)),
+        DeviceRect::new(Rect::new(-1, 0, 4, 2)),
         ImageSampling::Nearest,
     )
     .expect("placement");
@@ -173,8 +174,8 @@ fn orientation_transforms_preserve_grid_order_without_copying_source() {
     for (transform, destination, expected) in cases {
         let placement = ImagePlacement::new(
             image.clone(),
-            Rect::new(0, 0, 2, 3),
-            destination,
+            TexelRect::new(Rect::new(0, 0, 2, 3)),
+            DeviceRect::new(destination),
             ImageSampling::Nearest,
         )
         .expect("placement")
@@ -206,8 +207,8 @@ fn affine_transform_validates_and_preserves_grid_order() {
     assert_eq!(affine, AffineTransform::identity());
     let placement = ImagePlacement::new(
         image.clone(),
-        Rect::new(0, 0, 2, 2),
-        Rect::new(0, 0, 2, 2),
+        TexelRect::new(Rect::new(0, 0, 2, 2)),
+        DeviceRect::new(Rect::new(0, 0, 2, 2)),
         ImageSampling::Nearest,
     )
     .expect("placement")
@@ -228,8 +229,8 @@ fn affine_transform_validates_and_preserves_grid_order() {
         AffineTransform::new(-1.0, 0.0, 0.0, 1.0, 1.0, 0.0).expect("horizontal flip affine");
     let placement = ImagePlacement::new(
         image,
-        Rect::new(0, 0, 2, 2),
-        Rect::new(0, 0, 2, 2),
+        TexelRect::new(Rect::new(0, 0, 2, 2)),
+        DeviceRect::new(Rect::new(0, 0, 2, 2)),
         ImageSampling::Nearest,
     )
     .expect("placement")
@@ -273,8 +274,8 @@ fn affine_transform_scales_into_a_clipped_destination() {
     let transform = AffineTransform::new(0.5, 0.0, 0.0, 1.0, 0.25, 0.0).expect("scale affine");
     let placement = ImagePlacement::new(
         image,
-        Rect::new(0, 0, 2, 1),
-        Rect::new(0, 0, 4, 1),
+        TexelRect::new(Rect::new(0, 0, 2, 1)),
+        DeviceRect::new(Rect::new(0, 0, 4, 1)),
         ImageSampling::Nearest,
     )
     .expect("placement")
@@ -302,8 +303,8 @@ fn image_alpha_composites_over_existing_surface() {
     let image = RasterImage::new(1, 1, vec![Color::rgba(0, 0, 0, 128)]).expect("image");
     let placement = ImagePlacement::new(
         image,
-        Rect::new(0, 0, 1, 1),
-        Rect::new(0, 0, 1, 1),
+        TexelRect::new(Rect::new(0, 0, 1, 1)),
+        DeviceRect::new(Rect::new(0, 0, 1, 1)),
         ImageSampling::Nearest,
     )
     .expect("placement");
