@@ -391,14 +391,14 @@ impl<S: Clone> WebViewViewportHost<S> {
         })
     }
 
-    /// Returns whether an asynchronous pick reply from `pick_generation` may still be applied.
+    /// Accept a reply only while the exact frame that was clicked remains visible.
     #[must_use]
-    pub fn accept_pick_result(&self, pick_generation: u64, current_generation: u64) -> bool {
-        pick_generation == current_generation
+    pub fn accept_pick_result(&self, token: ViewportFrameToken, current_generation: u64) -> bool {
+        token.generation == current_generation
             && self
                 .presented
                 .as_ref()
-                .is_some_and(|frame| frame.token.generation == current_generation)
+                .is_some_and(|frame| frame.token == token)
     }
 }
 
@@ -519,7 +519,8 @@ mod tests {
         // Switching patient invalidates generation 1 immediately.
         host.invalidate(2);
         assert!(host.presented().is_none());
-        assert!(!host.accept_pick_result(1, 2));
+        let old = req_a.as_ref().map(|r| r.token).expect("first frame");
+        assert!(!host.accept_pick_result(old, 2));
         // Late render completion for patient A must be dropped.
         if let Some(req_a) = req_a {
             let done = host.complete_render(req_a.token, req_a.size, 10, req_a.state);
@@ -534,9 +535,9 @@ mod tests {
         host.request_redraw(2, "patient_b");
         if let Some(req_b) = host.begin_next_render() {
             assert!(host.complete_render(req_b.token, req_b.size, 11, req_b.state).presented);
+            assert!(host.accept_pick_result(req_b.token, 2));
         }
-        assert!(host.accept_pick_result(2, 2));
-        assert!(!host.accept_pick_result(1, 2));
+        assert!(!host.accept_pick_result(old, 2));
     }
 
     #[test]
@@ -556,7 +557,8 @@ mod tests {
         assert!(host.resize(640.0, 480.0).is_some());
         let mid_pick = host.map_pick(170.0, 130.0, 10.0, 10.0, 640.0, 480.0, 4);
         assert!(mid_pick.is_some());
-        if let Some(pick) = mid_pick {
+        if let Some(ref pick) = mid_pick {
+            assert!(host.accept_pick_result(pick.presented.token, 4));
             assert!((pick.x - 80.0).abs() < 1.0e-9);
             assert!((pick.y - 60.0).abs() < 1.0e-9);
             assert_eq!(pick.presented.size, ViewportSize { width: 320, height: 240 });
@@ -568,6 +570,9 @@ mod tests {
             assert!(host.complete_render(req.token, req.size, 9, req.state).presented);
         }
         let post_pick = host.map_pick(170.0, 130.0, 10.0, 10.0, 640.0, 480.0, 4);
+        if let Some(pick) = mid_pick {
+            assert!(!host.accept_pick_result(pick.presented.token, 4));
+        }
         assert!(post_pick.is_some());
         if let Some(pick) = post_pick {
             assert!((pick.x - 160.0).abs() < 1.0e-9);
