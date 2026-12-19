@@ -791,6 +791,7 @@ dependencies = [
 name = "iris-viz"
 version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "60514a6c45b564bb3aaaa795ead64162fa9f79a37f179c81b9277b125eb10620"
 dependencies = [
  "aequitas",
  "eunomia 0.13.6",
