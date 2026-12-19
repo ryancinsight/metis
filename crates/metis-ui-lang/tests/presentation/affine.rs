@@ -2,6 +2,7 @@ use super::{
     AffineTransform, Color, Framebuffer, ImagePlacement, ImageSampling, ImageTransform,
     RasterImage, Rect, trace,
 };
+use metis_platform::framebuffer::palette;
 
 fn accepted(result: metis_core::error::Result<AffineTransform>, expected: [f64; 6]) {
     let mapping = result.expect("representable inverse");
@@ -44,7 +45,7 @@ fn affine_rank_retains_adjacent_invertible_transforms() {
     let _trace = trace();
     let scale = 1.1_f64;
     let image = tracing::info_span!("arrange").in_scope(|| {
-        RasterImage::new(2, 1, vec![Color::RED, Color::BLUE]).expect("distinct texels")
+        RasterImage::new(2, 1, vec![palette::RED, palette::BLUE]).expect("distinct texels")
     });
     for d in [scale.next_down(), scale.next_up()] {
         for (tx, ty) in [(0.0, 0.0), (-0.25, -0.25 - (d - scale) / 4.0)] {
@@ -66,7 +67,7 @@ fn affine_rank_retains_adjacent_invertible_transforms() {
             // (d - scale)y = tx - ty, so y is exactly 0 or 1/4. Either way
             // x = (0.5 - tx) / scale - y lies strictly between 0 and 1/2.
             // Rounding both translated centres first would lose the 1/4.
-            tracing::info_span!("assert").in_scope(|| assert_eq!(pixel, Color::RED));
+            tracing::info_span!("assert").in_scope(|| assert_eq!(pixel, palette::RED));
         }
     }
 }
@@ -146,7 +147,7 @@ fn affine_rank_preserves_an_unchanged_axis_at_exact_texel_ties() {
 fn affine_rank_keeps_the_pixel_centre_at_the_top_edge() {
     let _trace = trace();
     let image = tracing::info_span!("arrange").in_scope(|| {
-        RasterImage::new(2, 1, vec![Color::RED, Color::BLUE]).expect("distinct texels")
+        RasterImage::new(2, 1, vec![palette::RED, palette::BLUE]).expect("distinct texels")
     });
     for d in [1.0_f64.next_down(), 1.0_f64.next_up()] {
         let surface = tracing::info_span!("act").in_scope(|| {
@@ -166,8 +167,8 @@ fn affine_rank_keeps_the_pixel_centre_at_the_top_edge() {
         // At (1/2, 1/6), three times the second equation minus the first
         // forces source y = 0. Only the first pixel lands in the image.
         tracing::info_span!("assert").in_scope(|| {
-            assert_eq!(surface.get_pixel(0, 0), Color::RED);
-            assert_ne!(surface.get_pixel(0, 1), Color::RED);
+            assert_eq!(surface.get_pixel(0, 0), palette::RED);
+            assert_ne!(surface.get_pixel(0, 1), palette::RED);
         });
     }
 }
@@ -193,7 +194,7 @@ fn affine_rank_preserves_mixed_scale_inverse_translation() {
 fn affine_rank_preserves_a_shared_rational_edge() {
     let _trace = trace();
     let image = tracing::info_span!("arrange").in_scope(|| {
-        RasterImage::new(2, 1, vec![Color::RED, Color::BLUE]).expect("distinct texels")
+        RasterImage::new(2, 1, vec![palette::RED, palette::BLUE]).expect("distinct texels")
     });
     for d in [9.0_f64.next_down(), 9.0_f64.next_up()] {
         let surface = tracing::info_span!("act").in_scope(|| {
@@ -211,7 +212,8 @@ fn affine_rank_preserves_a_shared_rational_edge() {
             surface
         });
         // 5*(3/10) = 9*(1/6) exactly, hence source (1/30, 0).
-        tracing::info_span!("assert").in_scope(|| assert_eq!(surface.get_pixel(0, 1), Color::RED));
+        tracing::info_span!("assert")
+            .in_scope(|| assert_eq!(surface.get_pixel(0, 1), palette::RED));
     }
 }
 
@@ -219,12 +221,16 @@ fn affine_rank_preserves_a_shared_rational_edge() {
 fn affine_rank_subnormal_shear_selects_opposite_sides_of_a_tie() {
     let _trace = trace();
     let image = tracing::info_span!("arrange").in_scope(|| {
-        RasterImage::new(2, 1, vec![Color::RED, Color::BLUE]).expect("distinct texels")
+        RasterImage::new(2, 1, vec![palette::RED, palette::BLUE]).expect("distinct texels")
     });
     // On the central column the exact horizontal coordinate is 1/2 - shear*y.
     // At the first centre the correction is smaller than any subnormal.
     let step = f64::from_bits(1);
-    for (shear, expected) in [(step, Color::RED), (0.0, Color::BLUE), (-step, Color::BLUE)] {
+    for (shear, expected) in [
+        (step, palette::RED),
+        (0.0, palette::BLUE),
+        (-step, palette::BLUE),
+    ] {
         let surface = tracing::info_span!("act", shear).in_scope(|| {
             let mapping =
                 AffineTransform::new(1.0, 0.0, shear, 1.0, 0.0, 0.0).expect("unit determinant");
@@ -242,9 +248,9 @@ fn affine_rank_subnormal_shear_selects_opposite_sides_of_a_tie() {
         });
         tracing::info_span!("assert").in_scope(|| {
             for y in 0..5 {
-                assert_eq!(surface.get_pixel(0, y), Color::RED);
+                assert_eq!(surface.get_pixel(0, y), palette::RED);
                 assert_eq!(surface.get_pixel(1, y), expected);
-                assert_eq!(surface.get_pixel(2, y), Color::BLUE);
+                assert_eq!(surface.get_pixel(2, y), palette::BLUE);
             }
         });
     }
@@ -274,7 +280,7 @@ fn affine_rank_clipped_reversed_shears_match_cell_inequalities() {
             .expect("subregion")
             .with_transform(ImageTransform::Affine(mapping));
             let mut surface = Framebuffer::new(11, 10).expect("destination");
-            surface.clear(Color::BLUE);
+            surface.clear(palette::BLUE);
             placement.render_to(&mut surface);
             surface
         });
@@ -287,7 +293,7 @@ fn affine_rank_clipped_reversed_shears_match_cell_inequalities() {
                     let unit = 4 * 13 * 11;
                     let u = unit - 22 * x + k * 13 * y;
                     let cell = (0..5).find(|s| s * unit <= 5 * u && 5 * u < (s + 1) * unit);
-                    let expected = cell.map_or(Color::BLUE, |s| {
+                    let expected = cell.map_or(palette::BLUE, |s| {
                         image.pixels()
                             [usize::try_from(7 * (1 + 3 * y / 22) + 1 + s).expect("source")]
                     });

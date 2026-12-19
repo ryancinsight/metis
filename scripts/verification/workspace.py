@@ -82,8 +82,9 @@ PUBLISHED_ATLAS_PROVIDERS = {
     # Eunomia's scalar identity, so it follows Eunomia to the registry.
     "hermes-simd": {"metis-platform"},
     # Iris is the published first-party color and scientific visualization
-    # provider. Only existing visualization consumers may use this boundary.
-    "iris-viz": {"metis-frontend", "metis-ui", "metis-ui-lang"},
+    # provider. Only visualization consumers may use this boundary; the
+    # platform framebuffer's pixel color is Iris's shared `Rgba8`.
+    "iris-viz": {"metis-frontend", "metis-platform", "metis-ui", "metis-ui-lang"},
 }
 
 

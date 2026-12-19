@@ -1,6 +1,7 @@
 //! Value-semantic tests for bounded polyline strokes.
 
 use super::*;
+use crate::framebuffer::palette;
 
 #[test]
 fn stroke_width_is_positive_and_caps_have_distinct_extent() {
@@ -13,10 +14,10 @@ fn stroke_width_is_positive_and_caps_have_distinct_extent() {
         width,
         LineCap::Butt,
         LineJoin::Bevel,
-        Color::RED,
+        palette::RED,
     );
     assert_eq!(butt.get_pixel(1, 2), Color::TRANSPARENT);
-    assert_eq!(butt.get_pixel(2, 1), Color::RED);
+    assert_eq!(butt.get_pixel(2, 1), palette::RED);
     let mut square = Framebuffer::new(8, 5).expect("stroke surface");
     draw_polyline(
         &mut square,
@@ -24,9 +25,9 @@ fn stroke_width_is_positive_and_caps_have_distinct_extent() {
         width,
         LineCap::Square,
         LineJoin::Bevel,
-        Color::RED,
+        palette::RED,
     );
-    assert_eq!(square.get_pixel(1, 2), Color::RED);
+    assert_eq!(square.get_pixel(1, 2), palette::RED);
     assert_eq!(square.get_pixel(0, 2), Color::TRANSPARENT);
 }
 
@@ -57,16 +58,16 @@ fn join_styles_control_the_outer_corner() {
             width,
             LineCap::Butt,
             join,
-            Color::RED,
+            palette::RED,
         );
         framebuffer
     };
     let miter = render(LineJoin::Miter);
     let bevel = render(LineJoin::Bevel);
     let round = render(LineJoin::Round);
-    assert_eq!(miter.get_pixel(5, 0), Color::RED);
+    assert_eq!(miter.get_pixel(5, 0), palette::RED);
     assert_eq!(bevel.get_pixel(5, 0), Color::TRANSPARENT);
-    assert_eq!(round.get_pixel(6, 0), Color::RED);
+    assert_eq!(round.get_pixel(6, 0), palette::RED);
     assert_eq!(round.get_pixel(5, 0), Color::TRANSPARENT);
 }
 
@@ -79,7 +80,7 @@ fn extreme_coordinates_and_width_stay_inside_the_surface_bound() {
         StrokeWidth::new(u32::MAX).expect("positive stroke width"),
         LineCap::Square,
         LineJoin::Miter,
-        Color::GREEN,
+        palette::GREEN,
     );
     assert_eq!(framebuffer.pixels(), &[0xff38_a169; 4]);
 }
@@ -89,7 +90,7 @@ fn repeated_consecutive_vertices_match_deduplicated_path() {
     let width = StrokeWidth::new(5).expect("positive stroke width");
     let render = |points: &[(i32, i32)], cap: LineCap, join: LineJoin| {
         let mut framebuffer = Framebuffer::new(56, 48).expect("stroke surface");
-        draw_polyline(&mut framebuffer, points, width, cap, join, Color::RED);
+        draw_polyline(&mut framebuffer, points, width, cap, join, palette::RED);
         framebuffer
     };
     let caps = [LineCap::Butt, LineCap::Round, LineCap::Square];

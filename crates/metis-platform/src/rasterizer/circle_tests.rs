@@ -1,6 +1,7 @@
 //! Public circle coverage, geometry and source-over regressions.
 
 use super::*;
+use crate::framebuffer::palette;
 
 #[test]
 fn continuous_circle_matches_independent_fractional_coverage() {
@@ -19,7 +20,7 @@ fn continuous_circle_matches_independent_fractional_coverage() {
     ];
     drop(arrange);
     tracing::info_span!("act").in_scope(|| {
-        fill_circle(&mut framebuffer, [2.25, 2.75], 1.25, Color::BLUE);
+        fill_circle(&mut framebuffer, [2.25, 2.75], 1.25, palette::BLUE);
     });
     let _assert = tracing::info_span!("assert").entered();
     let alpha = framebuffer
@@ -40,7 +41,7 @@ fn negative_center_preserves_the_visible_chords() {
     // Translate the independently integrated disk by (-2.5, -2).
     // Its right edge is exactly x=1, so the second column stays clear.
     tracing::info_span!("act").in_scope(|| {
-        fill_circle(&mut frame, [-0.25, 0.75], 1.25, Color::BLUE);
+        fill_circle(&mut frame, [-0.25, 0.75], 1.25, palette::BLUE);
     });
     let _assert = tracing::info_span!("assert").entered();
     assert_eq!(frame.get_pixel(0, 0).a, 239);
@@ -52,7 +53,7 @@ fn negative_center_preserves_the_visible_chords() {
 #[test]
 fn integer_circle_matches_existing_fully_rounded_square() {
     let _trace = trace();
-    for color in [Color::BLUE, Color::rgba(200, 40, 90, 137)] {
+    for color in [palette::BLUE, Color::rgba(200, 40, 90, 137)] {
         let arrange = tracing::info_span!("arrange").entered();
         let mut circle = Framebuffer::new(8, 8).expect("surface");
         let mut square = Framebuffer::new(8, 8).expect("surface");
@@ -116,7 +117,7 @@ fn invalid_or_offscreen_circles_leave_storage_unchanged() {
         ([f64::from(i32::MAX); 2], f64::from_bits(1)),
     ] {
         tracing::info_span!("act", ?center, radius)
-            .in_scope(|| fill_circle(&mut framebuffer, center, radius, Color::BLUE));
+            .in_scope(|| fill_circle(&mut framebuffer, center, radius, palette::BLUE));
         let _assert = tracing::info_span!("assert").entered();
         assert_eq!(framebuffer.pixels(), before);
     }

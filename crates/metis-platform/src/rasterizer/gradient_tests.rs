@@ -1,7 +1,7 @@
 //! Value-semantic tests for linear gradients against CSS Images 3.
 
 use super::*;
-use crate::framebuffer::Rect;
+use crate::framebuffer::{Rect, palette};
 use crate::rasterizer::{CornerRadius, fill_gradient, fill_rect};
 
 /// Fractions are sums of about ten products of magnitude at most a few
@@ -118,12 +118,15 @@ fn interpolation_is_premultiplied_and_clamped_at_the_ends() {
 
     let hard = gradient(
         90.0,
-        &[stop(Color::RED, Some(0.5)), stop(Color::BLUE, Some(0.5))],
+        &[
+            stop(palette::RED, Some(0.5)),
+            stop(palette::BLUE, Some(0.5)),
+        ],
     );
     // Coincident stops make an infinitesimal transition: the first color up
     // to the shared position, the last one past it.
-    assert_eq!(hard.color_at_fraction(0.499_999), Color::RED);
-    assert_eq!(hard.color_at_fraction(0.500_001), Color::BLUE);
+    assert_eq!(hard.color_at_fraction(0.499_999), palette::RED);
+    assert_eq!(hard.color_at_fraction(0.500_001), palette::BLUE);
 }
 
 #[test]
@@ -177,7 +180,7 @@ fn keyword_angles_point_as_specified() {
 
 #[test]
 fn vertical_fill_matches_the_closed_form_per_row() {
-    let mut fb = surface(12, 100, Color::RED);
+    let mut fb = surface(12, 100, palette::RED);
     let white_to_black = gradient(180.0, &[stop(Color::WHITE, None), stop(Color::BLACK, None)]);
     fill_gradient(
         &mut fb,

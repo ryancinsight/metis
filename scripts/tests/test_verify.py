@@ -131,7 +131,7 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
     def test_published_iris_is_admitted_only_for_visualization_consumers(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"
-        for owner in ("metis-frontend", "metis-ui", "metis-ui-lang"):
+        for owner in ("metis-frontend", "metis-platform", "metis-ui", "metis-ui-lang"):
             with self.subTest(owner=owner):
                 self.assertTrue(admits(owner, "iris-viz", crates_io))
                 self.assertFalse(admits(owner, "iris-viz", "registry+https://example.invalid/index"))

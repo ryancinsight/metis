@@ -282,7 +282,7 @@ use metis_core::error::MetisError;
 use metis_platform::native::{
     run_native_application, NativeApplication, NativeFlow, WindowConfig, WindowEvent,
 };
-use metis_platform::{Color, Framebuffer};
+use metis_platform::{Framebuffer, palette};
 use std::time::Duration;
 
 struct ViewerApplication {
@@ -307,7 +307,7 @@ impl NativeApplication for ViewerApplication {
 }
 
 let mut frame = Framebuffer::new(800, 600)?;
-frame.clear(Color::DARK_BLUE);
+frame.clear(palette::DARK_BLUE);
 let config = WindowConfig::new("My Metis application", 800, 600)?;
 run_native_application(
     &config,
@@ -935,14 +935,14 @@ Create the validated configuration and keep all operations on the creating
 thread:
 
 ```rust
-use metis_platform::{Color, Framebuffer};
+use metis_platform::{Framebuffer, palette};
 use metis_platform::native::{NativeSurface, WindowConfig, WindowEvent};
 use std::time::Duration;
 
 let config = WindowConfig::new("My Metis window", 800, 600)?;
 let mut surface = NativeSurface::new(&config)?;
 let mut frame = Framebuffer::new(800, 600)?;
-frame.clear(Color::DARK_BLUE);
+frame.clear(palette::DARK_BLUE);
 surface.present(&frame)?;
 
 for event in surface.wait_events(Duration::from_millis(250))? {

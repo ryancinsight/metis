@@ -13,9 +13,10 @@
 //! `docs/adr/0053-runtime-isa-dispatch-for-raster-kernels.md`.
 
 use hermes_simd::{LaneKernel, Simd, SimdArch, SimdKernel, vectorize};
+use iris::color::quantize_half_up;
 
 use super::super::paint::Paint;
-use super::{LinearGradient, PlacedGradient, ResolvedStop, byte};
+use super::{LinearGradient, PlacedGradient, ResolvedStop};
 use crate::framebuffer::SourceOver;
 
 /// Columns tested as one run: wide enough to amortize the two interval
@@ -170,7 +171,7 @@ impl PlacedGradient<'_> {
             (0, span_blue, blue),
         ] {
             for (pixel, weight) in packed.iter_mut().zip(weights) {
-                *pixel |= u32::from(byte(span.mul_add(weight, start))) << shift;
+                *pixel |= u32::from(quantize_half_up(span.mul_add(weight, start))) << shift;
             }
         }
         *pixels = packed;

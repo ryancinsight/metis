@@ -19,7 +19,7 @@ mod capture {
     };
     use metis_platform::rasterizer::CornerRadius;
     use metis_platform::typeface::{TextSize, TextStyle, draw_text};
-    use metis_platform::{Color, Framebuffer, Rect, draw_rect_outline, fill_rect};
+    use metis_platform::{Color, Framebuffer, Rect, draw_rect_outline, fill_rect, palette};
     use std::error::Error;
     use std::io;
     use std::path::Path;
@@ -89,7 +89,7 @@ mod capture {
     impl CaptureApplication {
         fn new(trace: Arc<Mutex<HostTrace>>) -> Result<Self, MetisError> {
             Ok(Self {
-                frame: render_frame(FRAME_WIDTH, FRAME_HEIGHT, Color::BLUE, "HOST READY")?,
+                frame: render_frame(FRAME_WIDTH, FRAME_HEIGHT, palette::BLUE, "HOST READY")?,
                 trace,
                 saw_resize: false,
                 batches: 0,
@@ -149,7 +149,7 @@ mod capture {
                 WindowEvent::Resized { width, height } => Some((*width, *height)),
                 _ => None,
             }) {
-                self.frame = render_frame(width, height, Color::GREEN, "HOST RESIZED")?;
+                self.frame = render_frame(width, height, palette::GREEN, "HOST RESIZED")?;
                 self.saw_resize = true;
                 self.record_batch(events, "replace framebuffer", true);
                 return Ok(NativeFlow::Continue { repaint: true });
@@ -329,7 +329,7 @@ mod capture {
                 "native capture height exceeds coordinates",
             )
         })?;
-        frame.clear(Color::DARK_BLUE);
+        frame.clear(palette::DARK_BLUE);
         fill_rect(
             &mut frame,
             Rect::new(12, 12, width.saturating_sub(24), height.saturating_sub(24)),
@@ -369,7 +369,7 @@ mod capture {
             height.saturating_sub(34),
             "FORMAT-NEUTRAL FRAME",
             TextStyle::new(
-                Color::LIGHT_GRAY,
+                palette::LIGHT_GRAY,
                 TextSize::new(14.0).expect("invariant: 14 px is a valid text size"),
             ),
         );

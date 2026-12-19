@@ -1,7 +1,7 @@
 //! Renders a bounded raster image through the software display-list path.
 
 use metis_platform::rasterizer::CornerRadius;
-use metis_platform::{Color, Framebuffer, Rect};
+use metis_platform::{Color, Framebuffer, Rect, palette};
 use metis_ui_lang::{
     AffineTransform, DisplayCommand, DisplayList, ImagePlacement, ImageSampling, ImageTransform,
     LineCap, LineJoin, RasterImage, StrokeWidth,
@@ -16,9 +16,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         3,
         2,
         vec![
-            Color::RED,
-            Color::GREEN,
-            Color::BLUE,
+            palette::RED,
+            palette::GREEN,
+            palette::BLUE,
             Color::rgb(255, 200, 0),
             Color::rgb(0, 200, 220),
             Color::rgb(200, 0, 220),
@@ -60,21 +60,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         stroke,
         LineCap::Round,
         LineJoin::Round,
-        Color::LIGHT_GRAY,
+        palette::LIGHT_GRAY,
     )?;
     display.append_polyline(
         &[(152, 20), (232, 20), (232, 144), (152, 144), (152, 20)],
         stroke,
         LineCap::Square,
         LineJoin::Bevel,
-        Color::LIGHT_GRAY,
+        palette::LIGHT_GRAY,
     )?;
     display.append_polyline(
         &[(96, 165), (108, 150), (120, 165)],
         stroke,
         LineCap::Butt,
         LineJoin::Miter,
-        Color::GRAY,
+        palette::GRAY,
     )?;
     let mut framebuffer = Framebuffer::new(240, 180)?;
     display.render_to(&mut framebuffer);
@@ -93,21 +93,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 fn assert_example_pixels(framebuffer: &Framebuffer, background: Color) {
     for (x, y, expected) in [
-        (24, 48, Color::RED),
-        (64, 48, Color::GREEN),
-        (104, 48, Color::BLUE),
+        (24, 48, palette::RED),
+        (64, 48, palette::GREEN),
+        (104, 48, palette::BLUE),
         (24, 88, Color::rgb(255, 200, 0)),
         (64, 88, Color::rgb(0, 200, 220)),
         (104, 88, Color::rgb(200, 0, 220)),
         (174, 48, Color::rgb(255, 200, 0)),
-        (210, 48, Color::RED),
+        (210, 48, palette::RED),
         (174, 84, Color::rgb(0, 200, 220)),
-        (210, 84, Color::GREEN),
+        (210, 84, palette::GREEN),
         (174, 120, Color::rgb(200, 0, 220)),
-        (210, 120, Color::BLUE),
-        (36, 152, Color::RED),
-        (60, 152, Color::GREEN),
-        (84, 152, Color::BLUE),
+        (210, 120, palette::BLUE),
+        (36, 152, palette::RED),
+        (60, 152, palette::GREEN),
+        (84, 152, palette::BLUE),
         (36, 164, Color::rgb(255, 200, 0)),
         (60, 164, Color::rgb(0, 200, 220)),
         (84, 164, Color::rgb(200, 0, 220)),

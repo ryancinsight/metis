@@ -17,10 +17,10 @@ impl ImagePlacement {
     /// # Examples
     ///
     /// ```
-    /// use metis_platform::framebuffer::{Color, Rect};
+    /// use metis_platform::framebuffer::{Rect, palette};
     /// use metis_ui_lang::{ImagePlacement, ImageTransform, RasterImage};
     ///
-    /// let image = RasterImage::new(2, 1, vec![Color::RED, Color::BLUE])
+    /// let image = RasterImage::new(2, 1, vec![palette::RED, palette::BLUE])
     ///     .expect("valid image");
     /// let placement = ImagePlacement::contain(
     ///     image,

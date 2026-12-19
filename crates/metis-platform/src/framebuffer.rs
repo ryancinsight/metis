@@ -1,7 +1,6 @@
 //! Bounded RGBA software framebuffer and integer rectangle geometry.
 
 use metis_core::error::{ErrorCode, MetisError, Result};
-use std::fmt;
 
 mod clip;
 mod composite;
@@ -10,117 +9,38 @@ mod presentation;
 
 pub use clip::Clip;
 use clip::ClipScope;
-pub(crate) use composite::{SourceOver, coverage_alpha};
+pub(crate) use composite::SourceOver;
 pub use damage::Damage;
 
 /// Maximum storage: 16,777,216 pixels, or 64 MiB of packed RGBA.
 pub const MAX_PIXELS: usize = 16 * 1024 * 1024;
 
-/// Straight (unpremultiplied) RGBA channels.
+/// Straight (unpremultiplied) RGBA channels: Iris's shared 8-bit display
+/// color.
 ///
 /// The layout is four contiguous bytes in `r, g, b, a` order with no padding,
 /// so a decoded RGBA8 byte buffer and a pixel buffer are the same allocation
-/// viewed through [`eunomia::layout`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, eunomia::Pod, eunomia::Zeroable)]
-#[repr(C)]
-pub struct Color {
-    /// Red channel.
-    pub r: u8,
-    /// Green channel.
-    pub g: u8,
-    /// Blue channel.
-    pub b: u8,
-    /// Opacity, from transparent zero to opaque 255.
-    pub a: u8,
-}
+/// viewed through [`eunomia::layout`]. Iris owns its byte laws (source-over,
+/// premultiplication, the packed `0xAARRGGBB` word, hex parsing); the
+/// framebuffer's span kernels are held to them.
+pub type Color = iris::color::Rgba8;
 
-// Byte and pixel views of one allocation rely on exactly four bytes per pixel
-// at byte alignment; a field or `repr` change that breaks it fails the build.
-const _: () = assert!(size_of::<Color>() == 4 && align_of::<Color>() == 1);
+/// The Metis theme palette.
+pub mod palette {
+    use super::Color;
 
-impl Color {
-    /// Opaque black.
-    pub const BLACK: Self = Self::rgba(0, 0, 0, 255);
-    /// Opaque white.
-    pub const WHITE: Self = Self::rgba(255, 255, 255, 255);
-    /// Transparent black.
-    pub const TRANSPARENT: Self = Self::rgba(0, 0, 0, 0);
     /// Red palette color.
-    pub const RED: Self = Self::rgba(229, 62, 62, 255);
+    pub const RED: Color = Color::rgb(229, 62, 62);
     /// Green palette color.
-    pub const GREEN: Self = Self::rgba(56, 161, 105, 255);
+    pub const GREEN: Color = Color::rgb(56, 161, 105);
     /// Blue palette color.
-    pub const BLUE: Self = Self::rgba(49, 130, 206, 255);
+    pub const BLUE: Color = Color::rgb(49, 130, 206);
     /// Gray palette color.
-    pub const GRAY: Self = Self::rgba(113, 128, 150, 255);
+    pub const GRAY: Color = Color::rgb(113, 128, 150);
     /// Light gray palette color.
-    pub const LIGHT_GRAY: Self = Self::rgba(226, 232, 240, 255);
+    pub const LIGHT_GRAY: Color = Color::rgb(226, 232, 240);
     /// Dark blue palette color.
-    pub const DARK_BLUE: Self = Self::rgba(26, 54, 93, 255);
-
-    /// Constructs explicit RGBA channels.
-    #[must_use]
-    pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
-        Self { r, g, b, a }
-    }
-
-    /// Constructs opaque RGB channels.
-    #[must_use]
-    pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
-        Self::rgba(r, g, b, 255)
-    }
-
-    /// Reports whether this color replaces whatever it is painted over.
-    #[must_use]
-    pub const fn is_opaque(self) -> bool {
-        self.a == 255
-    }
-
-    /// Parses ASCII `#RGB`, `#RGBA`, `#RRGGBB`, or `#RRGGBBAA`.
-    ///
-    /// Malformed values, including non-ASCII characters, return `None`.
-    #[must_use]
-    pub fn from_hex(value: &str) -> Option<Self> {
-        fn nibble(value: u8) -> Option<u8> {
-            match value {
-                b'0'..=b'9' => Some(value - b'0'),
-                b'a'..=b'f' => Some(value - b'a' + 10),
-                b'A'..=b'F' => Some(value - b'A' + 10),
-                _ => None,
-            }
-        }
-        fn pair(high: u8, low: u8) -> Option<u8> {
-            Some(nibble(high)? * 16 + nibble(low)?)
-        }
-        let digits = value.trim().strip_prefix('#')?.as_bytes();
-        match *digits {
-            [r, g, b] => Some(Self::rgb(nibble(r)? * 17, nibble(g)? * 17, nibble(b)? * 17)),
-            [r, g, b, a] => Some(Self::rgba(
-                nibble(r)? * 17,
-                nibble(g)? * 17,
-                nibble(b)? * 17,
-                nibble(a)? * 17,
-            )),
-            [r, rr, g, gg, b, bb] => Some(Self::rgb(pair(r, rr)?, pair(g, gg)?, pair(b, bb)?)),
-            [r, rr, g, gg, b, bb, a, aa] => Some(Self::rgba(
-                pair(r, rr)?,
-                pair(g, gg)?,
-                pair(b, bb)?,
-                pair(a, aa)?,
-            )),
-            _ => None,
-        }
-    }
-}
-
-impl fmt::Display for Color {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "#{:02X}{:02X}{:02X}{:02X}",
-            self.r, self.g, self.b, self.a
-        )
-    }
+    pub const DARK_BLUE: Color = Color::rgb(26, 54, 93);
 }
 
 /// Half-open integer rectangle; nonpositive dimensions describe an empty area.
@@ -276,7 +196,7 @@ impl Framebuffer {
     /// Replaces every pixel inside the clip with the supplied straight RGBA
     /// color.
     pub fn clear(&mut self, color: Color) {
-        let packed = pack_color(color);
+        let packed = color.to_argb32();
         if self.clip == self.surface() {
             self.pixels.fill(packed);
             return;
@@ -309,7 +229,7 @@ impl Framebuffer {
     /// Overwrites a pixel inside the clip; other writes are dropped.
     pub fn set_pixel(&mut self, x: i32, y: i32, color: Color) {
         if let Some(index) = self.writable_index(x, y) {
-            self.pixels[index] = pack_color(color);
+            self.pixels[index] = color.to_argb32();
         }
     }
 
@@ -371,8 +291,9 @@ impl Framebuffer {
     /// Reads a pixel, returning transparent black for clipped coordinates.
     #[must_use]
     pub fn get_pixel(&self, x: i32, y: i32) -> Color {
-        self.index(x, y)
-            .map_or(Color::TRANSPARENT, |index| unpack_color(self.pixels[index]))
+        self.index(x, y).map_or(Color::TRANSPARENT, |index| {
+            Color::from_argb32(self.pixels[index])
+        })
     }
 }
 
@@ -383,31 +304,21 @@ pub(crate) fn allocation_error() -> MetisError {
     )
 }
 
-pub(crate) const fn pack_color(c: Color) -> u32 {
-    u32::from_be_bytes([c.a, c.r, c.g, c.b])
-}
-pub(crate) const fn unpack_color(value: u32) -> Color {
-    let [a, r, g, b] = value.to_be_bytes();
-    Color::rgba(r, g, b, a)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn hex_handles_unicode_and_expands_short_channels() {
-        for value in ["#a€aa", "#€aaa", "#💥aaaa", "#１２３", "#gggggg"] {
-            assert_eq!(Color::from_hex(value), None);
-        }
+    fn the_color_is_irises_and_round_trips_its_packed_word() {
         assert_eq!(
             Color::from_hex("#f08c"),
             Some(Color::rgba(255, 0, 136, 204))
         );
-        assert_eq!(
-            Color::from_hex("#12345678"),
-            Some(Color::rgba(18, 52, 86, 120))
-        );
+        let color = Color::rgba(0x11, 0x22, 0x33, 0x44);
+        let mut fb = Framebuffer::new(1, 1).expect("one pixel");
+        fb.set_pixel(0, 0, color);
+        assert_eq!(fb.pixels()[0], 0x4411_2233);
+        assert_eq!(fb.get_pixel(0, 0), color);
     }
 
     #[test]
@@ -433,7 +344,7 @@ mod tests {
 
     #[test]
     fn only_full_alpha_replaces_its_destination() {
-        assert!(Color::RED.is_opaque());
+        assert!(palette::RED.is_opaque());
         assert!(!Color::rgba(1, 2, 3, 254).is_opaque());
         assert!(!Color::TRANSPARENT.is_opaque());
     }
@@ -462,7 +373,7 @@ mod tests {
         fb.blend_pixel(1, 1, Color::rgba(200, 0, 0, 128));
         // Alpha numerator 48896; channel numerators 6528000 and 1625600.
         assert_eq!(fb.get_pixel(1, 1), Color::rgba(134, 33, 0, 192));
-        fb.set_pixel(i32::MAX, i32::MIN, Color::RED);
+        fb.set_pixel(i32::MAX, i32::MIN, palette::RED);
         assert_eq!(fb.get_pixel(0, 1), Color::TRANSPARENT);
         assert!(Rect::new(i32::MAX - 1, 0, 10, 1).contains(i32::MAX, 0));
     }
