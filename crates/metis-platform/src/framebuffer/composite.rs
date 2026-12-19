@@ -61,17 +61,24 @@ impl SourceOver {
         self.color.to_argb32()
     }
 
-    /// Composites this source over one packed destination pixel, giving
-    /// exactly [`Color::over`].
+    /// Composites this non-transparent source over one packed destination
+    /// pixel, giving exactly [`Color::over`].
     ///
     /// This is a host kernel of Iris's law, not a second definition: the
-    /// per-source products are precomputed once per span (calling
-    /// [`Color::over`] per pixel recomputes them behind its transparent-pair
-    /// branch, about ten percent slower over translucent destinations), and
-    /// the reference test holds both arms to [`Color::over`] for every source
-    /// alpha.
+    /// per-source products are precomputed once per span, and calling
+    /// [`Color::over`] per pixel measured 7–8% slower over translucent
+    /// destinations even with Iris 0.2.6 inlining it. The reference test
+    /// holds both arms to [`Color::over`] for every source alpha.
+    ///
+    /// The caller skips transparent sources (a transparent source over a
+    /// transparent pixel would divide by zero here, where [`Color::over`]
+    /// returns the destination).
     #[inline]
     pub(crate) fn apply(self, dst: u32) -> u32 {
+        debug_assert!(
+            !self.is_transparent(),
+            "invariant: callers skip transparent sources"
+        );
         if dst >> 24 == 0xFF {
             return self.over_opaque(dst);
         }
@@ -90,15 +97,6 @@ impl SourceOver {
         .to_argb32()
     }
 
-    /// Composites over a destination known to be opaque.
-    ///
-    /// The alpha denominator is then the constant `255 * 255`, which the
-    /// compiler reduces to a multiply and shift, and the channels stay in
-    /// the packed word: with `sa` the source alpha, a channel numerator is at
-    /// most `255 * sa * 255 + 255 * (255 - sa) * 255 = 255 * OPAQUE_ALPHA`,
-    /// so each rounded quotient is at most 255 and fits its byte without a
-    /// checked conversion. That keeps the loop free of panicking branches, so
-    /// a span over an opaque surface compiles to straight-line code.
     /// Composites this source over every pixel of `span`, each of which must
     /// be opaque, giving each exactly [`Self::over_opaque`]'s result.
     ///
@@ -135,6 +133,15 @@ impl SourceOver {
         }
     }
 
+    /// Composites over a destination known to be opaque.
+    ///
+    /// The alpha denominator is then the constant `255 * 255`, which the
+    /// compiler reduces to a multiply and shift, and the channels stay in
+    /// the packed word: with `sa` the source alpha, a channel numerator is at
+    /// most `255 * sa * 255 + 255 * (255 - sa) * 255 = 255 * OPAQUE_ALPHA`,
+    /// so each rounded quotient is at most 255 and fits its byte without a
+    /// checked conversion. That keeps the loop free of panicking branches, so
+    /// a span over an opaque surface compiles to straight-line code.
     #[inline]
     pub(crate) fn over_opaque(self, dst: u32) -> u32 {
         let dest_weight = self.inverse_alpha * 255;
