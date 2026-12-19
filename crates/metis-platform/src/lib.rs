@@ -77,7 +77,7 @@ pub use single_instance::{Launch, MAX_FORWARDED_ARGUMENTS, PrimaryInstance, clai
 pub use surface::PlatformSurface;
 pub use webview_viewport::{
     PresentedFrame, RenderCompletion, ViewportBounds, ViewportFrameToken, ViewportPick,
-    ViewportRenderRequest, ViewportSize, WEBVIEW_VIEWPORT_ASSET_NAME, WEBVIEW_VIEWPORT_JS,
+    ViewportRenderRequest, ViewportSize,
     WebViewViewportHost,
 };
 #[cfg(not(target_arch = "wasm32"))]

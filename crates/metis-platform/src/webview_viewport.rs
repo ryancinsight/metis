@@ -6,12 +6,6 @@
 //! math, depth testing, and surface picking remain in the geometry engine (e.g.
 //! Gaia) and host application.
 
-/// Canonical filename for the embedded `WebView` viewport JS helper asset.
-pub const WEBVIEW_VIEWPORT_ASSET_NAME: &str = "metis_webview_viewport.js";
-
-/// Embedded zero-dependency JavaScript viewport host matching [`WebViewViewportHost`].
-pub const WEBVIEW_VIEWPORT_JS: &str = include_str!("../assets/metis_webview_viewport.js");
-
 /// Backing-store dimension bounds applied when clamping CSS container sizes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewportBounds {
@@ -581,13 +575,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn embedded_js_asset_exposes_metis_viewport_contract() {
-        assert_eq!(WEBVIEW_VIEWPORT_ASSET_NAME, "metis_webview_viewport.js");
-        assert!(WEBVIEW_VIEWPORT_JS.contains("MetisWebViewViewport"));
-        assert!(WEBVIEW_VIEWPORT_JS.contains("setPointerCapture"));
-        assert!(WEBVIEW_VIEWPORT_JS.contains("ResizeObserver"));
-        assert!(WEBVIEW_VIEWPORT_JS.contains("mapClientPoint"));
-        assert!(WEBVIEW_VIEWPORT_JS.contains("scene_revision"));
-    }
 }
