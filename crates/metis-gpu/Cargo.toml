@@ -1,0 +1,15 @@
+[package]
+name = "metis-gpu"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Hephaestus-backed native viewport devices and renderer failover for Metis"
+
+[dependencies]
+hephaestus-wgpu = { git = "https://github.com/ryancinsight/hephaestus.git", rev = "36578b23fadf471d2e880f0699446cf327be5664" }
+
+[lints]
+workspace = true
