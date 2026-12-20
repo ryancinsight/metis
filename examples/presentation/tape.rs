@@ -23,8 +23,8 @@ struct View {
 impl View {
     fn paint(&mut self, ms: u64) -> Result<(), Failure> {
         let alpha = u8::try_from(u64::from(self.alpha) * (ms - self.since).min(16) / 16)?;
-        let w = i32::try_from(self.surface.width())?;
-        let h = i32::try_from(self.surface.height())?;
+        let width = i32::try_from(self.surface.width())?;
+        let height = i32::try_from(self.surface.height())?;
         self.source
             .render_rgba8(
                 Viridis,
@@ -34,23 +34,25 @@ impl View {
                 &mut self.columns,
             )
             .ok_or("Iris render")?;
-        for y in 0..h {
-            for x in 0..w {
-                let u = x * 100 / w;
-                let v = y * 80 / h;
-                let i = usize::try_from((v * 100 + u) * 4)?;
-                let [r, g, b, a] = self.pixels[i..i + 4].try_into()?;
-                self.surface.set_pixel(x, y, Color::rgba(r, g, b, a));
-                if (5..15).contains(&u) && (15..25).contains(&v) {
-                    self.surface.blend_pixel(x, y, Color::rgba(255, 0, 0, alpha));
+        for y in 0..height {
+            for x in 0..width {
+                let column = x * 100 / width;
+                let row = y * 80 / height;
+                let index = usize::try_from((row * 100 + column) * 4)?;
+                let [red, green, blue, opacity] = self.pixels[index..index + 4].try_into()?;
+                self.surface
+                    .set_pixel(x, y, Color::rgba(red, green, blue, opacity));
+                if (5..15).contains(&column) && (15..25).contains(&row) {
+                    self.surface
+                        .blend_pixel(x, y, Color::rgba(255, 0, 0, alpha));
                 }
             }
         }
-        let label = format!("Viewport {w}x{h} overlay {alpha}");
+        let label = format!("Viewport {width}x{height} overlay {alpha}");
         let doc = parse_markup(&format!("<label id='viewport'>{label}</label>"))?;
         let tree = SemanticTree::from_document(&doc)?;
 
-        let probe = usize::try_from((h / 4) * w + w / 10)?;
+        let probe = usize::try_from((height / 4) * width + width / 10)?;
         let rgba = self.surface.pixels()[probe].rotate_left(8);
         let name = tree.root.name;
         let mut hash = 0xcbf2_9ce4_8422_2325_u64;
@@ -59,7 +61,7 @@ impl View {
                 hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
             }
         }
-        println!(r#"[{w},{h},"{rgba:08x}","{name}","{hash:016x}"]"#);
+        println!(r#"[{width},{height},"{rgba:08x}","{name}","{hash:016x}"]"#);
         Ok(())
     }
 }
@@ -101,22 +103,22 @@ pub(super) fn drive() -> Result<(), Failure> {
                     println!(r#"["stopped"]"#);
                     continue;
                 }
-                (Some(v), ["drag", x, y, a, b]) => {
+                (Some(view), ["drag", x, y, a, b]) => {
                     let pair = |s: &str| s.parse::<u8>().map(f64::from);
                     let dx = (pair(a)? - pair(x)?) / 100.0;
                     let dy = (pair(y)? - pair(b)?) / 80.0;
-                    v.viewport = v.viewport.panned([dx, dy]).ok_or("pan")?;
+                    view.viewport = view.viewport.panned([dx, dy]).ok_or("pan")?;
                 }
-                (Some(v), ["overlay", alpha]) => {
-                    v.alpha = alpha.parse()?;
-                    v.since = ms;
+                (Some(view), ["overlay", alpha]) => {
+                    view.alpha = alpha.parse()?;
+                    view.since = ms;
                 }
-                (Some(v), ["resize", width, height]) => {
+                (Some(view), ["resize", width, height]) => {
                     let (w, h) = (width.parse()?, height.parse()?);
                     if w > 400 || h > 320 {
                         return Err("viewport limit".into());
                     }
-                    v.surface = Framebuffer::new(w, h)?;
+                    view.surface = Framebuffer::new(w, h)?;
                 }
                 (Some(_), ["idle"]) => {}
                 _ => return Err("invalid viewer event".into()),

@@ -93,6 +93,12 @@ jobs:
           curl --retry 8 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:9515/status
           python scripts/browser_canvas_input.py --engine chromium --driver-url http://127.0.0.1:9515 --serve-dir output/browser --device-scale 2 --revision "$GITHUB_SHA" --timeout-seconds 60 --output output/browser/runtime/tapes.json
 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: chromium-tapes
+          path: output/browser/runtime/tapes.json
+          if-no-files-found: error
   baseline:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

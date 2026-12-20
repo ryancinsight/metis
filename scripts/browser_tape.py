@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import pathlib
 import re
@@ -44,6 +45,12 @@ class Frame:
 
     def wire(self):
         return [self.ms, self.revision, self.event.value, *self.args]
+
+
+@dataclass(frozen=True)
+class Capture:
+    frame: Frame
+    observation: list
 
 
 def frames(data):
@@ -89,9 +96,21 @@ def run(data, host, *, record=False, revision=None):
             if frame.revision != active:
                 raise ValueError(f"frame {index}: runtime source revision mismatch")
     observations = iter(host([frame for frame, _ in rows]))
+    with contextlib.ExitStack() as cleanup:
+        if hasattr(observations, "close"):
+            cleanup.callback(observations.close)
+        return compare(rows, observations, record)
+
+
+def compare(rows, observations, record):
     result = []
     for index, (frame, expected) in enumerate(rows):
         observed = next(observations, None)
+        if isinstance(observed, Capture):
+            actual = observed.frame
+            if actual != frame:
+                raise ValueError(f"frame {index}: input {actual!r} differs from {frame!r}")
+            frame, observed = actual, observed.observation
         if observed is None or (not record and json.dumps(expected, sort_keys=True)
                                 != json.dumps(observed, sort_keys=True)):
             raise ValueError(f"frame {index} {frame}: expected {expected!r}, observed {observed!r}")

@@ -1,7 +1,7 @@
 """Tapes are validated before dispatch, including late corruption."""
 
 import unittest
-from scripts.browser_tape import Frame, Input, encode, frames, run, scenario
+from scripts.browser_tape import Capture, Frame, Input, encode, frames, run, scenario
 
 
 class TapeTest(unittest.TestCase):
@@ -28,3 +28,17 @@ class TapeTest(unittest.TestCase):
             run(recorded, lambda batch: ["b" * 40, "wrong"])
         with self.assertRaisesRegex(ValueError, "trailing"):
             run(recorded, lambda batch: [f.revision for f in batch] + [0])
+
+    def test_observed_input_and_teardown_on_divergence(self):
+        releases = []
+
+        def host(batch):
+            try:
+                yield Capture(batch[0], [1])
+                yield Capture(Frame(16, "a" * 40, Input.DRAG, (1, 2, 3, 4)), [2])
+            finally:
+                releases.append(True)
+
+        with self.assertRaisesRegex(ValueError, "frame 1: input"):
+            run(scenario("a" * 40, 128), host, record=True)
+        self.assertEqual(releases, [True])

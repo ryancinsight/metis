@@ -19,6 +19,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().nth(1).as_deref() == Some("--frame-tape") {
         return tape::drive();
     }
+    capture_forms()
+}
+
+fn capture_forms() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all("output")?;
     let mut actions = Vec::new();
     let (mut app, service) = session_trace(4, &mut actions, |app, actions| {

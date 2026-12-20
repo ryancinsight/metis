@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from browser_canvas import ensure_canvas_visible, settle_canvas_input
-from browser_tape import Input, qualify, run
+from browser_tape import Capture, Frame, Input, qualify, run
 
 
 # Composite a synthetic segmentation plane over the real WASM raster.
@@ -22,10 +22,18 @@ if (view.width !== width) view.width = width;
 if (view.height !== height) view.height = height;
 const ctx = view.getContext('2d', {willReadFrequently:true});
 ctx.clearRect(0,0,width,height);
-ctx.imageSmoothingEnabled = false;
-ctx.drawImage(source,0,0,width,height);
+const raw = source.getContext('2d').getImageData(0,0,100,80);
+const scaled = ctx.createImageData(width,height);
+const from = new Uint32Array(raw.data.buffer);
+const to = new Uint32Array(scaled.data.buffer);
+for (let y=0; y<height; ++y) {
+  const row = Math.floor(y*80/height)*100;
+  for (let x=0; x<width; ++x) to[y*width+x] = from[row+Math.floor(x*100/width)];
+}
+ctx.putImageData(scaled,0,0);
 ctx.fillStyle = 'rgba(255,0,0,' + alpha/255 + ')';
-ctx.fillRect(width/20,3*height/16,width/10,height/8);
+const left = Math.ceil(width/20), top = Math.ceil(3*height/16);
+ctx.fillRect(left,top,Math.ceil(3*width/20)-left,Math.ceil(5*height/16)-top);
 view.setAttribute('aria-label','Viewport '+width+'x'+height+' overlay '+alpha);
 const data = ctx.getImageData(0,0,width,height).data;
 let hash = 0xcbf29ce484222325n;
@@ -37,6 +45,19 @@ return [view.width,view.height,probe,view.getAttribute('aria-label'),hash.toStri
 
 
 def replay(client, batch):
+    try:
+        yield from dispatch(client, batch)
+    finally:
+        client.execute("""
+document.getElementById('canvas-stop').click();
+document.getElementById('tape-view')?.remove();
+window.tapeAbort?.abort();
+delete window.tapeAbort;
+delete window.tapeEndpoints;
+""")
+
+
+def dispatch(client, batch):
     for frame in batch:
         if frame.event == Input.MOUNT:
             width, height, alpha, since = 100, 80, 0, frame.ms
@@ -51,12 +72,13 @@ control.click();
             client.execute("""
 const c = document.getElementById('canvas-input');
 window.tapeEndpoints = [];
+window.tapeAbort = new AbortController();
 for (const kind of ['pointerdown','pointerup']) {
   c.addEventListener(kind, e => {
     if (!e.isTrusted || !e.isPrimary || e.button !== 0) return;
     const rect = c.getBoundingClientRect();
     window.tapeEndpoints.push(e.clientX - rect.left, e.clientY - rect.top);
-  }, {capture:true,once:true});
+  }, {capture:true,once:true,signal:window.tapeAbort.signal});
 }
 """)
             client.pointer_drag(client.find("#canvas-input"), (x-50, y-40), (a-50, b-40),
@@ -68,8 +90,7 @@ const points = window.tapeEndpoints;
 delete window.tapeEndpoints;
 return points;
 """)
-            if tuple(endpoints) != frame.args:
-                raise ValueError(f"trusted drag differs from tape: {endpoints!r}")
+            frame = Frame(frame.ms, frame.revision, Input.DRAG, tuple(endpoints))
         elif frame.event == Input.OVERLAY:
             alpha, since = frame.args[0], frame.ms
         elif frame.event == Input.RESIZE:
@@ -82,7 +103,7 @@ return [document.getElementById('canvas-input-status').textContent];
 """)
             continue
         opacity = alpha * min(16, frame.ms - since) // 16
-        yield client.execute(READ, [width, height, opacity])
+        yield Capture(frame, client.execute(READ, [width, height, opacity]))
 
 
 def verify_tapes(client, revision):
