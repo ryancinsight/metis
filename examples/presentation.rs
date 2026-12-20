@@ -5,6 +5,8 @@ use metis_frontend::{FormState, FrontendApp};
 use metis_ipc::{server::IpcServer, transport::MemoryTransport};
 #[path = "presentation/capture.rs"]
 mod capture;
+#[path = "presentation/tape.rs"]
+mod tape;
 #[path = "support/framebuffer.rs"]
 mod framebuffer_artifacts;
 use capture::{Oracle, capture, capture_transition, comparator_probes};
@@ -14,6 +16,9 @@ use moirai_executor::ExecutorBuilder;
 use std::time::Duration;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::args().nth(1).as_deref() == Some("--frame-tape") {
+        return tape::drive();
+    }
     std::fs::create_dir_all("output")?;
     let mut actions = Vec::new();
     let (mut app, service) = session_trace(4, &mut actions, |app, actions| {

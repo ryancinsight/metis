@@ -1,0 +1,31 @@
+name: Frame tape qualification
+on:
+  push:
+    branches: [feat/730-frame-tape]
+  pull_request:
+    paths:
+      - 'examples/presentation*'
+      - 'examples/presentation/**'
+      - 'scripts/*tape*.py'
+      - '.github/workflows/frame-tape.yml'
+permissions:
+  contents: read
+jobs:
+  software:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+          components: rustfmt, clippy
+      - run: cargo fmt --all --check
+      - run: python -m unittest scripts.tests.test_browser_tape
+      - run: cargo build --locked --release --example presentation
+      - run: python scripts/browser_tape.py target/release/examples/presentation "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: software-tapes
+          path: output/*.tape
+          if-no-files-found: error
