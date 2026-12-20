@@ -89,7 +89,8 @@ jobs:
           set -euo pipefail
           "$CHROMEWEBDRIVER/chromedriver" --port=9515 > "$RUNNER_TEMP/chromedriver.log" 2>&1 &
       - run: |
-          test -s output/opensdt.tape && test -s output/asterslice.tape
+          test -s output/opensdt.tape
+          test -s output/asterslice.tape
           curl --retry 8 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:9515/status
           python scripts/browser_canvas_input.py --engine chromium --driver-url http://127.0.0.1:9515 --serve-dir output/browser --device-scale 2 --revision "$GITHUB_SHA" --timeout-seconds 60 --output output/browser/runtime/tapes.json
 
