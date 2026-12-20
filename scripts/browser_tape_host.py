@@ -48,10 +48,28 @@ control.click();
         elif frame.event == Input.DRAG:
             x, y, a, b = frame.args
             ensure_canvas_visible(client, "canvas-input")
+            client.execute("""
+const c = document.getElementById('canvas-input');
+window.tapeEndpoints = [];
+for (const kind of ['pointerdown','pointerup']) {
+  c.addEventListener(kind, e => {
+    if (!e.isTrusted || !e.isPrimary || e.button !== 0) return;
+    const rect = c.getBoundingClientRect();
+    window.tapeEndpoints.push(e.clientX - rect.left, e.clientY - rect.top);
+  }, {capture:true,once:true});
+}
+""")
             client.pointer_drag(client.find("#canvas-input"), (x-50, y-40), (a-50, b-40),
                                 source_id="tape-drag")
             settle_canvas_input(client)
-            client.execute("document.getElementById('canvas-drain').click()")
+            endpoints = client.execute("""
+document.getElementById('canvas-drain').click();
+const points = window.tapeEndpoints;
+delete window.tapeEndpoints;
+return points;
+""")
+            if tuple(endpoints) != frame.args:
+                raise ValueError(f"trusted drag differs from tape: {endpoints!r}")
         elif frame.event == Input.OVERLAY:
             alpha, since = frame.args[0], frame.ms
         elif frame.event == Input.RESIZE:

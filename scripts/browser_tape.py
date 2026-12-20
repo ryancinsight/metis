@@ -83,8 +83,11 @@ def encode(rows):
 
 def run(data, host, *, record=False, revision=None):
     rows = list(frames(data))
-    if revision is not None and any(frame.revision != revision for frame, _ in rows):
-        raise ValueError("runtime source revision mismatch")
+    if revision is not None:
+        for index, (frame, _) in enumerate(rows):
+            active = revision(index) if callable(revision) else revision
+            if frame.revision != active:
+                raise ValueError(f"frame {index}: runtime source revision mismatch")
     observations = iter(host([frame for frame, _ in rows]))
     result = []
     for index, (frame, expected) in enumerate(rows):
@@ -93,13 +96,9 @@ def run(data, host, *, record=False, revision=None):
                                 != json.dumps(observed, sort_keys=True)):
             raise ValueError(f"frame {index} {frame}: expected {expected!r}, observed {observed!r}")
         result.append((frame, observed))
-    if list_is_longer(observations):
+    if any(True for _ in observations):
         raise ValueError("unexpected trailing frame")
     return encode(result)
-
-
-def list_is_longer(iterator):
-    return any(True for _ in iterator)
 
 
 def scenario(revision, opacity):
@@ -115,6 +114,15 @@ def qualify(host, revision):
     for name, opacity in (("opensdt", 255), ("asterslice", 128)):
         tape = run(scenario(revision, opacity), host, record=True)
         run(tape, host, revision=revision)
+        # A delayed alpha ramp must disagree at the first resized frame.
+        delayed = tape.replace(b'[[48,', b'[[40,', 1)
+        try:
+            run(delayed, host, revision=revision)
+        except ValueError as error:
+            if not str(error).startswith("frame 3 "):
+                raise
+        else:
+            raise ValueError("clock perturbation went undetected")
         initial, pan, overlay, resize, idle, stop, reset, end = [v for _, v in frames(tape)]
         if not (initial == reset and resize == idle and stop == end == ["stopped"]
                 and initial[:3] == [100, 80, "5ec962ff"]
@@ -138,4 +146,4 @@ if __name__ == "__main__":
     start = time.perf_counter()
     for label, recording in qualify(lambda batch: native(sys.argv[1], batch), sys.argv[2]):
         (path / (label + ".tape")).write_bytes(recording.encode())
-    print(f"32 frames including four process launches: {time.perf_counter() - start:.6f}s")
+    print(f"Two scenarios with negative controls including process startup: {time.perf_counter() - start:.6f}s")

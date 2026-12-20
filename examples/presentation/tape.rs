@@ -42,8 +42,7 @@ impl View {
                 let [r, g, b, a] = self.pixels[i..i + 4].try_into()?;
                 self.surface.set_pixel(x, y, Color::rgba(r, g, b, a));
                 if (5..15).contains(&u) && (15..25).contains(&v) {
-                    self.surface
-                        .blend_pixel(x, y, Color::rgba(255, 0, 0, alpha));
+                    self.surface.blend_pixel(x, y, Color::rgba(255, 0, 0, alpha));
                 }
             }
         }
@@ -83,7 +82,7 @@ pub(super) fn drive() -> Result<(), Failure> {
             }
             previous = Some(ms);
             app.set_now(Duration::from_millis(ms));
-            app.advance_transitions();
+            let _ = app.advance_transitions();
             let args: Vec<_> = fields.take(6).collect();
             match (view.as_mut(), args.as_slice()) {
                 (None, ["mount"]) => {

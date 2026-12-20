@@ -20,6 +20,10 @@ class TapeTest(unittest.TestCase):
         tape = scenario("a" * 40, 255).replace(b"a" * 40, b"b" * 40, 1)
         recorded = run(tape, lambda batch: (f.revision for f in batch), record=True)
         self.assertEqual(next(frames(recorded))[1], "b" * 40)
+        with self.assertRaisesRegex(ValueError, "frame 1: runtime source"):
+            run(recorded, self.fail, revision="b" * 40)
+        run(recorded, lambda batch: (f.revision for f in batch),
+            revision=lambda i: ("b" if i == 0 else "a") * 40)
         with self.assertRaisesRegex(ValueError, "frame 1"):
             run(recorded, lambda batch: ["b" * 40, "wrong"])
         with self.assertRaisesRegex(ValueError, "trailing"):
