@@ -1,15 +1,21 @@
 //! Headless synthetic viewer adapter for the frame tape runner.
 use metis_platform::{Color, Framebuffer};
 use metis_ui_lang::{SemanticTree, parse_markup};
-use std::hash::{DefaultHasher, Hash, Hasher};
+use iris::{color::map::Viridis, plot::PlotViewport};
 use std::io::{Read, stdin};
 use std::time::Duration;
+
+#[path = "../../crates/metis-web/examples/canvas_input/field.rs"]
+mod field;
 
 type Failure = Box<dyn std::error::Error>;
 
 struct View {
     surface: Framebuffer,
-    shift: (i32, i32),
+    viewport: PlotViewport,
+    source: iris::plot::Heatmap<'static>,
+    pixels: Vec<u8>,
+    columns: [Option<usize>; 100],
     alpha: u8,
 }
 
@@ -17,37 +23,41 @@ impl View {
     fn paint(&mut self) -> Result<(), Failure> {
         let w = i32::try_from(self.surface.width())?;
         let h = i32::try_from(self.surface.height())?;
-        let (dx, dy) = self.shift;
-        let colors = [
-            Color::rgb(94, 201, 98),
-            Color::rgb(253, 231, 37),
-            Color::rgb(68, 1, 84),
-            Color::rgb(59, 82, 139),
-        ];
-        self.surface.clear(Color::rgba(0, 0, 0, 0));
+        self.source
+            .render_rgba8(
+                Viridis,
+                self.viewport,
+                [100, 80],
+                &mut self.pixels,
+                &mut self.columns,
+            )
+            .ok_or("Iris render")?;
         for y in 0..h {
             for x in 0..w {
                 let u = x * 100 / w;
                 let v = y * 80 / h;
-                if (0..50).contains(&(u - dx)) && (0..80).contains(&(v - dy)) {
-                    let index = usize::from(u - dx >= 25) + 2 * usize::from(v - dy >= 40);
-                    self.surface.set_pixel(x, y, colors[index]);
-                }
+                let i = usize::try_from((v * 100 + u) * 4)?;
+                let [r, g, b, a] = self.pixels[i..i + 4].try_into()?;
+                self.surface.set_pixel(x, y, Color::rgba(r, g, b, a));
                 if (5..15).contains(&u) && (15..25).contains(&v) {
                     self.surface
                         .blend_pixel(x, y, Color::rgba(255, 0, 0, self.alpha));
                 }
             }
         }
-        let label = format!("Viewport {w}x{h} pan {dx},{dy} overlay {}", self.alpha);
+        let label = format!("Viewport {w}x{h} overlay {}", self.alpha);
         let doc = parse_markup(&format!("<label id='viewport'>{label}</label>"))?;
         let tree = SemanticTree::from_document(&doc)?;
-        let mut digest = DefaultHasher::new();
-        self.surface.pixels().hash(&mut digest);
+
         let probe = usize::try_from((h / 4) * w + w / 10)?;
         let rgba = self.surface.pixels()[probe].rotate_left(8);
         let name = tree.root.name;
-        let hash = digest.finish();
+        let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+        for pixel in self.surface.pixels() {
+            for byte in pixel.rotate_left(8).to_be_bytes() {
+                hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+            }
+        }
         println!(r#"[{w},{h},"{rgba:08x}","{name}","{hash:016x}"]"#);
         Ok(())
     }
@@ -77,7 +87,10 @@ pub(super) fn drive() -> Result<(), Failure> {
                 (None, ["mount"]) => {
                     view = Some(View {
                         surface: Framebuffer::new(100, 80)?,
-                        shift: (0, 0),
+                        viewport: PlotViewport::identity(),
+                        source: field::fixture()?,
+                        pixels: vec![0; 32_000],
+                        columns: [None; 100],
                         alpha: 0,
                     });
                 }
@@ -87,9 +100,10 @@ pub(super) fn drive() -> Result<(), Failure> {
                     continue;
                 }
                 (Some(v), ["drag", x, y, a, b]) => {
-                    let pair = |s: &str| s.parse::<u8>().map(i32::from);
-                    v.shift.0 += pair(a)? - pair(x)?;
-                    v.shift.1 += pair(b)? - pair(y)?;
+                    let pair = |s: &str| s.parse::<u8>().map(f64::from);
+                    let dx = (pair(a)? - pair(x)?) / 100.0;
+                    let dy = (pair(y)? - pair(b)?) / 80.0;
+                    v.viewport = v.viewport.panned([dx, dy]).ok_or("pan")?;
                 }
                 (Some(v), ["overlay", alpha]) => v.alpha = alpha.parse()?,
                 (Some(v), ["resize", width, height]) => {

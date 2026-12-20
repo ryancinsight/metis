@@ -5,10 +5,10 @@ use metis_frontend::{FormState, FrontendApp};
 use metis_ipc::{server::IpcServer, transport::MemoryTransport};
 #[path = "presentation/capture.rs"]
 mod capture;
-#[path = "presentation/tape.rs"]
-mod tape;
 #[path = "support/framebuffer.rs"]
 mod framebuffer_artifacts;
+#[path = "presentation/tape.rs"]
+mod tape;
 use capture::{Oracle, capture, capture_transition, comparator_probes};
 
 use moirai_core::TaskSpawner;

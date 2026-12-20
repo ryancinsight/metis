@@ -4,18 +4,16 @@ use crate::canvas::{CanvasEvent, CanvasKeyboardPhase, CanvasPointerPhase, Canvas
 use crate::frames::Frame;
 use iris::{
     color::map::Viridis,
-    plot::{Heatmap, HeatmapSample, PlotAxis, PlotRange, PlotViewport},
-    view::ScalarFieldView,
+    plot::{Heatmap, HeatmapSample, PlotViewport},
 };
 use std::io;
+
+#[path = "field.rs"]
+mod field;
 
 const WIDTH: u32 = 100;
 const HEIGHT: u32 = 80;
 const PIXELS: usize = 8_000;
-const X: [f64; 3] = [1.0, 3.0, 9.0];
-const Y: [f64; 2] = [1.0, 3.0];
-const VALUES: [f64; 6] = [0.0, 0.25, 0.5, 0.75, 1.0, f64::NAN];
-
 #[derive(Clone, Copy)]
 struct Drag {
     id: i32,
@@ -34,14 +32,7 @@ pub(super) struct InteractiveHeatmap {
 
 impl InteractiveHeatmap {
     pub(super) fn new() -> io::Result<Self> {
-        let invalid = || io::Error::other("invalid scientific heatmap");
-        let field = Heatmap::new(
-            PlotAxis::new(&X).ok_or_else(invalid)?,
-            PlotAxis::new(&Y).ok_or_else(invalid)?,
-            ScalarFieldView::new(&VALUES, [2, 3]).map_err(io::Error::other)?,
-            PlotRange::unit(),
-        )
-        .ok_or_else(invalid)?;
+        let field = field::fixture()?;
         let mut state = Self {
             field,
             view: PlotViewport::identity(),

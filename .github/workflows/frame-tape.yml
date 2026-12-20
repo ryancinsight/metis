@@ -20,10 +20,11 @@ jobs:
         with:
           toolchain: 1.97.0
           components: rustfmt, clippy
-      - run: cargo fmt --all --check
       - run: python -m unittest scripts.tests.test_browser_tape
       - run: cargo build --locked --release --example presentation
       - run: python scripts/browser_tape.py target/release/examples/presentation "$(git rev-parse HEAD)"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --release --example presentation -- -D warnings
       - uses: actions/upload-artifact@v4
         with:
           name: software-tapes
