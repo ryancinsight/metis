@@ -216,7 +216,29 @@ mod tests {
         let os_error = std::error::Error::source(&error)
             .and_then(|source| source.downcast_ref::<io::Error>())
             .and_then(io::Error::raw_os_error);
-        assert!(os_error.is_some(), "unexpected symlink refusal: {error}");
+        let code =
+            os_error.unwrap_or_else(|| panic!("symlink refusal carries no OS error: {error}"));
+        // `O_NOFOLLOW` on the final component refuses with `ELOOP`.
+        #[cfg(any(
+            target_vendor = "apple",
+            all(
+                any(target_os = "linux", target_os = "android"),
+                any(
+                    target_arch = "x86_64",
+                    target_arch = "aarch64",
+                    target_arch = "x86",
+                    target_arch = "arm"
+                )
+            )
+        ))]
+        {
+            #[cfg(target_vendor = "apple")]
+            const ELOOP: i32 = 62;
+            #[cfg(any(target_os = "linux", target_os = "android"))]
+            const ELOOP: i32 = 40;
+            assert_eq!(code, ELOOP, "symlink refusal is not ELOOP: {error}");
+        }
+        let _ = code;
         remove_tree(&root);
         remove_tree(&outside);
     }
