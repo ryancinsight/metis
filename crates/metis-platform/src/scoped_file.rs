@@ -211,7 +211,12 @@ mod tests {
         let error = provider
             .read(&capability(CapabilityScope::READ_FILE), "selected.dcm")
             .expect_err("symlink must be rejected");
-        assert!(error.raw_os_error().is_some());
+        // Moirai wraps the kernel refusal with path context and keeps the
+        // OS error as the source, so the code is read from that source.
+        let os_error = std::error::Error::source(&error)
+            .and_then(|source| source.downcast_ref::<io::Error>())
+            .and_then(io::Error::raw_os_error);
+        assert!(os_error.is_some(), "unexpected symlink refusal: {error}");
         remove_tree(&root);
         remove_tree(&outside);
     }
