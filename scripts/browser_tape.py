@@ -81,8 +81,10 @@ def encode(rows):
     return b"\n".join(lines) + b"\n"
 
 
-def run(data, host, *, record=False):
+def run(data, host, *, record=False, revision=None):
     rows = list(frames(data))
+    if revision is not None and any(frame.revision != revision for frame, _ in rows):
+        raise ValueError("runtime source revision mismatch")
     observations = iter(host([frame for frame, _ in rows]))
     result = []
     for index, (frame, expected) in enumerate(rows):
@@ -112,13 +114,13 @@ def scenario(revision, opacity):
 def qualify(host, revision):
     for name, opacity in (("opensdt", 255), ("asterslice", 128)):
         tape = run(scenario(revision, opacity), host, record=True)
-        run(tape, host)
+        run(tape, host, revision=revision)
         initial, pan, overlay, resize, idle, stop, reset, end = [v for _, v in frames(tape)]
         if not (initial == reset and resize == idle and stop == end == ["stopped"]
                 and initial[:3] == [100, 80, "5ec962ff"]
                 and pan[:3] == [100, 80, "00000000"]
-                and overlay[:3] == [100, 80, f"ff0000{opacity:02x}"]
-                and resize[:3] == [200, 160, overlay[2]]):
+                and overlay == pan
+                and resize[:3] == [200, 160, f"ff0000{opacity:02x}"]):
             raise ValueError(f"{name} independent viewer oracle failed: {tape!r}")
         yield name, tape.decode()
 

@@ -1,7 +1,7 @@
 //! Headless synthetic viewer adapter for the frame tape runner.
+use iris::{color::map::Viridis, plot::PlotViewport};
 use metis_platform::{Color, Framebuffer};
 use metis_ui_lang::{SemanticTree, parse_markup};
-use iris::{color::map::Viridis, plot::PlotViewport};
 use std::io::{Read, stdin};
 use std::time::Duration;
 
@@ -17,10 +17,12 @@ struct View {
     pixels: Vec<u8>,
     columns: [Option<usize>; 100],
     alpha: u8,
+    since: u64,
 }
 
 impl View {
-    fn paint(&mut self) -> Result<(), Failure> {
+    fn paint(&mut self, ms: u64) -> Result<(), Failure> {
+        let alpha = u8::try_from(u64::from(self.alpha) * (ms - self.since).min(16) / 16)?;
         let w = i32::try_from(self.surface.width())?;
         let h = i32::try_from(self.surface.height())?;
         self.source
@@ -41,11 +43,11 @@ impl View {
                 self.surface.set_pixel(x, y, Color::rgba(r, g, b, a));
                 if (5..15).contains(&u) && (15..25).contains(&v) {
                     self.surface
-                        .blend_pixel(x, y, Color::rgba(255, 0, 0, self.alpha));
+                        .blend_pixel(x, y, Color::rgba(255, 0, 0, alpha));
                 }
             }
         }
-        let label = format!("Viewport {w}x{h} overlay {}", self.alpha);
+        let label = format!("Viewport {w}x{h} overlay {alpha}");
         let doc = parse_markup(&format!("<label id='viewport'>{label}</label>"))?;
         let tree = SemanticTree::from_document(&doc)?;
 
@@ -92,6 +94,7 @@ pub(super) fn drive() -> Result<(), Failure> {
                         pixels: vec![0; 32_000],
                         columns: [None; 100],
                         alpha: 0,
+                        since: ms,
                     });
                 }
                 (Some(_), ["stop"]) => {
@@ -105,7 +108,10 @@ pub(super) fn drive() -> Result<(), Failure> {
                     let dy = (pair(y)? - pair(b)?) / 80.0;
                     v.viewport = v.viewport.panned([dx, dy]).ok_or("pan")?;
                 }
-                (Some(v), ["overlay", alpha]) => v.alpha = alpha.parse()?,
+                (Some(v), ["overlay", alpha]) => {
+                    v.alpha = alpha.parse()?;
+                    v.since = ms;
+                }
                 (Some(v), ["resize", width, height]) => {
                     let (w, h) = (width.parse()?, height.parse()?);
                     if w > 400 || h > 320 {
@@ -116,7 +122,7 @@ pub(super) fn drive() -> Result<(), Failure> {
                 (Some(_), ["idle"]) => {}
                 _ => return Err("invalid viewer event".into()),
             }
-            view.as_mut().ok_or("missing surface")?.paint()?;
+            view.as_mut().ok_or("missing surface")?.paint(ms)?;
         }
         Ok(())
     })?;

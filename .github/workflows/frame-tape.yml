@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
         with:
           toolchain: 1.97.0
@@ -23,10 +23,60 @@ jobs:
       - run: python -m unittest scripts.tests.test_browser_tape
       - run: cargo build --locked --release --example presentation
       - run: python scripts/browser_tape.py target/release/examples/presentation "$(git rev-parse HEAD)"
-      - run: cargo fmt --all --check
-      - run: cargo clippy --locked --release --example presentation -- -D warnings
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: software-tapes
           path: output/*.tape
           if-no-files-found: error
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --release --example presentation -- -D warnings
+  browser:
+    needs: software
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
+        with:
+          toolchain: 1.97.0
+          targets: wasm32-unknown-unknown
+      - name: Prime locked Cargo sources
+        shell: bash
+        run: rustup run 1.97.0 cargo fetch --locked --manifest-path Cargo.toml
+      - name: Install wasm-bindgen
+        uses: taiki-e/install-action@a6b2e2dcd845ddd7f509ce4f3ed3d922b80cc5d9 # v2.84.0
+        with:
+          tool: wasm-bindgen@0.2.129
+          checksum: true
+      - name: Build browser assets
+        shell: bash
+        run: |
+          python scripts/browser.py build
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: software-tapes
+          path: output
+      - name: Start virtual display
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v Xvfb
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          echo 'DISPLAY=:99' >> "$GITHUB_ENV"
+      - name: Start Chromium WebDriver
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$CHROMEWEBDRIVER/chromedriver" --port=9515 > "$RUNNER_TEMP/chromedriver.log" 2>&1 &
+      - run: |
+          test -s output/opensdt.tape && test -s output/asterslice.tape
+          curl --retry 8 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:9515/status
+          python scripts/browser_canvas_input.py --engine chromium --driver-url http://127.0.0.1:9515 --serve-dir output/browser --device-scale 2 --revision "$GITHUB_SHA" --timeout-seconds 60 --output output/browser/runtime/tapes.json

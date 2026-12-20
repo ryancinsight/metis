@@ -11,6 +11,7 @@ from browser import HOST_EXPORTS
 from browser_canvas import ensure_canvas_visible, settle_canvas_input
 from browser_canvas_aspect import verify_aspect_presentations
 from browser_canvas_heatmap import verify_heatmap_interaction
+from browser_tape_host import verify_tapes
 from browser_canvas_capture import (
     READ_BACKING_PIXELS, READ_SCREENSHOT_PIXELS, capture_screenshot, pixel_observation,
     prepare_readback,
@@ -441,6 +442,7 @@ def run(
                 "aspect_presentations": aspect_presentations,
                 "heatmap_interaction": heatmap_interaction,
                 "automatic_heatmap": automatic_heatmap,
+                "viewer_tapes": verify_tapes(client, revision),
                 "events": gesture, "callbacks": completed["observations"],
                 "screenshot": screenshot,
                 "device_scale": scale,
