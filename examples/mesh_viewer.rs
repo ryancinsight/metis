@@ -304,7 +304,7 @@ fn render_headless() -> Result<(), ViewerError> {
         viewer.last_stats.triangles_rasterized,
         viewer.last_stats.fragments_passed,
         viewer.last_stats.backface_culled,
-        viewer.settings.background.packed(),
+        viewer.settings.background.to_argb32(),
     );
     Ok(())
 }

@@ -1,6 +1,7 @@
 use crate::canvas::{CanvasEvent, CanvasPointerEvent, CanvasSurface};
 use crate::frames::{Frame, aspect_frame, iris_heatmap_frame};
 use crate::interaction::InteractiveHeatmap;
+use moirai_pal::AnimationTimestamp;
 use moirai_pal::wasm::{
     LocalTaskHandle, WebAnimationFrame, WebDocument, WebEventListener, spawn_local_with_handle,
 };
@@ -200,7 +201,7 @@ fn schedule_heatmap_frame() {
     }));
 }
 
-fn animation_tick(timestamp: io::Result<f64>) -> io::Result<()> {
+fn animation_tick(timestamp: io::Result<AnimationTimestamp>) -> io::Result<()> {
     APPLICATION.with_borrow_mut(|slot| {
         let Some(application) = slot.as_mut() else {
             return Ok(());

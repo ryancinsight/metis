@@ -8,6 +8,10 @@ dependency closure and the built `metis-ui` Python wheel test. It also runs the 
 and ban checks and records the reviewed Cargo build-link inventory.
 Native tests use `.config/nextest.toml`: slow at 30 seconds, terminate at 60 seconds,
 zero retries. The demonstration executable has a 60-second outer budget.
+Release test binaries compile in their own `release-test-build` stage
+(`nextest run --no-run`, 720-second bound) before `release-tests` runs them, so a
+partial compile cache after a lock change cannot consume the 300-second
+execution budget.
 
 The verification and mutation runners use `scripts/process_tree.py` to own
 their launched descendants. Windows assigns a held launcher to a kill-on-close

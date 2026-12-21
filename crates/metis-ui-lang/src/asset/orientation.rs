@@ -1,6 +1,6 @@
 use super::{AssetError, AssetErrorKind, Cause};
 use crate::RasterImage;
-use consus_raster::exif::Orientation;
+use consus_raster::exif::{Coord, Extent, Orientation};
 use metis_platform::Color;
 
 pub(super) fn apply(
@@ -17,6 +17,7 @@ pub(super) fn apply(
     } else {
         (width, height)
     };
+    let extent = Extent { width, height };
     let count = pixels.len();
     let mut output = Vec::new();
     output
@@ -24,7 +25,10 @@ pub(super) fn apply(
         .map_err(|_| AssetError::new(AssetErrorKind::Allocation))?;
     for y in 0..output_height {
         for x in 0..output_width {
-            let (source_x, source_y) = orientation.source_coordinate(width, height, x, y)?;
+            let Coord {
+                x: source_x,
+                y: source_y,
+            } = orientation.source_coordinate(extent, Coord { x, y })?;
             let index =
                 usize::try_from(u64::from(source_y) * u64::from(width) + u64::from(source_x))
                     .map_err(|_| AssetError::new(AssetErrorKind::TooLarge))?;

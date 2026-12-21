@@ -288,8 +288,8 @@ def run_gate():
             return run(name, args, cwd=cwd, environment=environment, seconds=seconds,
                        expected_exit=expected_exit, required_diagnostic=required_diagnostic)
 
-        def cargo(name, args, *, resolve=True, tail=()):
-            return execute(name, command(args, resolve=resolve, tail=tail))
+        def cargo(name, args, *, resolve=True, tail=(), seconds=300):
+            return execute(name, command(args, resolve=resolve, tail=tail), seconds)
 
         host = next(line.split(": ", 1)[1] for line in execute(
             "compiler", ["rustup", "run", TOOLCHAIN, "rustc", "-vV"]
@@ -430,6 +430,13 @@ def run_gate():
         execute("distribution", [sys.executable, str(ROOT / "scripts" / "distribution.py"),
                                  "--tool", str(distribution_tool), "--output", str(OUTPUT / "distribution"),
                                  *(["--install"] if arguments.install else [])], seconds=720)
+        # Compiling every release test binary and running them are separate
+        # stages: a lock change leaves only a partial compile cache, so the
+        # build alone can approach the 300-second command budget. The build
+        # gets the 720-second bound the other cold-compile stages use, and
+        # `release-tests` keeps its 300-second budget for execution only.
+        cargo("release-test-build", ["nextest", "run", "--workspace", "--release", "--profile", "ci", "--no-run"],
+              seconds=720)
         cargo("release-tests", ["nextest", "run", "--workspace", "--release", "--profile", "ci"])
         # Benchmarks are local measurement instruments, so the gate proves only
         # that every bench builds and executes one iteration. Timing runs and
