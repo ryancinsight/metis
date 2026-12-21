@@ -71,6 +71,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "aequitas"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe41f8003444281beb1724a105e7e98b991978a581474588614d9fb23fa4fff8"
+dependencies = [
+ "eunomia",
+ "typenum",
+]
+
+[[package]]
 name = "aes"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -295,7 +305,7 @@ name = "consus-raster"
 version = "0.6.0"
 source = "git+https://github.com/ryancinsight/consus.git#4a8489c6f111bebb5ab8634ce003e401769abe07"
 dependencies = [
- "aequitas",
+ "aequitas 0.11.0",
  "apollo-dctdst-core",
  "jpeg-encoder",
 ]
@@ -462,9 +472,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.6"
+version = "0.13.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12f4f8f581d6b2b831ab7b3df301391efeab795c5436c176f13851893a1eb785"
+checksum = "addb0f939616efdb018312f018e677fbd090718284a7a3dd68abbf98a8dbff96"
 dependencies = [
  "bytemuck",
  "eunomia-derive",
@@ -774,7 +784,7 @@ version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "17574b80f137aa4bcdf15bff67bed3ec3ac6bbfdc70c8d46e582897807ea73ee"
 dependencies = [
- "aequitas",
+ "aequitas 0.11.0",
  "eunomia",
 ]
 
@@ -1063,9 +1073,9 @@ dependencies = [
 [[package]]
 name = "moirai-async"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
- "aequitas",
+ "aequitas 0.12.0",
  "futures-io",
  "libc",
  "moirai-async-macros",
@@ -1078,7 +1088,7 @@ dependencies = [
 [[package]]
 name = "moirai-async-macros"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -1087,8 +1097,9 @@ dependencies = [
 [[package]]
 name = "moirai-core"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
+ "aequitas 0.12.0",
  "bytemuck",
  "libc",
  "mnemosyne-memory",
@@ -1099,7 +1110,7 @@ dependencies = [
 [[package]]
 name = "moirai-crypto"
 version = "0.12.2"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
@@ -1120,7 +1131,7 @@ dependencies = [
 [[package]]
 name = "moirai-executor"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "melinoe",
  "moirai-core",
@@ -1133,11 +1144,12 @@ dependencies = [
 [[package]]
 name = "moirai-http"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "http",
  "httparse",
  "moirai-async",
+ "moirai-core",
  "moirai-crypto",
  "moirai-tls",
 ]
@@ -1145,7 +1157,7 @@ dependencies = [
 [[package]]
 name = "moirai-pal"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -1170,7 +1182,7 @@ dependencies = [
 [[package]]
 name = "moirai-quic"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "moirai-async",
  "moirai-core",
@@ -1183,7 +1195,7 @@ dependencies = [
 [[package]]
 name = "moirai-scheduler"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "loom",
  "mnemosyne-memory",
@@ -1193,19 +1205,20 @@ dependencies = [
 [[package]]
 name = "moirai-tls"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "futures-rustls",
  "moirai-async",
  "moirai-crypto",
  "rustls-pki-types",
  "webpki-roots",
+ "zeroize",
 ]
 
 [[package]]
 name = "moirai-transport"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 dependencies = [
  "bytemuck",
  "libc",
@@ -1215,7 +1228,7 @@ dependencies = [
 [[package]]
 name = "moirai-utils"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#1766f6e3633c38d0067732a27678e4a11e4066e6"
+source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
 
 [[package]]
 name = "munge"
@@ -1940,9 +1953,9 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tokio"
-version = "1.54.2"
+version = "1.55.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
+checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
 dependencies = [
  "pin-project-lite",
 ]
