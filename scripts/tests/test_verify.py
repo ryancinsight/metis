@@ -38,6 +38,18 @@ class NeutralWorkspaceTests(unittest.TestCase):
                 self.assertEqual(root, physical)
 
 
+class ReleaseTestBudgetTests(unittest.TestCase):
+    """Keep release test compilation out of the execution budget."""
+
+    def test_release_test_binaries_build_before_the_timed_run(self):
+        source = (SCRIPTS / "verify.py").read_text(encoding="utf-8")
+        build = source.index('cargo("release-test-build", ["nextest", "run", "--workspace", "--release", '
+                             '"--profile", "ci", "--no-run"],\n              seconds=720)')
+        run = source.index('cargo("release-tests", ["nextest", "run", "--workspace", "--release", '
+                           '"--profile", "ci"])\n')
+        self.assertLess(build, run)
+
+
 class FormatNeutralWorkspaceTests(unittest.TestCase):
     """Keep DICOM parsing and medical display in the RITK boundary."""
 
