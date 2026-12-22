@@ -90,6 +90,8 @@ PUBLISHED_ATLAS_PROVIDERS = {
 
 # Restrict fixture providers and test subscribers to development builds.
 DEVELOPMENT_BOUNDARIES = {
+    ("metis-frontend", "tracing"),
+    ("metis-frontend", "tracing-subscriber"),
     ("metis-starter", "tracing"),
     ("metis-starter", "tracing-subscriber"),
     ("metis-platform", "tracing"),

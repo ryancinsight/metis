@@ -99,7 +99,7 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
     def test_native_driver_tracing_is_development_only(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"
-        for package in ("metis-platform", "metis-starter"):
+        for package in ("metis-platform", "metis-starter", "metis-frontend"):
             for name in ("tracing", "tracing-subscriber"):
                 self.assertTrue(admits(package, name, crates_io, kind="dev"))
                 for kind in (None, "build"):
