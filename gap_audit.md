@@ -6,6 +6,12 @@ The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failur
 [#695](https://github.com/ryancinsight/metis/issues/695) maps 5,497 extra scalars per weight. The native field for 東京 and 大阪 now differs at 275 pixels in both profiles. Unmapped characters can still share a box.
 [#697](https://github.com/ryancinsight/metis/issues/697) tracks host projection, shaping, composition and installed input qualification.
 
+## Synthetic frame diagnostics [patch]
+
+At [68b4bdf](https://github.com/ryancinsight/metis/commit/68b4bdfdf1eaf2f4ebba1359537137954d5afdf3), [damage](https://github.com/ryancinsight/metis/pull/394), [regional presentation](https://github.com/ryancinsight/metis/pull/401), [RGBA writes](https://github.com/ryancinsight/metis/pull/658) and [Iris blending](https://github.com/ryancinsight/metis/pull/726) already exist. Damage alone cannot distinguish an idle tick from two explicit unchanged renders.
+The [#716](https://github.com/ryancinsight/metis/issues/716) [software checks](docs/VERIFICATION.md#synthetic-frame-diagnostics) distinguish those cases and preserve both layout builds when a viewport grows and returns before presentation. The first implementation compared only the final dimensions and misclassified that batch as paint-only.
+Next, vary removal and stacking against fresh redraws under [#715](https://github.com/ryancinsight/metis/issues/715). [#697](https://github.com/ryancinsight/metis/issues/697) retains the host qualifications.
+
 ## Component ownership [minor]
 
 [ADR 0065](docs/adr/0065-keyed-component-ownership.md) defines [#703](https://github.com/ryancinsight/metis/issues/703) for the two host projections. In [#718](https://github.com/ryancinsight/metis/issues/718) at `dead845b`, editing 72.5 to 80 kg left 0.543750 mL/hr from the old capture beside 80 kg. The [real browser probe](scripts/browser_component_exchange.py) requires no stale result, event or explorer row, then 0.600000 mL/hr on resubmission and an empty remount. The synthetic test also blocks [partial captures](https://github.com/ryancinsight/metis/issues/719) and preserves the client on [local rejection](https://github.com/ryancinsight/metis/issues/720). [Virtual lists](https://github.com/ryancinsight/metis/issues/708) remain separate.

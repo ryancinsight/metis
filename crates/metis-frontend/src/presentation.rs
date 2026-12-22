@@ -4,6 +4,8 @@ pub mod cache;
 #[cfg(test)]
 mod cache_tests;
 pub mod command;
+#[cfg(test)]
+mod diagnostics;
 mod focus_ring;
 pub mod form_text;
 pub mod format;

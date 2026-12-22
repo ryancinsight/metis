@@ -1791,6 +1791,8 @@ dependencies = [
  "metis-ipc",
  "metis-platform",
  "metis-ui-lang",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

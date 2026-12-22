@@ -20,6 +20,8 @@ name = "metis_frontend"
 path = "src/lib.rs"
 
 [dev-dependencies]
+tracing.workspace = true
+tracing-subscriber.workspace = true
 criterion = { workspace = true }
 
 [[bench]]

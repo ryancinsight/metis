@@ -299,6 +299,8 @@ for that contract.
 
 ## 0.8, close content and system integration
 
+- [x] [patch] For 0.8.5 and 0.8.7, check [#716](https://github.com/ryancinsight/metis/issues/716) on the [synthetic software sequence](../VERIFICATION.md#synthetic-frame-diagnostics). Verify frame and layout counts, copy volume, clipped area, contributor order, unsupported effects and truncation. GPU and matched resource gates stay open.
+
 | Sprint | Backlog and packages | Acceptance | Implementation and verification |
 | --- | --- | --- | --- |
 | [ ] **0.8.0** | METIS-FILES-001, METIS-SERVICES-001 · core, platform, backend, ipc | Complete scoped file and service contracts with the owning providers. Verify that capability lifetimes, typed failures, and cleanup work across the native session boundary. | Trace `scoped_file`, `scoped_network`, `scoped_process`, backend policy and IPC. New shared request/response contracts enter here with identified owner and compatibility test. |

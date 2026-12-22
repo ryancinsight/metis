@@ -3337,6 +3337,53 @@ This closes the admitted static
 PNG/JPEG/native placement increment; clinical orientation, color management,
 heterogeneous-DPI and the broader V06 media/GPU acceptance remain separate.
 
+#### Synthetic frame diagnostics
+
+[#716](https://github.com/ryancinsight/metis/issues/716) covers the software
+[render cache](../crates/metis-frontend/src/presentation/cache.rs) and
+[damage contract](adr/0051-damage-limited-repaint.md). Run the fixtures
+with output capture disabled to see individual readings and totals.
+
+```sh
+cargo test --locked -p metis-frontend --lib presentation::diagnostics -- --nocapture --test-threads=1
+```
+
+The [meter](../crates/metis-frontend/src/presentation/diagnostics/cost.rs)
+counts successful frame copies and layouts separately between presentations.
+It uses document and focus revisions, viewport changes including round trips,
+and pending damage. A batch that changes several of these keys counts once
+under the combined cause.
+Command bytes cover initialized slots, excluding spare capacity and shared
+payloads. A private plane starts with every RGBA byte complemented. Running
+`write_rgba8` there counts the destination bytes written even if the displayed
+color stays the same. Dirty area counts device pixels in the clipped damage
+rectangle. Reading twice leaves counters, pending damage and live pixels alone.
+
+The [8 × 5 scene](../crates/metis-frontend/src/presentation/diagnostics/sequence.rs)
+uses five commands per build, including two metadata entries. On macOS arm64
+with Rust 1.97.0, all 280 pixel observations agree with fresh layout and
+paint, retained RGBA and the independent opaque-destination blend rounded
+after each layer. The four document changes dirty 2, 8, 10 and 1 pixels
+in order. A separate [800 × 600 form run](../crates/metis-frontend/src/presentation/diagnostics/form.rs)
+measures 15,428 RGBA bytes for a one-character edit and none on repetition.
+
+| Cause | Frame builds | Layouts | Command bytes on arm64 | RGBA bytes | Dirty pixels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initial | 1 | 1 | 240 | 160 | 40 |
+| Two unchanged renders | 2 | 0 | 480 | 0 | 0 |
+| Two tint edits and two moves | 4 | 4 | 960 | 84 | 21 |
+
+At (2, 1) the initial fill commands 0, 1 and 3 produce RGB (16, 32, 48),
+(120, 24, 56) and (91, 85, 69). The [pixel replay](../crates/metis-frontend/src/presentation/diagnostics/pixel.rs)
+samples coverage at the requested coordinate and reports painter order,
+isolated source and before/after colors. It keeps at most 16 entries and
+counts omitted contributors. Gradients, shadows, glyphs, images and unknown
+effects lack internal attribution. Their visible outputs still participate in
+replay and their kinds remain counted beyond the cutoff. The form redraw
+test requests the first differing pixel on failure. All diagnostics compile
+only under `cfg(test)`. These synthetic counts establish neither timings nor
+device or browser behavior.
+
 #### Browser WebGPU recovery — 2026-09-19
 
 The `canvas_recovery` example exercises `CanvasSurface` directly with bounded,
@@ -3871,6 +3918,9 @@ capability provided by the comparison target.
 
 <a id="V12"></a>
 ### V12 — Resource, latency and fault evidence
+
+Use the [synthetic frame diagnostics](#synthetic-frame-diagnostics) for
+per-cause software work counts. Measure live resources separately.
 
 Compare semantically and visually equivalent fixtures using pinned application
 and framework revisions, equal assets/windows/traces and controlled host load.

@@ -111,6 +111,10 @@ demonstration inputs the rate is 0.36 mL/hour and drug rate is 0.72 mg/hour.
 During a session, standard output carries IPC bytes on the private child pipes;
 human-readable results go to standard error. `--help` writes usage to standard output.
 
+The [synthetic frame diagnostics](docs/VERIFICATION.md#synthetic-frame-diagnostics)
+report rebuilds, regional copies and the paint order at a requested pixel.
+They run only in frontend unit tests.
+
 ## Compose native controls
 
 Run the [settings panel](crates/metis-platform/examples/native_controls.rs)

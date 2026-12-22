@@ -50,10 +50,13 @@ impl Edit {
 
 #[test]
 fn every_edit_leaves_the_surface_as_a_full_repaint_would() {
-    let (transport, _peer) = MemoryTransport::pair();
-    let mut app = FrontendApp::new(transport, 800, 600).expect("initial form");
+    let _guard = super::diagnostics::tracing_guard();
+    let mut app = tracing::info_span!("arrange").in_scope(|| {
+        let (transport, _peer) = MemoryTransport::pair();
+        FrontendApp::new(transport, 800, 600).expect("initial form")
+    });
     assert_eq!(app.take_damage(), Damage::Full);
-    for edit in [
+    for (step, edit) in [
         Edit::Keystroke("PT-9042-ALPHAB"),
         Edit::Keystroke("PT-9042-ALPHABC"),
         Edit::Composition(Some("ひら")),
@@ -66,13 +69,22 @@ fn every_edit_leaves_the_surface_as_a_full_repaint_would() {
         Edit::Resize(640, 520),
         Edit::Scale(1_250),
         Edit::Keystroke("PT-9042"),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let before = app.framebuffer().clone();
-        edit.apply(&mut app);
-        assert_eq!(
-            app.framebuffer().pixels(),
-            full_repaint(&app).pixels(),
-            "{edit:?}: the damaged repaint diverged from a full repaint"
+        tracing::info_span!("act", step).in_scope(|| edit.apply(&mut app));
+        let _assert = tracing::info_span!("assert", step).entered();
+        let fresh = full_repaint(&app);
+        assert!(
+            app.framebuffer().pixels() == fresh.pixels(),
+            "step {step} {}",
+            super::diagnostics::mismatch(
+                app.painted_display().expect("rendered form"),
+                app.framebuffer(),
+                &fresh,
+            )
         );
         let damage = app.take_damage();
         assert_eq!(
