@@ -40,6 +40,12 @@ pub(super) enum Kind {
     Choice(Choice),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ButtonStyle {
+    Primary,
+    Section,
+}
+
 /// A single named control. IDs are stable across resizing and must be
 /// unique in the panel. Zero and `u64::MAX` are unavailable as control IDs.
 #[derive(Debug, Clone)]
@@ -49,6 +55,7 @@ pub struct Control {
     pub(super) kind: Kind,
     pub(super) enabled: bool,
     pub(super) visible: bool,
+    pub(super) button_style: ButtonStyle,
     pub(super) bounds: Rect,
     pub(super) dirty: bool,
 }
@@ -61,6 +68,7 @@ impl Control {
             kind,
             enabled: true,
             visible: false,
+            button_style: ButtonStyle::Primary,
             bounds: Rect::default(),
             dirty: true,
         }
@@ -70,6 +78,14 @@ impl Control {
     #[must_use]
     pub fn button(id: u64, label: impl Into<String>) -> Self {
         Self::new(id, label, Kind::Button)
+    }
+
+    /// A compact, left-aligned button for a collapsible section.
+    #[must_use]
+    pub fn section(id: u64, label: impl Into<String>) -> Self {
+        let mut control = Self::button(id, label);
+        control.button_style = ButtonStyle::Section;
+        control
     }
 
     /// A binary choice rendered as a check mark.
