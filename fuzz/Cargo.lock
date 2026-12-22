@@ -1072,8 +1072,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-async"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "aequitas 0.12.0",
  "futures-io",
@@ -1087,8 +1087,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-async-macros"
-version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.13.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -1096,8 +1096,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-core"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "aequitas 0.12.0",
  "bytemuck",
@@ -1109,8 +1109,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-crypto"
-version = "0.12.2"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.13.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
@@ -1130,8 +1130,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-executor"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "melinoe",
  "moirai-core",
@@ -1143,8 +1143,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-http"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "http",
  "httparse",
@@ -1156,8 +1156,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-pal"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -1182,7 +1182,7 @@ dependencies = [
 [[package]]
 name = "moirai-quic"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "moirai-async",
  "moirai-core",
@@ -1194,8 +1194,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-scheduler"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "loom",
  "mnemosyne-memory",
@@ -1204,8 +1204,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-tls"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "futures-rustls",
  "moirai-async",
@@ -1217,8 +1217,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-transport"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 dependencies = [
  "bytemuck",
  "libc",
@@ -1227,8 +1227,8 @@ dependencies = [
 
 [[package]]
 name = "moirai-utils"
-version = "1.0.0-rc.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#a28b87c5ecba607e7cf5d2bd7e9144fae28db203"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
 
 [[package]]
 name = "munge"
