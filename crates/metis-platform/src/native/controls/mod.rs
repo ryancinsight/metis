@@ -13,6 +13,7 @@ mod layout;
 mod paint;
 mod panel;
 mod slider;
+mod theme;
 
 pub use collection::Controls;
 pub use control::{Change, Control, Value};
@@ -20,3 +21,4 @@ pub use editor::last_grapheme_start;
 pub use layout::Layout;
 pub use panel::Panel;
 pub use slider::Slider;
+pub use theme::{ControlMetrics, ControlPalette, ControlTheme};

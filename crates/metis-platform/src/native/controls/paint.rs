@@ -1,6 +1,6 @@
 //! Opaque row replacements. The row clip also bounds glyph overhang and focus ink.
 use super::{
-    Control, Controls,
+    Control, ControlPalette, ControlTheme, Controls,
     control::{ButtonStyle, Kind},
 };
 use crate::{
@@ -14,12 +14,6 @@ use std::io;
 mod choice;
 mod field;
 mod indicator;
-
-const PAPER: Color = Color::rgb(240, 244, 249);
-const INK: Color = Color::rgb(25, 38, 61);
-const DIM: Color = Color::rgb(106, 119, 139);
-const ACCENT: Color = Color::rgb(29, 84, 203);
-const EDGE: Color = Color::rgb(210, 220, 233);
 
 fn fill(fb: &mut Framebuffer, bounds: Rect, radius: i32, color: Color) {
     fill_rect(fb, bounds, CornerRadius::clamped(radius, bounds), color);
@@ -65,14 +59,15 @@ fn label(
 
 impl Controls {
     pub(super) fn paint(&mut self, frame: &mut Framebuffer) -> io::Result<Damage> {
+        let theme = &self.theme;
         let mut damage = Damage::Unchanged;
         if self.full {
-            frame.clear(PAPER);
+            frame.clear(theme.palette.paper);
             label(
                 frame,
                 self.header,
                 &self.title,
-                style(INK, 3 * self.unit).with_weight(GlyphWeight::Bold),
+                style(theme.palette.ink, 3 * self.unit).with_weight(GlyphWeight::Bold),
                 false,
             )?;
             damage = Damage::Full;
@@ -89,13 +84,22 @@ impl Controls {
                 continue;
             }
             if let Kind::Field(field) = &mut row.kind {
-                field.follow(bounds, self.unit);
+                field.follow(bounds, self.unit, theme.palette.ink);
             }
             let hovered = self.hover == Some(i);
             let pressed =
                 self.capture == Some(i) && (hovered || matches!(row.kind, Kind::Slider(_)));
             frame.render_clipped(bounds, |frame| {
-                row.paint(frame, self.unit, self.focus == Some(i), hovered, pressed)
+                row.paint(
+                    frame,
+                    self.unit,
+                    theme,
+                    RowState {
+                        focused: self.focus == Some(i),
+                        hovered,
+                        pressed,
+                    },
+                )
             })?;
             damage = damage.merge(Damage::Region(bounds));
         }
@@ -104,34 +108,91 @@ impl Controls {
     }
 }
 
+#[derive(Clone, Copy)]
+struct RowState {
+    focused: bool,
+    hovered: bool,
+    pressed: bool,
+}
+
+fn surface_color(
+    palette: &ControlPalette,
+    button: bool,
+    section: bool,
+    enabled: bool,
+    state: RowState,
+) -> Color {
+    match (button, section, enabled, state.pressed, state.hovered) {
+        (true, false, false, ..) => palette.button_disabled,
+        (true, false, _, true, _) => palette.button_pressed,
+        (true, false, .., true) => palette.button_hovered,
+        (true, false, ..) => palette.button,
+        (true, true, false, ..) => palette.section_disabled,
+        (true, true, _, true, _) => palette.section_pressed,
+        (true, true, .., true) => palette.section_hovered,
+        (true, true, ..) => palette.section,
+        (false, _, false, ..) => palette.surface_disabled,
+        (false, _, _, true, _) => palette.surface_pressed,
+        (false, .., true) => palette.surface_hovered,
+        (false, ..) => palette.surface,
+    }
+}
+
 impl Control {
+    fn paint_border(
+        &self,
+        fb: &mut Framebuffer,
+        u: i32,
+        radius: i32,
+        palette: &ControlPalette,
+        focused: bool,
+    ) {
+        let button = matches!(self.kind, Kind::Button);
+        let section = button && self.button_style == ButtonStyle::Section;
+        if focused {
+            let color = if button && !section {
+                palette.button_focus
+            } else {
+                palette.accent
+            };
+            outline(fb, self.bounds, radius, u / 3, color);
+        } else {
+            let draw_outline = if !button || section {
+                self.enabled || palette.outline_disabled
+            } else {
+                palette.outline_buttons && (self.enabled || palette.outline_disabled)
+            };
+            if draw_outline {
+                outline(fb, self.bounds, radius, u / 8, palette.edge);
+            }
+        }
+    }
+
     fn paint(
         &self,
         fb: &mut Framebuffer,
         u: i32,
-        focused: bool,
-        hovered: bool,
-        pressed: bool,
+        theme: &ControlTheme,
+        state: RowState,
     ) -> io::Result<()> {
+        let palette = &theme.palette;
         let b = self.bounds;
-        fb.clear(PAPER);
+        fb.clear(palette.paper);
         let button = matches!(self.kind, Kind::Button);
         let section = button && self.button_style == ButtonStyle::Section;
-        let solid_button = button && !section;
-        let base = match (solid_button, self.enabled, pressed, hovered) {
-            (true, false, ..) => DIM,
-            (true, _, true, _) => Color::rgb(19, 52, 134),
-            (true, .., true) => Color::rgb(22, 69, 179),
-            (true, ..) => ACCENT,
-            (false, false, ..) => Color::rgb(232, 237, 243),
-            (false, _, true, _) => Color::rgb(222, 234, 255),
-            (false, .., true) => Color::rgb(246, 250, 255),
-            (false, ..) => Color::WHITE,
-        };
-        let radius = u * 3 / 2;
+        let base = surface_color(palette, button, section, self.enabled, state);
+        let radius = theme.metrics.corner_radius(u);
         fill(fb, b, radius, base);
-        let ink = if self.enabled { INK } else { DIM };
-        let tint = if self.enabled { ACCENT } else { DIM };
+        let ink = if self.enabled {
+            palette.ink
+        } else {
+            palette.dim
+        };
+        let tint = if self.enabled {
+            palette.accent
+        } else {
+            palette.dim
+        };
         let text = style(ink, 2 * u);
         let left = b.x + 2 * u;
         if matches!(self.kind, Kind::Field(_) | Kind::Choice(_))
@@ -139,7 +200,7 @@ impl Control {
                 .choice()
                 .is_some_and(|c| c.style == super::choice::Style::Tabs)
         {
-            let caption = style(DIM, 7 * u / 4).with_weight(GlyphWeight::Bold);
+            let caption = style(palette.dim, 7 * u / 4).with_weight(GlyphWeight::Bold);
             label(
                 fb,
                 Rect::new(left, b.y + u, b.width - 4 * u, 4 * u),
@@ -149,25 +210,30 @@ impl Control {
             )?;
         }
         match self.kind {
-            Kind::Field(ref editor) => editor.paint(fb, b, u, text, focused)?,
-            Kind::Choice(ref choice) => choice.paint(fb, b, u, text, tint)?,
+            Kind::Field(ref editor) => editor.paint(fb, b, u, text, palette, state.focused)?,
+            Kind::Choice(ref choice) => choice.paint(fb, b, u, text, tint, palette)?,
             Kind::Button => {
+                let label_bounds = Rect::new(left, b.y, b.width - 4 * u, b.height);
                 if section {
                     label(
                         fb,
-                        Rect::new(left, b.y, b.width - 4 * u, b.height),
+                        label_bounds,
                         &self.label,
                         text.with_weight(GlyphWeight::Bold),
                         false,
                     )?;
                 } else {
-                    label(
-                        fb,
-                        b,
-                        &self.label,
-                        style(Color::WHITE, 2 * u).with_weight(GlyphWeight::Bold),
-                        true,
-                    )?;
+                    let button_ink = if self.enabled {
+                        palette.button_ink
+                    } else {
+                        palette.button_ink_disabled
+                    };
+                    let button_text = if palette.button_bold {
+                        style(button_ink, 2 * u).with_weight(GlyphWeight::Bold)
+                    } else {
+                        style(button_ink, 2 * u)
+                    };
+                    label(fb, label_bounds, &self.label, button_text, true)?;
                 }
             }
             Kind::Binary { checked, switch } => {
@@ -177,9 +243,9 @@ impl Control {
                 let content = Rect::new(left, b.y, rect.x - left - u, b.height);
                 label(fb, content, &self.label, text, false)?;
                 if switch {
-                    indicator::switch(fb, rect, checked, tint);
+                    indicator::switch(fb, rect, checked, tint, palette);
                 } else {
-                    indicator::checkbox(fb, rect, checked, tint)?;
+                    indicator::checkbox(fb, rect, checked, tint, palette)?;
                 }
             }
             Kind::Slider(slider) => {
@@ -196,20 +262,11 @@ impl Control {
                 )?;
                 label(fb, Rect::new(x, b.y, width, 6 * u), &value, readout, false)?;
                 if let Some(track) = self.track(u) {
-                    indicator::slider(fb, track, slider, tint);
+                    indicator::slider(fb, track, slider, tint, palette);
                 }
             }
         }
-        if focused {
-            let color = if button && !section {
-                Color::rgb(7, 25, 66)
-            } else {
-                ACCENT
-            };
-            outline(fb, b, radius, u / 3, color);
-        } else if !button || section {
-            outline(fb, b, radius, u / 8, EDGE);
-        }
+        self.paint_border(fb, u, radius, palette, state.focused);
         Ok(())
     }
 }

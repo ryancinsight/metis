@@ -1,16 +1,22 @@
 //! Binary indicators and slider rail.
-use super::{DIM, EDGE, fill, outline};
+use super::{fill, outline};
 use crate::{
     Color, Framebuffer, LineCap, LineJoin, Rect, StrokeWidth, draw_polyline,
-    native::controls::Slider,
+    native::controls::{ControlPalette, Slider},
 };
 use std::io;
 
-pub(super) fn switch(fb: &mut Framebuffer, b: Rect, on: bool, tint: Color) {
+pub(super) fn switch(
+    fb: &mut Framebuffer,
+    b: Rect,
+    on: bool,
+    tint: Color,
+    palette: &ControlPalette,
+) {
     let inset = (b.height / 8).max(1);
     let diameter = b.height - 2 * inset;
     let offset = if on { b.width - b.height } else { 0 };
-    fill(fb, b, b.height / 2, if on { tint } else { DIM });
+    fill(fb, b, b.height / 2, if on { tint } else { palette.dim });
     fill(
         fb,
         Rect::new(b.x + inset + offset, b.y + inset, diameter, diameter),
@@ -19,7 +25,13 @@ pub(super) fn switch(fb: &mut Framebuffer, b: Rect, on: bool, tint: Color) {
     );
 }
 
-pub(super) fn checkbox(fb: &mut Framebuffer, b: Rect, on: bool, tint: Color) -> io::Result<()> {
+pub(super) fn checkbox(
+    fb: &mut Framebuffer,
+    b: Rect,
+    on: bool,
+    tint: Color,
+    palette: &ControlPalette,
+) -> io::Result<()> {
     let side = b.width;
     if on {
         fill(fb, b, side / 4, tint);
@@ -34,18 +46,24 @@ pub(super) fn checkbox(fb: &mut Framebuffer, b: Rect, on: bool, tint: Color) -> 
             Color::WHITE,
         );
     } else {
-        outline(fb, b, side / 4, side / 12, DIM);
+        outline(fb, b, side / 4, side / 12, palette.dim);
     }
     Ok(())
 }
 
-pub(super) fn slider(fb: &mut Framebuffer, track: Rect, value: Slider, tint: Color) {
+pub(super) fn slider(
+    fb: &mut Framebuffer,
+    track: Rect,
+    value: Slider,
+    tint: Color,
+    palette: &ControlPalette,
+) {
     let span = u32::try_from(track.width - 1).expect("positive track");
     let x = track.x + i32::try_from(value.offset(span)).expect("within track");
     let y = track.y + track.height / 2;
     let radius = track.height / 8;
     let rail = Rect::new(track.x, y - radius, track.width, radius * 2);
-    fill(fb, rail, radius, EDGE);
+    fill(fb, rail, radius, palette.edge);
     fill(
         fb,
         Rect {

@@ -36,15 +36,16 @@ impl Plan {
         mut y: i32,
         width: i32,
         unit: i32,
+        button_height_units: i32,
     ) -> i32 {
         match self {
-            Self::Item(i) => rows[*i].place(x, y, width, unit),
+            Self::Item(i) => rows[*i].place(x, y, width, unit, button_height_units),
             Self::Pages(i, pages) => {
-                let bottom = rows[*i].place(x, y, width, unit);
+                let bottom = rows[*i].place(x, y, width, unit, button_height_units);
                 let Kind::Choice(strip) = &rows[*i].kind else {
                     unreachable!("tab declaration")
                 };
-                pages[strip.selected].place(rows, x, bottom, width, unit)
+                pages[strip.selected].place(rows, x, bottom, width, unit, button_height_units)
             }
             Self::Grid(n, children) => {
                 // c cells each need 22 units plus c-1 gutters.
@@ -53,7 +54,14 @@ impl Plan {
                     let mut bottom = y;
                     for (k, child) in band.iter().enumerate() {
                         let (left, cell_width) = cell(x, width, unit, cols, count(k));
-                        bottom = bottom.max(child.place(rows, left, y, cell_width, unit));
+                        bottom = bottom.max(child.place(
+                            rows,
+                            left,
+                            y,
+                            cell_width,
+                            unit,
+                            button_height_units,
+                        ));
                     }
                     y = bottom;
                 }
@@ -64,12 +72,13 @@ impl Plan {
 }
 
 impl Control {
-    fn place(&mut self, x: i32, y: i32, width: i32, unit: i32) -> i32 {
+    fn place(&mut self, x: i32, y: i32, width: i32, unit: i32, button_height_units: i32) -> i32 {
         let height = match &self.kind {
             Kind::Slider(_) => 11 * unit,
             Kind::Field(_) => 10 * unit,
             Kind::Choice(choice) => choice.height(width, unit),
-            Kind::Button | Kind::Binary { .. } => 7 * unit,
+            Kind::Button => button_height_units * unit,
+            Kind::Binary { .. } => 7 * unit,
         };
         self.bounds = Rect::new(x, y, width, height);
         self.visible = true;

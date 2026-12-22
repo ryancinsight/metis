@@ -1,5 +1,7 @@
 //! Ordered ownership, checked model writes and visual invalidation.
-use super::{Control, Layout, Value, control::Kind, editor::valid_line, layout::Plan};
+use super::{
+    Control, ControlTheme, Layout, Value, control::Kind, editor::valid_line, layout::Plan,
+};
 use crate::Rect;
 use std::io;
 
@@ -26,6 +28,8 @@ pub struct Controls {
     pub(super) pointer: Option<(i32, i32)>,
     pub(super) pending: std::ops::Range<usize>,
     pub(super) capture: Option<usize>,
+    pub(super) theme: ControlTheme,
+    pub(super) dpi: u32,
     pub(super) unit: i32,
     pub(super) viewport: Rect,
     pub(super) header: Rect,
@@ -37,10 +41,12 @@ pub struct Controls {
 }
 
 impl Controls {
-    pub(super) fn new(title: String, layout: Layout) -> io::Result<Self> {
+    pub(super) fn new(title: String, layout: Layout, theme: ControlTheme) -> io::Result<Self> {
         if !valid_name(&title) {
             return Err(invalid("invalid panel title"));
         }
+        theme.validate()?;
+        let unit = Self::scaled_unit(theme.metrics.base_unit, 96)?;
         let (plan, rows) = layout.compile()?;
         Ok(Self {
             title,
@@ -52,7 +58,9 @@ impl Controls {
             pointer: None,
             pending: 0..0,
             capture: None,
-            unit: 8,
+            theme,
+            dpi: 96,
+            unit,
             viewport: Rect::default(),
             header: Rect::default(),
             scroll: 0,
@@ -61,6 +69,25 @@ impl Controls {
             full: true,
             semantic: true,
         })
+    }
+
+    /// Active visual palette and layout density configuration.
+    #[must_use]
+    pub fn theme(&self) -> &ControlTheme {
+        &self.theme
+    }
+
+    /// Replace the visual palette and layout density, reflowing and invalidating the frame.
+    ///
+    /// # Errors
+    /// Rejects invalid metrics or a base unit whose scaled heading exceeds the font size limit.
+    pub fn set_theme(&mut self, theme: ControlTheme) -> io::Result<()> {
+        theme.validate()?;
+        let unit = Self::scaled_unit(theme.metrics.base_unit, self.dpi)?;
+        self.theme = theme;
+        self.unit = unit;
+        self.layout(self.viewport);
+        Ok(())
     }
 
     pub(super) fn index(&self, id: u64) -> Option<usize> {

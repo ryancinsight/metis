@@ -305,3 +305,5 @@ mod layouts;
 
 #[path = "native_controls/japanese.rs"]
 mod japanese;
+#[path = "native_controls/theme.rs"]
+mod theme;

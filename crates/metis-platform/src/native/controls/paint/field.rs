@@ -1,8 +1,8 @@
 //! Horizontal text viewport shared by caret, selection, preedit and pointer placement.
-use super::{ACCENT, INK, fill, style};
+use super::{fill, style};
 use crate::{
     Color, Framebuffer, Rect,
-    native::controls::{Controls, control::Kind, editor::Editor},
+    native::controls::{ControlPalette, Controls, control::Kind, editor::Editor},
     typeface::{TextStyle, draw_text},
     whole_pixels,
 };
@@ -37,13 +37,14 @@ impl Controls {
         x: i32,
         extend: bool,
     ) -> bool {
+        let ink = self.theme.palette.ink;
         let row = &mut self.rows[i];
         let Kind::Field(field) = &mut row.kind else {
             return false;
         };
-        let font = style(INK, 2 * self.unit);
+        let font = style(ink, 2 * self.unit);
         let bounds = inset(row.bounds, self.unit);
-        field.follow(row.bounds, self.unit);
+        field.follow(row.bounds, self.unit, ink);
         let mut pen = f64::from(bounds.x - field.offset);
         let mut at = field.text.len();
         for (byte, cluster) in field.text.grapheme_indices(true) {
@@ -61,8 +62,8 @@ impl Controls {
 }
 
 impl Editor {
-    pub(super) fn follow(&mut self, bounds: Rect, u: i32) {
-        let font = style(INK, 2 * u);
+    pub(super) fn follow(&mut self, bounds: Rect, u: i32, ink: Color) {
+        let font = style(ink, 2 * u);
         let caret = advance(font, &self.text[..self.cursor]);
         self.offset = offset(self.offset, inset(bounds, u), u, font, &self.text, caret);
     }
@@ -73,6 +74,7 @@ impl Editor {
         bounds: Rect,
         u: i32,
         font: TextStyle,
+        palette: &ControlPalette,
         focused: bool,
     ) -> io::Result<()> {
         let b = inset(bounds, u);
@@ -108,14 +110,14 @@ impl Editor {
                         fb,
                         Rect::new(x + left, b.y + 4 * u, right - left, (u / 4).max(1)),
                         0,
-                        ACCENT,
+                        palette.accent,
                     );
                 } else {
                     fill(
                         fb,
                         Rect::new(x + left, b.y + u, right - left, 3 * u),
                         u / 4,
-                        Color::rgb(198, 219, 255),
+                        palette.field_selection,
                     );
                 }
             }
@@ -125,7 +127,7 @@ impl Editor {
                     fb,
                     Rect::new(x + caret, b.y + u, (u / 4).max(1), 3 * u),
                     0,
-                    ACCENT,
+                    palette.accent,
                 );
             }
         });
