@@ -1,8 +1,11 @@
 //! Option ink uses the same client rectangles as hit tests and automation.
-use super::{DIM, EDGE, fill, label, outline, style};
+use super::{fill, label, outline, style};
 use crate::{
     Color, Framebuffer, LineCap, LineJoin, Rect, StrokeWidth, draw_polyline,
-    native::controls::choice::{Choice, Style},
+    native::controls::{
+        ControlPalette,
+        choice::{Choice, Style},
+    },
     typeface::{GlyphWeight, TextStyle},
 };
 use std::io;
@@ -49,6 +52,7 @@ impl Choice {
         unit: i32,
         font: TextStyle,
         tint: Color,
+        palette: &ControlPalette,
     ) -> io::Result<()> {
         if self.style == Style::Dropdown {
             self.dropdown_value(fb, bounds, unit, font, tint)?;
@@ -64,7 +68,7 @@ impl Choice {
                     1,
                 ),
                 0,
-                EDGE,
+                palette.edge,
             );
         }
         let clip = fb.clip().rect();
@@ -83,7 +87,7 @@ impl Choice {
             let cell_height = rect.height;
             match self.style {
                 Style::Radio => {
-                    radio_indicator(fb, rect, unit, selected, tint);
+                    radio_indicator(fb, rect, unit, selected, tint, palette.dim);
                     label(
                         fb,
                         Rect::new(x + 7 * unit, y, cell_width - 9 * unit, cell_height),
@@ -98,7 +102,7 @@ impl Choice {
                             fb,
                             Rect::new(x + unit, y, cell_width - 2 * unit, cell_height),
                             unit,
-                            Color::rgb(222, 234, 255),
+                            palette.choice_preview,
                         );
                     }
                     let ink = if selected {
@@ -144,14 +148,21 @@ impl Choice {
     }
 }
 
-fn radio_indicator(fb: &mut Framebuffer, rect: Rect, unit: i32, selected: bool, tint: Color) {
+fn radio_indicator(
+    fb: &mut Framebuffer,
+    rect: Rect,
+    unit: i32,
+    selected: bool,
+    tint: Color,
+    dim: Color,
+) {
     let ring = Rect::new(rect.x + 2 * unit, rect.y + unit, 3 * unit, 3 * unit);
     outline(
         fb,
         ring,
         3 * unit / 2,
         unit / 4,
-        if selected { tint } else { DIM },
+        if selected { tint } else { dim },
     );
     if selected {
         let inset = 3 * unit / 4;

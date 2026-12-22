@@ -21,14 +21,20 @@ impl Control {
 }
 
 impl Controls {
-    pub(super) fn scale(&mut self, dpi: u32) -> io::Result<()> {
+    pub(super) fn scaled_unit(base_unit: i32, dpi: u32) -> io::Result<i32> {
         let scale = DisplayScale::from_dpi(dpi).map_err(io::Error::other)?;
-        let unit = scale.scale_extent(8).map_err(io::Error::other)?;
+        let unit = scale.scale_extent(base_unit).map_err(io::Error::other)?;
         // At most 4095 rows of 12 units. A three-unit heading must fit
         // the typeface limit, bounding all layout arithmetic well within i32.
         if f64::from(unit) * 3.0 > TextSize::MAX {
             return Err(invalid("panel DPI exceeds font size limit"));
         }
+        Ok(unit)
+    }
+
+    pub(super) fn scale(&mut self, dpi: u32) -> io::Result<()> {
+        let unit = Self::scaled_unit(self.theme.metrics.base_unit, dpi)?;
+        self.dpi = dpi;
         if self.unit != unit {
             self.unit = unit;
             self.layout(self.viewport);
@@ -42,13 +48,21 @@ impl Controls {
         self.pressed_option = None;
         self.full = true;
         let u = self.unit;
-        let margin = (3 * u).min(viewport.width / 10);
+        let metrics = self.theme.metrics;
+        let margin = (metrics.margin_units * u).min(viewport.width / 10);
         let width = (viewport.width - 2 * margin).min(60 * u * self.plan.columns());
         let x = (viewport.width - width) / 2;
         for row in &mut self.rows {
             row.visible = false;
         }
-        let y = self.plan.place(&mut self.rows, x, 9 * u, width, u);
+        let y = self.plan.place(
+            &mut self.rows,
+            x,
+            metrics.content_top_units * u,
+            width,
+            u,
+            metrics.button_height_units,
+        );
         if let Some(i) = self.focus
             && !self.rows[i].visible
         {
@@ -61,10 +75,15 @@ impl Controls {
                 && pair[1].visible
                 && pair[0].bounds.y + pair[0].bounds.height <= pair[1].bounds.y
         });
-        let height = y + 2 * u;
-        self.max_scroll = (height - viewport.height).max(0);
+        let height = y + metrics.content_bottom_units * u;
+        let bottom_inset = metrics.scroll_bottom_inset_units * u;
+        self.max_scroll = (height - (viewport.height - bottom_inset)).max(0);
         self.scroll = self.scroll.min(self.max_scroll);
-        let shift = (viewport.height - height).max(0) / 2 - self.scroll;
+        let shift = if metrics.center_vertically {
+            (viewport.height - height).max(0) / 2 - self.scroll
+        } else {
+            -self.scroll
+        };
         self.header = Rect::new(x, shift + u, width, 7 * u);
         for row in &mut self.rows {
             if row.visible {
@@ -78,16 +97,22 @@ impl Controls {
     pub(super) fn reveal(&mut self) {
         if let Some(i) = self.focus {
             let row = &self.rows[i];
+            let metrics = self.theme.metrics;
+            let top_inset = metrics.scroll_top_inset_units * self.unit;
+            let bottom_inset = metrics.scroll_bottom_inset_units * self.unit;
             let rect = match &row.kind {
-                Kind::Choice(c) if row.bounds.height > self.viewport.height => c
-                    .rect(row.bounds, self.unit, c.preview.unwrap_or(c.selected))
-                    .unwrap_or(row.bounds),
+                Kind::Choice(c)
+                    if row.bounds.height > self.viewport.height - top_inset - bottom_inset =>
+                {
+                    c.rect(row.bounds, self.unit, c.preview.unwrap_or(c.selected))
+                        .unwrap_or(row.bounds)
+                }
                 _ => row.bounds,
             };
-            let offset = if rect.y < 0 {
-                rect.y
+            let offset = if rect.y < top_inset {
+                rect.y - top_inset
             } else {
-                (rect.y + rect.height - self.viewport.height)
+                (rect.y + rect.height + bottom_inset - self.viewport.height)
                     .max(0)
                     .min(rect.y)
             };

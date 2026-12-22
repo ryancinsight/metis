@@ -1,5 +1,5 @@
 //! Bounded presentation policy shared by native windows and the headless driver.
-use super::{Change, Control, Controls, Layout};
+use super::{Change, Control, ControlTheme, Controls, Layout};
 use crate::{
     Damage, Framebuffer,
     native::{AccessibilityTree, ModifierState, NativeApplication, NativeFlow, WindowEvent},
@@ -58,7 +58,30 @@ where
         layout: Layout,
         on_change: F,
     ) -> io::Result<Self> {
-        let mut controls = Controls::new(title.into(), layout)?;
+        Self::with_layout_and_theme(
+            width,
+            height,
+            title,
+            layout,
+            ControlTheme::default(),
+            on_change,
+        )
+    }
+
+    /// Construct a panel with responsive cells, persistent tab pages, and an explicit theme.
+    ///
+    /// # Errors
+    /// In addition to [`Self::with_layout`] requirements, `theme` metrics must pass validation
+    /// and fit within the font size limit at 96 DPI.
+    pub fn with_layout_and_theme(
+        width: u32,
+        height: u32,
+        title: impl Into<String>,
+        layout: Layout,
+        theme: ControlTheme,
+        on_change: F,
+    ) -> io::Result<Self> {
+        let mut controls = Controls::new(title.into(), layout, theme)?;
         let mut frame = Framebuffer::new(width, height).map_err(io::Error::other)?;
         controls.layout(frame.clip().rect());
         let damage = controls.paint(&mut frame)?;
@@ -69,6 +92,28 @@ where
             damage,
             suspended: false,
         })
+    }
+
+    /// Apply a visual palette and layout density configuration, reflowing and repainting.
+    ///
+    /// # Errors
+    /// Rejects invalid metrics or a base unit whose scaled heading exceeds the font size limit.
+    pub fn with_theme(mut self, theme: ControlTheme) -> io::Result<Self> {
+        self.set_theme(theme)?;
+        Ok(self)
+    }
+
+    /// Replace the active visual palette and layout density, reflowing and repainting.
+    ///
+    /// # Errors
+    /// Rejects invalid metrics or a base unit whose scaled heading exceeds the font size limit.
+    pub fn set_theme(&mut self, theme: ControlTheme) -> io::Result<()> {
+        self.controls.set_theme(theme)?;
+        if !self.suspended {
+            let damage = self.controls.paint(&mut self.frame)?;
+            self.damage = self.damage.merge(damage);
+        }
+        Ok(())
     }
 
     /// Current values, focus and layout.
