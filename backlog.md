@@ -339,6 +339,7 @@ for the unreleased native controls.
 - Acceptance: geometry/color/alpha and device-loss/recreate tests; differential software/device output under justified raster bounds; measured profile justifies acceleration and accounts for memory cost.
 - Demonstration: [V06](docs/VERIFICATION.md#V06); this path never gates the DOM/browser migration and cannot stand in for HTML5 compatibility.
 - Recovery increment (2026-09-19): the real Edge/NVIDIA device-loss scenario exposes false-success presentation after loss; Moirai `98579514` corrects the owning observer. The repeated gate reports typed loss, creates device 2, checks all 1,024 changed pixels, retains the canvas and seven input guards, then records zero guards and session closure. [ADR 0036](docs/adr/0036-browser-webgpu-canvas.md), [V06](docs/VERIFICATION.md#V06); bounded trace and PNGs under `output/browser/gpu-recovery` bind source/lock/WASM digests.
+- [x] [patch] Trace [ordered pixel contributors](docs/VERIFICATION.md#synthetic-frame-diagnostics) in synthetic software tests for [#716](https://github.com/ryancinsight/metis/issues/716). Keep the wider [incremental redraw matrix](https://github.com/ryancinsight/metis/issues/715) open.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-graphics-001).
 - Residuals: spontaneous driver-reset and other-browser recovery, alpha/vector parity, a measured GPU profile and GPU resource evidence remain open; deliberate device destruction and opaque recovered pixels pass on Edge/NVIDIA.
 
@@ -422,6 +423,7 @@ for the unreleased native controls.
 - Status: todo; priority: verification; needs: none
 - milestone: M-release.
 - outcome: add bounded real-browser resource and growth evidence to V12.
+- [x] [patch] Measure [builds, copied bytes and clipped area by cause](docs/VERIFICATION.md#synthetic-frame-diagnostics) for [#716](https://github.com/ryancinsight/metis/issues/716) separately from browser resource measurements.
 - scope: scripts/browser_drop_lifecycle.py, scripts/resource.py, scripts/browser_drop.py, scripts/tests/test_browser_drop.py, scripts/tests/test_resource.py, docs/manual/browser.md, docs/VERIFICATION.md, docs/manual/images/metis-browser-mri-growth.json
 - acceptance: 16 same-page real-study cycles within 300 seconds; exact file and raw-canvas oracles; zero stopped listeners and transfer observers.
 - evidence: [manual](docs/manual/browser.md#repeat-the-saved-study-gallery-lifecycle), [provenance](docs/manual/images/metis-browser-mri-growth.json), [V12](docs/VERIFICATION.md#V12).

@@ -4,7 +4,7 @@
 
 The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failures on `875e913a` in both profiles. [#694](https://github.com/ryancinsight/metis/issues/694) protects preedit and deletes whole graphemes. [#696](https://github.com/ryancinsight/metis/issues/696) clips content and bounds overscan.
 [#695](https://github.com/ryancinsight/metis/issues/695) maps 5,497 extra scalars per weight. The native field for 東京 and 大阪 now differs at 275 pixels in both profiles. Unmapped characters can still share a box.
-[#697](https://github.com/ryancinsight/metis/issues/697) tracks host projection, shaping, composition and installed input qualification.
+[#716](https://github.com/ryancinsight/metis/issues/716) [software checks](docs/VERIFICATION.md#synthetic-frame-diagnostics) distinguish idle ticks from unchanged renders and count both layouts on a resize round trip. [#715](https://github.com/ryancinsight/metis/issues/715) retains removal and stacking comparisons against fresh redraws. [#697](https://github.com/ryancinsight/metis/issues/697) tracks host projection, shaping, composition and installed input qualification.
 
 ## Component ownership [minor]
 

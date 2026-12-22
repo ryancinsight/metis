@@ -17,6 +17,8 @@ const OVERLAY_COMMANDS: usize = 1;
 /// its previous key, so a stale part is never served.
 #[derive(Default)]
 pub(crate) struct RenderCache {
+    #[cfg(test)]
+    pub(super) observed: super::diagnostics::Builds,
     /// Authored ids of the focusable controls in navigation order.
     focusable: Vec<String>,
     focusable_revision: Option<u64>,
@@ -107,8 +109,15 @@ impl RenderCache {
                 self.layout_key = None;
                 return Err(error);
             }
+            #[cfg(test)]
+            self.observed.laid_out();
             self.layout_key = key;
         }
-        self.layout.copy_with_room(OVERLAY_COMMANDS)
+        let frame = self.layout.copy_with_room(OVERLAY_COMMANDS);
+        #[cfg(test)]
+        if let Ok(display) = &frame {
+            self.observed.copied(display, self.layout_key);
+        }
+        frame
     }
 }
