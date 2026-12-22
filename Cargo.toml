@@ -78,13 +78,13 @@ hermes-simd = { version = "0.12.0", default-features = false, features = ["std"]
 gaia = { package = "gaia-mesh", git = "https://github.com/ryancinsight/gaia", version = "0.12.0", default-features = false }
 # The native QUIC transport is a Moirai provider; the edition is fixed by
 # that workspace rather than by a per-consumer revision pin.
-moirai-core = { git = "https://github.com/ryancinsight/Moirai.git", version = "1.0.0-rc.1", default-features = false, features = ["std"] }
-moirai-executor = { git = "https://github.com/ryancinsight/Moirai.git", version = "1.0.0-rc.1", default-features = false }
-moirai-transport = { git = "https://github.com/ryancinsight/Moirai.git", version = "1.0.0-rc.1", default-features = false }
-moirai-pal = { git = "https://github.com/ryancinsight/Moirai.git", version = "1.0.0-rc.1", default-features = false }
-moirai-crypto = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.12.2", default-features = false }
-moirai-async = { git = "https://github.com/ryancinsight/Moirai.git", version = "1.0.0-rc.1", default-features = false }
-moirai-http = { git = "https://github.com/ryancinsight/Moirai.git", version = "1.0.0-rc.1", default-features = false }
+moirai-core = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.14.0", default-features = false, features = ["std"] }
+moirai-executor = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.14.0", default-features = false }
+moirai-transport = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.14.0", default-features = false }
+moirai-pal = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.14.0", default-features = false }
+moirai-crypto = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.13.0", default-features = false }
+moirai-async = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.14.0", default-features = false }
+moirai-http = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.14.0", default-features = false }
 moirai-quic = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.12.0" }
 moirai-webview = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.12.0" }
 metis-core = { path = "crates/metis-core", version = "0.5.0" }
