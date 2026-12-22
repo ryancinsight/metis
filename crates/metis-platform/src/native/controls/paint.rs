@@ -1,5 +1,8 @@
 //! Opaque row replacements. The row clip also bounds glyph overhang and focus ink.
-use super::{Control, Controls, control::Kind};
+use super::{
+    Control, Controls,
+    control::{ButtonStyle, Kind},
+};
 use crate::{
     Color, Damage, Framebuffer, Rect, draw_rect_outline, fill_rect,
     rasterizer::CornerRadius,
@@ -113,7 +116,9 @@ impl Control {
         let b = self.bounds;
         fb.clear(PAPER);
         let button = matches!(self.kind, Kind::Button);
-        let base = match (button, self.enabled, pressed, hovered) {
+        let section = button && self.button_style == ButtonStyle::Section;
+        let solid_button = button && !section;
+        let base = match (solid_button, self.enabled, pressed, hovered) {
             (true, false, ..) => DIM,
             (true, _, true, _) => Color::rgb(19, 52, 134),
             (true, .., true) => Color::rgb(22, 69, 179),
@@ -147,13 +152,23 @@ impl Control {
             Kind::Field(ref editor) => editor.paint(fb, b, u, text, focused)?,
             Kind::Choice(ref choice) => choice.paint(fb, b, u, text, tint)?,
             Kind::Button => {
-                label(
-                    fb,
-                    b,
-                    &self.label,
-                    style(Color::WHITE, 2 * u).with_weight(GlyphWeight::Bold),
-                    true,
-                )?;
+                if section {
+                    label(
+                        fb,
+                        Rect::new(left, b.y, b.width - 4 * u, b.height),
+                        &self.label,
+                        text.with_weight(GlyphWeight::Bold),
+                        false,
+                    )?;
+                } else {
+                    label(
+                        fb,
+                        b,
+                        &self.label,
+                        style(Color::WHITE, 2 * u).with_weight(GlyphWeight::Bold),
+                        true,
+                    )?;
+                }
             }
             Kind::Binary { checked, switch } => {
                 let size = 3 * u;
@@ -186,13 +201,13 @@ impl Control {
             }
         }
         if focused {
-            let color = if button {
+            let color = if button && !section {
                 Color::rgb(7, 25, 66)
             } else {
                 ACCENT
             };
             outline(fb, b, radius, u / 3, color);
-        } else if !button {
+        } else if !button || section {
             outline(fb, b, radius, u / 8, EDGE);
         }
         Ok(())

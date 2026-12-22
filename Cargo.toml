@@ -23,6 +23,8 @@ members = [
     "crates/metis-ipc",
     "crates/metis-ui-lang",
     "crates/metis-platform",
+    "crates/metis-android",
+    "crates/metis-gpu",
     "crates/metis-cli",
     "crates/metis-app",
     "crates/metis-web",
