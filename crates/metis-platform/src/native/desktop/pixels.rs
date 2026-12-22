@@ -50,6 +50,7 @@ pub(super) struct Display {
     surface: softbuffer::Surface<Rc<Window>, Rc<Window>>,
     pub(super) window: Rc<Window>,
     pub(super) pixels: Pixels,
+    surface_size: (u32, u32),
 }
 
 impl Display {
@@ -63,6 +64,7 @@ impl Display {
             surface,
             window,
             pixels: Pixels::default(),
+            surface_size: (0, 0),
         })
     }
 
@@ -78,9 +80,13 @@ impl Display {
         if size.width == 0 || size.height == 0 {
             return Ok(());
         }
-        self.surface
-            .resize(width, height)
-            .map_err(|error| display_error(&error))?;
+        let next_size = (self.pixels.width, self.pixels.height);
+        if next_size != self.surface_size {
+            self.surface
+                .resize(width, height)
+                .map_err(|error| display_error(&error))?;
+            self.surface_size = next_size;
+        }
         let mut buffer = self
             .surface
             .buffer_mut()
