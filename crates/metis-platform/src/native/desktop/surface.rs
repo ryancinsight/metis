@@ -28,6 +28,8 @@ struct Host {
     failure: Option<io::Error>,
     #[cfg(target_os = "linux")]
     waiting_for_frame: bool,
+    #[cfg(target_os = "macos")]
+    closing: bool,
 }
 
 impl Host {
@@ -57,6 +59,15 @@ impl Host {
 }
 
 impl ApplicationHandler for Host {
+    // AppKit emits focus and destruction callbacks during window release.
+    // Release while winit owns the handler so it can queue those events.
+    #[cfg(target_os = "macos")]
+    fn about_to_wait(&mut self, _: &ActiveEventLoop) {
+        if self.closing {
+            self.display = None;
+        }
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.display.is_none() && self.failure.is_none() {
             self.failure = self.create(event_loop).err();
@@ -119,6 +130,8 @@ impl NativeSurface {
             failure: None,
             #[cfg(target_os = "linux")]
             waiting_for_frame: false,
+            #[cfg(target_os = "macos")]
+            closing: false,
         };
         let mut surface = Self {
             host,
@@ -269,8 +282,20 @@ impl NativeSurface {
     /// # Errors
     /// Rejects a second close.
     pub fn close(&mut self) -> io::Result<()> {
-        self.host.display()?.window.set_visible(false);
-        self.host.display = None;
+        #[cfg(target_os = "macos")]
+        {
+            self.host.display()?;
+            self.host.closing = true;
+            self.pump(Duration::ZERO)?;
+            if self.host.display.is_some() {
+                return Err(io::Error::other("AppKit did not release the window"));
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            self.host.display()?.window.set_visible(false);
+            self.host.display = None;
+        }
         self.host.input.events.clear();
         Ok(())
     }
