@@ -14,6 +14,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(target_os = "macos")]
+#[path = "native_ime/appkit.rs"]
+mod appkit;
+
 struct Observed<F> {
     panel: Panel<F>,
     preview: bool,
@@ -60,8 +64,8 @@ fn marker(name: &str) -> io::Result<()> {
     out.flush()
 }
 
-// The command boundary reports both host and application errors.
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+// The command boundary can report either decoding or argument errors.
+fn arguments() -> Result<(char, bool), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     // Use an ASCII code point so normalization of command-line arguments
     // cannot silently change the independent expected UTF-8 representation.
@@ -75,6 +79,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.next().is_some() {
         return Err("unexpected argument".into());
     }
+    Ok((suffix, cancel))
+}
+
+// The command boundary reports both host and application errors.
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let (suffix, cancel) = arguments()?;
     let changes = Cell::new(0);
     let initial = "Tester";
     let expected = format!("{initial}{suffix}");
@@ -110,12 +120,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut saw_preview = false;
     let mut saw_commit = false;
     let start = Instant::now();
+    #[cfg(target_os = "macos")]
+    let mut source = std::env::var("METIS_PROBE_INPUT_SOURCE").ok();
     marker("ready")?;
     while start.elapsed() < Duration::from_mins(1) {
         if session.pump(Duration::from_millis(250))? == NativeFlow::Exit {
             break;
         }
         let app = session.application();
+        #[cfg(target_os = "macos")]
+        if let Some(requested) = &source
+            && appkit::selected(requested)?
+        {
+            marker("source")?;
+            source = None;
+        }
         let current = app.panel.controls();
         let pixels = app.framebuffer().pixels();
         let committed = if saw_commit || app.committed {

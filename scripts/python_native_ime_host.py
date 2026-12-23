@@ -246,7 +246,8 @@ def activate_layout(handle: int, klid: str) -> dict[str, Any]:
         raise ctypes.WinError()
     # ActivateKeyboardLayout affects only its calling thread. The form
     # must accept the language change on its own message pump.
-    queue.request(handle, WM_INPUTLANGCHANGEREQUEST, 0, layout)
+    if previous_layout != layout:
+        queue.request(handle, WM_INPUTLANGCHANGEREQUEST, 0, layout)
     deadline = time.monotonic() + UIA_TIMEOUT_SECONDS
     while True:
         active_layout = int(user32.GetKeyboardLayout(target_thread) or 0)

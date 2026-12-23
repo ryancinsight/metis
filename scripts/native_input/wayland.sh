@@ -91,11 +91,14 @@ def walk(n):
     yield n
     for c in n["nodes"]+n["floating_nodes"]: yield from walk(c)
 assert any(n.get("pid")==int(sys.argv[1]) and n["focused"] and n["shell"]=="xdg_shell" for n in walk(json.load(sys.stdin)))' "$app"
-env -u DISPLAY fcitx5-remote -o
-env -u DISPLAY fcitx5-remote -s pinyin
+# The controller bus name can precede both input method discovery and
+# the seat's text-input focus. Request the desired state on that context
+# until it is observable. Never repeat the physical input below.
 deadline=$((SECONDS+5))
-until env -u DISPLAY fcitx5-remote -n | grep -x pinyin; do
-    (( SECONDS < deadline )) || { tail -20 "$runtime/engine.log"; exit 1; }
+until env -u DISPLAY fcitx5-remote -o &&
+      env -u DISPLAY fcitx5-remote -s pinyin &&
+      env -u DISPLAY fcitx5-remote -n | grep -x pinyin; do
+    kill -0 "$engine" && (( SECONDS < deadline )) || { tail -20 "$runtime/engine.log"; exit 1; }
     sleep .1
 done
 key n i

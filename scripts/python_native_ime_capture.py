@@ -156,13 +156,14 @@ def _capture_ime_journey(
                 f"(before={ime_before}, after={ime_after_on})"
             )
 
-        if layout_name == "japanese" and not (ime_after_on["conversion"] & 1):
-            # An open IME may still be in alphanumeric mode. Microsoft's
-            # Hiragana shortcut changes the mode without typing any text.
+        if layout_name == "japanese":
+            # The legacy IME window can report native mode while the
+            # active text service still accepts Latin keys. Request
+            # Hiragana explicitly in the focused form.
             focus.require_foreground(bounds.handle)
             keyboard.send_virtual_key(abi.VK_CONTROL, key_up=False)
             try:
-                mode_key(0x14)  # VK_CAPITAL
+                send_physical_keys((0x14,), int(activated["active_hkl"], 16))  # VK_CAPITAL
             finally:
                 keyboard.send_virtual_key(abi.VK_CONTROL, key_up=True)
             queue.flush_window(bounds.handle)

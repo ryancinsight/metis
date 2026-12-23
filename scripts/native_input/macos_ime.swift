@@ -29,16 +29,8 @@ func identifier(_ source: TISInputSource) -> String {
     return Unmanaged<CFString>.fromOpaque(pointer).takeUnretainedValue() as String
 }
 
-func withJapaneseInput(_ child: Process, _ run: (String) throws -> Void) throws {
+func withJapaneseInput(_ run: (String) throws -> Void) throws {
     guard ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted" else { exit(2) }
-    // macOS can restore a different input source when the key window changes.
-    let deadline = ProcessInfo.processInfo.systemUptime + 8
-    while NSWorkspace.shared.frontmostApplication?.processIdentifier != child.processIdentifier {
-        guard child.isRunning, ProcessInfo.processInfo.systemUptime < deadline else {
-            throw InputFailure("The native IME window never became active")
-        }
-        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-    }
     let sources = TISCreateInputSourceList(nil, true).takeRetainedValue() as! [TISInputSource]
     let japanese = sources.filter { identifier($0).hasSuffix(".Japanese") && identifier($0).contains("Kotoeri") }
     print("Japanese modes", japanese.map(identifier))
@@ -61,36 +53,18 @@ func withJapaneseInput(_ child: Process, _ run: (String) throws -> Void) throws 
         }
     }
     let enabled = TISEnableInputSource(mode)
-    RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-    let selected = TISSelectInputSource(mode)
-    guard selected == noErr else {
-        throw NSError(domain: "Kotoeri (method \(parent), mode \(enabled), selection \(selected))", code: Int(selected))
-    }
-    // Confirm the selected mode itself. An input method can be hosted by
-    // an extension and need not have a uniquely named application process.
-    let deadlineForSource = ProcessInfo.processInfo.systemUptime + 8
+    let deadline = ProcessInfo.processInfo.systemUptime + 8
     repeat {
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
-        guard child.isRunning, ProcessInfo.processInfo.systemUptime < deadlineForSource else {
-            throw InputFailure("Japanese mode did not become active")
-        }
-        let selectedSource = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
-        if identifier(selectedSource) == modeID,
-           let pointer = TISGetInputSourceProperty(selectedSource, kTISPropertyInputSourceIsSelected),
-           CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(pointer).takeUnretainedValue()) {
+        let enabledSources = TISCreateInputSourceList(nil, false).takeRetainedValue() as! [TISInputSource]
+        if enabledSources.contains(where: { identifier($0) == modeID }) && parent == noErr && enabled == noErr {
             break
         }
+        guard ProcessInfo.processInfo.systemUptime < deadline else {
+            throw InputFailure("Kotoeri registration failed (method \(parent), mode \(enabled))")
+        }
     } while true
-    // The target view notices a source change on key-down. Pass a
-    // non-inserting key through AppKit before any printable input. The
-    // caret is already at the end and the fixture checks it on every pump.
-    for down in [true, false] {
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == child.processIdentifier,
-              let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_RightArrow), keyDown: down)
-        else { throw InputFailure("Cannot initialize the active text input context") }
-        event.post(tap: .cghidEventTap)
-    }
-    RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+    guard TISSelectInputSource(mode) == noErr else { throw InputFailure("Cannot select Japanese mode") }
     try run(modeID)
 }
 
@@ -99,7 +73,19 @@ func verify() throws {
     guard (CommandLine.arguments.count == 2 || japanese), CGPreflightPostEventAccess() else {
         throw InputFailure("Requires permission to post to the test app and a native_ime executable")
     }
+    if japanese {
+        try withJapaneseInput { try exercise(source: $0, japanese: true) }
+    } else {
+        let active = identifier(TISCopyCurrentKeyboardInputSource().takeRetainedValue())
+        try exercise(source: active, japanese: false)
+    }
+}
+
+func exercise(source: String, japanese: Bool) throws {
     let child = Process()
+    var env = ProcessInfo.processInfo.environment
+    env["METIS_PROBE_INPUT_SOURCE"] = source
+    child.environment = env
     child.executableURL = URL(fileURLWithPath: CommandLine.arguments[1])
     child.arguments = japanese ? ["3042", "--cancel"] : ["00E9"]
     let pipe = Pipe()
@@ -110,7 +96,11 @@ func verify() throws {
         child.waitUntilExit()
     }
     try marker("ready", pipe)
-    func exercise(_ source: String?) throws {
+    // Read this window's NSTextInputContext, not just the source reported
+    // to the Swift process. Do not send even one letter until they agree.
+    try marker("source", pipe)
+    print("AppKit confirmed input context", source)
+    func typeKeys(_ source: String?) throws {
         // Option-E begins preedit. E commits one composed scalar, two UTF-8 bytes.
         // Delete the single marked Japanese syllable. Escape may first
         // dismiss conversion candidates while the syllable remains marked.
@@ -141,11 +131,7 @@ func verify() throws {
             print("AppKit confirmed", phase)
         }
     }
-    if japanese {
-        try withJapaneseInput(child) { try exercise($0) }
-    } else {
-        try exercise(nil)
-    }
+    try typeKeys(japanese ? source : nil)
     child.waitUntilExit()
     guard child.terminationStatus == 0 else { throw InputFailure("AppKit input failed") }
     print(japanese ? "AppKit observed あ commit and cancellation" : "AppKit observed é commit and the UTF-8 caret")

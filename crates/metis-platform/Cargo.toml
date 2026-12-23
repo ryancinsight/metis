@@ -23,6 +23,10 @@ tracing-subscriber.workspace = true
 criterion = { workspace = true }
 moirai-executor = { workspace = true }
 
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSWindow", "NSView", "NSTextInputContext"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString"] }
+
 [[example]]
 name = "native_controls"
 required-features = ["desktop"]

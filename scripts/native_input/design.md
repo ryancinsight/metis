@@ -205,9 +205,9 @@ and the active keyboard source for the IME test. A runner may select the
 Japanese source only on its own temporary desktop. An inventory or
 permission failure fails the requested probe. The default local checks
 never select another keyboard or start a reader.
-The disposable Mac waits for the form to gain keyboard focus, then
-enables the Romaji method and selects Japanese. Verify the active source
-and foreground window before each key.
+The disposable Mac registers the Romaji input method and selects Japanese.
+The key window confirms its own input source before the first key. Verify
+the active source and foreground window before each key.
 The [VoiceOver probe](voiceover.swift) compares the AX focused label with
 a freshly copied [last phrase](https://support.apple.com/guide/voiceover/repeat-copy-or-save-the-last-spoken-phrase-vo2725/mac).
 Only the expected labels enter the log. Local Swift probes never enable a
@@ -239,6 +239,10 @@ Both showed the two previews, a single commit and cancellation.
 On each display Orca queued all four labels and AT-SPI confirmed focus
 and checkbox activation. A previous Orca process blocked the second
 session. Terminate the reader before its terminal closes.
+On a [cold launch](https://github.com/ryancinsight/metis/actions/runs/51296862459/job/158461697082)
+the Fcitx controller appeared before input method discovery completed.
+Confirm the requested Pinyin mode on the focused seat before typing.
+Only the selection request is idempotent. Deliver each physical key once.
 [AppKit](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430330)
 passed external AX actions on both forms, dead-key input and Japanese
 commit. Escape after the second Japanese preview did not confirm cancellation.
@@ -271,10 +275,11 @@ confirmed automatic announcements of Workspace, Notifications, Enable
 notifications and Restore defaults. AX verified each focus transition
 and both checkbox states. On that fresh runner, Japanese mode selection
 preceded a literal “a”. A [process name check](https://github.com/ryancinsight/metis/actions/runs/51294172100/job/158452654594)
-could not establish readiness. Check the selected source through Text
-Input Services. Initialize the client's input context with Right at the
-end of the field, preserving the caret. Only a visible preview, exact
-commit and cancellation satisfy the test.
+could not establish readiness. On a [repeat](https://github.com/ryancinsight/metis/actions/runs/51296862459/job/158461697164)
+Text Input Services in the automation process reported Japanese but
+the window received Latin text. Check the view's own NSTextInputContext
+in the native example. Only the hosted process may select the Japanese
+source. Local checks merely read the current selection.
 
 The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
 confirmed NVDA traversal, direct Unicode input and the edited numerical
@@ -300,3 +305,8 @@ exhausted the input test deadline. The [background installer](https://github.com
 could not open its log even with a dedicated location. Use the DISM
 PowerShell module synchronously with the local capability source.
 Require the Installed state before registering the test input profile.
+The [first installed run](https://github.com/ryancinsight/metis/actions/runs/51296862459/job/158461697087)
+observed literal text despite a native conversion mode. Activate the
+[registered input processor](https://learn.microsoft.com/en-us/windows/win32/api/msctf/nf-msctf-itfinputprocessorprofilemgr-activateprofile)
+on the disposable desktop. Compare a failed edit against the system's
+own text box without substituting that result for the Métis form.

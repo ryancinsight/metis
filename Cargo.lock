@@ -2206,6 +2206,8 @@ dependencies = [
  "moirai-http",
  "moirai-pal 0.14.0",
  "moirai-transport 0.14.0",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "softbuffer",
  "tracing",
  "tracing-subscriber",
