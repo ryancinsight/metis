@@ -291,7 +291,8 @@ Each block is 2048 bytes. The Japanese server language pack starts at block
 and occupies 60590466 bytes. Require the pinned SHA-256 and exact length
 before installing each CAB. Métis redistributes neither package.
 [Windows 11 Arm](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
-uses the client's [language installer](https://learn.microsoft.com/en-us/powershell/module/languagepackmanagement/install-language).
+requests [Basic Typing](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/features-on-demand-language-fod)
+directly. The earlier full language installation timed out before typing.
 
 Both server packages installed without requesting a restart. The input
 service ran and its monitor shared the form's session. The registered
@@ -308,3 +309,10 @@ of the literal input remains unresolved. Repeat the [standalone capture](../../d
 on an already configured, signed-in Japanese desktop. Require unchanged
 committed text during both previews, exactly `demoこんにちは` after
 Return, and the same value and pixels after Escape.
+
+For the comparison run, request the [previous Microsoft Japanese IME](https://support.microsoft.com/en-us/windows/hardware/input-devices/revert-to-a-previous-version-of-an-input-method-editor-ime)
+on the disposable Server desktop. The [current-user preference](https://registry.tomoroh.net/archives/11547)
+is set before profile activation, then restored even on failure. Windows
+11 uses the default input method. Keep the native assertion identical for
+both engines. A mode preference, process or successful API call alone
+cannot establish composition.

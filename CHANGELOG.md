@@ -17,6 +17,7 @@
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 
 ### Fixed
+- [patch] Compare Japanese input on disposable Windows desktops with the same native form and system text box. Limit the client installation to Basic Typing and isolate the Server compatibility preference.
 - [patch] Regenerate the WebView2 loader and module together from the current lockfile. Check both files for drift in browser CI.
 - [patch] Dispatch Win32 input helper messages on the dedicated native application thread. Caller-stepped sessions keep their existing window filter.
 - [patch] Reconcile AppKit accessibility focus with the key window after event dispatch. An initial inactive notification could hide the focused control even while the form accepted keyboard input.

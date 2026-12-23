@@ -54,6 +54,9 @@ try {
     $value = $field.Text.TrimEnd([char[]](10,13))
     $expected = -join [char[]](0x3053,0x3093,0x306B,0x3061,0x306F)
     Write-Host "System edit exact Japanese commit: $($value -ceq $expected), literal keys: $($value -ceq 'konnichiha'), length $($value.Length)"
+    # Report only Japanese IME module names from this reference process.
+    $ime = (Get-Process -Id $PID).Modules | Where-Object ModuleName -Match '^imjp|^imejp'
+    Write-Host "System edit Japanese IME modules: $($ime.ModuleName -join ',')"
 } finally {
     $form.Dispose()
 }

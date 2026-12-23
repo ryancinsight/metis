@@ -136,11 +136,11 @@ jobs:
         timeout-minutes: 9
         shell: powershell
         run: ./scripts/native_input/windows/typing.ps1
-      - name: Exercise Windows Unicode input and installed IME composition
+      - name: Exercise Windows Unicode input and the previous Microsoft Japanese IME
         if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
         timeout-minutes: 2
         shell: powershell
-        run: ./scripts/native_input/windows/ime.ps1
+        run: ./scripts/native_input/windows/compatibility.ps1
       - name: Install private Linux display servers
         if: runner.os == 'Linux'
         run: |
@@ -243,7 +243,7 @@ jobs:
         run: |
           rustc -vV
           cargo build --locked -p metis-app --no-default-features
-      - name: Install the client language components
+      - name: Install Japanese Basic Typing on the Windows 11 client
         shell: powershell
         timeout-minutes: 9
         run: |
@@ -251,7 +251,7 @@ jobs:
           $name = 'Language.Basic~~~ja-JP~0.0.1.0'
           $capability = Get-WindowsCapability -Online -Name $name
           if ($capability.State -ne 'Installed') {
-              Install-Language -Language ja-JP -ErrorAction Stop
+              Add-WindowsCapability -Online -Name $name -ErrorAction Stop | Format-Table Online,RestartNeeded
           }
           $capability = Get-WindowsCapability -Online -Name $name
           $capability | Format-Table Name,State
