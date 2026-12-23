@@ -585,11 +585,11 @@ the default, and it mutates the real clipboard.
 ### Exercise the installed Windows IME
 
 `python_native_ime_capture.py` is the separate installed-IME journey. It
-launches the real production `metis-app.exe`, captures a before frame, focuses
-the HWND, activates a requested Windows keyboard layout, toggles the native IME
-through Win32 and sends a bounded physical key sequence. It captures preedit,
-commit, a second preedit and Escape cancellation only after the IME reports an
-open context. Direct CJK, combining-mark, emoji and mixed-direction inputs
+launches the production `metis-app.exe`, verifies foreground and keyboard
+ownership, activates the requested Windows keyboard layout and toggles
+the IME through Win32. Once the IME reports an open context, the test
+records a baseline and uses physical keys to check preedit, commit,
+a second preedit and Escape. Direct CJK, combining-mark, emoji and mixed-direction inputs
 use fresh production hosts and are recorded separately.
 
 Use a dedicated Windows desktop with Japanese Microsoft IME and English

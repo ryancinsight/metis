@@ -237,23 +237,32 @@ logs. Queued speech does not establish audible output.
 
 ### Probe observations
 
-[Run 51307907896](https://github.com/ryancinsight/metis/actions/runs/51307907896)
-tests Métis `46153a43` with Moirai `f46518de`. The Windows composition
+[Run 51409926097](https://github.com/ryancinsight/metis/actions/runs/51409926097)
+tests Métis `699ccb1e` with Moirai `f46518de`. The Windows composition
 requirement remains open.
 
 | Desktop | Input method | Reader and focus |
 | --- | --- | --- |
-| [macOS](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499251712) | U.S. dead-key é and Japanese あ. The Japanese test observes both previews, one commit and cancellation. | VoiceOver automatically announces all four control labels. AppKit AX confirms focus and checkbox state. |
-| [X11 and Wayland](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499252182) | IBus KKC あ on X11 and Fcitx Pinyin 你 on Wayland both pass preview, commit and cancellation. | Orca queues all four labels on each display. AT-SPI confirms focus and activation. |
-| [Windows Server 2025](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499252536) | Four Unicode edits pass. The system edit and Métis both receive literal Latin keys during Japanese preedit. | NVDA queues all four labels. UI Automation confirms focus and activation. |
-| [Windows 11 Arm](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499251994) | The ARM64 native app builds. Language installation times out after nine minutes and the input inventory times out before typing. | Reader checks run on Server 2025. |
+| [macOS](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158851149214) | U.S. dead-key é and Japanese あ. The Japanese test observes both previews, one commit and cancellation. | VoiceOver automatically announces all four control labels. AppKit AX confirms focus and checkbox state. |
+| [X11 and Wayland](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158851149184) | IBus KKC あ on X11 and Fcitx Pinyin 你 on Wayland both pass preview, commit and cancellation. | Orca queues all four labels on each display. AT-SPI confirms focus and activation. |
+| [Windows Server 2025](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158851149365) | Four Unicode edits pass. The reference returned Latin keys and the Métis probe timed out with WinError 1460. The job restored the compatibility preference. | NVDA queues all four labels. UI Automation confirms focus and activation. |
+| [Windows 11 Arm](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158851149212) | The app built and Basic Typing installed. A foreign CoreWindow covered the title bar. The driver rejected the click before sending text. | Reader checks run on Server 2025. |
 
-The native and [WebView2](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499252342)
+The [native](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158851149365) and [WebView2](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158851148880)
 artifacts both record the three numerical edits and the two expected
 rates above. The [Mac AX test](macos.swift) also steps weight and selects
 each of the four themes. Reader verification uses the separate preferences
 form and checks Workspace, Notifications, Enable notifications and Restore
 defaults in sequence.
+
+The [Windows build](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158851149175)
+passed all 30 verification stages including distribution. The separate
+[Ubuntu build](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158851150146)
+matched the macOS WebView2 bytes. Chromium, Firefox and WebKit passed
+[cross-engine geometry](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158858670833).
+The [aggregate gate](https://github.com/ryancinsight/metis/actions/runs/51409926097/job/158868928777)
+remains red on native desktop input. A packaged executable or a green
+reader check cannot certify installed Japanese composition.
 
 #### AppKit and Linux readiness
 
