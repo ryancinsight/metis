@@ -222,3 +222,46 @@ fn wrapped_tab_cells_and_every_boundary_pixel_select_the_correct_page() {
         Some(Value::Selection(4))
     );
 }
+
+#[cfg(all(feature = "desktop", any(target_os = "linux", target_os = "macos")))]
+#[test]
+fn tab_focus_identifies_the_selected_page_in_the_os_tree() {
+    let _trace = trace();
+    let mut driver = info_span!("arrange").in_scope(|| {
+        NativeDriver::new(
+            Panel::with_layout(620, 430, "Settings", pages(), |_, _| Ok(())).expect("valid panel"),
+        )
+        .expect("install panel")
+    });
+    for (code, label) in [(9, "Details"), (39, "Options"), (37, "Details")] {
+        let update = info_span!("act", code).in_scope(|| {
+            driver
+                .dispatch(&[key(code, ModifierState::NONE, false)])
+                .expect("key");
+            driver
+                .accessibility_tree()
+                .expect("panel semantics")
+                .to_accesskit()
+        });
+        info_span!("assert", label).in_scope(|| {
+            let (_, list) = update
+                .nodes
+                .iter()
+                .find(|(_, n)| n.label() == Some("Preferences"))
+                .expect("page list");
+            assert_eq!(list.role(), accesskit::Role::TabList);
+            assert_eq!(list.children().len(), 2);
+            for expected in ["Details", "Options"] {
+                let (id, node) = update
+                    .nodes
+                    .iter()
+                    .find(|(_, n)| n.label() == Some(expected))
+                    .expect("page");
+                assert!(list.children().contains(id));
+                assert_eq!(node.role(), accesskit::Role::Tab);
+                assert_eq!(node.is_selected(), Some(label == expected));
+                assert_eq!(update.focus == *id, label == expected);
+            }
+        });
+    }
+}

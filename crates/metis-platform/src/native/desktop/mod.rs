@@ -1,5 +1,6 @@
 //! A single main-thread `AppKit`, X11 or Wayland window and software swap chain.
 
+mod accessibility;
 mod config;
 mod input;
 mod pixels;

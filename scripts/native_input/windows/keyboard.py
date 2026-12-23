@@ -52,7 +52,7 @@ def send_unicode_text(text_units: tuple[int, ...]) -> None:
         raise ctypes.WinError()
 
 
-def send_virtual_key(virtual_key: int, *, key_up: bool) -> None:
+def send_virtual_key(virtual_key: int, *, key_up: bool, extended: bool = False) -> None:
     user32 = ctypes.windll.user32
     user32.SendInput.argtypes = [
         ctypes.c_uint,
@@ -64,7 +64,7 @@ def send_virtual_key(virtual_key: int, *, key_up: bool) -> None:
     record.keyboard = abi.KeyboardInput(
         virtual_key=virtual_key,
         scan_code=0,
-        flags=abi.KEYEVENTF_KEYUP if key_up else 0,
+        flags=(abi.KEYEVENTF_KEYUP if key_up else 0) | (abi.KEYEVENTF_EXTENDEDKEY if extended else 0),
         time=0,
         extra_info=0,
     )

@@ -9,3 +9,12 @@ fail-fast = false
 retries = 0
 [profile.ci.junit]
 path = "junit.xml"
+
+# Desktop windows on a shared display can steal focus from each other.
+# Losing focus must close a menu, including between a click and its assertion.
+[test-groups.desktop]
+max-threads = 1
+
+[[profile.default.overrides]]
+filter = 'package(metis-app) & binary(=window)'
+test-group = 'desktop'

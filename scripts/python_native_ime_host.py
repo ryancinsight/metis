@@ -45,6 +45,7 @@ IME_LAYOUTS: dict[str, dict[str, Any]] = {
 }
 
 UNICODE_FIXTURES = {
+    "cjk-direct": "東京",
     "combining": "e\u0301",
     "emoji": "👩‍🔬",
     "mixed-direction": "ABC אבג 123",
@@ -340,11 +341,14 @@ def value_record(value: str) -> dict[str, Any]:
 
 def capture_state(handle: int, name: str, output_dir: pathlib.Path) -> dict[str, Any]:
     queue.flush_window(handle)
+    # SendInput may still be in the application pump when WM_NULL returns.
+    # Read the UIA state before capturing its corresponding painted frame.
+    value = _read_patient_value(handle)
+    queue.flush_window(handle)
     observation = window.window_observation(handle)
     pixels = gdi.capture_window(observation.bounds)
     image = output_dir / f"{name}.png"
     digest = files.write_capture(image, observation.bounds, pixels)
-    value = _read_patient_value(handle)
     return {
         "image": image.as_posix(),
         "sha256": digest,

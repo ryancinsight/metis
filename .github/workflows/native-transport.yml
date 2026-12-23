@@ -77,11 +77,11 @@ jobs:
             exit 1
           fi
           cargo test --locked -p metis-app --no-default-features --features desktop-tests --test process
-      - name: Check native controls and build both browser-free examples
+      - name: Check native controls and build browser-free examples
         shell: bash
         run: |
           cargo test --locked -p metis-platform --no-default-features --features desktop --test native_controls
-          cargo build --locked -p metis-platform --no-default-features --features desktop --example native_controls --example native_form
+          cargo build --locked -p metis-platform --no-default-features --features desktop --example native_controls --example native_form --example native_ime
       - name: Exercise native controls on AppKit or Win32
         if: runner.os != 'Linux'
         run: cargo run --locked -p metis-platform --no-default-features --features desktop --example native_controls -- --check-window
@@ -110,11 +110,25 @@ jobs:
           path: output/native-numbers
           if-no-files-found: error
           retention-days: 7
+      - name: Inventory macOS assistive access and exercise installed Japanese input
+        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch'
+        timeout-minutes: 3
+        run: |
+          swiftc scripts/native_input/macos_ime.swift -o "$RUNNER_TEMP/probe"
+          swift scripts/native_input/hosted_macos.swift "$RUNNER_TEMP/probe" "$PWD/target/debug/examples/native_ime"
+      - name: Exercise Windows Unicode input and inventory installed IMEs
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && !cancelled()
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/native_input/windows/ime.ps1
       - name: Install private Linux display servers
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb xauth xdotool libxkbcommon-x11-0 weston
+      - name: Install Linux input and accessibility clients
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
+        run: sudo apt-get install -y x11-utils dbus-x11 at-spi2-core python3-gi gir1.2-atspi-2.0 gir1.2-ibus-1.0 ibus ibus-kkc orca speech-dispatcher-espeak-ng pulseaudio openbox sway fcitx5 fcitx5-chinese-addons
       - name: Drive X11 and deliver server resize, keyboard and pointer events
         if: runner.os == 'Linux'
         run: |
@@ -157,6 +171,9 @@ jobs:
             fi
             sleep 0.1
           done
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            dbus-run-session -- timeout 40 bash scripts/native_input/linux_atspi.sh target/debug/examples/native_form
+          fi
           timeout 30 target/debug/examples/native_controls --check-window
           timeout 30 target/debug/examples/native_form --check-window
           cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
@@ -164,6 +181,33 @@ jobs:
           target/debug/metis-app --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_window_presented=1600x1200' "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_submission=success.*frame=1600x1200' "$XDG_RUNTIME_DIR/session.log"
+
+      - name: Verify native AT-SPI actions and page traversal
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
+        timeout-minutes: 2
+        run: xvfb-run -a dbus-run-session -- timeout 40 bash scripts/native_input/linux_atspi.sh target/debug/examples/native_form
+      - name: Verify native XIM composition with IBus and Kana Kanji
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && !cancelled()
+        timeout-minutes: 2
+        run: xvfb-run -a dbus-run-session -- timeout 70 bash scripts/native_input/linux_ime.sh target/debug/examples/native_ime
+
+      - name: Verify Orca speech and keyboard activation
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && !cancelled()
+        timeout-minutes: 2
+        run: xvfb-run -a dbus-run-session -- timeout 80 bash scripts/native_input/linux_reader.sh target/debug/examples/native_form
+      - name: Exercise native Wayland composition through Fcitx Pinyin
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && !cancelled()
+        timeout-minutes: 2
+        run: xvfb-run -a dbus-run-session -- timeout 80 bash scripts/native_input/wayland.sh ime target/debug/examples/native_ime
+      - name: Verify Orca against a Wayland client
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && !cancelled()
+        timeout-minutes: 2
+        run: xvfb-run -a dbus-run-session -- timeout 80 bash scripts/native_input/wayland.sh reader target/debug/examples/native_form
+      - name: Verify NVDA speech and keyboard activation
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && !cancelled()
+        timeout-minutes: 4
+        shell: pwsh
+        run: ./scripts/native_input/windows/nvda.ps1
 
   webview:
     name: Windows WebView2 form

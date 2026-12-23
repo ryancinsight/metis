@@ -277,6 +277,7 @@ for that contract.
 
 ## 0.7, close input and presentation behavior
 
+- [x] [minor] **0.7.0** · Route native accessibility actions on the owning window thread and verify AX edits and dead-key composition on macOS. Keep installed CJK and reader evidence separate.
 - [x] [minor] **0.7.0** · Edit weight, concentration and dose in the [native demo](../../crates/metis-app/README.md#drive-the-native-form) and verify partial drafts, correction, repeat submission and the [semantic capture](../manual/images/native-semantic.json).
 
 - [x] [minor] **0.7.0** · Verify [keyed mounts](../adr/0065-keyed-component-ownership.md) and superseded browser calculations in [#703](https://github.com/ryancinsight/metis/issues/703) and [#718](https://github.com/ryancinsight/metis/issues/718).

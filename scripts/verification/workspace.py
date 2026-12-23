@@ -107,6 +107,9 @@ def registry_boundary(package, dependency, source, kind=None, *, target=None):
     if dependency in ("num-bigint", "num-integer"):
         return (package == "metis-ui-lang" and kind is None and target is None
                 and source == "registry+https://github.com/rust-lang/crates.io-index")
+    if package == "metis-platform" and dependency in ("accesskit", "accesskit_winit"):
+        return (kind is None and target == 'cfg(any(target_os = "macos", target_os = "linux"))'
+                and source == "registry+https://github.com/rust-lang/crates.io-index")
     # ADR 0014's UAX #29 segmenter also owns caret boundaries in native
     # fields. Keep this platform edge out of WASM, build and test dependencies.
     if (package, dependency) == ("metis-platform", "unicode-segmentation"):

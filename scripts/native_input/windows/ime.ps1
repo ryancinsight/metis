@@ -1,0 +1,42 @@
+# Enable the built-in Microsoft Japanese profile only for a disposable runner.
+$ErrorActionPreference = 'Stop'
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Requires a disposable desktop' }
+$folder = New-Item -ItemType Directory -Force output/native-input/ime
+$launch = @('--command', 'target/debug/metis-app.exe', '--argument=--metis-native-window',
+            '--argument=60', '--argument=2', '--argument=0.2')
+$env:PYTHONPATH = (Resolve-Path scripts).Path
+$inventory = python -S -c 'import json, python_native_ime_host as host; print(json.dumps(host.installed_input_methods()))'
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Write-Host $inventory
+$languages = $inventory | ConvertFrom-Json
+$mode = @('--unicode-only')
+if ($languages.language_tag -contains 'ja-JP') {
+    $mode = @('--layout', 'japanese')
+} elseif ($languages.language_tag -contains 'zh-CN' -or $languages.language_tag -contains 'zh-Hans-CN') {
+    $mode = @('--layout', 'chinese-simplified')
+} else {
+    Write-Host '::warning::Installed Japanese or Chinese IME unavailable. Only direct Unicode input will run.'
+}
+python -S scripts/python_native_ime_capture.py @launch @mode `
+  --output-dir "$folder" --manifest "$folder/trace.json" --source-revision $env:GITHUB_SHA
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+if ($mode[0] -eq '--unicode-only') {
+    $dll = Join-Path $env:WINDIR 'System32/InputMethod/CHS/ChsIME.exe'
+    $ja = Join-Path $env:WINDIR 'System32/InputMethod/JPN'
+    Write-Host "Japanese input component present: $(Test-Path $ja)"
+    Write-Host "Chinese input component present: $(Test-Path $dll)"
+    Get-WindowsCapability -Online -Name 'Language.Basic~~~ja-JP~0.0.1.0' | Format-Table Name,State
+    $original = Get-WinUserLanguageList
+    $trial = Get-WinUserLanguageList
+    $trial.Add('ja-JP')
+    try {
+        Set-WinUserLanguageList -LanguageList $trial -Force
+        Get-WinUserLanguageList | Format-Table LanguageTag,InputMethodTips
+        python -S scripts/python_native_ime_capture.py @launch --layout japanese `
+          --output-dir "$folder/cjk-probe" --manifest "$folder/japanese.json" --source-revision $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Japanese composition was not verified on this host' }
+    } finally {
+        Set-WinUserLanguageList -LanguageList $original -Force
+    }
+}

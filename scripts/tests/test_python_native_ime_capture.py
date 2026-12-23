@@ -37,8 +37,15 @@ class NativeImeCaptureTests(unittest.TestCase):
                 pathlib.Path("output/native-ime/nested/trace.json"),
             )
 
+    def test_unicode_only_requires_an_explicit_request(self) -> None:
+        args = ["--command", "metis-app.exe", "--output-dir", "evidence",
+                "--manifest", "evidence/trace.json", "--source-revision", "ace1234"]
+        self.assertEqual(capture._parser().parse_args(args).layout, "japanese")
+        self.assertIsNone(capture._parser().parse_args([*args, "--unicode-only"]).layout)
+
     def test_unicode_fixtures_are_exact_and_bounded(self) -> None:
         self.assertEqual(capture.UNICODE_FIXTURES["combining"], "e\u0301")
+        self.assertEqual(capture.UNICODE_FIXTURES["cjk-direct"], "東京")
         self.assertIn("\u200d", capture.UNICODE_FIXTURES["emoji"])
         self.assertIn("\u05d0", capture.UNICODE_FIXTURES["mixed-direction"])
         for text in capture.UNICODE_FIXTURES.values():

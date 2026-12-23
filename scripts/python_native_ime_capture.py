@@ -49,7 +49,10 @@ def _parser() -> argparse.ArgumentParser:
         help="one argument passed to --command; repeat for each argument",
     )
     parser.add_argument("--cwd", type=pathlib.Path)
-    parser.add_argument("--layout", choices=tuple(IME_LAYOUTS), default="japanese")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--layout", choices=tuple(IME_LAYOUTS), default="japanese")
+    mode.add_argument("--unicode-only", dest="layout", action="store_const", const=None,
+                      help="Exercise direct Unicode input only. Does not qualify an IME.")
     parser.add_argument("--output-dir", type=pathlib.Path, required=True)
     parser.add_argument("--manifest", type=pathlib.Path, required=True)
     parser.add_argument("--source-revision", required=True)
@@ -169,6 +172,8 @@ def _capture_ime_journey(
             "preedit_value_unchanged": preedit["value"] == before["value"],
             "preedit_pixels_changed": preedit["sha256"] != before["sha256"],
             "commit_value_exact": committed["value"]["text"] == expected,
+            "cancel_preedit_pixels_changed": cancel_preedit["sha256"] != committed["sha256"],
+            "cancel_pixels_restored": canceled["sha256"] == committed["sha256"],
             "cancel_value_unchanged": canceled["value"] == committed["value"],
             "cancel_preedit_value_unchanged": cancel_preedit["value"] == committed["value"],
         }
@@ -259,7 +264,7 @@ def _capture(
     command: pathlib.Path,
     command_arguments: list[str],
     cwd: pathlib.Path | None,
-    layout_name: str,
+    layout_name: str | None,
     output_dir: pathlib.Path,
     manifest: pathlib.Path,
     source_revision: str,
@@ -282,16 +287,20 @@ def _capture(
         )
         for name, text in UNICODE_FIXTURES.items()
     }
-    try:
-        ime = _capture_ime_journey(executable, command_arguments, cwd, layout_name, output_dir)
-        status = "passed"
-    except RuntimeError as error:
-        ime = {
-            "status": "blocked",
-            "requested_layout": layout_name,
-            "reason": str(error),
-        }
-        status = "blocked"
+    if layout_name is None:
+        ime = {"status": "not_requested"}
+        status = "unicode_only"
+    else:
+        try:
+            ime = _capture_ime_journey(executable, command_arguments, cwd, layout_name, output_dir)
+            status = "passed"
+        except RuntimeError as error:
+            ime = {
+                "status": "blocked",
+                "requested_layout": layout_name,
+                "reason": str(error),
+            }
+            status = "blocked"
     result = {
         "schema": 1,
         "status": status,
@@ -327,7 +336,7 @@ def main() -> None:
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error)) from error
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
-    if result["status"] != "passed":
+    if result["status"] != ("unicode_only" if arguments.layout is None else "passed"):
         raise SystemExit(2)
 
 

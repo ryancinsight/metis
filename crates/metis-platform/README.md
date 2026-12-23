@@ -138,8 +138,12 @@ Only a `WebView2` session needs the Microsoft runtime.
 `AppKit` and Linux support one main-thread window session per process.
 The requested initial size is logical. Use the physical client sizes in
 `Resized`, and apply `DpiChanged` to layout. The [desktop adapter](src/native/desktop/design.md)
-retains the application accessibility tree locally. System accessibility
-export, tray, menu, placement and global shortcut APIs remain Windows-specific.
+exports the current tree through macOS Accessibility or Linux AT-SPI.
+Win32 uses Moirai's UI Automation provider. All three accept supported actions
+on the window thread. Query the live OS interface to check system integration.
+The offscreen driver exposes only the application tree. See the
+[installed checks](../../scripts/native_input/design.md#installed-desktop-checks).
+Tray, menu, placement and global shortcut APIs remain Windows-specific.
 
 On native Rust targets, pass any `native::NativeApplication` to
 `native::NativeDriver::new`. Use `dispatch` for a window event batch,

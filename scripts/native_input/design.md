@@ -110,3 +110,93 @@ Sources: [Windows data types](https://learn.microsoft.com/en-us/windows/win32/wi
 [RECT](https://learn.microsoft.com/en-us/windows/win32/api/windef/ns-windef-rect),
 [aggregate alignment](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions),
 [message signature](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendmessagetimeoutw).
+
+## Installed desktop checks
+
+Build the browser-free examples with the pinned workspace toolchain.
+
+```sh
+cargo build --locked -p metis-platform --no-default-features --features desktop --example native_form --example native_ime
+swift scripts/native_input/macos.swift "$PWD/target/debug/examples/native_form"
+swift scripts/native_input/macos_ime.swift "$PWD/target/debug/examples/native_ime"
+```
+
+Run the Swift probes only with existing AX and event access, a U.S. layout
+and an available desktop. The client locates its own child by PID, edits
+the visible field, changes a radio and dropdown, resets and changes pages.
+Option-E starts marked text and E commits U+00E9. The test supplies no
+composition events. It requires changed preview pixels, the original value
+until commit, one callback and the exact UTF-8 insertion point. A full
+cancellation journey must restore the previous committed frame and caret.
+The current Mac run covers dead-key preedit and commit only. It leaves
+VoiceOver and enabled input sources unchanged.
+
+A manual dispatch of [Metis verification](../../.github/workflows/ci.yml)
+runs the [desktop matrix](../../.github/workflows/native-transport.yml).
+Use private display sessions for X11 and Wayland. Check the live AT-SPI
+frame and editable role, radio state after activation, and both page
+transitions. The XIM test sends A, Return, A, Escape through IBus and
+checks U+3042. Run screen readers on disposable desktops only. The reader
+client checks fresh speech output for each focused control and uses Space
+to disable delivery options. Tab must then reach Restore defaults. Only
+known fixture labels and counts leave the reader's private diagnostics.
+Queued speech does not establish speaker output or user acceptance.
+
+On Windows both forms receive the same UI Automation edit and calculation
+inputs. Check the committed identifier and the two rates independently of
+display precision. Direct Win32 Unicode delivery tests CJK, a combining
+sequence, a joined emoji and mixed Hebrew and Latin. The inventory selects
+the installed Japanese or Simplified Chinese IME when available. A
+`unicode_only` record leaves installed composition unverified. The standalone
+IME command defaults to Japanese and fails when that journey cannot run.
+
+### Executed evidence
+
+The [desktop matrix](https://github.com/ryancinsight/metis/actions/runs/49102271842)
+runs the implementation at `c268da1b` with [Moirai PAL](https://github.com/ryancinsight/Moirai/commit/aa96063424b290725d18c72be31843052162bcce).
+The OS input and reader checks use these separate witnesses.
+
+- [Hosted AppKit](https://github.com/ryancinsight/metis/actions/runs/49102271842/job/151042896583)
+  runs the control and window tests. On the unlocked Mac the external AX
+  probe at `a8e2e0a3` edits `Québec 東京`, selects the radio and Europe,
+  resets the form and changes pages. The U.S. dead-key probe observes a
+  visible preview and `Testeré` with the caret at byte 8. The application,
+  provider and Swift probes are unchanged at `c268da1b`. A locked screen
+  prevented a repeat. VoiceOver and a Japanese input source remain untested.
+- [Windows](https://github.com/ryancinsight/metis/actions/runs/49102271842/job/151042896573)
+  records exact values and changed pixels for all four direct Unicode
+  fixtures. The runner reports only en-US. Leave CJK preedit, commit and
+  cancellation open on Windows.
+- [Linux](https://github.com/ryancinsight/metis/actions/runs/49102271842/job/151042896605)
+  passes AT-SPI on X11 and Wayland. X11 with IBus KKC shows Japanese
+  preedit, one commit, another preedit and cancellation. The Wayland
+  input-method path needs a separate compositor-driven test.
+- NVDA on Windows and Orca on X11 each queue Workspace, Notifications,
+  Enable notifications and Restore defaults. The OS confirms focus at
+  each step. Space disables the Delivery group before the final Tab.
+  The reader probe correlates events with speech from the preceding key
+  and uses a private, line-buffered terminal for Orca diagnostics.
+- The Windows native and [WebView2](https://github.com/ryancinsight/metis/actions/runs/49102271842/job/151042896633)
+  fixtures use 800 × 600 clients at 96 DPI. UI Automation changes `demo`
+  to `A11Y-V03` and submits. Both report 0.72 mg/hour (60 × 0.2 × 60 ÷ 1,000)
+  and 0.36 mL/hour (0.72 ÷ 2). Native exposes 20 named or identified
+  nodes before the edit. WebView2 exposes 29, including editable numeric
+  fields and a theme selector. A node count measures neither speed nor
+  accessibility quality.
+
+## Installed desktop checks
+
+The [matrix](../../.github/workflows/native-transport.yml) exercises the
+[shared provider](https://github.com/ryancinsight/Moirai/commit/d8254b23703d986a3f5170a5054d9252b201acc0)
+on disposable runners. Use AppKit AX to drive the preferences example
+and the active keyboard source for the IME test. A runner may select the
+Japanese source only on its own temporary desktop. An inventory or
+permission failure provides no evidence of composition or VoiceOver.
+
+The native IME example requires changed preview pixels with unchanged text,
+one exact commit with the UTF-8 caret at the end, then cancellation back
+to that frame. X11 runs IBus KKC. A nested Sway seat drives Fcitx Pinyin
+and a separate Orca traversal. Clear DISPLAY for the Wayland client and
+verify its PID and shell through Sway. Require new reader speech after each
+key and confirm focus with AT-SPI or UI Automation. Never publish raw speech
+logs. Queued speech does not establish audible output.

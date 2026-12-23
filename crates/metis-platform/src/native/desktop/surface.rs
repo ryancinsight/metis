@@ -1,8 +1,11 @@
 //! A single main-thread `AppKit`, X11 or Wayland window and software swap chain.
 
+use super::accessibility::{Bridge, Wake};
 use super::{MAX_WAIT_MILLISECONDS, WindowConfig, config, input::Input, pixels::Display};
 use crate::native::{AccessibilityTree, WindowEvent};
 use crate::{Framebuffer, Rect};
+use accesskit_winit::Adapter;
+use std::sync::Arc;
 use std::{io, time::Duration};
 use winit::{
     application::ApplicationHandler,
@@ -17,12 +20,14 @@ use winit::{
 /// Drop releases the swap chain before the window and its event loop.
 pub struct NativeSurface {
     host: Host,
-    events: EventLoop<()>,
-    accessibility: Option<AccessibilityTree>,
+    events: EventLoop<Wake>,
+    accessibility: Option<Arc<AccessibilityTree>>,
 }
 
 struct Host {
     config: WindowConfig,
+    bridge: Bridge,
+    adapter: Option<Adapter>,
     display: Option<Display>,
     input: Input,
     failure: Option<io::Error>,
@@ -35,12 +40,15 @@ struct Host {
 impl Host {
     fn create(&mut self, event_loop: &ActiveEventLoop) -> io::Result<()> {
         let attributes = Window::default_attributes()
+            .with_visible(false)
             .with_title(self.config.title())
             .with_inner_size(LogicalSize::new(self.config.width(), self.config.height()));
         let window = event_loop
             .create_window(attributes)
             .map_err(io::Error::other)?;
+        self.adapter = Some(self.bridge.attach(event_loop, &window));
         window.set_ime_allowed(true);
+        window.set_visible(true);
         let size = window.inner_size();
         self.input.scale(window.scale_factor())?;
         self.input.push(WindowEvent::Resized {
@@ -58,12 +66,18 @@ impl Host {
     }
 }
 
-impl ApplicationHandler for Host {
-    // AppKit emits focus and destruction callbacks during window release.
-    // Release while winit owns the handler so it can queue those events.
+impl ApplicationHandler<Wake> for Host {
+    fn user_event(&mut self, _: &ActiveEventLoop, _: Wake) {
+        if self.display.is_some() && self.failure.is_none() {
+            self.failure = self.bridge.drain(&mut self.input).err();
+        }
+    }
+
+    // Release the adapter before the view while winit can queue callbacks.
     #[cfg(target_os = "macos")]
     fn about_to_wait(&mut self, _: &ActiveEventLoop) {
         if self.closing {
+            self.adapter = None;
             self.display = None;
         }
     }
@@ -81,6 +95,9 @@ impl ApplicationHandler for Host {
         if self.failure.is_some() || display.window.id() != id {
             return;
         }
+        if let Some(adapter) = &mut self.adapter {
+            adapter.process_event(&display.window, &event);
+        }
         self.failure = match event {
             // On Wayland this first callback acknowledges the submitted
             // buffer. The application now needs the queued output geometry
@@ -93,6 +110,7 @@ impl ApplicationHandler for Host {
             // AppKit requires exposure drawing to finish in the callback.
             Event::RedrawRequested => display.draw(),
             Event::Destroyed => {
+                self.adapter = None;
                 self.display = None;
                 self.input.push(WindowEvent::Destroyed)
             }
@@ -111,8 +129,7 @@ impl NativeSurface {
         Self::new_with_accessibility(config, None)
     }
 
-    /// Open a window and retain the initial application projection locally.
-    /// This adapter does not export a system accessibility bridge.
+    /// Install the system accessibility adapter before showing the window.
     ///
     /// # Errors
     /// Reports desktop initialization or window creation failures.
@@ -120,11 +137,14 @@ impl NativeSurface {
         config: &WindowConfig,
         accessibility: Option<AccessibilityTree>,
     ) -> io::Result<Self> {
-        let events = EventLoop::new().map_err(|error| io::Error::other(format!(
+        let accessibility = accessibility.map(Arc::new);
+        let events = EventLoop::<Wake>::with_user_event().build().map_err(|error| io::Error::other(format!(
             "cannot open native desktop (requires a graphical session and one main-thread event loop): {error}"
         )))?;
         let host = Host {
             config: config.clone(),
+            bridge: Bridge::new(events.create_proxy(), accessibility.clone()),
+            adapter: None,
             display: None,
             input: Input::default(),
             failure: None,
@@ -191,6 +211,7 @@ impl NativeSurface {
                     "desktop event loop exited with {code}"
                 )));
             }
+            self.host.adapter = None;
             if self.host.display.take().is_some() {
                 self.host.input.push(WindowEvent::Destroyed)?;
             }
@@ -266,7 +287,11 @@ impl NativeSurface {
     /// # Errors
     /// Reports a closed window.
     pub fn update_accessibility(&mut self, tree: AccessibilityTree) -> io::Result<()> {
-        self.host.display()?;
+        let adapter = self.host.adapter.as_mut().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::BrokenPipe, "closed accessibility adapter")
+        })?;
+        let tree = Arc::new(tree);
+        self.host.bridge.update(adapter, &tree)?;
         self.accessibility = Some(tree);
         Ok(())
     }
@@ -274,7 +299,7 @@ impl NativeSurface {
     /// The latest application projection retained for this window.
     #[must_use]
     pub fn accessibility_tree(&self) -> Option<&AccessibilityTree> {
-        self.accessibility.as_ref()
+        self.accessibility.as_deref()
     }
 
     /// Release the presentation surface and its native window.
@@ -294,6 +319,7 @@ impl NativeSurface {
         #[cfg(not(target_os = "macos"))]
         {
             self.host.display()?.window.set_visible(false);
+            self.host.adapter = None;
             self.host.display = None;
         }
         self.host.input.events.clear();
