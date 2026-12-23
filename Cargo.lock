@@ -2175,7 +2175,7 @@ dependencies = [
 [[package]]
 name = "moirai-async"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "aequitas 0.12.0",
  "futures-io",
@@ -2201,7 +2201,7 @@ dependencies = [
 [[package]]
 name = "moirai-async-macros"
 version = "0.13.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -2223,7 +2223,7 @@ dependencies = [
 [[package]]
 name = "moirai-core"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "aequitas 0.12.0",
  "bytemuck",
@@ -2236,7 +2236,7 @@ dependencies = [
 [[package]]
 name = "moirai-crypto"
 version = "0.13.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
@@ -2273,7 +2273,7 @@ dependencies = [
 [[package]]
 name = "moirai-executor"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "melinoe",
  "moirai-core 0.14.0",
@@ -2286,7 +2286,7 @@ dependencies = [
 [[package]]
 name = "moirai-http"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "http",
  "httparse",
@@ -2320,7 +2320,7 @@ dependencies = [
 [[package]]
 name = "moirai-pal"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -2371,7 +2371,7 @@ dependencies = [
 [[package]]
 name = "moirai-quic"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "moirai-async 0.14.0",
  "moirai-core 0.14.0",
@@ -2413,7 +2413,7 @@ dependencies = [
 [[package]]
 name = "moirai-scheduler"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "loom",
  "mnemosyne-memory 0.12.0",
@@ -2434,7 +2434,7 @@ dependencies = [
 [[package]]
 name = "moirai-tls"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "futures-rustls",
  "moirai-async 0.14.0",
@@ -2460,7 +2460,7 @@ dependencies = [
 [[package]]
 name = "moirai-transport"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "bytemuck",
  "libc",
@@ -2476,12 +2476,12 @@ checksum = "cac06abf4f6fd87b7b9b451f4f37bddd3a16c7307393c120e1d6011f4d53cb1e"
 [[package]]
 name = "moirai-utils"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 
 [[package]]
 name = "moirai-webview"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#e1179c06d75fc4d811e59d3cf2b418756696a7db"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "block2 0.6.2",
  "http",

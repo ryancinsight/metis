@@ -7,7 +7,11 @@ uploads with Python 3.11 or newer and the Rust 1.97.0 toolchain.
 python3 scripts/registry-consumer/check.py
 ```
 
-The runner creates a new workspace, Cargo home and target directory.
+The runner checks the five package declarations against the workspace
+requirements and creates a new Cargo project outside the checkout. It writes
+exact registry versions into the temporary manifest. No workspace lock,
+local dependency path or Git revision is inherited. The Cargo home and
+target directory are new for each invocation.
 It checks registry sources, the five direct library versions, the six
 required Moirai versions and each exact platform feature set before
 running the application in debug and release. It stops on the first failure.

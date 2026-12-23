@@ -10,6 +10,7 @@ import tomllib
 
 SOURCE = Path(__file__).resolve().parent
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
+RELEASE = "0.7.0"
 LIBRARIES = {"metis-core", "metis-ipc", "metis-platform", "metis-ui-lang", "metis-frontend"}
 PROVIDERS = {
     "moirai-async-macros": "0.13.0", "moirai-crypto": "0.13.0",
@@ -21,6 +22,35 @@ MODES = [
     (["--no-default-features", "--features", "desktop"], {"desktop"}),
     (["--features", "desktop"], {"default", "desktop", "webview2"}),
 ]
+
+
+def manifest():
+    """Build a registry-only consumer from the five reviewed workspace edges."""
+    root = SOURCE.parents[1]
+    workspace = tomllib.loads((root / "Cargo.toml").read_text())["workspace"]
+    lines = [
+        "[workspace]", "[package]", 'name = "keyed-consumer"', "publish = false",
+        'version = "0.1.0"',
+    ]
+    for field in ("edition", "rust-version"):
+        lines.append(f"{field} = {json.dumps(workspace['package'][field])}")
+    lines.append("[dependencies]")
+    for name in sorted(LIBRARIES):
+        edge = workspace["dependencies"][name]
+        path = root / edge["path"] / "Cargo.toml"
+        package = tomllib.loads(path.read_text())["package"]
+        if (package["name"], package["version"], edge["version"]) != (name, RELEASE, RELEASE):
+            raise ValueError(f"inconsistent release identity for {name}")
+        version = f'"={RELEASE}"'
+        if name == "metis-platform":
+            lines.append(f"{name} = {{ version = {version}, default-features = false }}")
+        else:
+            lines.append(f"{name} = {version}")
+    lines.extend([
+        "[features]", 'default = ["metis-platform/default"]',
+        'desktop = ["metis-platform/desktop"]',
+    ])
+    return "\n".join(lines) + "\n"
 
 
 def verify_graph(meta, expected):
@@ -35,7 +65,7 @@ def verify_graph(meta, expected):
         if p["source"] != REGISTRY:
             raise ValueError(f"non-registry package {p['id']}")
         if name in LIBRARIES:
-            if version != "0.7.0" or p["id"] not in direct:
+            if version != RELEASE or p["id"] not in direct:
                 raise ValueError(f"unexpected library {p['id']}")
             libraries.add(name)
         if name == "metis-platform":
@@ -68,7 +98,7 @@ def main():
     client = Path(tempfile.mkdtemp(prefix="metis-registry-")).resolve()
     print(f"Consumer and evidence in {client}", flush=True)
     shutil.copytree(SOURCE / "src", client / "src")
-    shutil.copyfile(SOURCE / "Cargo.toml", client / "Cargo.toml")
+    (client / "Cargo.toml").write_text(manifest())
     home = client / "cargo-home"
     env = {k: v for k, v in os.environ.items() if not k.startswith("CARGO_")}
     env.update(CARGO_HOME=str(home), CARGO_TARGET_DIR=str(client / "target"),
