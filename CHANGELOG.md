@@ -10,6 +10,7 @@
 - [patch] [Synthetic frame diagnostics](docs/VERIFICATION.md#synthetic-frame-diagnostics) attribute layout work, command copies, RGBA transfers and dirty pixels by cause. Frontend tests report bounded pixel contributors and flag unsupported effects and truncation ([#716](https://github.com/ryancinsight/metis/issues/716)).
 - [minor] [Keyed component ownership](docs/adr/0065-keyed-component-ownership.md) preserves state, bindings and focus across reorder. The clinical form and starter share the typed update and view contract.
 ### Changed
+- [patch] Compare each source revision under its own lockfile and use the published archive lock for named Rust releases ([#750](https://github.com/ryancinsight/metis/issues/750)).
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 ### Fixed
 - [patch] Nested framebuffer clips intersect the enclosing damage region and restore it on return or unwind ([#745](https://github.com/ryancinsight/metis/issues/745)).

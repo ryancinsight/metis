@@ -7,7 +7,7 @@
 - [x] [patch] Share the package file limit with the Linux archive reader and its standalone test build.
 - [x] [minor] Implement [Windows icons and opt-in signing](docs/manual/windows-identity.md) in the CLI. Verify the resource bytes and reject invalid certificate selectors.
 - [x] [patch] Decode every PNG before linking and let nonadvertised Start Menu shortcuts inherit the installed EXE artwork.
-- [ ] [patch] Recheck [#700](https://github.com/ryancinsight/metis/issues/700) after the Mnemosyne registry graph is compatible. Require both a verified platform archive and a clean published consumer.
+- [ ] [patch] Verify [0.5 maintenance archives](https://github.com/ryancinsight/metis/issues/700) and the [development provider set](https://github.com/ryancinsight/metis/issues/748) independently. Require clean registry consumers after the [locked API checks](https://github.com/ryancinsight/metis/issues/750).
 - [ ] [minor] Qualify custom Cargo runners and Cargo-provided DLL directories for branded Windows development launches.
 - [ ] [minor] Verify both Authenticode signatures on Windows with an authorized certificate. Keep trusted timestamps and public distribution separate.
 - [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
