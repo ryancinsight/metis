@@ -141,6 +141,8 @@ impl Framebuffer {
     /// Intersects the active clip with `region` for the duration of `draw`,
     /// then restores the enclosing clip within the surface bounds.
     ///
+    /// Use clip-aware raster operations in `draw`. Replacing the framebuffer
+    /// or writing through [`Self::pixels_mut`] bypasses this contract.
     /// Every pixel outside the intersection keeps its value. Each pixel inside
     /// it receives exactly what an unclipped draw would give it: rasterizers
     /// evaluate pixels independently, so narrowing the clip changes which

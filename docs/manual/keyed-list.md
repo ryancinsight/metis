@@ -34,7 +34,8 @@ adapter and layout independently of OS input hardware.
 3. For [browser delivery](../../crates/metis-web/examples/keyed_list/dom.rs)
    create a `DomList` in an empty block and keep the two listener handles.
    Route wheel and keydown to `DomList::input`. Supply one noninteractive
-   block with a unique stable ID per visible key. The list owns the only
+   block with a unique stable ID and a stable `Rc` per visible key. Decorate
+   its child content. The list owns each wrapper's inline style and the only
    scroll offset. Keep content and viewport at or below 8,388,608 CSS pixels
    at unit zoom. Larger projections return an error before changing the DOM.
 4. Call `frame` after changes. Its factory creates detached bindings for

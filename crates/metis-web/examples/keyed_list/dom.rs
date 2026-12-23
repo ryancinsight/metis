@@ -9,7 +9,7 @@ use wasm_bindgen::prelude::*;
 struct Host {
     document: WebDocument,
     root: WebElement,
-    sample: Scenario<WebElement>,
+    sample: Scenario<Rc<WebElement>>,
     view: DomList,
 }
 
@@ -18,9 +18,11 @@ impl Host {
         let frame = self.sample.frame(|key| {
             let node = self.document.create_element("div")?;
             node.set_attribute("id", &format!("result-{key}"))?;
-            node.set_text(&format!("Row {key}"));
+            let content = self.document.create_element("div")?;
+            content.set_text(&format!("Row {key}"));
+            node.append_child(&content)?;
             node.set_attribute("data-key", &key.to_string())?;
-            Ok(node)
+            Ok(Rc::new(node))
         })?;
         for row in frame.rows() {
             row.binding.node.set_attribute(
@@ -111,17 +113,30 @@ impl Example {
         state.render().map_err(|error| message(&error))
     }
 
-    pub fn rejects_oversize(&self) -> bool {
-        let mut list = Viewport::new(1);
-        list.replace((0..=MAX_CSS_EXTENT / 65_536).map(|i| (i, 65_536)))
-            .expect("valid index");
-        let state = self.host.borrow();
+    /// Attempt a bounded geometry change on the live list. Both inputs
+    /// independently choose between the maximum and one pixel beyond it.
+    pub fn boundary(&self, extra_row: bool, height: u32) -> Result<bool, JsValue> {
+        let mut list = Viewport::new(height);
+        let rows = MAX_CSS_EXTENT / 65_536;
+        list.replace(
+            (0..rows)
+                .map(|i| (i, 65_536))
+                .chain(extra_row.then_some((rows, 1))),
+        )
+        .expect("valid index");
+        list.scroll_to(u64::MAX);
+        let mut state = self.host.borrow_mut();
         let frame = list
-            .frame(|_| state.document.create_element("div"))
-            .expect("one option");
-        state
-            .view
-            .render(&frame, |node| node)
-            .is_err_and(|e| e.kind() == io::ErrorKind::InvalidInput)
+            .frame(|key| {
+                let option = state.document.create_element("div")?;
+                option.set_attribute("id", &format!("limit-{key}"))?;
+                Ok::<_, io::Error>(Rc::new(option))
+            })
+            .map_err(|error| message(&error))?;
+        match state.view.render(&frame, |node| node) {
+            Ok(()) => Ok(true),
+            Err(error) if error.kind() == io::ErrorKind::InvalidInput => Ok(false),
+            Err(error) => Err(message(&error)),
+        }
     }
 }

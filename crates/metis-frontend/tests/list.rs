@@ -205,3 +205,43 @@ fn hidden_origin_and_end_clamp_survive_edits_and_reopening() {
         ErrorCode::LayoutOverflow
     );
 }
+
+#[test]
+fn exhausted_store_rolls_back_the_frame_and_recovers_after_resize() {
+    use metis_frontend::reactive::{MAX_SUBSCRIBERS, Store, Writable};
+    let _trace = trace();
+    let _test = info_span!("subscription_limit").entered();
+    let (mut list, store, seen) = info_span!("arrange").in_scope(|| {
+        let height = u32::try_from(MAX_SUBSCRIBERS + 1).expect("bounded subscribers");
+        let mut list = Viewport::new(height);
+        list.replace((0..height).map(|k| (k, 1)))
+            .expect("unit strides");
+        (list, Writable::new(0), Rc::new(Cell::new(0)))
+    });
+    let bind = |&key: &u32| {
+        let count = Rc::clone(&seen);
+        let sub = store.subscribe(move |version| {
+            if *version > 0 {
+                count.set(count.get() + 1);
+            }
+        });
+        sub.is_active().then_some(sub).ok_or(key)
+    };
+    let limit = u32::try_from(MAX_SUBSCRIBERS).expect("finite limit");
+    let failed = info_span!("act").in_scope(|| list.frame(bind).err());
+    let _check = info_span!("assert").entered();
+    assert_eq!(failed, Some(limit));
+    assert_eq!(store.subscriber_count(), 0);
+    list.resize(limit);
+    assert_eq!(
+        list.frame(bind).expect("at limit").rows().len(),
+        MAX_SUBSCRIBERS
+    );
+    list.scroll_by(1);
+    let frame = list.frame(bind).expect("departure frees slot before entry");
+    assert!(frame.rows().map(|row| *row.key).eq(1..=limit));
+    store.set(1).expect("publish");
+    assert_eq!(seen.get(), MAX_SUBSCRIBERS);
+    list.resize(0);
+    assert_eq!(store.subscriber_count(), 0);
+}

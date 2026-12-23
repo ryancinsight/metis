@@ -2,7 +2,15 @@
 use metis_core::input::Key;
 use metis_frontend::list::{Frame, Viewport};
 use moirai_pal::wasm::{PointerModifiers, WebDocument, WebElement, WebEvent, WheelDeltaMode};
-use std::{io, num::NonZeroU32};
+use std::{
+    io,
+    num::NonZeroU32,
+    rc::{Rc, Weak},
+};
+
+// Reserve the wrapper box for measured geometry. Border-box alone can
+// still expand when padding and borders exceed the requested height.
+const BLOCK: &str = "display:block;position:static;float:none;clear:none;box-sizing:border-box;margin:0;padding:0;border:0;min-height:0;max-height:none;overflow:clip";
 
 /// Conservative CSS coordinate budget at unit zoom. Single-precision
 /// coordinates retain integer pixels through 2^24 and this reserves one
@@ -20,6 +28,7 @@ pub struct DomList {
     after: WebElement,
     line_pixels: NonZeroU32,
     fraction: f64,
+    mounted: Option<Vec<Weak<WebElement>>>,
 }
 
 impl DomList {
@@ -49,6 +58,7 @@ impl DomList {
         let after = document.create_element("div")?;
         for spacer in [&before, &after] {
             spacer.set_attribute("aria-hidden", "true")?;
+            spacer.set_attribute("style", BLOCK)?;
         }
         root.set_attribute("role", "listbox")?;
         root.set_attribute("aria-label", label)?;
@@ -63,21 +73,24 @@ impl DomList {
             after,
             line_pixels,
             fraction: 0.0,
+            mounted: None,
         })
     }
 
     /// Present bound option blocks in source order. Each binding must own
     /// a distinct noninteractive div with ordinary block flow. The host
-    /// provides a stable unique ID per key, content and colors. This projection
-    /// owns geometry and selection metadata. Keyboard focus stays on the listbox.
+    /// provides a stable unique ID per key and decorates the child content.
+    /// This projection owns each wrapper's inline style, order and selection
+    /// metadata. Keep its `Rc` stable while mounted. Keyboard focus stays on
+    /// the listbox. Do not override layout via transforms or important rules.
     ///
     /// # Errors
     /// Rejects invalid or duplicate option IDs and oversized geometry before editing the DOM. Propagates
     /// DOM failures to the host, which may retry the complete frame.
     pub fn render<K: Ord + Clone, B>(
-        &self,
+        &mut self,
         frame: &Frame<'_, K, B>,
-        node: impl Fn(&B) -> &WebElement,
+        node: impl Fn(&B) -> &Rc<WebElement>,
     ) -> io::Result<()> {
         if frame.total_extent() > u64::from(MAX_CSS_EXTENT) || frame.height() > MAX_CSS_EXTENT {
             return Err(io::Error::new(
@@ -102,6 +115,18 @@ impl DomList {
             }
             options.push((row.index, row.extent, row.selected, option, id));
         }
+        // Identical IDs can reenter with new bindings between presentations.
+        // Weak references test allocation identity without retaining old nodes.
+        // Invalidate before DOM writes so a failed presentation can be retried.
+        let retained = self.mounted.take().filter(|old| {
+            old.len() == options.len()
+                && old
+                    .iter()
+                    .zip(&options)
+                    .all(|(prior, (_, _, _, option, _))| prior.as_ptr() == Rc::as_ptr(option))
+        });
+        let reorder = retained.is_none();
+        let mut mounted = retained.unwrap_or_else(|| Vec::with_capacity(options.len()));
         self.root
             .set_style_property("height", &format!("{}px", frame.height()))?;
         self.track
@@ -110,8 +135,10 @@ impl DomList {
             .set_style_property("height", &format!("{}px", frame.before()))?;
         self.after
             .set_style_property("height", &format!("{}px", frame.after()))?;
-        self.track.set_inner_html("");
-        self.track.append_child(&self.before)?;
+        if reorder {
+            self.track.set_inner_html("");
+            self.track.append_child(&self.before)?;
+        }
         let size = frame.row_count().to_string();
         let mut active = String::new();
         for (index, extent, selected, option, id) in options {
@@ -120,17 +147,21 @@ impl DomList {
             option.set_attribute("aria-posinset", &position)?;
             option.set_attribute("aria-setsize", &size)?;
             option.set_attribute("aria-selected", if selected { "true" } else { "false" })?;
-            option.set_style_property("box-sizing", "border-box")?;
-            option.set_style_property("margin", "0")?;
-            option.set_style_property("overflow", "clip")?;
-            option.set_style_property("height", &format!("{extent}px"))?;
-            self.track.append_child(option)?;
+            option.set_attribute("style", &format!("{BLOCK};height:{extent}px"))?;
+            if reorder {
+                self.track.append_child(option)?;
+                mounted.push(Rc::downgrade(option));
+            }
             if selected {
                 active = id;
             }
         }
-        self.track.append_child(&self.after)?;
-        self.root.set_attribute("aria-activedescendant", &active)
+        if reorder {
+            self.track.append_child(&self.after)?;
+        }
+        self.root.set_attribute("aria-activedescendant", &active)?;
+        self.mounted = Some(mounted);
+        Ok(())
     }
 
     /// Consume unmodified navigation events, preserving fractional wheel

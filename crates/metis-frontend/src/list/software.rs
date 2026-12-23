@@ -5,14 +5,16 @@ use metis_platform::{Framebuffer, Rect};
 
 impl<K: Ord + Clone, B> Frame<'_, K, B> {
     /// Paint at the framebuffer origin, one logical pixel per pixel. Each
-    /// callback is clipped to its row, this viewport and any enclosing damage.
+    /// raster operation is clipped to its row, viewport and enclosing damage.
+    /// Callbacks must keep the surface in place and avoid whole-buffer writes
+    /// via [`Framebuffer::pixels_mut`].
     /// Paint the background separately to erase vacated space.
     ///
     /// # Errors
     /// Rejects a viewport taller than the framebuffer before drawing.
     ///
     /// # Panics
-    /// Only if a framebuffer or measured row exceeds its construction bounds.
+    /// If `draw` panics or an internal coordinate exceeds its construction bounds.
     pub fn paint(
         &self,
         fb: &mut Framebuffer,

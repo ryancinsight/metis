@@ -13,11 +13,12 @@ PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <title>Métis • Results</title>
 <style>
 body {font: 16px/24px system-ui; color:#18354b; margin:32px; max-width:32rem}
-h1 {font-size:24px; font-weight:600}
+h1 {font-size:24px; font-weight:600; margin:0 0 16px}
 #results:focus {outline:2px solid #246b90; outline-offset:4px}
-[role=option] {padding-left:16px; background:#e6f0f9; border-bottom:4px solid white}
-[role=option][aria-selected=true] {background:#b6d8ff; font-weight:600}
-[role=option][data-last=true] {border-bottom:0}
+[role=option] {padding-block:20px; min-height:44px}
+[role=option] > div {padding-left:16px; height:calc(100% - 4px); overflow:clip; background:#e6f0f9}
+[role=option][aria-selected=true] > div {background:#b6d8ff; font-weight:600}
+[role=option][data-last=true] > div {height:100%}
 </style><h1 id="title"></h1><div id="results"></div>
 <script type="module">
 import init, {Example} from "./keyed_list.js";
@@ -42,6 +43,8 @@ def build() -> None:
 OBSERVE = """
 const [action, delta, mode, ctrl] = arguments;
 const list = document.querySelector("#results");
+const changes = new MutationObserver(() => {});
+changes.observe(list.firstElementChild, {childList:true});
 let consumed = false;
 if (action === "wheel" || action[0] === action[0].toUpperCase()) {
     const common = {bubbles:true, cancelable:true, ctrlKey:ctrl};
@@ -49,10 +52,6 @@ if (action === "wheel" || action[0] === action[0].toUpperCase()) {
         ? new WheelEvent("wheel", {...common, deltaY:delta, deltaMode:mode})
         : new KeyboardEvent("keydown", {...common, key:action});
     consumed = !list.dispatchEvent(event);
-} else if (action === "limits") {
-    const original = list.innerHTML;
-    if (!window.example.rejects_oversize() || original !== list.innerHTML)
-        throw new Error("oversize frame changed the list");
 } else if (action !== "initial") window.example.edit(action);
 const track = list.firstElementChild;
 const bounds = list.getBoundingClientRect();
@@ -69,6 +68,10 @@ const rows = Array.from(track.querySelectorAll("[role=option]"), node => {
 });
 for (const [key,node] of window.previous)
     if (!current.has(key) && node.isConnected) throw new Error("retained offscreen option");
+const unchanged = [...current.keys()].join() === [...window.previous.keys()].join();
+const records = changes.takeRecords();
+changes.disconnect();
+if (unchanged && records.length) throw new Error("reconnected unchanged options at " + action);
 window.previous = current;
 const d = list.dataset;
 return [rows, bounds.height, +d.offset, track.firstElementChild.getBoundingClientRect().height,
@@ -129,6 +132,25 @@ class Journey:
             raise BrowserRuntimeError(f"{action} mismatch: expected {expected}, observed {actual}")
 
 
+def check_limits(client: WebDriverClient) -> None:
+    result = client.execute("""
+        const root = document.querySelector("#results");
+        const maximum = 2 ** 23;
+        const old = root.outerHTML;
+        const denied = !example.boundary(true, 500) && root.outerHTML === old
+            && !example.boundary(false, maximum + 1) && root.outerHTML === old;
+        const accepted = example.boundary(false, 500);
+        const option = root.querySelector("[role=option]");
+        const top = root.getBoundingClientRect().top;
+        const bottom = option.getBoundingClientRect().bottom;
+        const last = [option.id, bottom - top, root.querySelectorAll("[role=option]").length];
+        return [denied, accepted, last, example.boundary(false, maximum),
+                root.getBoundingClientRect().height];
+    """)
+    if result != [True, True, ["limit-127", 500, 1], True, 2 ** 23]:
+        raise BrowserRuntimeError(f"CSS coordinate boundary mismatch: {result}")
+
+
 def verify(client: WebDriverClient, origin: str, capture: Path | None) -> None:
     small = Journey(client, origin, 10_000)
     small.check("wheel", 532_800, 532_800)
@@ -141,7 +163,11 @@ def verify(client: WebDriverClient, origin: str, capture: Path | None) -> None:
     small.check("wheel", 532_777, -1, 1)
     small.check("wheel", 533_277, 1, 2)
     small.check("wheel", 533_277, -500, ctrl=True)
-    small.check("limits", 533_277)
+    small.selected = 8999
+    small.check("ArrowUp", 532_724)
+    small.selected = 9000
+    small.check("ArrowDown", 532_724)
+    check_limits(client)
     large = Journey(client, origin, 20_000)
     large.check("jump", 1_065_600)
     large.check("wheel", 1_065_613, 13)

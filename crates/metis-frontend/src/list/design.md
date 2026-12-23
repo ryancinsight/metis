@@ -30,6 +30,13 @@ including subscriptions, before any subsequent remount. Stage new bindings
 before committing them. On failure discard staged bindings and report the
 failure so the host can retry. No full-list recovery or silent partial frame.
 
+The DOM host validates CSS dimensions and distinct IDs before presentation.
+It owns the option boxes. At unit zoom reserve one bit of the 24-bit
+single-precision integer range for combined coordinates. Refuse larger
+projections before DOM writes. Check the order of weak element references
+to keep retained nodes connected during scrolling. Key equality alone
+would miss removal and remount between presentations.
+
 Exercise identical input and mutation sequences on software pixels and DOM
 nodes. Compare with an independent linear layout, count builds, key scans and
 subscriptions, and check retained identity, removal and empty bounds. Include
