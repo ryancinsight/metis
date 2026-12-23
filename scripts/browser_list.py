@@ -52,6 +52,8 @@ if (action === "wheel" || action[0] === action[0].toUpperCase()) {
         ? new WheelEvent("wheel", {...common, deltaY:delta, deltaMode:mode})
         : new KeyboardEvent("keydown", {...common, key:action});
     consumed = !list.dispatchEvent(event);
+} else if (action === "margin") {
+    list.querySelector("[role=option] > div").style.marginTop = "16px";
 } else if (action !== "initial") window.example.edit(action);
 const track = list.firstElementChild;
 const bounds = list.getBoundingClientRect();
@@ -153,6 +155,7 @@ def check_limits(client: WebDriverClient) -> None:
 
 def verify(client: WebDriverClient, origin: str, capture: Path | None) -> None:
     small = Journey(client, origin, 10_000)
+    small.check("margin", 0)
     small.check("wheel", 532_800, 532_800)
     small.selected = 9000
     small.check("ArrowDown", 532_800)

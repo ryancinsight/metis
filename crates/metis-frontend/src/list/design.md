@@ -33,9 +33,11 @@ failure so the host can retry. No full-list recovery or silent partial frame.
 The DOM host validates CSS dimensions and distinct IDs before presentation.
 It owns the option boxes. At unit zoom reserve one bit of the 24-bit
 single-precision integer range for combined coordinates. Refuse larger
-projections before DOM writes. Check the order of weak element references
-to keep retained nodes connected during scrolling. Key equality alone
-would miss removal and remount between presentations.
+projections before DOM writes. Compare weak element references in order.
+Keep nodes connected while the entire sequence is unchanged. On changes,
+reconnect surviving nodes in order. IDs alone would miss a remount between
+presentations. Give each option a formatting context so a child margin
+cannot move its wrapper or the following rows.
 
 Exercise identical input and mutation sequences on software pixels and DOM
 nodes. Compare with an independent linear layout, count builds, key scans and

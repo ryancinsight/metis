@@ -10,7 +10,8 @@ use std::{
 
 // Reserve the wrapper box for measured geometry. Border-box alone can
 // still expand when padding and borders exceed the requested height.
-const BLOCK: &str = "display:block;position:static;float:none;clear:none;box-sizing:border-box;margin:0;padding:0;border:0;min-height:0;max-height:none;overflow:clip";
+// The formatting context contains child margins even with overflow:clip.
+const BLOCK: &str = "display:flow-root;position:static;float:none;clear:none;box-sizing:border-box;margin:0;padding:0;border:0;min-height:0;max-height:none;overflow:clip";
 
 /// Conservative CSS coordinate budget at unit zoom. Single-precision
 /// coordinates retain integer pixels through 2^24 and this reserves one
