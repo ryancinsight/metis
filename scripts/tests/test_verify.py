@@ -70,6 +70,15 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
         self.assertIn(("metis-web", "unicode-segmentation"), boundaries)
         self.assertNotIn(("metis-core", "unicode-segmentation"), boundaries)
 
+    def test_platform_clip_tracing_is_dev_only(self):
+        admits = self.verify["workspace"].registry_boundary
+        crates_io = "registry+https://github.com/rust-lang/crates.io-index"
+        for dep in ("tracing", "tracing-subscriber"):
+            self.assertTrue(admits("metis-platform", dep, crates_io, "dev"))
+            for kind in (None, "build"):
+                self.assertFalse(admits("metis-platform", dep, crates_io, kind))
+            self.assertFalse(admits("metis-platform", dep, "registry+https://example.invalid", "dev"))
+
     def test_published_eunomia_is_admitted_only_for_the_layout_owners(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"
