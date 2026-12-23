@@ -3,8 +3,8 @@
 ## [0.7.0] - Unreleased
 ### Breaking
 - [major] `metis_platform::Color` is now Iris's shared 8-bit color, `iris::color::Rgba8` (iris-viz 0.2.6), so Metis pixels and other Atlas raster hosts share one type and Iris's byte laws (source-over, premultiplication, the packed `0xAARRGGBB` word, hex parsing). Constructors, `BLACK`/`WHITE`/`TRANSPARENT`, `from_hex`, `is_opaque` and `Display` are unchanged; the theme constants `Color::RED`, `GREEN`, `BLUE`, `GRAY`, `LIGHT_GRAY` and `DARK_BLUE` move to `metis_platform::palette` (re-exported as `metis_ui_lang::palette`). Pixel output is unchanged.
-
 ### Added
+- [patch] [Timed frame tests](crates/metis-frontend/tests/timed_frame.rs) compare the settled semantic tree, focus, damage, next tick and visible pixels throughout the badge transition ([#709](https://github.com/ryancinsight/metis/issues/709)).
 - [minor] The [keyed viewport](docs/manual/keyed-list.md) retains visible rows and selection through scroll, resize, remeasurement and reorder in software and the DOM ([#708](https://github.com/ryancinsight/metis/issues/708)).
 - [patch] [Incremental repaint tests](docs/VERIFICATION.md#incremental-repaint-comparison) compare every pixel and RGBA transfer against fresh layout and independent compositing, including layer removal and changes in stacking order ([#715](https://github.com/ryancinsight/metis/issues/715)).
 - [patch] [Synthetic frame diagnostics](docs/VERIFICATION.md#synthetic-frame-diagnostics) attribute layout work, command copies, RGBA transfers and dirty pixels by cause. Frontend tests report bounded pixel contributors and flag unsupported effects and truncation ([#716](https://github.com/ryancinsight/metis/issues/716)).

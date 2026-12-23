@@ -58,9 +58,10 @@ at the paint boundary. `FrontendApp` samples against the clock the host supplies
 over repaint. `next_tick` reports a 16 ms cadence while a run is live and `None`
 when the surface is idle, so a still document is never woken. A host with no
 clock, or `MotionPreference::Reduced`, paints the target in one frame; an
-interruption restarts from the value currently shown; and a relayout that
-renumbers elements does not lose a run, because runs are keyed on the authored
-`id`. The [animated status color](applications.md#animated-status-color) figure
+interruption samples the previous curve at the event time, even if the last
+paint came earlier. A relayout retains runs by authored `id`. The
+[clock test](../../crates/metis-frontend/tests/timed_frame.rs) checks the tree
+and pixels at the same step. The [animated status color](applications.md#animated-status-color) figure
 is a recorded mid-run frame.
 
 The browser host is unaffected: the page owns its stylesheet, so CSS

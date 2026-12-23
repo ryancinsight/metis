@@ -103,32 +103,66 @@ fn a_sample_between_the_endpoints_moves_without_reaching_either() {
 
 #[test]
 fn an_interruption_starts_from_the_sampled_value() {
-    let painted = layout("#ffffff");
-    let mut mid = layout("#000000");
-    let mut transitions = Transitions::default();
-    transitions.observe(
-        &mid,
-        Some(&painted),
-        MotionPreference::Full,
-        Some(Duration::ZERO),
-    );
-    transitions.apply(&mut mid, Some(Duration::from_millis(75)));
-    let sampled = badge_color(&mid).expect("sampled badge");
+    use tracing::info_span;
+    let _trace = super::diagnostics::tracing_guard();
+    let _case = info_span!("linear_retarget").entered();
+    let (mut transitions, mut shown, mut next) = info_span!("arrange").in_scope(|| {
+        let source = layout("#ffffff");
+        let mut shown = layout("#000000");
+        let mut transitions = Transitions::default();
+        transitions.observe(
+            &shown,
+            Some(&source),
+            MotionPreference::Full,
+            Some(Duration::ZERO),
+        );
+        transitions.apply(&mut shown, Some(Duration::from_millis(30)));
+        assert_eq!(badge_color(&shown), Some(Color::rgb(204, 204, 204)));
+        (transitions, shown, layout("#ff0000"))
+    });
 
-    // The style paints another target while the run is still moving.
-    let mut retargeted = layout("#ff0000");
-    transitions.observe(
-        &retargeted,
-        Some(&mid),
-        MotionPreference::Full,
-        Some(Duration::from_millis(75)),
-    );
-    transitions.apply(&mut retargeted, Some(Duration::from_millis(75)));
-    assert_eq!(
-        badge_color(&retargeted),
-        Some(sampled),
-        "an interruption jumped instead of continuing from the sampled value"
-    );
+    // The previous presentation is stale at the interruption. At 75 ms
+    // white to black reaches 127.5, stored as 128. Redirection to red
+    // then passes (191.5,64,64) at its own midpoint before reaching red.
+    let now = Some(Duration::from_millis(75));
+    info_span!("act")
+        .in_scope(|| transitions.observe(&next, Some(&shown), MotionPreference::Full, now));
+    for (ms, ink, reference, running) in [
+        (75, Color::rgb(128, 128, 128), "#808080", true),
+        (150, Color::rgb(192, 64, 64), "#c04040", true),
+        (225, Color::rgb(255, 0, 0), "#ff0000", false),
+        (226, Color::rgb(255, 0, 0), "#ff0000", false),
+    ] {
+        let damage = info_span!("act", ms)
+            .in_scope(|| transitions.apply(&mut next, Some(Duration::from_millis(ms))));
+        info_span!("assert", ms).in_scope(|| {
+            if ms == 75 {
+                // Also compare with a sampled presentation at this timestamp.
+                let mut original = Transitions::default();
+                let black = layout("#000000");
+                original.observe(
+                    &black,
+                    Some(&layout("#ffffff")),
+                    MotionPreference::Full,
+                    Some(Duration::ZERO),
+                );
+                original.apply(&mut shown, now);
+                assert_eq!(badge_color(&next), badge_color(&shown));
+            }
+            assert_eq!(badge_color(&next), Some(ink));
+            assert_eq!(transitions.next_tick(), running.then_some(TICK_INTERVAL));
+            assert_eq!(damage == Damage::Unchanged, ms == 226);
+            let render = |list: &DisplayList| {
+                let mut frame =
+                    metis_platform::Framebuffer::new(400, 200).expect("transition surface");
+                list.render_to(&mut frame);
+                frame
+            };
+            let actual = render(&next);
+            let expected = render(&layout(reference));
+            assert!(actual.pixels() == expected.pixels(), "retarget at {ms} ms");
+        });
+    }
 }
 
 #[test]

@@ -103,8 +103,6 @@ contract; paint-boundary sampling keeps ADR 0051 the sole authority on repaint.
 
 ## Verification
 
-Each oracle is a committed test; the test name is the citation.
-
 - `samples_pin_both_endpoints`, `samples_match_the_declared_curve`: for each
   easing `t = 0` is the source and `t = 1` the target, exactly, and ten sampled
   fractions match a hand-computed table within one channel step. The browser's
@@ -125,8 +123,8 @@ Each oracle is a committed test; the test name is the citation.
 - `reduced_motion_applies_the_target_in_one_frame`,
   `a_host_without_a_clock_paints_the_target`: policy and no-clock fallback both
   paint the declared target in one frame.
-- `interruption_starts_from_the_sampled_value`: a second transition at t = 0.5 of
-  the first starts at the first's sampled color.
+- `an_interruption_starts_from_the_sampled_value` checks mid-run retargeting
+  between ticks. [Timed frames](../../crates/metis-frontend/tests/timed_frame.rs) pair the tree and pixels.
 - `capture_transition`: the 75 ms frame of a declared 150 ms run is compared
   pixel for pixel, with endpoints, interior samples and monotonicity asserted.
 
