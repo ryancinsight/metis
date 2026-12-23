@@ -286,6 +286,7 @@ for that contract.
 - [x] [patch] **0.7.0** · Repeat [AppKit Japanese composition on a fresh desktop](../../scripts/native_input/design.md#probe-observations) after an independent NSTextView reports marked Hiragana.
 - [ ] [patch] **0.7.0** · Run the [signed-in Windows capture](../manual/native.md#exercise-the-installed-windows-ime). Require two unchanged committed values during preview, one exact Japanese commit and frame restoration on cancellation.
 - [x] [patch] **0.7.0** · Keep external message loops isolated while the standalone form opts into [thread dispatch](../../scripts/native_input/design.md#probe-observations).
+- [x] [patch] **0.7.0** · Verify the [WebView2 pair](../../crates/metis-webview-page/README.md#build) from an empty target directory and check that lockfile, generator and artifact changes select browser CI.
 - [x] [minor] **0.7.0** · Edit weight, concentration and dose in the [native demo](../../crates/metis-app/README.md#drive-the-native-form) and verify partial drafts, correction, repeat submission and the [semantic capture](../manual/images/native-semantic.json).
 
 - [x] [minor] **0.7.0** · Verify [keyed mounts](../adr/0065-keyed-component-ownership.md) and superseded browser calculations in [#703](https://github.com/ryancinsight/metis/issues/703) and [#718](https://github.com/ryancinsight/metis/issues/718).

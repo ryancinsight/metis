@@ -97,15 +97,18 @@ jobs:
           # The fuzz campaign runs for a pull request only when the harness,
           # its seeds or its lock changed; the weekly run covers parser changes.
           has_fuzz_changes = any(path.startswith(b"fuzz/") for path in paths)
-          # Select the existing cross-engine matrix for direct browser host,
-          # fixture, harness and workflow changes. Documentation remains cheap.
+          # WebView2 embeds a matched loader and module. A lock or compiler
+          # change can renumber imports without touching the page's Rust code.
           browser_prefixes = (b"crates/metis-web/", b"crates/metis-starter/",
+                              b"crates/metis-app/src/frontend/webview/generated/",
                               b"crates/metis-webview-page/", b"scripts/browser",
                               b"scripts/tests/test_browser")
+          browser_inputs = {b".github/workflows/ci.yml", b"scripts/webview_page.py",
+                            b"scripts/cargo_overlay.py", b"Cargo.lock", b"Cargo.toml",
+                            b"rust-toolchain.toml"}
           has_browser_changes = any(
               not cannot_affect_build(path)
-              and (path.startswith(browser_prefixes)
-                   or path == b".github/workflows/ci.yml")
+              and (path.startswith(browser_prefixes) or path in browser_inputs)
               for path in paths
           )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
@@ -383,6 +386,8 @@ jobs:
         with:
           tool: wasm-bindgen@0.2.129
           checksum: true
+      - name: Verify the embedded WebView2 loader and WASM against the lockfile
+        run: python scripts/webview_page.py check
       - name: Build browser assets
         shell: bash
         run: |

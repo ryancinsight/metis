@@ -944,7 +944,7 @@ or HTTP application from explicit page metadata; an unmarked import performs no
 application work. The
 stored 37,607-byte `frontend/webview/generated/page.js` is generated
 wasm-bindgen interoperability plus generator-owned initialization, not authored
-application logic. Test-only script snippets remain outside this inventory.
+application logic. At `7f9659ab` the locked generator produced different closure indices despite an identical JS length. Regeneration changed the module from 254,123 to 244,811 bytes. A fresh target reproduced both [packaged files](crates/metis-webview-page/README.md#build).
 
 Both packaged Windows pages contain no inline script body or event handler and
 load only generated `page.js`; `frontend/webview/assets.rs` embeds their HTML,

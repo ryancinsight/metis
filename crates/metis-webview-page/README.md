@@ -18,6 +18,12 @@ python scripts/webview_page.py build
 python scripts/webview_page.py check
 ```
 
+Commit both generated files together. Changes to the dependency lock,
+toolchain or build flags can renumber the functions referenced by the
+loader even when the page source and loader length stay the same. The
+[browser asset job](../../.github/workflows/ci.yml) checks both files
+byte for byte. The Windows job separately exercises the packaged form.
+
 The Windows host maps the package at `https://metis.invalid/`. The generated
 loader requests `page_bg.wasm` from that package. The native target exposes
 the presentation logic tests and has no runtime browser dependency.

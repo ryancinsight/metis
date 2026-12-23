@@ -47,6 +47,7 @@
 - [x] [patch] Confirm marked Hiragana and cancellation on a [fresh Mac](scripts/native_input/design.md#probe-observations).
 - [ ] [patch] Verify Japanese input on a [configured Windows desktop](scripts/native_input/design.md#windows-input-qualification) after sign-in. Server returned Latin keys in both edits. Windows 11 language setup timed out.
 - [x] [patch] Allow the standalone Windows form to [service input windows](scripts/native_input/design.md#probe-observations) on its UI thread.
+- [x] [patch] Keep the [packaged WebView2 page](crates/metis-webview-page/README.md#build) synchronized with the pinned dependencies and check the loader and module as a pair.
 - [x] [minor] Match the four WebView2 theme choices and decimal unit steps through keyboard, pointer and AX in the [native form](docs/manual/native.md#run-the-visible-form). Keep installed IME and screen reader qualification [separate](scripts/native_input/design.md#installed-desktop-checks).
 - [x] [minor] Edit all three [native demo numbers](crates/metis-app/README.md#drive-the-native-form) through the existing software form. Preserve drafts across focus changes and submit a complete capture through the backend.
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
