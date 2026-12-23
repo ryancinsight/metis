@@ -354,3 +354,13 @@ starts at block 2462394 and occupies 57264757 bytes on the same medium.
 Check the text input service and the monitor for the current desktop.
 The disposable job cannot sign out and back in during execution. Only an
 observed composition in the live application can qualify that session.
+
+On [Server 2025](https://github.com/ryancinsight/metis/actions/runs/51305000717/job/158489342952)
+both packages installed without requesting a restart. The monitor was
+in session 2 with the application. The system text box and Métis both
+received ten literal Latin letters in Hiragana mode. Do not credit
+preedit, commit or cancellation on the basis of the reported mode.
+Run the same comparison on [Windows 11 Arm](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+with the client's [language installer](https://learn.microsoft.com/en-us/powershell/module/languagepackmanagement/install-language).
+Keep both results visible. A client installation failure still permits
+observing the current desktop, while leaving the failed step in the job.

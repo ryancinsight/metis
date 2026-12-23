@@ -224,6 +224,44 @@ jobs:
         timeout-minutes: 2
         run: xvfb-run -a dbus-run-session -- timeout 80 bash scripts/native_input/wayland.sh reader target/debug/examples/native_form
 
+  client-ime:
+    name: Japanese IME on Windows 11
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+      - name: Build the browser-free Windows client
+        run: |
+          rustc -vV
+          cargo build --locked -p metis-app --no-default-features
+      - name: Install the client language components
+        shell: powershell
+        timeout-minutes: 9
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable desktop required' }
+          $name = 'Language.Basic~~~ja-JP~0.0.1.0'
+          $capability = Get-WindowsCapability -Online -Name $name
+          if ($capability.State -ne 'Installed') {
+              Install-Language -Language ja-JP -ErrorAction Stop
+          }
+          $capability = Get-WindowsCapability -Online -Name $name
+          $capability | Format-Table Name,State
+          if ($capability.State -ne 'Installed') { throw 'Missing Japanese Basic Typing' }
+      - name: Verify committed text, previews and cancellation on the client desktop
+        if: "!cancelled() && hashFiles('target/debug/metis-app.exe') != ''"
+        shell: powershell
+        timeout-minutes: 2
+        run: ./scripts/native_input/windows/ime.ps1
+
   webview:
     name: Windows WebView2 form
     runs-on: windows-latest

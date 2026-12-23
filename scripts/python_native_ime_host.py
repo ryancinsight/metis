@@ -202,15 +202,19 @@ def wait_for_ime(handle: int) -> dict[str, Any]:
         time.sleep(0.05)
 
 
+def _ime_layout(layout: int) -> bool:
+    imm32 = ctypes.WinDLL("imm32", use_last_error=True)
+    imm32.ImmIsIME.argtypes = [ctypes.c_void_p]
+    imm32.ImmIsIME.restype = ctypes.c_int
+    return bool(imm32.ImmIsIME(layout))
+
+
 def _loaded_layout(language: int) -> int | None:
     # The bare Japanese keyboard shares a language ID with the installed
     # Japanese IME. Preserve the full input locale identifier of the IME.
     user32 = ctypes.WinDLL("user32", use_last_error=True)
-    imm32 = ctypes.WinDLL("imm32", use_last_error=True)
     user32.GetKeyboardLayoutList.argtypes = [ctypes.c_int, ctypes.POINTER(ctypes.c_void_p)]
     user32.GetKeyboardLayoutList.restype = ctypes.c_int
-    imm32.ImmIsIME.argtypes = [ctypes.c_void_p]
-    imm32.ImmIsIME.restype = ctypes.c_int
     count = user32.GetKeyboardLayoutList(0, None)
     if count <= 0:
         raise ctypes.WinError(ctypes.get_last_error())
@@ -219,7 +223,7 @@ def _loaded_layout(language: int) -> int | None:
     if copied <= 0:
         raise ctypes.WinError(ctypes.get_last_error())
     candidates = [hkl for hkl in layouts[:copied] if hkl and hkl & 0xFFFF == language]
-    return next((hkl for hkl in candidates if imm32.ImmIsIME(hkl)),
+    return next((hkl for hkl in candidates if _ime_layout(hkl)),
                 candidates[0] if candidates else None)
 
 
@@ -258,6 +262,7 @@ def activate_layout(handle: int, klid: str) -> dict[str, Any]:
         time.sleep(0.05)
     return {
         "klid": klid,
+        "ime_layout": _ime_layout(active_layout),
         "hkl": f"0x{int(layout):016x}",
         "previous_hkl": f"0x{previous_layout:016x}",
         "active_hkl": f"0x{active_layout:016x}",
