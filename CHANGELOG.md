@@ -14,6 +14,11 @@
   so a fresh registry lock cannot select the old provider.
 - [patch] Validate portable input arguments before selecting a desktop.
 
+### Changed
+
+- [patch] Compare each reviewed source lock and use the published
+  archive lock in the named API release gate ([#750](https://github.com/ryancinsight/metis/issues/750)).
+
 ## [0.5.0] - 2026-11-20
 
 ### Breaking

@@ -380,6 +380,19 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
         cls.workflow = SCRIPTS.parent / ".github" / "workflows" / "rust-release.yml"
         cls.source = cls.workflow.read_text(encoding="utf-8")
 
+    def test_api_checks_use_each_revision_lock_and_pin_the_same_tooling(self):
+        for workflow in ("ci.yml", "rust-release.yml"):
+            with self.subTest(workflow=workflow):
+                source = self.workflow.with_name(workflow).read_text(encoding="utf-8")
+                job = source.split("\n  semver:\n", 1)[1].split("\n\n", 1)[0]
+                tool = re.search(r"semver-gate\.yml@([a-f0-9]{40})$", job, re.M)
+                self.assertIsNotNone(tool)
+                self.assertIn(f"atlas-ref: {tool.group(1)}", job)
+                self.assertIn('rust-toolchain: "1.97.0"', job)
+                if workflow == "rust-release.yml":
+                    self.assertIn("baseline-source: locked-registry", job)
+                    self.assertIn("release-gate: true", job)
+
     def test_release_caller_uses_atlas_oidc_workflows(self):
         required = (
             "release:\n    types: [published]",
@@ -389,7 +402,9 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
             "package: ${{ needs.identify.outputs.package }}",
             "metis-ui|metis-backend|metis-core|metis-frontend|metis-ipc|metis-platform|metis-ui-lang|metis-app|metis-web|metis-python",
             "id-token: write",
-            "ryancinsight/atlas/.github/workflows/semver-gate.yml@50802ef4c975bdb1e668b94a700d8310f0348e9c",
+            "ryancinsight/atlas/.github/workflows/semver-gate.yml@8a47e50309b770b7e7a89c81fafc1d13039df568",
+            "atlas-ref: 8a47e50309b770b7e7a89c81fafc1d13039df568",
+            "baseline-source: locked-registry",
             "ryancinsight/atlas/.github/workflows/crates-publish.yml@848e6649c52e8226a9abf7bc336f8cbf0e39ba08",
             "ryancinsight/atlas/.github/workflows/crates-publish-pending.yml@50802ef4c975bdb1e668b94a700d8310f0348e9c",
         )

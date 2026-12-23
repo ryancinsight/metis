@@ -19,6 +19,11 @@ dependency order. No release of the development branch is implied.
 - [x] [patch] Check geometry on the published source. The inner clear
   incorrectly paints (2, 0). The [regression](crates/metis-platform/tests/nested_clip.rs)
   verifies every pixel and parent restoration in 18 cases.
+- [x] [patch] In a temporary registry, add the verified archive of the
+  provider at 2bb509c followed by core and platform from 254d6ef. Two
+  fresh consumers pass in debug and release, with platform alone and
+  with published frontend and UI language 0.5.0. Both pass the advisory
+  check. This proves package ordering locally.
 - [ ] [patch] Verify published Moirai crypto 0.12.2 and the normalized core
   archive. Confirm core 0.5.1 is retrievable before publishing platform.
 - [ ] [patch] Run the [standalone platform consumer](crates/metis-platform/examples/text.rs)
