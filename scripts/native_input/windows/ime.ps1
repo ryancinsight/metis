@@ -10,12 +10,12 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host $inventory
 $languages = $inventory | ConvertFrom-Json
 $mode = @('--unicode-only')
-if ($languages.language_tag -contains 'ja-JP') {
+if ($languages.language_tag -contains 'ja-JP' -or $languages.language_tag -contains 'ja') {
     $mode = @('--layout', 'japanese')
 } elseif ($languages.language_tag -contains 'zh-CN' -or $languages.language_tag -contains 'zh-Hans-CN') {
     $mode = @('--layout', 'chinese-simplified')
 } else {
-    Write-Host '::warning::Installed Japanese or Chinese IME unavailable. Only direct Unicode input will run.'
+    Write-Host 'No active CJK profile. Verify direct input before registering the hosted Japanese profile.'
 }
 python -S scripts/python_native_ime_capture.py @launch @mode `
   --output-dir "$folder" --manifest "$folder/trace.json" --source-revision $env:GITHUB_SHA
@@ -33,8 +33,9 @@ if ($mode[0] -eq '--unicode-only') {
     try {
         Set-WinUserLanguageList -LanguageList $trial -Force
         Get-WinUserLanguageList | Format-Table LanguageTag,InputMethodTips
+        $probe = Join-Path $folder 'cjk-probe'
         python -S scripts/python_native_ime_capture.py @launch --layout japanese `
-          --output-dir "$folder/cjk-probe" --manifest "$folder/japanese.json" --source-revision $env:GITHUB_SHA
+          --output-dir "$probe" --manifest "$probe/trace.json" --source-revision $env:GITHUB_SHA
         if ($LASTEXITCODE -ne 0) { throw 'Japanese composition was not verified on this host' }
     } finally {
         Set-WinUserLanguageList -LanguageList $original -Force

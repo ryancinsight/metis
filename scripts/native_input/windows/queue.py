@@ -8,6 +8,11 @@ INPUT_FLUSH_TIMEOUT_MILLISECONDS = 1_000
 
 
 def flush_window(handle: int) -> None:
+    request(handle, abi.WM_NULL, 0, 0)
+
+
+def request(handle: int, message: int, word: int, parameter: int) -> int:
+    """Deliver a scalar-only request and distinguish a zero result from timeout."""
     user32 = ctypes.windll.user32
     user32.SendMessageTimeoutW.argtypes = [
         ctypes.c_void_p,
@@ -22,11 +27,12 @@ def flush_window(handle: int) -> None:
     result = ctypes.c_size_t()
     if not user32.SendMessageTimeoutW(
         handle,
-        abi.WM_NULL,
-        0,
-        0,
+        message,
+        word,
+        parameter,
         abi.SMTO_ABORT_IF_HUNG | abi.SMTO_BLOCK,
         INPUT_FLUSH_TIMEOUT_MILLISECONDS,
         ctypes.byref(result),
     ):
         raise ctypes.WinError()
+    return result.value

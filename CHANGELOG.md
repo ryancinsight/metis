@@ -12,6 +12,9 @@
 - [patch] [Synthetic frame diagnostics](docs/VERIFICATION.md#synthetic-frame-diagnostics) attribute layout work, command copies, RGBA transfers and dirty pixels by cause. Frontend tests report bounded pixel contributors and flag unsupported effects and truncation ([#716](https://github.com/ryancinsight/metis/issues/716)).
 - [minor] [Keyed component ownership](docs/adr/0065-keyed-component-ownership.md) preserves state, bindings and focus across reorder. The clinical form and starter share the typed update and view contract.
 
+### Fixed
+- [patch] Expose the theme selector's default press action to assistive clients alongside expansion and collapse. Verify with an external AX client.
+
 ### Changed
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 

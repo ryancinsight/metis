@@ -282,11 +282,10 @@ fn enter_submission_accepts_plain_and_control_shortcuts() {
     );
 }
 
-#[test]
-fn native_command_menu_pointer_and_escape_follow_host_neutral_state() {
+fn command_form() -> NativeForm<MemoryTransport> {
     let (transport, _peer) = MemoryTransport::pair();
     let app = FrontendApp::new(transport, 800, 600).expect("form");
-    let mut form = NativeForm {
+    NativeForm {
         app,
         pid: 1,
         patient_id: "patient".to_owned(),
@@ -294,7 +293,12 @@ fn native_command_menu_pointer_and_escape_follow_host_neutral_state() {
         system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
-    };
+    }
+}
+
+#[test]
+fn native_command_menu_pointer_and_escape_follow_host_neutral_state() {
+    let mut form = command_form();
     let toggle = painted_rect(&form.app, "command-menu-toggle").expect("command toggle surface");
     let flow = form
         .handle_events(&[WindowEvent::PointerUp {
@@ -328,17 +332,7 @@ fn native_command_menu_pointer_and_escape_follow_host_neutral_state() {
 
 #[test]
 fn native_command_accessibility_action_applies_theme_only_when_menu_is_open() {
-    let (transport, _peer) = MemoryTransport::pair();
-    let app = FrontendApp::new(transport, 800, 600).expect("form");
-    let mut form = NativeForm {
-        app,
-        pid: 1,
-        patient_id: "patient".to_owned(),
-        focused: true,
-        system_dark: None,
-        taken_accessibility: None,
-        started: std::time::Instant::now(),
-    };
+    let mut form = command_form();
     let closed = form
         .handle_events(&[WindowEvent::AccessibilityAction {
             request: AccessibilityActionRequest {
@@ -370,17 +364,7 @@ fn native_command_accessibility_action_applies_theme_only_when_menu_is_open() {
 
 #[test]
 fn native_popover_dismisses_without_clicking_through_and_tracks_theme() {
-    let (transport, _peer) = MemoryTransport::pair();
-    let app = FrontendApp::new(transport, 800, 600).expect("form");
-    let mut form = NativeForm {
-        app,
-        pid: 1,
-        patient_id: "patient".to_owned(),
-        focused: true,
-        system_dark: None,
-        taken_accessibility: None,
-        started: std::time::Instant::now(),
-    };
+    let mut form = command_form();
     let submit = painted_rect(&form.app, "btn-calc").expect("submit surface");
     form.app.toggle_command_menu().expect("open menu");
     assert_eq!(

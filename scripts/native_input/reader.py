@@ -79,8 +79,12 @@ def linux_input(process):
         ], text=True, timeout=10).splitlines()[0]
         subprocess.run(["xdotool", "windowactivate", "--sync", handle], check=True, timeout=5)
 
+    focus_command = ["xdotool", "getwindowfocus"]
+    if "METIS_NESTED_WINDOW" in os.environ:
+        focus_command.append("-f")
+
     def send(key, expected):
-        current = subprocess.check_output(["xdotool", "getwindowfocus"], text=True, timeout=2)
+        current = subprocess.check_output(focus_command, text=True, timeout=2)
         if current.strip() != handle:
             raise RuntimeError("Lost focus on the private display")
         subprocess.run(["xdotool", "key", key], check=True, timeout=3)

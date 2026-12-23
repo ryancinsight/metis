@@ -29,6 +29,7 @@ from python_native_ime_host import (
     installed_input_methods,
     send_physical_keys,
     value_record,
+    wait_for_ime,
 )
 
 
@@ -137,12 +138,12 @@ def _capture_ime_journey(
         ime_before = ime_state(bounds.handle)
         send_physical_keys((VK_IME_ON,))
         queue.flush_window(bounds.handle)
-        ime_after_on = ime_state(bounds.handle)
+        ime_after_on = wait_for_ime(bounds.handle)
         toggle = ("VK_IME_ON",)
         if not ime_after_on["open"]:
             send_physical_keys((VK_KANJI,))
             queue.flush_window(bounds.handle)
-            ime_after_on = ime_state(bounds.handle)
+            ime_after_on = wait_for_ime(bounds.handle)
             toggle = ("VK_IME_ON", "VK_KANJI")
         if not ime_after_on["context"] or not ime_after_on["open"]:
             raise RuntimeError(

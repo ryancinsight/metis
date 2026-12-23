@@ -8,6 +8,7 @@ import hashlib
 import json
 import pathlib
 import subprocess
+import time
 from typing import Any
 
 from native_capture.images import files
@@ -23,6 +24,11 @@ KLF_NOTELLSHELL = 0x00000080
 VK_ESCAPE = 0x1B
 VK_IME_ON = 0x16
 VK_KANJI = 0x19
+WM_INPUTLANGCHANGEREQUEST = 0x0050
+WM_IME_CONTROL = 0x0283
+IMC_GETCONVERSIONMODE = 0x0001
+IMC_GETSENTENCEMODE = 0x0003
+IMC_GETOPENSTATUS = 0x0005
 VK_MENU = 0x12
 VK_RETURN = 0x0D
 VK_SPACE = 0x20
@@ -171,76 +177,63 @@ $list | ConvertTo-Json -Compress -Depth 3
 
 
 def ime_state(handle: int) -> dict[str, Any]:
+    # A helper process cannot borrow another process's HIMC. Query
+    # the target thread's default IME window using scalar messages.
     imm32 = ctypes.WinDLL("imm32", use_last_error=True)
-    imm32.ImmGetContext.argtypes = [ctypes.c_void_p]
-    imm32.ImmGetContext.restype = ctypes.c_void_p
-    imm32.ImmGetOpenStatus.argtypes = [ctypes.c_void_p]
-    imm32.ImmGetOpenStatus.restype = ctypes.c_bool
-    imm32.ImmGetConversionStatus.argtypes = [
-        ctypes.c_void_p,
-        ctypes.POINTER(ctypes.c_uint32),
-        ctypes.POINTER(ctypes.c_uint32),
-    ]
-    imm32.ImmGetConversionStatus.restype = ctypes.c_bool
-    imm32.ImmReleaseContext.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
-    imm32.ImmReleaseContext.restype = ctypes.c_bool
-    context = imm32.ImmGetContext(handle)
-    if not context:
+    imm32.ImmGetDefaultIMEWnd.argtypes = [ctypes.c_void_p]
+    imm32.ImmGetDefaultIMEWnd.restype = ctypes.c_void_p
+    target = imm32.ImmGetDefaultIMEWnd(handle)
+    if not target:
         return {"context": False, "open": False, "conversion": None, "sentence": None}
-    try:
-        conversion = ctypes.c_uint32()
-        sentence = ctypes.c_uint32()
-        has_conversion = bool(
-            imm32.ImmGetConversionStatus(context, ctypes.byref(conversion), ctypes.byref(sentence))
-        )
-        return {
-            "context": True,
-            "open": bool(imm32.ImmGetOpenStatus(context)),
-            "conversion": conversion.value if has_conversion else None,
-            "sentence": sentence.value if has_conversion else None,
-        }
-    finally:
-        if not imm32.ImmReleaseContext(handle, context):
-            raise ctypes.WinError()
+    return {
+        "context": True,
+        "open": bool(queue.request(target, WM_IME_CONTROL, IMC_GETOPENSTATUS, 0)),
+        "conversion": queue.request(target, WM_IME_CONTROL, IMC_GETCONVERSIONMODE, 0),
+        "sentence": queue.request(target, WM_IME_CONTROL, IMC_GETSENTENCEMODE, 0),
+    }
+
+
+def wait_for_ime(handle: int) -> dict[str, Any]:
+    deadline = time.monotonic() + UIA_TIMEOUT_SECONDS
+    while True:
+        state = ime_state(handle)
+        if state["open"] or time.monotonic() >= deadline:
+            return state
+        time.sleep(0.05)
 
 
 def activate_layout(handle: int, klid: str) -> dict[str, Any]:
     user32 = ctypes.windll.user32
-    kernel32 = ctypes.windll.kernel32
     user32.GetWindowThreadProcessId.argtypes = [
         ctypes.c_void_p,
         ctypes.POINTER(ctypes.c_uint32),
     ]
     user32.GetWindowThreadProcessId.restype = ctypes.c_uint32
-    user32.AttachThreadInput.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_bool]
-    user32.AttachThreadInput.restype = ctypes.c_bool
     user32.LoadKeyboardLayoutW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32]
     user32.LoadKeyboardLayoutW.restype = ctypes.c_void_p
-    user32.ActivateKeyboardLayout.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-    user32.ActivateKeyboardLayout.restype = ctypes.c_void_p
     user32.GetKeyboardLayout.argtypes = [ctypes.c_uint32]
     user32.GetKeyboardLayout.restype = ctypes.c_void_p
-    kernel32.GetCurrentThreadId.restype = ctypes.c_uint32
 
     process_id = ctypes.c_uint32()
     target_thread = user32.GetWindowThreadProcessId(handle, ctypes.byref(process_id))
     if target_thread == 0:
         raise ctypes.WinError()
-    current_thread = kernel32.GetCurrentThreadId()
     previous_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
-    attached = current_thread != target_thread
-    if attached and not user32.AttachThreadInput(current_thread, target_thread, True):
+    layout = user32.LoadKeyboardLayoutW(klid, KLF_ACTIVATE | KLF_NOTELLSHELL)
+    if not layout:
         raise ctypes.WinError()
-    try:
-        layout = user32.LoadKeyboardLayoutW(klid, KLF_ACTIVATE | KLF_NOTELLSHELL)
-        if not layout:
-            raise ctypes.WinError()
-        if not user32.ActivateKeyboardLayout(layout, 0):
-            raise ctypes.WinError()
+    # ActivateKeyboardLayout affects only its calling thread. The form
+    # must accept the language change on its own message pump.
+    queue.request(handle, WM_INPUTLANGCHANGEREQUEST, 0, layout)
+    deadline = time.monotonic() + UIA_TIMEOUT_SECONDS
+    language = int(klid, 16) & 0xFFFF
+    while True:
         active_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
-    finally:
-        if attached and not user32.AttachThreadInput(current_thread, target_thread, False):
-            raise ctypes.WinError()
+        if active_layout & 0xFFFF == language:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"requested {klid}, observed keyboard layout {active_layout:#x}")
+        time.sleep(0.05)
     return {
         "klid": klid,
         "hkl": f"0x{int(layout):016x}",

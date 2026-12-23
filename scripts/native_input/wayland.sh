@@ -8,6 +8,15 @@ export XDG_RUNTIME_DIR=$runtime XDG_CONFIG_HOME=$runtime/config XDG_CACHE_HOME=$
 export GSETTINGS_BACKEND=memory
 mkdir -p "$XDG_CONFIG_HOME/fcitx5"
 printf 'xwayland disable\ndefault_border none\n' >"$runtime/sway.conf"
+# wlroots needs EWMH atoms before creating the X11 output. A bare
+# Xvfb has no _NET_WM_NAME or _NET_WM_PID and produces an untitled window.
+openbox >"$runtime/openbox.log" 2>&1 &
+manager=$!
+deadline=$((SECONDS+10))
+until xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id'; do
+    kill -0 "$manager" && (( SECONDS < deadline )) || { cat "$runtime/openbox.log"; exit 1; }
+    sleep .1
+done
 WLR_BACKENDS=x11 WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
     sway -c "$runtime/sway.conf" >"$runtime/sway.log" 2>&1 &
 compositor=$!
@@ -16,21 +25,24 @@ cleanup() {
     if [[ -n ${engine:-} ]]; then kill "$engine" 2>/dev/null || true; fi
     kill "$compositor" 2>/dev/null || true
     wait "$compositor" || true
+    kill "$manager" 2>/dev/null || true
+    wait "$manager" || true
     rm -rf "$runtime"
 }
 trap cleanup EXIT
 trap 'echo "Nested Wayland failed at $LINENO"; tail -12 "$runtime/sway.log"; if [[ -e $runtime/engine.log ]]; then tail -15 "$runtime/engine.log"; fi' ERR
 deadline=$((SECONDS+10))
-until compgen -G "$runtime/wayland-*" >/dev/null; do
-    kill -0 "$compositor" && (( SECONDS < deadline )) || false
+# The socket lock alone does not imply IPC readiness or a mapped output.
+# Sway is the only X11 client on this display with a toplevel window.
+until WAYLAND_DISPLAY=$(find "$runtime" -name 'wayland-*' -type s -print -quit) &&
+      SWAYSOCK=$(find "$runtime" -name 'sway-ipc*' -type s -print -quit) &&
+      [[ -S "$WAYLAND_DISPLAY" && -S "$SWAYSOCK" ]] &&
+      handle=$(xdotool getactivewindow 2>/dev/null) && [[ "$handle" -gt 0 ]]; do
+    kill -0 "$compositor" && (( SECONDS < deadline )) || { cat "$runtime/sway.log"; exit 1; }
     sleep .1
 done
-export WAYLAND_DISPLAY=$(find "$runtime" -name 'wayland-*' -type s -print -quit)
-export SWAYSOCK=$(find "$runtime" -name 'sway-ipc*' -type s -print -quit)
-test -S "$WAYLAND_DISPLAY"
-test -S "$SWAYSOCK"
-xdotool search --onlyvisible --name '.' getwindowname %@
-handle=$(xdotool search --onlyvisible --name 'wlroots|sway|X11-' | head -1)
+export WAYLAND_DISPLAY SWAYSOCK
+xdotool getwindowname "$handle"
 xdotool windowfocus --sync "$handle"
 export METIS_NESTED_WINDOW="$handle"
 if [[ "$1" == reader ]]; then
@@ -57,11 +69,8 @@ Layout=
 PROFILE
 env -u DISPLAY fcitx5 --disable=classicui,notifications -D >"$runtime/engine.log" 2>&1 &
 engine=$!
-deadline=$((SECONDS+10))
-until env -u DISPLAY fcitx5-remote -n 2>/dev/null | grep -q .; do
-    kill -0 "$engine" && (( SECONDS < deadline )) || false
-    sleep .1
-done
+gdbus wait --session --timeout 10 org.fcitx.Fcitx5
+kill -0 "$engine"
 env -u DISPLAY "$2" 4F60 --cancel >"$runtime/phases" &
 app=$!
 phase() {
@@ -73,7 +82,7 @@ phase() {
     echo "Wayland $2"
 }
 key() {
-    [[ $(xdotool getwindowfocus) == "$handle" ]]
+    [[ $(xdotool getwindowfocus -f) == "$handle" ]]
     xdotool key "$@"
 }
 phase 1 ready
@@ -84,7 +93,11 @@ def walk(n):
 assert any(n.get("pid")==int(sys.argv[1]) and n["focused"] and n["shell"]=="xdg_shell" for n in walk(json.load(sys.stdin)))' "$app"
 env -u DISPLAY fcitx5-remote -o
 env -u DISPLAY fcitx5-remote -s pinyin
-env -u DISPLAY fcitx5-remote -n | grep -x pinyin
+deadline=$((SECONDS+5))
+until env -u DISPLAY fcitx5-remote -n | grep -x pinyin; do
+    (( SECONDS < deadline )) || { tail -20 "$runtime/engine.log"; exit 1; }
+    sleep .1
+done
 key n i
 phase 2 preview
 key space

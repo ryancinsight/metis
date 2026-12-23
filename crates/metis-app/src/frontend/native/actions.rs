@@ -92,10 +92,7 @@ impl<T: IpcTransport> NativeForm<T> {
         let matches_id = |id| native_accessibility::control_identity(id) == request.target_node;
         if matches_id("theme-mode") {
             return match request.action {
-                AccessibilityAction::Open if !self.app.theme_open() => {
-                    self.activate_control("theme-mode", FocusOrigin::Keyboard)
-                }
-                AccessibilityAction::Activate => {
+                AccessibilityAction::Open | AccessibilityAction::Activate => {
                     self.activate_control("theme-mode", FocusOrigin::Keyboard)
                 }
                 _ => Ok(false),

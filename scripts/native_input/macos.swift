@@ -19,7 +19,8 @@ func find(_ app: AXUIElement, _ name: String, _ role: String) -> AXUIElement? {
     while let node = pending.popLast(), visited.count < 128 {
         guard visited.insert(CFHash(node)).inserted else { continue }
         guard let kind = attribute(node,"AXRole") as? String, kind != "AXApplication" else { continue }
-        if kind == role && ["AXTitle","AXDescription"].contains(where: {
+        let labels = role == "AXStaticText" ? ["AXValue"] : ["AXTitle", "AXDescription"]
+        if kind == role && labels.contains(where: {
             attribute(node, $0) as? String == name
         }) { return node }
         pending += attribute(node, "AXChildren") as? [AXUIElement] ?? []
@@ -86,7 +87,93 @@ func verify() throws {
     print("AppKit AX passed: discovery, focus, Unicode value, radio selection, dropdown, reset and page traversal")
 }
 
-do { try verify() }
+func verifyDemo() throws {
+  guard AXIsProcessTrusted(), CGPreflightPostEventAccess() else {
+    throw Failure("Requires an AX-authorized terminal and the metis-app executable")
+  }
+  let child = Process()
+  child.executableURL = URL(fileURLWithPath: CommandLine.arguments[2])
+  child.arguments = ["--metis-native-window", "60", "2", "0.2"]
+  let log = Pipe()
+  child.standardError = log
+  let descriptor = log.fileHandleForReading.fileDescriptor
+  let previous = fcntl(descriptor, F_GETFL)
+  guard previous >= 0, fcntl(descriptor, F_SETFL, previous | O_NONBLOCK) == 0 else {
+    throw Failure("log access")
+  }
+  try child.run()
+  defer {
+    if child.isRunning { child.terminate() }
+    child.waitUntilExit()
+  }
+  var message = ""
+  let pid: pid_t = try wait("frontend process id") {
+    var data = [UInt8](repeating: 0, count: 4096)
+    let size = read(descriptor, &data, data.count)
+    if size > 0 { message += String(decoding: data.prefix(size), as: UTF8.self) }
+    guard let start = message.range(of: "native_frontend_pid=")?.upperBound,
+      let end = message[start...].firstIndex(of: " ")
+    else { return nil }
+    return pid_t(message[start..<end])
+  }
+  let app = AXUIElementCreateApplication(pid)
+  func closeForm() {
+    // Escape first dismisses an open menu, then exits the frontend.
+    for _ in 0..<2 where child.isRunning {
+      for down in [true, false] {
+        CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down)?.postToPid(pid)
+      }
+      RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+    }
+  }
+  defer { if child.isRunning { closeForm() } }
+  func check(_ name: String, _ role: String, _ value: String) throws {
+    try wait(name + " = " + value) { () -> Void? in
+      guard let node = find(app, name, role) else { return nil }
+      return attribute(node, "AXValue") as? String == value ? () : nil
+    }
+  }
+  func press(_ name: String, _ role: String = "AXButton") throws {
+    let button = try wait(name) { find(app, name, role) }
+    guard AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else {
+      throw Failure("press " + name)
+    }
+  }
+  for (label, value) in [
+    ("Weight (kg)", "74"), ("Concentration (mg/mL)", "2.5"), ("Target dose (mcg/kg/min)", "0.5"),
+  ] {
+    let field = try wait(label) { find(app, label, "AXTextField") }
+    guard AXUIElementSetAttributeValue(field, "AXValue" as CFString, value as CFString) == .success
+    else { throw Failure("edit " + label) }
+    try check(label, "AXTextField", value)
+  }
+  try press("Increase weight")
+  try check("Weight (kg)", "AXTextField", "75")
+  try check("Theme", "AXPopUpButton", "system")
+  for (label, value) in [
+    ("High contrast", "high-contrast"), ("Light", "light"), ("Dark", "dark"),
+    ("System preference", "system"),
+  ] {
+    try press("Theme", "AXPopUpButton")
+    try press(label, "AXMenuItem")
+    try check("Theme", "AXPopUpButton", value)
+  }
+  try press("Submit calculation")
+  let rate = "Rate: 0.900 mL/hr (2.25 mg/hr)"
+  _ = try wait("rate") { find(app, rate, "AXStaticText") }
+  closeForm()
+  try wait("supervised shutdown") { child.isRunning ? nil : () }
+  guard child.terminationStatus == 0 else { throw Failure("Native form did not close cleanly") }
+  print("AppKit AX verified mutable numbers, increment, four themes and rate")
+}
+
+do {
+    if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--demo" {
+        try verifyDemo()
+    } else {
+        try verify()
+    }
+}
 catch {
     FileHandle.standardError.write(Data("\(error)\n".utf8))
     exit(1)

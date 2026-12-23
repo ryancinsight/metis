@@ -118,6 +118,8 @@ Build the browser-free examples with the pinned workspace toolchain.
 ```sh
 cargo build --locked -p metis-platform --no-default-features --features desktop --example native_form --example native_ime
 swift scripts/native_input/macos.swift "$PWD/target/debug/examples/native_form"
+cargo build --locked -p metis-app --no-default-features
+swift scripts/native_input/macos.swift --demo "$PWD/target/debug/metis-app"
 swift scripts/native_input/macos_ime.swift "$PWD/target/debug/examples/native_ime"
 ```
 
@@ -184,6 +186,15 @@ The OS input and reader checks use these separate witnesses.
   fields and a theme selector. A node count measures neither speed nor
   accessibility quality.
 
+## Numerical demo comparison
+
+On `420c7524` the driver could select a theme while an external AX press
+left the selector closed. The projection now advertises both expansion
+and the default action. The AX demo test edits all three fields, increments
+weight and selects all four themes before checking the static rate label.
+The WebView2 and native UI Automation tests both verify 75 kg, 2.5 mg/mL
+and 0.5 mcg/kg/min, hence 2.25 mg/hr and 0.900 mL/hr.
+
 ## Current hosted qualification
 
 The [matrix](../../.github/workflows/native-transport.yml) exercises the
@@ -197,6 +208,11 @@ The [VoiceOver probe](voiceover.swift) compares the AX focused label with
 a freshly copied [last phrase](https://support.apple.com/guide/voiceover/repeat-copy-or-save-the-last-spoken-phrase-vo2725/mac).
 Only the expected labels enter the log. Local Swift probes never enable a
 reader or change input sources.
+
+Windows verifies the language of the target thread and queries its
+[default IME window](https://learn.microsoft.com/en-us/windows/win32/api/imm/nf-imm-immgetdefaultimewnd)
+before physical typing. The manifest records the exact committed string
+and compares preedit and cancellation frames with the preceding capture.
 
 The native IME example requires changed preview pixels with unchanged text,
 one exact commit with the UTF-8 caret at the end, then cancellation back

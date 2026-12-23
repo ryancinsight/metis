@@ -115,6 +115,7 @@ jobs:
         timeout-minutes: 2
         run: |
           swift scripts/native_input/macos.swift "$PWD/target/debug/examples/native_form"
+          swift scripts/native_input/macos.swift --demo "$PWD/target/debug/metis-app"
           swift scripts/native_input/macos_ime.swift "$PWD/target/debug/examples/native_ime"
       - name: Exercise installed Japanese input
         if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch'

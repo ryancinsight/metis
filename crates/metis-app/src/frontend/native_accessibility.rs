@@ -112,6 +112,11 @@ fn append_node(
     node.set_checked(source.checked);
     for action in &source.actions {
         node.add_action(action_for(*action)?);
+        if *action == SemanticAction::Open {
+            // Expand/Collapse and the default press action are distinct in
+            // AccessKit. AppKit and AT-SPI use Click to enter a popup.
+            node.add_action(AccessibilityAction::Activate);
+        }
     }
 
     let mut children = Vec::new();
