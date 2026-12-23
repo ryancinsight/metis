@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Métis · Localized controls</title>
+<style>
+@font-face { font-family: Atkinson; src: url(AtkinsonHyperlegible-Regular.ttf) }
+@font-face { font-family: MPlus; src: url(mplus/MPLUS1p-Regular.ttf); unicode-range: U+05D0-05EA }
+body { background: #e7edf4; margin: 0; display: grid; justify-items: center; padding-block: 24px }
+main {
+  display: grid; gap: var(--gap); padding: var(--space); box-sizing: border-box;
+  width: min(480px,100%); background: var(--paper); border-radius: 12px;
+  box-shadow: 0 4px 24px #182d4214;
+}
+button, [role=status] {
+  font: var(--em)/20px Atkinson, MPlus, sans-serif; font-kerning: none;
+  font-variant-ligatures: none; text-align: start; white-space: normal;
+  background: var(--paper); padding: var(--space); border: var(--stroke) solid var(--edge);
+  border-radius: 6px; appearance: none; opacity: 1; -webkit-text-fill-color: currentColor;
+}
+button:enabled { cursor: pointer }
+button:focus { border-color: var(--focus); outline: none }
+button:disabled { border-style: dashed }
+[role=status]:empty { display: none }
+</style>
+<main id="gallery"></main>
+<script type="module">
+window.ready = (async () => {
+  const gallery = await import("./localized_gallery.js");
+  await gallery.default();
+  for (const [family, sample] of [["Atkinson", "A"], ["MPlus", "א"]]) {
+    const faces = await document.fonts.load("16px " + family, sample);
+    if (faces.length !== 1) throw new Error("Missing face " + family);
+  }
+  window.session = gallery.mount(new URL(location.href).searchParams.has("missing"));
+})();
+</script>
+</html>

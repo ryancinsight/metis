@@ -27,6 +27,11 @@ The `Greeting` component owns the displayed message and its mount holds the
 submit listener. Run `cargo test -p metis-starter --example ownership` from
 the workspace to exercise the same lifecycle as the clinical form.
 
+The separate [localized gallery](../../docs/VERIFICATION.md#localized-control-gallery)
+uses one Rust component for a software frame and an interactive browser panel.
+From the workspace, run `cargo test --locked -p metis-starter --example localized_gallery`
+or build the browser example with `python scripts/browser_gallery.py --build`.
+
 ## Run it
 
 Install the `metis` command and the WebAssembly prerequisites once:

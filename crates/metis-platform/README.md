@@ -214,8 +214,9 @@ Framebuffer allocation is limited to 16,777,216 pixels (64 MiB); the virtual
 surface queue holds at most 1,024 events. Pixel storage uses straight alpha;
 source-over composition includes destination opacity. Text uses the embedded
 Atkinson Hyperlegible Regular and Bold faces ([OFL 1.1](fonts/OFL.txt)).
-The matching [M PLUS 1p weight](fonts/mplus/README.md) covers 5,497 more
-code points, including the characters in 東京 and 大阪. Unmapped characters
+The matching [M PLUS 1p weight](fonts/mplus/README.md) covers 5,524 more
+code points, including the characters in 東京 and 大阪 and the 27 Hebrew
+letters U+05D0–05EA. Supply runs in visual order. Unmapped characters
 still draw the missing-glyph box. Glyphs advance by the chosen face's
 `hmtx` widths without shaping or kerning. Simple Atkinson outlines use
 signed area. Composites and M PLUS use nonzero winding with exact horizontal

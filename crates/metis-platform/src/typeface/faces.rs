@@ -2,7 +2,7 @@
 //!
 //! Atkinson Hyperlegible, designed by the Braille Institute of America for
 //! legibility and distributed under the SIL Open Font License 1.1
-//! (`fonts/OFL.txt`). M PLUS 1p supplies selected East Asian glyphs under
+//! (`fonts/OFL.txt`). M PLUS 1p supplies Hebrew letters and selected East Asian glyphs under
 //! the same license (`fonts/mplus/OFL.txt`). Parse each face on first use.
 
 use std::sync::LazyLock;
@@ -84,6 +84,7 @@ impl Cascade {
         let id = self.primary.glyph(ch);
         if id == GlyphId::NOTDEF
             && matches!(ch,
+                '\u{05d0}'..='\u{05ea}' |
                 '\u{3000}'..='\u{30ff}' | '\u{31f0}'..='\u{31ff}' |
                 '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' |
                 '\u{f900}'..='\u{faff}' | '\u{ff01}'..='\u{ffef}'

@@ -55,7 +55,7 @@ pub enum GlyphWeight {
 
 impl GlyphWeight {
     /// The primary Atkinson face for this weight. Text runs also resolve
-    /// supported East Asian characters in the matching M PLUS face.
+    /// Hebrew letters and supported East Asian characters in the matching M PLUS face.
     #[must_use]
     pub fn face(self) -> &'static Typeface<'static> {
         match self {
@@ -231,8 +231,9 @@ impl TextStyle {
 /// Fractional positions use the same advances as [`TextStyle::advance`].
 /// Simple Atkinson outlines use signed-area accumulation. Composites and
 /// M PLUS use exact horizontal overlaps on 64 midpoint rows per pixel.
-/// Supported East Asian glyphs use the matching M PLUS weight when absent
-/// from Atkinson. Remaining gaps draw the primary missing-glyph box.
+/// Hebrew letters and supported East Asian glyphs use the matching M PLUS
+/// weight when absent from Atkinson. The caller supplies visual order.
+/// Remaining gaps draw the primary missing-glyph box.
 ///
 /// # Panics
 ///

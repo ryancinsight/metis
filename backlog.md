@@ -463,6 +463,7 @@ for the unreleased native controls.
 - Scope: browser CSS, responsive capture evidence and browser manual; native renderer and IME work excluded.
 - Acceptance: inspected desktop/mobile and theme states; no horizontal overflow; 44px option targets; browser asset and capture gates pass.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-workbench-design-001).
+- [patch] [#714](https://github.com/ryancinsight/metis/issues/714) shares color and spacing tokens for a [localized panel](docs/VERIFICATION.md#localized-control-gallery) across the software and DOM hosts. Workbench-wide responsive captures and update measurements remain under 0.7.8.
 - basis: 7ddca83.
 - Increment (2026-09-24): color tokens are declared once through `light-dark()` and themes choose only the color scheme; the status line leads with a state indicator, diagnostics read as a monospace log, cards are elevated on a darker page, section headings carry an accent rule, the primary action is taller and the command menu shows each item's shortcut from `aria-keyshortcuts`. The layout manifest and 360/800/1440 captures were re-recorded in Chromium 141 through Playwright 1.56.1 with classic scrollbars; 44px option targets hold and no viewport overflows. Firefox/WebKit captures and scale-2 evidence remain open.
 
@@ -477,7 +478,7 @@ for the unreleased native controls.
 
 <a id="METIS-I18N-001"></a>
 ## METIS-I18N-001 — Localize UI strings through a message catalog [minor]
-- Status: todo; priority: feature; needs: METIS-TEXT-001
+- Status: in-progress; priority: feature; needs: METIS-TEXT-001
 - milestone: M-input.
 - Outcome: user-visible strings render in the selected locale instead of the source language they were written in.
 - Scope: message catalog + locale selection only; text shaping, bidi, and IME stay in METIS-TEXT-001. The catalog core is delivered (metis#444: `Locale`, `Catalog`, `Resolved`, `catalog!`, `format_message`, 12 tests). What remains is routing display text through it — and measurement shows the first-party Rust surface is almost entirely NOT display text: `metis-app`/`metis-frontend` literals are semantic ids (`label-patient`), ARIA roles (`menuitem`), error/log strings, and test fixtures, none of which may move (localizing an id breaks its references; logs stay source-language for diagnosability). Genuine display text originates from consumers (the RITK viewer strings), window/menu configuration supplied by callers, and HTML/JS assets — a multi-language, multi-repo surface, not a Rust-literal migration.
@@ -485,6 +486,7 @@ for the unreleased native controls.
 - basis: 98899f3
 - mechanism analysis (2026-09-30, measured): binary size does not discriminate (10 locales compile-timed cost 275 KiB against a multi-MB binary; a 28 KiB runtime parse is microseconds). Both safety and workflow favor a compile-time macro table: keys type-check (a misspelled key is a compile error, eliminating missing-translation runtime bugs as a class), lookup is zero-cost with zero startup, and no locale file crosses the trust boundary. Runtime bundles win only if locales must ship independently of releases, which the release train gates.
 - API sketch (delivered as code in metis#444, not just directive): `Locale` as validated BCP-47 newtype; `Catalog<L: LocaleSpec>` mapping `&'static str` keys to `&'static str` values; `resolve(key)` returning the source string plus a logged miss when absent; message patterns as `MessageFormat` with named (never positional) slots. No `dyn`, no heap at lookup, no I/O on the render path.
+- [patch] [#714](https://github.com/ryancinsight/metis/issues/714) uses all seven [gallery messages](crates/metis-starter/examples/localized_gallery/model.rs) on software and DOM hosts. The [checks](docs/VERIFICATION.md#localized-control-gallery) cover locale switching with an active error, missing-key diagnostics and logical names for wrapped RTL buttons. Mixed-direction layout remains in METIS-TEXT-001.
 - next: migrate the first consumer display-text call sites (RITK viewer strings via the shared-text surface, then asset strings) — NOT the first-party Rust literals surveyed, which are ids, roles, errors, and fixtures that must stay put. Coordinate with RITK-SNAP-METIS-SHARED-TEXT-001, which moves the same text to `Arc<str>`: the catalog resolves borrowed text and the call site wraps in `Arc`, so the two changes compose without conflict.
 
 <a id="METIS-DOCS-ADR-001"></a>
