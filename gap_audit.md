@@ -15,7 +15,7 @@ The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failur
 The [WebView2 job](https://github.com/ryancinsight/metis/actions/runs/50126061629) exceeded 20 seconds on three attempts at `a113d355`. The same tree passed on the PR. The old logs cannot isolate the delay.
 [#701](https://github.com/ryancinsight/metis/issues/701) batches properties within one observation, refreshes after actions and records [phase timings](docs/VERIFICATION.md#windows-ui-automation-observations--2026-12-17). The outer limit remains 20 seconds.
 The [0.5.1 maintenance releases](https://github.com/ryancinsight/metis/issues/700) restore standalone builds. CI published Moirai crypto 0.12.2, core 0.5.1 and platform 0.5.1 in order. See the [archive and consumer evidence](https://github.com/ryancinsight/metis/pull/756/files). Crates.io required a separate [trusted publisher entry](docs/manual/distribution.md#configure-trusted-publishers-without-keys) for each Métis package ([#755](https://github.com/ryancinsight/metis/issues/755)).
-[Development archives](https://github.com/ryancinsight/metis/issues/748) still require the newer provider set. Packaging platform at [848b729](https://github.com/ryancinsight/metis/commit/848b729e329283f9badba1b532d1ca645faa5570) stops at Moirai async 0.14.0.
+Packaging platform at [848b729](https://github.com/ryancinsight/metis/commit/848b729e329283f9badba1b532d1ca645faa5570) stopped at Moirai async 0.14.0. [Six provider releases](https://github.com/ryancinsight/Moirai/issues/976) unblocked the [five published libraries](docs/backlog/v1-release-checklist.md#registry-receipts).
 [The earlier comparison](https://github.com/ryancinsight/metis/actions/runs/51340579849/job/158610665531) stopped during Git resolution despite a successful job status. [#750](https://github.com/ryancinsight/metis/issues/750) keeps each revision’s Cargo.lock for PR checks and verifies the published archive checksum and lock for named releases. Check fresh resolution separately.
 
 ## Windows gate tools [patch]
@@ -413,7 +413,7 @@ qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancin
 The macOS and Linux adapters retain accessibility projections locally.
 System accessibility, WebView parity and sandbox qualification remain open.
 
-[Platform 0.7.0](https://github.com/ryancinsight/metis/issues/748) adds `desktop` relative to 0.5.1. The [registry consumer](scripts/registry-consumer/README.md) passed six combinations of profile and features against staged archives. Public receipts remain separate.
+[Platform 0.7.0](https://github.com/ryancinsight/metis/issues/748) adds `desktop` relative to 0.5.1. The [registry consumer](scripts/registry-consumer/README.md) passed all six profile and feature combinations against crates.io. Its new lock and downloads matched [all eleven release checksums](docs/backlog/v1-release-checklist.md#registry-receipts).
 [#758](https://github.com/ryancinsight/metis/issues/758) reproduced undercoverage at (9, 42) regular and (5, 42) bold. Direct signed row intersections preserve half coverage. Both weights pass the [integer area comparison](crates/metis-platform/tests/text_coverage.rs).
 
 ## Native application automation
@@ -537,7 +537,7 @@ with the deployed headers. For [#643](https://github.com/ryancinsight/metis/issu
 
 At `a9f4f27a`, `cargo package --locked -p metis-platform -p metis-ui-lang` passed with the [published Moirai PAL 0.12.1](https://github.com/ryancinsight/Moirai/actions/runs/48916784489). Both Git graphs select `2bb509c3`. The public archive has the same source revision and SHA-256 `2e73a234a46a914da516ca0fa07744ae1f281b6a07853f01a0197c2722c98e1f`. The local registry supplied only the two Métis candidates in place of public archives. Fresh and locked consumers verified all 20 pixels of a six-pixel rectangle on a transparent surface, one layout command and malformed closing-tag rejection.
 
-The same consumer against crates.io alone resolved PAL 0.12.1 but failed with E0433. The published metis-platform 0.5.0 lacks the Eunomia 0.12.2 derive feature for `Pod` and `Zeroable`. Both candidates still share version numbers with different public archives. Reconcile versions and rerun after publication.
+The same consumer against crates.io alone resolved PAL 0.12.1 but failed with E0433. The published metis-platform 0.5.0 lacks the Eunomia 0.12.2 derive feature for `Pod` and `Zeroable`. A fresh project with only the 0.7.0 platform and UI language dependencies now passes online and with the lock offline. Both 3 × 2 rectangles on a 5 × 4 surface matched all 20 pixels. Each emitted one fill. Only the named rectangle also emitted hit-test metadata. Malformed closing tags were rejected.
 
 The previous standalone fuzz graph used e3840319 and failed before
 execution. All 14 targets compile under the pinned nightly with
