@@ -61,11 +61,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Prepare Japanese typing on the disposable Windows desktop
-        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
-        timeout-minutes: 3
-        shell: powershell
-        run: ./scripts/native_input/windows/typing.ps1
       - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
         with:
           toolchain: 1.97.0
@@ -136,9 +131,14 @@ jobs:
         timeout-minutes: 4
         shell: pwsh
         run: ./scripts/native_input/windows/nvda.ps1
-      - name: Exercise Windows Unicode input and installed IME composition
+      - name: Install Japanese typing on the disposable Windows desktop
         if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && !cancelled()
         timeout-minutes: 5
+        shell: powershell
+        run: ./scripts/native_input/windows/typing.ps1
+      - name: Exercise Windows Unicode input and installed IME composition
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
+        timeout-minutes: 2
         shell: powershell
         run: ./scripts/native_input/windows/ime.ps1
       - name: Install private Linux display servers

@@ -1,5 +1,3 @@
-# The component installation can run while Rust builds. Do not change the
-# active keyboard or language list until the verification process starts.
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Requires a disposable desktop' }
 # The input DLL and the TIP can both be registered while the Japanese
@@ -24,14 +22,14 @@ if ($capability.State -ne 'Installed') {
         throw 'Japanese Basic Typing package failed verification'
     }
     Write-Host "Verified Japanese typing package ($length bytes). Starting DISM."
-    $log = Join-Path $env:RUNNER_TEMP 'metis-typing.log'
-    # The capability query above may still own the default DISM log while
-    # the standalone servicing process starts. Give it a separate file.
     $details = Join-Path $media.FullName 'servicing.log'
-    $argsDism = @('/Online','/Add-Capability',"/CapabilityName:$name",
-        "/Source:`"$($media.FullName)`"","/LogPath:`"$details`"",'/LimitAccess','/NoRestart')
-    $installer = Start-Process -FilePath (Join-Path $env:WINDIR 'System32/dism.exe') `
-        -ArgumentList $argsDism -PassThru -RedirectStandardOutput $log `
-        -RedirectStandardError "$log.err" -WindowStyle Hidden
-    "METIS_TYPING_PROCESS=$($installer.Id)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+    try {
+        Add-WindowsCapability -Name $name -Online -Source $media.FullName -LimitAccess -LogPath $details `
+            -ErrorAction Stop | Format-Table Online,RestartNeeded
+    } finally {
+        if (Test-Path $details) { Get-Content -Tail 8 $details }
+    }
 }
+$installed = Get-WindowsCapability -Online -Name $name
+$installed | Format-Table Name,State
+if ($installed.State -ne 'Installed') { throw 'Japanese Basic Typing is unavailable' }

@@ -270,9 +270,11 @@ At `0b5ae3a7` the [VoiceOver probe](https://github.com/ryancinsight/metis/action
 confirmed automatic announcements of Workspace, Notifications, Enable
 notifications and Restore defaults. AX verified each focus transition
 and both checkbox states. On that fresh runner, Japanese mode selection
-preceded a literal “a”. Request [Hiragana with Kana](https://support.apple.com/guide/japanese-input-method/jpimf6ffb247/mac)
-and require both the selected source and a running Romaji service before
-the first letter. Keep the same full preview and commit assertions.
+preceded a literal “a”. A [process name check](https://github.com/ryancinsight/metis/actions/runs/51294172100/job/158452654594)
+could not establish readiness. Check the selected source through Text
+Input Services. Initialize the client's input context with Right at the
+end of the field, preserving the caret. Only a visible preview, exact
+commit and cancellation satisfy the test.
 
 The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
 confirmed NVDA traversal, direct Unicode input and the edited numerical
@@ -294,9 +296,7 @@ DISM. The CAB manifest identifies the amd64 Japanese typing package
 10.0.26100.1. Reject a changed payload, another OS build or unsuccessful
 installation. No language files are redistributed by Métis. The [first
 installation](https://github.com/ryancinsight/metis/actions/runs/51289631723/job/158437269668)
-exhausted the input test deadline. Run DISM with a local capability
-source during compilation. Wait for completion and require the Installed
-state before registering the test input profile.
-Use a separate log in the source directory. At `0b5ae3a7` the [verified
-download](https://github.com/ryancinsight/metis/actions/runs/51292062352/job/158445554542)
-completed but DISM could not open its default log.
+exhausted the input test deadline. The [background installer](https://github.com/ryancinsight/metis/actions/runs/51294172100/job/158452655107)
+could not open its log even with a dedicated location. Use the DISM
+PowerShell module synchronously with the local capability source.
+Require the Installed state before registering the test input profile.

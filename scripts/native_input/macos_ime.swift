@@ -29,19 +29,6 @@ func identifier(_ source: TISInputSource) -> String {
     return Unmanaged<CFString>.fromOpaque(pointer).takeUnretainedValue() as String
 }
 
-func romajiRunning() throws -> Bool {
-    // The input method may run as an extension, outside the list of
-    // foreground applications. Do not log process lists or command lines.
-    let query = Process()
-    query.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-    query.arguments = ["-f", "/JapaneseIM-RomajiTyping(\\.app/|$| )"]
-    query.standardOutput = FileHandle.nullDevice
-    try query.run()
-    query.waitUntilExit()
-    guard query.terminationStatus <= 1 else { throw InputFailure("Cannot inspect the input method") }
-    return query.terminationStatus == 0
-}
-
 func withJapaneseInput(_ child: Process, _ run: (String) throws -> Void) throws {
     guard ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted" else { exit(2) }
     // macOS can restore a different input source when the key window changes.
@@ -79,23 +66,31 @@ func withJapaneseInput(_ child: Process, _ run: (String) throws -> Void) throws 
     guard selected == noErr else {
         throw NSError(domain: "Kotoeri (method \(parent), mode \(enabled), selection \(selected))", code: Int(selected))
     }
-    // Selecting a source can precede startup of the actual input service.
-    // The nonprinting JIS Kana key requests Hiragana in the focused client.
-    for down in [true, false] {
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == child.processIdentifier,
-              let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_JIS_Kana), keyDown: down)
-        else { throw InputFailure("Cannot select Hiragana on the active form") }
-        event.post(tap: .cghidEventTap)
-    }
-    let ready = ProcessInfo.processInfo.systemUptime + 10
+    // Confirm the selected mode itself. An input method can be hosted by
+    // an extension and need not have a uniquely named application process.
+    let deadlineForSource = ProcessInfo.processInfo.systemUptime + 8
     repeat {
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
-        guard child.isRunning, ProcessInfo.processInfo.systemUptime < ready else {
-            throw InputFailure("Japanese input service did not start")
+        guard child.isRunning, ProcessInfo.processInfo.systemUptime < deadlineForSource else {
+            throw InputFailure("Japanese mode did not become active")
         }
-        if identifier(TISCopyCurrentKeyboardInputSource().takeRetainedValue()) == modeID,
-           try romajiRunning() { break }
+        let selectedSource = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
+        if identifier(selectedSource) == modeID,
+           let pointer = TISGetInputSourceProperty(selectedSource, kTISPropertyInputSourceIsSelected),
+           CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(pointer).takeUnretainedValue()) {
+            break
+        }
     } while true
+    // The target view notices a source change on key-down. Pass a
+    // non-inserting key through AppKit before any printable input. The
+    // caret is already at the end and the fixture checks it on every pump.
+    for down in [true, false] {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == child.processIdentifier,
+              let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_RightArrow), keyDown: down)
+        else { throw InputFailure("Cannot initialize the active text input context") }
+        event.post(tap: .cghidEventTap)
+    }
+    RunLoop.current.run(until: Date().addingTimeInterval(0.5))
     try run(modeID)
 }
 

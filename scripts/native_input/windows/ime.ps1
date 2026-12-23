@@ -26,27 +26,6 @@ if ($mode[0] -eq '--unicode-only') {
     $ja = Join-Path $env:WINDIR 'System32/InputMethod/JPN'
     Write-Host "Japanese input component present: $(Test-Path $ja)"
     Write-Host "Chinese input component present: $(Test-Path $dll)"
-    if ($env:METIS_TYPING_PROCESS) {
-        $log = Join-Path $env:RUNNER_TEMP 'metis-typing.log'
-        $details = Join-Path $env:RUNNER_TEMP 'metis-ja-source/servicing.log'
-        $installer = Get-Process -Id ([int]$env:METIS_TYPING_PROCESS) -ErrorAction SilentlyContinue
-        if ($installer -and $installer.ProcessName -eq 'Dism') {
-            if (!$installer.WaitForExit(90000)) {
-                Get-Content -Tail 8 $log
-                if (Test-Path $details) { Get-Content -Tail 5 $details }
-                throw 'Component installation did not finish during the desktop build'
-            }
-        }
-        Get-Content -Tail 8 $log
-        Get-Content -Tail 8 "$log.err"
-    }
-    $name = 'Language.Basic~~~ja-JP~0.0.1.0'
-    $installed = Get-WindowsCapability -Online -Name $name
-    $installed | Format-Table Name,State
-    if ($installed.State -ne 'Installed') {
-        if ($details -and (Test-Path $details)) { Get-Content -Tail 8 $details }
-        throw 'Japanese Basic Typing is unavailable'
-    }
     $original = Get-WinUserLanguageList
     $previous = Get-WinDefaultInputMethodOverride
     $trial = Get-WinUserLanguageList
