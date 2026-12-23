@@ -28,7 +28,7 @@ pub fn bar_alpha(x: i32, y: i32, units: i32, pen: i32, weight: GlyphWeight) -> u
     u8::try_from((area * 255 + full / 2) / full).expect("coverage byte")
 }
 
-fn bars(weight: GlyphWeight, css: &str) {
+fn bars(weight: GlyphWeight, css: &str) -> usize {
     let markup = format!(
         "<label id='bars' style='width:68px;height:155px;color:#124682;font-size:125px;font-weight:{css}'>||</label>"
     );
@@ -48,6 +48,7 @@ fn bars(weight: GlyphWeight, css: &str) {
     assert_eq!(style.advance("||"), f64::from(2 * advance) / 8.);
     assert_eq!(style.line_height(), 155.);
     draw_text(&mut direct, 0, 0, "||", style);
+    let mut checked = 0;
     for y in 0..155 {
         for x in 0..68 {
             // The two bars are disjoint, including their antialiased edges.
@@ -67,8 +68,10 @@ fn bars(weight: GlyphWeight, css: &str) {
                 expected,
                 "drawing {weight:?} at ({x},{y})"
             );
+            checked += 2;
         }
     }
+    checked
 }
 
 // The matching M PLUS fullwidth glyphs each advance exactly one em.
@@ -116,11 +119,14 @@ pub fn check() {
         (GlyphWeight::Regular, "normal"),
         (GlyphWeight::Bold, "bold"),
     ] {
-        bars(weight, css);
-        let changed = cities(weight);
-        println!(
-            "{weight:?} verified {} exact bar pixels across direct and markup rendering, {changed} differing city pixels.",
-            2 * 68 * 155
+        let _case = tracing::info_span!("text", ?weight).entered();
+        let pixels = bars(weight, css);
+        let differences = cities(weight);
+        assert_eq!(pixels, 2 * 68 * 155);
+        tracing::info!(
+            pixels,
+            differences,
+            "bar coverage and fallback cells verified"
         );
     }
 }

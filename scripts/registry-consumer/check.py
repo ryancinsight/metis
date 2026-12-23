@@ -34,7 +34,11 @@ def manifest():
     ]
     for field in ("edition", "rust-version"):
         lines.append(f"{field} = {json.dumps(workspace['package'][field])}")
-    lines.append("[dependencies]")
+    lines.extend([
+        "[dependencies]",
+        'tracing = { version = "0.1", default-features = false, features = ["std"] }',
+        'tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }',
+    ])
     for name in sorted(LIBRARIES):
         edge = workspace["dependencies"][name]
         path = root / edge["path"] / "Cargo.toml"

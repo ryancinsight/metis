@@ -14,6 +14,7 @@ each external hold with an owner and an observable re-open condition.
 
 ### Registry libraries
 
+- [x] [patch] Preserve the [structured coverage report](https://github.com/ryancinsight/metis/issues/762) for all consumer modes and the existing debt baseline.
 - [x] [patch] Generate the [independent consumer](https://github.com/ryancinsight/metis/issues/761) from the five release declarations outside the checkout. Verify [package and feature identity](https://github.com/ryancinsight/metis/issues/759) and the lock ownership check.
 - [x] [patch] Verify [#758](https://github.com/ryancinsight/metis/issues/758) against integer areas and binary64 neighbors in both profiles.
 - [x] [minor] Rehearse the five normalized archives and run [the consumer](../../scripts/registry-consumer/README.md) with default, desktop-only and combined features. Check the 0.5 to 0.7 API migration against published locks.

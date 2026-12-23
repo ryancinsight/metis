@@ -27,10 +27,23 @@ fn desktop_config() {
             ErrorKind::InvalidInput
         );
     }
-    println!("Verified desktop client dimensions, area and UTF-16 title limits.");
+    tracing::info!(
+        width = config.width(),
+        height = config.height(),
+        title_limit = MAX_TITLE_UNITS,
+        "desktop limits verified"
+    );
 }
 
 fn main() {
+    let _subscriber = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .without_time()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let _run =
+        tracing::info_span!("registry_consumer", desktop = cfg!(feature = "desktop")).entered();
     #[cfg(all(feature = "desktop", any(target_os = "macos", target_os = "linux")))]
     desktop_config();
     viewport::check();

@@ -261,10 +261,11 @@ pub fn check() {
     list.resize(500);
     audit.inspect(&mut list, &[], 0, 500, None);
     assert_eq!(audit.revision.subscriber_count(), 0);
-    println!(
-        "Verified {} keyed frames, {} new bindings, {} RGBA pixels and release of every subscription.",
-        audit.revision.get(),
-        audit.built,
-        audit.pixels
+    tracing::info!(
+        frames = audit.revision.get(),
+        mounts = audit.built,
+        pixels = audit.pixels,
+        subscriptions = audit.revision.subscriber_count(),
+        "keyed presentation verified"
     );
 }
