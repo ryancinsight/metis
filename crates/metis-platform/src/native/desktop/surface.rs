@@ -35,6 +35,8 @@ struct Host {
     waiting_for_frame: bool,
     #[cfg(target_os = "macos")]
     closing: bool,
+    #[cfg(target_os = "macos")]
+    adapter_focus: Option<bool>,
 }
 
 impl Host {
@@ -97,6 +99,10 @@ impl ApplicationHandler<Wake> for Host {
         }
         if let Some(adapter) = &mut self.adapter {
             adapter.process_event(&display.window, &event);
+            #[cfg(target_os = "macos")]
+            if let Event::Focused(focused) = event {
+                self.adapter_focus = Some(focused);
+            }
         }
         self.failure = match event {
             // On Wayland this first callback acknowledges the submitted
@@ -152,6 +158,8 @@ impl NativeSurface {
             waiting_for_frame: false,
             #[cfg(target_os = "macos")]
             closing: false,
+            #[cfg(target_os = "macos")]
+            adapter_focus: None,
         };
         let mut surface = Self {
             host,
@@ -204,6 +212,18 @@ impl NativeSurface {
         let status = self.events.pump_app_events(Some(wait), &mut self.host);
         if let Some(error) = self.host.failure.take() {
             return Err(error);
+        }
+        // The initial queued Focused(false) may be delivered after AppKit
+        // already made this the key window. AccessKit suppresses the focused
+        // descendant of an inactive view. Reconcile with NSWindow.isKeyWindow
+        // after dispatch, without duplicating application input events.
+        #[cfg(target_os = "macos")]
+        if let (Some(display), Some(adapter)) = (&self.host.display, &mut self.host.adapter) {
+            let focused = display.window.has_focus();
+            if self.host.adapter_focus != Some(focused) {
+                adapter.process_event(&display.window, &Event::Focused(focused));
+                self.host.adapter_focus = Some(focused);
+            }
         }
         if let PumpStatus::Exit(code) = status {
             if code != 0 {

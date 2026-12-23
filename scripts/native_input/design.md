@@ -121,6 +121,7 @@ swift scripts/native_input/macos.swift "$PWD/target/debug/examples/native_form"
 cargo build --locked -p metis-app --no-default-features
 swift scripts/native_input/macos.swift --demo "$PWD/target/debug/metis-app"
 swift scripts/native_input/macos_ime.swift "$PWD/target/debug/examples/native_ime"
+swift scripts/native_input/voiceover.swift "$PWD/target/debug/examples/native_form" --ax-only
 ```
 
 Run the Swift probes only with existing AX and event access, a U.S. layout
@@ -252,6 +253,15 @@ and restore its preference on exit. Distinguish the short-lived
 [starter](https://github.com/guidepup/setup/blob/1f6a23344970f2d929bd651afda1d2913c9ca703/src/commands/setup/macOS/ensureLocalPreferencesExist.ts)
 from the reader. Only a newly copied phrase with corresponding AX focus
 qualifies. Process launch and workspace notifications cannot pass it.
+The log distinguishes an automatic announcement from a requested
+[keyboard focus description](https://support.apple.com/guide/voiceover/cpvokys03/mac).
+
+At `4e0dbdb4` the [reader started](https://github.com/ryancinsight/metis/actions/runs/51285892483/job/158424652381)
+but AX focus on Workspace failed. Locally the same keyboard sequence
+changed pages and toggled the switch while all AXFocused values remained
+false. After each event pump reconcile the adapter with the AppKit key
+window. Preserve every input event. The independent AX-only traversal
+failed before this correction and passed six consecutive launches afterward.
 
 The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
 confirmed NVDA traversal, direct Unicode input and the edited numerical
@@ -259,7 +269,16 @@ result. Registering the Japanese profile did not prove composition. UI
 Automation lost the form during the test. A [repeat](https://github.com/ryancinsight/metis/actions/runs/51279779410/job/158404356226)
 observed an open IME but the first preview changed the field value.
 The host lacked Japanese Basic Typing. [Online servicing](https://github.com/ryancinsight/metis/actions/runs/51282712143/job/158414055919)
-timed out before the test. Check the local component store and request
-the Japanese input processor for new windows. Keep requiring the full
-composition test, even when the optional package is unavailable. NVDA
+timed out before the test. The [local component store](https://github.com/ryancinsight/metis/actions/runs/51285892483/job/158424652250)
+lacked the files and the preview committed the literal Latin keys. NVDA
 passed before changing profiles, including checkbox state after Space.
+
+For a disposable Server 2025 host on build 26100, use Microsoft's
+[Features on Demand media](https://learn.microsoft.com/en-us/windows-server/get-started/server-core-app-compatibility-feature-on-demand#install-the-app-compatibility-feature-on-demand)
+linked as [Windows Server 2025](https://go.microsoft.com/fwlink/?linkid=2273506).
+The UDF entry under `LanguagesAndOptionalFeatures` for the Basic Japanese
+package has data extent 354757, block size 2048 and length 60590466.
+Read exactly that range, verify its length and SHA-256, then install via
+DISM. The CAB manifest identifies the amd64 Japanese typing package
+10.0.26100.1. Reject a changed payload, another OS build or unsuccessful
+installation. No language files are redistributed by Métis.

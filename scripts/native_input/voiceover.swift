@@ -1,5 +1,6 @@
-// On an isolated runner only. Verify actual VoiceOver output using Apple's
-// "Copy last spoken phrase" command, without collecting arbitrary desktop text.
+// Local --ax-only posts keys to the fixture without starting a reader.
+// On an isolated runner also verify actual VoiceOver output using Apple's
+// "Copy last spoken phrase" command, without logging arbitrary desktop text.
 import AppKit
 import Carbon
 
@@ -40,6 +41,11 @@ func wait(_ seconds: Double, _ condition: () -> Bool) -> Bool {
     return true
 }
 func verify() throws {
+    if CommandLine.arguments.count == 3, CommandLine.arguments[2] == "--ax-only" {
+        guard AXIsProcessTrusted(), CGPreflightPostEventAccess() else { exit(2) }
+        try traverse(reader: false)
+        return
+    }
     guard ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted",
           CommandLine.arguments.count == 2, AXIsProcessTrusted(),
           CGPreflightPostEventAccess(), !workspace.isVoiceOverEnabled else { exit(2) }
@@ -85,6 +91,10 @@ func verify() throws {
     guard workspace.isVoiceOverEnabled || reader() != nil else {
         throw NSError(domain: "VoiceOver unavailable after launch", code: 1)
     }
+    try traverse(reader: true)
+}
+
+func traverse(reader: Bool) throws {
     let child = Process()
     child.executableURL = URL(fileURLWithPath: CommandLine.arguments[1])
     try child.run()
@@ -99,35 +109,58 @@ func verify() throws {
     for (code, label) in [(kVK_Tab, "Workspace"), (kVK_RightArrow, "Notifications"),
                           (kVK_Tab, "Enable notifications"), (kVK_Space, ""), (kVK_Tab, "Restore defaults")] {
         guard front() else { throw NSError(domain: "Focus left native form", code: 1) }
-        key(code)
-        pause(0.8)
-        let control = label.isEmpty ? "Enable notifications" : label
-        var focused: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-              [kAXTitleAttribute, kAXDescriptionAttribute].contains(where: { name in
-                  var value: CFTypeRef?
-                  return AXUIElementCopyAttributeValue(focused as! AXUIElement, name as CFString, &value) == .success
-                      && value as? String == control
-              }) else { throw NSError(domain: "Missing AX focus on " + control, code: 1) }
-        if control == "Enable notifications" {
-            var value: CFTypeRef?
-            guard AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXValueAttribute as CFString, &value) == .success,
-                  value as? Int == (code == kVK_Space ? 0 : 1)
-            else { throw NSError(domain: "Unexpected AX checkbox state", code: 1) }
+        if reader {
+            key(code)
+        } else {
+            // The local AX check sends keyboard input only to the fixture.
+            for down in [true, false] {
+                let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: down)!
+                event.flags = []
+                event.postToPid(child.processIdentifier)
+            }
         }
-        if label.isEmpty { continue }
-        let before = pasteboard.clearContents()
-        key(kVK_ANSI_C, [.maskControl, .maskAlternate, .maskShift])
-        guard wait(4, {
-            guard pasteboard.changeCount != before, let phrase = pasteboard.string(forType: .string)
-            else { return false }
+        let control = label.isEmpty ? "Enable notifications" : label
+        let matched = wait(4) {
+            // AX updates focus and the value on separate notifications.
+            var focused: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+                  [kAXTitleAttribute, kAXDescriptionAttribute].contains(where: { name in
+                      var value: CFTypeRef?
+                      return AXUIElementCopyAttributeValue(focused as! AXUIElement, name as CFString, &value) == .success
+                          && value as? String == control
+                  }) else { return false }
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXFocusedAttribute as CFString, &value) == .success,
+                  value as? Bool == true else { return false }
+            if control == "Enable notifications" {
+                return AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXValueAttribute as CFString, &value) == .success
+                    && value as? Int == (code == kVK_Space ? 0 : 1)
+            }
+            return true
+        }
+        guard matched else { throw NSError(domain: "Missing AX focus or state on " + control, code: 1) }
+        print("AX confirmed", control, "after", code)
+        if label.isEmpty || !reader { continue }
+        pause(0.8)
+        func copiedPhrase() -> Bool {
+            let before = pasteboard.clearContents()
+            key(kVK_ANSI_C, [.maskControl, .maskAlternate, .maskShift])
+            guard wait(4, { pasteboard.changeCount != before && pasteboard.string(forType: .string) != nil }),
+                  let phrase = pasteboard.string(forType: .string) else { return false }
             if label == "Workspace" && phrase.localizedCaseInsensitiveContains("Workspace name") { return false }
             return phrase.localizedCaseInsensitiveContains(label)
-        }) else {
-            print("VoiceOver produced clipboard update", pasteboard.changeCount != before)
-            throw NSError(domain: "Missing VoiceOver phrase for " + label, code: 1)
         }
-        print("VoiceOver and AX confirmed", label)
+        if copiedPhrase() {
+            print("VoiceOver and AX confirmed automatic announcement", label)
+        } else {
+            // A hint may have replaced the focus announcement. Request the
+            // keyboard focus description and distinguish it in the evidence.
+            guard front() else { throw NSError(domain: "Lost native form", code: 1) }
+            key(kVK_F4, [.maskControl, .maskAlternate])
+            pause(0.8)
+            guard copiedPhrase() else { throw NSError(domain: "Missing VoiceOver phrase for " + label, code: 1) }
+            print("VoiceOver and AX confirmed requested description", label)
+        }
     }
 }
 do { try verify() }

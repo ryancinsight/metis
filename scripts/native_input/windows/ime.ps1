@@ -27,20 +27,30 @@ if ($mode[0] -eq '--unicode-only') {
     Write-Host "Japanese input component present: $(Test-Path $ja)"
     Write-Host "Chinese input component present: $(Test-Path $dll)"
     # The input DLL and the TIP can both be registered while the Japanese
-    # typing resources are missing. Try the runner's own component store.
-    # An online servicing request stalled until the entire test timed out.
+    # typing resources are missing. Microsoft's Server 2025 Languages and
+    # Optional Features image contains a single Basic Japanese CAB. Fetch
+    # only its UDF data extent. See design.md for provenance and offsets.
     $name = 'Language.Basic~~~ja-JP~0.0.1.0'
     $capability = Get-WindowsCapability -Online -Name $name
     if ($capability.State -ne 'Installed') {
-        try {
-            Add-WindowsCapability -Online -LimitAccess -Name $name | Format-Table Online,RestartNeeded
-        } catch {
-            # Some server images already carry the engine separately.
-            # Still require the real preview, commit and cancellation below.
-            Write-Warning "Japanese Basic Typing provisioning failed: $($_.Exception.Message)"
+        if ((Get-CimInstance Win32_OperatingSystem).BuildNumber -ne '26100') {
+            throw 'The Japanese Basic Typing package requires Windows build 26100'
         }
+        $source = 'https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1.240331-1435.ge_release_amd64fre_SERVER_LOF_PACKAGES_OEM.iso'
+        $package = Join-Path $env:RUNNER_TEMP 'Microsoft-Windows-LanguageFeatures-Basic-ja-jp-Package~31bf3856ad364e35~amd64~~.cab'
+        $length = 60590466
+        $start = 354757 * 2048
+        $range = "$start-$($start + $length - 1)"
+        curl.exe --silent --show-error --fail --max-time 60 --retry 1 --max-filesize $length --range $range --output $package $source
+        if ($LASTEXITCODE -ne 0 -or (Get-Item $package).Length -ne $length -or
+            (Get-FileHash -Algorithm SHA256 $package).Hash -ne '1E2F24108E78DA689D1A7607110E9C5BD564EC35119BA5E5B754CB8E059A385A') {
+            throw 'Japanese Basic Typing package failed verification'
+        }
+        Add-WindowsPackage -Online -NoRestart -PackagePath $package | Format-Table Online,RestartNeeded
     }
-    Get-WindowsCapability -Online -Name $name | Format-Table Name,State
+    $installed = Get-WindowsCapability -Online -Name $name
+    $installed | Format-Table Name,State
+    if ($installed.State -ne 'Installed') { throw 'Japanese Basic Typing is unavailable' }
     $original = Get-WinUserLanguageList
     $previous = Get-WinDefaultInputMethodOverride
     $trial = Get-WinUserLanguageList
