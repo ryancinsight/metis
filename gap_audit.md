@@ -15,7 +15,7 @@ The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failur
 The [WebView2 job](https://github.com/ryancinsight/metis/actions/runs/50126061629) exceeded 20 seconds on three attempts at `a113d355`. The same tree passed on the PR. The old logs cannot isolate the delay.
 [#701](https://github.com/ryancinsight/metis/issues/701) batches properties within one observation, refreshes after actions and records [phase timings](docs/VERIFICATION.md#windows-ui-automation-observations--2026-12-17). The outer limit remains 20 seconds.
 The [0.5.1 maintenance releases](https://github.com/ryancinsight/metis/issues/700) restore standalone builds. CI published Moirai crypto 0.12.2, core 0.5.1 and platform 0.5.1 in order. See the [archive and consumer evidence](https://github.com/ryancinsight/metis/pull/756/files). Crates.io required a separate [trusted publisher entry](docs/manual/distribution.md#configure-trusted-publishers-without-keys) for each Métis package ([#755](https://github.com/ryancinsight/metis/issues/755)).
-[Development archives](https://github.com/ryancinsight/metis/issues/748) still require the newer provider set. Packaging platform at [848b729](https://github.com/ryancinsight/metis/commit/848b729e329283f9badba1b532d1ca645faa5570) stops at Moirai async 0.14.0. The published 0.5 line has no optional `desktop` feature.
+[Development archives](https://github.com/ryancinsight/metis/issues/748) still require the newer provider set. Packaging platform at [848b729](https://github.com/ryancinsight/metis/commit/848b729e329283f9badba1b532d1ca645faa5570) stops at Moirai async 0.14.0.
 [The earlier comparison](https://github.com/ryancinsight/metis/actions/runs/51340579849/job/158610665531) stopped during Git resolution despite a successful job status. [#750](https://github.com/ryancinsight/metis/issues/750) keeps each revision’s Cargo.lock for PR checks and verifies the published archive checksum and lock for named releases. Check fresh resolution separately.
 
 ## Windows gate tools [patch]
@@ -413,9 +413,7 @@ qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancin
 The macOS and Linux adapters retain accessibility projections locally.
 System accessibility, WebView parity and sandbox qualification remain open.
 
-A fresh external Cargo consumer of `metis-platform = "=0.6.0"` with
-`desktop` still resolves no such release. The registry offers 0.5.1 without that feature.
-Use the workspace until the coordinated release described below.
+Use the workspace for `desktop` until the [coordinated release](https://github.com/ryancinsight/metis/issues/748). Platform 0.5.1 lacks this feature and 0.6.0 remains unpublished.
 
 ## Native application automation
 
