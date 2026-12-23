@@ -3,8 +3,8 @@
 ## Platform maintenance 0.5.1 [patch]
 
 The [0.5.0 source](https://github.com/ryancinsight/metis/commit/0be8cb1b2d83d566c7a279ac5cf31b7e910c1a76)
-builds with locked Eunomia 0.12.1. A clean application using only the
-published platform selects 0.12.3 and fails E0433 at both `Color` derives.
+builds with locked Eunomia 0.12.1. A clean application using only
+platform 0.5.0 selected 0.12.3 and failed E0433 at both `Color` derives.
 The platform owns the feature because it derives the traits. The public
 type, provider minor line and byte layout stay unchanged.
 
@@ -15,9 +15,7 @@ on RUSTSEC-2026-0620. The source and fuzz locks now use
 [Moirai #971](https://github.com/ryancinsight/Moirai/pull/971) retains the
 published provider family with Dalek 3 and a curve dependency floor of
 5.1. The earlier 2bb509c experiment below checks package order only.
-Release the affected packages in dependency order and verify each
-registry archive before publishing its dependent. The development
-branch has separate [archive requirements](https://github.com/ryancinsight/metis/issues/748).
+The development branch has separate [archive requirements](https://github.com/ryancinsight/metis/issues/748).
 
 - [x] [patch] Check both locks against the reviewed 0.12.2 revision and
   match all five new registry entries by version and checksum.
@@ -38,12 +36,55 @@ branch has separate [archive requirements](https://github.com/ryancinsight/metis
   stopped after doctests. Use the main branch limits of 30 minutes for
   the job, 720 seconds for compilation and 300 seconds for execution.
   Keep the 60-second per-test limit and all downstream stages.
-- [ ] [patch] Verify published Moirai crypto 0.12.2 and the normalized core
-  archive. Confirm core 0.5.1 is retrievable before publishing platform.
-- [ ] [patch] Run the [standalone platform consumer](crates/metis-platform/examples/text.rs)
-  from a new Cargo project with only `metis-platform = "=0.5.1"`.
-  Check the resolved sources and advisory results. The 0.5 line exposes
-  the Windows adapter on Windows and has no optional `desktop` feature.
+- [x] [patch] Verify each published archive before releasing its dependent.
+- [x] [patch] Run the [standalone text consumer](crates/metis-platform/examples/text.rs)
+  with only `metis-platform = "=0.5.1"` and check the combined UI consumer separately.
+
+### Registry receipts on 2026-12-23
+
+GitHub Actions published these packages in order. Each archive matched
+its crates.io index checksum and carried the reviewed Git revision.
+
+| CI upload | SHA-256 |
+| --- | --- |
+| [moirai-crypto 0.12.2](https://github.com/ryancinsight/Moirai/actions/runs/51372935313/job/158723849701) | `0484c5c6c5d1326ec717c59f7859ccc70c278bcc9364850b77045a5a8a4f503a` |
+| [metis-core 0.5.1](https://github.com/ryancinsight/metis/actions/runs/51376087176/job/158737967959) | `48378c38aaf0bc169d1e1d3b794cbf1b400d1ba69c146682b85580704b11cc09` |
+| [metis-platform 0.5.1](https://github.com/ryancinsight/metis/actions/runs/51378517510/job/158744167597) | `641ba925ab061562fd200110520f0783cd15253a1528cc209ba3d6ec7c221648` |
+
+Both Métis tags point to [daefbcf](https://github.com/ryancinsight/metis/commit/daefbcf8969cb5f349455eff8eba5e0ca2a86a14).
+The [core](https://github.com/ryancinsight/metis/actions/runs/51373683880)
+and [platform](https://github.com/ryancinsight/metis/actions/runs/51377712753)
+comparisons against the 0.5.0 archives each passed 229 checks and skipped 31.
+The [first core attempt](https://github.com/ryancinsight/metis/actions/runs/51376087176/job/158734659739)
+stopped before upload. After [per-crate registration](docs/manual/distribution.md#configure-trusted-publishers-without-keys)
+the failed job succeeded on retry. No release tag moved.
+
+All 50 original files in core and 94 in platform matched Git byte for byte,
+including the two fonts and their license. Cargo also supplied a normalized
+manifest, lock and VCS metadata for each crate. Running the downloaded
+archives with Rust 1.97.0 on Apple Silicon passed 73 core and 160 platform
+tests with no skips, plus 8 and 12 doctests respectively.
+
+Three new projects outside the workspace resolved only crates.io packages
+without overrides. Each matched the applicable archive checksums, ran in
+debug and release and passed `cargo deny --locked check advisories`.
+
+- Core alone resolved 14 dependencies. Frame bytes matched the known CRC
+  of `123456789` and empty input. Invalid magic was rejected.
+- Platform alone resolved 235 dependencies. For each weight the clipped
+  output matched the full image within the clip and transparent pixels
+  everywhere else. The two 128 × 48 images differed.
+- Platform with core, frontend 0.5.0 and UI language 0.5.0 resolved 253
+  dependencies. The same drawing checks passed alongside layout of a
+  label and the clinical form and rejection of a mismatched closing tag.
+
+Both platform graphs enabled Eunomia 0.12.3 derives and used Mnemosyne
+backend 0.6.2 with memory-core 0.3.1 and 0.4.0. The default client also
+passed compile checks for Windows x64 MSVC, Linux x64 and wasm32, plus
+Windows with `clipboard`. These cross-target checks did not execute the
+client. The [Windows workspace run](https://github.com/ryancinsight/metis/actions/runs/51371976673/job/158718987444)
+passed 897 tests with three skipped in each profile. The optional `desktop`
+feature belongs to the [development line](https://github.com/ryancinsight/metis/issues/748#issuecomment-7999907801).
 
 ## Hosted publishing gates — 2026-10-29 [patch]
 

@@ -1,6 +1,10 @@
 # Changelog
 
-## [0.5.1] - Unreleased
+## [0.5.1] - 2026-12-23
+
+This maintenance release covers [metis-core](https://crates.io/crates/metis-core/0.5.1)
+and [metis-platform](https://crates.io/crates/metis-platform/0.5.1).
+See the [registry checksums and consumer results](gap_audit.md#platform-maintenance-051-patch).
 
 ### Fixed
 
