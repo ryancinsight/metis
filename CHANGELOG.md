@@ -11,7 +11,8 @@
 - [patch] Nested drawing intersects both clips and restores the parent on
   return or unwind ([#745](https://github.com/ryancinsight/metis/issues/745)).
 - [patch] Require `metis-core` 0.5.1 and its Moirai crypto 0.12.2 dependency
-  so a fresh registry lock cannot select the old provider.
+  so a fresh registry lock cannot select the old provider. Align the
+  workspace and fuzz dependencies with the [Moirai maintenance branch](https://github.com/ryancinsight/Moirai/pull/971).
 - [patch] Validate portable input arguments before selecting a desktop.
 
 ### Changed

@@ -390,6 +390,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "curve25519-dalek"
+version = "5.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.1",
+ "curve25519-dalek-derive",
+ "fiat-crypto",
+ "rustc_version",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
+name = "curve25519-dalek-derive"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "der"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1050,7 +1076,7 @@ dependencies = [
 [[package]]
 name = "moirai-async"
 version = "0.12.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "futures-io",
  "libc",
@@ -1066,7 +1092,7 @@ dependencies = [
 [[package]]
 name = "moirai-async-macros"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1076,7 +1102,7 @@ dependencies = [
 [[package]]
 name = "moirai-core"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "bytemuck",
  "libc",
@@ -1088,12 +1114,12 @@ dependencies = [
 [[package]]
 name = "moirai-crypto"
 version = "0.12.2"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
+ "curve25519-dalek",
  "elliptic-curve",
- "fiat-crypto",
  "getrandom 0.2.17",
  "hkdf",
  "hmac",
@@ -1103,13 +1129,14 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "sha2",
+ "x25519-dalek",
  "zeroize",
 ]
 
 [[package]]
 name = "moirai-executor"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "melinoe",
  "mnemosyne-memory",
@@ -1123,7 +1150,7 @@ dependencies = [
 [[package]]
 name = "moirai-http"
 version = "0.12.6"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "http",
  "httparse",
@@ -1135,7 +1162,7 @@ dependencies = [
 [[package]]
 name = "moirai-pal"
 version = "0.12.1"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -1160,7 +1187,7 @@ dependencies = [
 [[package]]
 name = "moirai-quic"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "moirai-async",
  "moirai-core",
@@ -1173,7 +1200,7 @@ dependencies = [
 [[package]]
 name = "moirai-scheduler"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "loom",
  "mnemosyne-memory",
@@ -1185,7 +1212,7 @@ dependencies = [
 [[package]]
 name = "moirai-tls"
 version = "0.12.2"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "futures-rustls",
  "moirai-async",
@@ -1197,7 +1224,7 @@ dependencies = [
 [[package]]
 name = "moirai-transport"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 dependencies = [
  "bytemuck",
  "libc",
@@ -1209,7 +1236,7 @@ dependencies = [
 [[package]]
 name = "moirai-utils"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#2bb509c30f803ed660b62a037b128c62ecf1a515"
+source = "git+https://github.com/ryancinsight/Moirai.git#aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9"
 
 [[package]]
 name = "munge"
@@ -1653,6 +1680,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
 
 [[package]]
+name = "rustc_version"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
+dependencies = [
+ "semver",
+]
+
+[[package]]
 name = "rustls"
 version = "0.23.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1713,6 +1749,12 @@ dependencies = [
  "subtle",
  "zeroize",
 ]
+
+[[package]]
+name = "semver"
+version = "1.0.28"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
 
 [[package]]
 name = "serde"
@@ -2359,6 +2401,17 @@ dependencies = [
  "group",
  "hybrid-array",
  "primefield",
+]
+
+[[package]]
+name = "x25519-dalek"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7e8131a03190127fb2263afc72b322ecadae46b6ff8c6f399ff5d02f5559af6"
+dependencies = [
+ "curve25519-dalek",
+ "rand_core",
+ "zeroize",
 ]
 
 [[package]]
