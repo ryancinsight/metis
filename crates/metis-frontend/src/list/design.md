@@ -33,7 +33,10 @@ failure so the host can retry. No full-list recovery or silent partial frame.
 The DOM host validates CSS dimensions and distinct IDs before presentation.
 It owns the option boxes. At unit zoom reserve one bit of the 24-bit
 single-precision integer range for combined coordinates. Refuse larger
-projections before DOM writes. Compare weak element references in order.
+projections before DOM writes. Translate the visible track by P(first) − O
+in integer pixels. Position the two spacers against the outside ends of
+that track. This avoids cancellation between separately rounded large CSS
+coordinates. Compare weak element references in order.
 Keep nodes connected while the entire sequence is unchanged. On changes,
 reconnect surviving nodes in order. IDs alone would miss a remount between
 presentations. Give each option a formatting context so a child margin

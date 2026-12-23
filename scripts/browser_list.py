@@ -58,6 +58,13 @@ if (action === "wheel" || action[0] === action[0].toUpperCase()) {
 const track = list.firstElementChild;
 const bounds = list.getBoundingClientRect();
 const current = new Map();
+// Check the spacer edges in their containing block. In Firefox a far
+// offscreen DOMRect top of -1183657 can report -1183657.125. Do not
+// add that rounded viewport coordinate to a separately rounded height.
+const before = track.firstElementChild, after = track.lastElementChild;
+if (before.offsetParent !== track || after.offsetParent !== track ||
+    before.offsetTop + before.offsetHeight !== 0 || after.offsetTop !== track.offsetHeight)
+    throw new Error("misplaced spacers at " + action);
 const rows = Array.from(track.querySelectorAll("[role=option]"), node => {
     const rect = node.getBoundingClientRect();
     const key = +node.dataset.key;
@@ -76,8 +83,8 @@ changes.disconnect();
 if (unchanged && records.length) throw new Error("reconnected unchanged options at " + action);
 window.previous = current;
 const d = list.dataset;
-return [rows, bounds.height, +d.offset, track.firstElementChild.getBoundingClientRect().height,
-        track.lastElementChild.getBoundingClientRect().height, track.children.length,
+return [rows, bounds.height, +d.offset, before.getBoundingClientRect().height,
+        after.getBoundingClientRect().height, track.children.length,
         +d.scans, +d.builds, +d.subscriptions, JSON.parse(d.listeners),
         document.activeElement === list, list.getAttribute("aria-activedescendant"),
         list.scrollTop, consumed];
