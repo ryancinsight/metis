@@ -336,3 +336,21 @@ windows. Keep the filter on caller-stepped sessions so their outer loop
 continues to own all other messages. Verify separately with the live IME.
 Run the installed composition before direct Unicode fixtures switch to
 English. Observe the system edit's conversion mode before Return.
+
+On `b4c79570` the [AppKit reference](https://github.com/ryancinsight/metis/actions/runs/51303039183/job/158482673913)
+showed marked Hiragana after the first request. Both previews, commit,
+cancellation and the four automatic VoiceOver announcements passed.
+[Linux](https://github.com/ryancinsight/metis/actions/runs/51303039183/job/158482674110)
+passed both engines and both Orca traversals. The [Windows PAL test](https://github.com/ryancinsight/Moirai/actions/runs/51302783123/job/158481788576)
+confirmed helper dispatch, event isolation and preservation of the quit code.
+On [Windows](https://github.com/ryancinsight/metis/actions/runs/51303039183/job/158482673763)
+both the system edit and Métis received the same ten Latin letters
+despite an open context with conversion mode 25. The profile and typing
+package alone did not establish composition.
+
+Follow Microsoft's [offline language setup](https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/troubleshoot-ime-common-issues#how-to-install-a-language-pack-that-includes-basic-typing-in-a-non-internet-environment)
+for the language pack and Basic Typing. The Server Japanese language CAB
+starts at block 2462394 and occupies 57264757 bytes on the same medium.
+Check the text input service and the monitor for the current desktop.
+The disposable job cannot sign out and back in during execution. Only an
+observed composition in the live application can qualify that session.

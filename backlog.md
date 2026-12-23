@@ -44,7 +44,8 @@
 - [x] [patch] Check [Japanese input on macOS](scripts/native_input/design.md#probe-observations) with the input method selected after form activation.
 - [x] [patch] Keep AppKit AX focus on the active control after a delayed initial focus notification.
 - [x] [patch] Confirm [VoiceOver, NVDA and Orca](scripts/native_input/design.md#probe-observations) output alongside focus and activation.
-- [ ] [patch] Confirm Japanese input service readiness on fresh Windows and macOS runners.
+- [x] [patch] Confirm marked Hiragana and cancellation on a [fresh Mac](scripts/native_input/design.md#probe-observations).
+- [ ] [patch] Verify the installed Windows Japanese IME against the system edit and the Métis form.
 - [x] [patch] Allow the standalone Windows form to [service input windows](scripts/native_input/design.md#probe-observations) on its UI thread.
 - [x] [minor] Match the four WebView2 theme choices and decimal unit steps through keyboard, pointer and AX in the [native form](docs/manual/native.md#run-the-visible-form). Keep installed IME and screen reader qualification [separate](scripts/native_input/design.md#installed-desktop-checks).
 - [x] [minor] Edit all three [native demo numbers](crates/metis-app/README.md#drive-the-native-form) through the existing software form. Preserve drafts across focus changes and submit a complete capture through the backend.

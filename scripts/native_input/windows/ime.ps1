@@ -29,7 +29,7 @@ if ($mode[0] -eq '--unicode-only') {
     $original = Get-WinUserLanguageList
     $previous = Get-WinDefaultInputMethodOverride
     $trial = Get-WinUserLanguageList
-    $trial.Add('ja-JP')
+    $trial.Insert(0, 'ja-JP')
     try {
         Set-WinUserLanguageList -LanguageList $trial -Force
         $methods = Get-WinUserLanguageList
@@ -43,12 +43,31 @@ if ($mode[0] -eq '--unicode-only') {
         })[0]
         if (!$tip) { throw 'No registered Japanese input processor' }
         Set-WinDefaultInputMethodOverride -InputTip $tip
-        # The text services monitor observes language changes for this desktop.
-        if (!(Get-Process -Name ctfmon -ErrorAction SilentlyContinue)) {
+        # The monitor must be on the test desktop. A system process in a
+        # different session cannot service this form.
+        $session = [System.Diagnostics.Process]::GetCurrentProcess().SessionId
+        $inputServices = Get-Service -Name TextInputManagementService,TabletInputService -ErrorAction SilentlyContinue
+        $inputServices | Format-Table Name,Status,StartType
+        foreach ($service in $inputServices) {
+            if ($service.StartType -ne 'Disabled' -and $service.Status -ne 'Running') {
+                Start-Service -InputObject $service
+            }
+        }
+        function Get-DesktopMonitor {
+            Get-Process -Name ctfmon -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session
+        }
+        if (!(Get-DesktopMonitor)) {
             Start-Process (Join-Path $env:WINDIR 'System32/ctfmon.exe')
         }
+        $deadline = [DateTime]::UtcNow.AddSeconds(5)
+        while (!(Get-DesktopMonitor) -and [DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Milliseconds 100
+        }
+        Write-Host "Test session $session, local text service monitor: $([bool](Get-DesktopMonitor))"
         & "$PSScriptRoot/profile.ps1" -Tip $tip
         & "$PSScriptRoot/reference.ps1"
+        Get-Process -Name ctfmon,TextInputHost,Microsoft.IME.JP*,imjp* -ErrorAction SilentlyContinue |
+            Where-Object SessionId -eq $session | Format-Table ProcessName,SessionId
         $probe = Join-Path $folder 'cjk-probe'
         python -S scripts/python_native_ime_capture.py @launch --layout japanese `
           --output-dir "$probe" --manifest "$probe/trace.json" --source-revision $env:GITHUB_SHA

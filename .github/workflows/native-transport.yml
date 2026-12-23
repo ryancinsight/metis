@@ -131,9 +131,9 @@ jobs:
         timeout-minutes: 4
         shell: pwsh
         run: ./scripts/native_input/windows/nvda.ps1
-      - name: Install Japanese typing on the disposable Windows desktop
+      - name: Install Japanese language and typing packages on the disposable Windows desktop
         if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && !cancelled()
-        timeout-minutes: 5
+        timeout-minutes: 9
         shell: powershell
         run: ./scripts/native_input/windows/typing.ps1
       - name: Exercise Windows Unicode input and installed IME composition
