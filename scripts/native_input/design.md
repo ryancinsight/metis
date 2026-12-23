@@ -266,6 +266,13 @@ The [hosted AX replay](https://github.com/ryancinsight/metis/actions/runs/512896
 confirmed the same sequence and the Japanese input checks. VoiceOver
 started but did not return the first label. Wait for the agent after the
 enabled notification and preserve device-specific modifier flags.
+At `0b5ae3a7` the [VoiceOver probe](https://github.com/ryancinsight/metis/actions/runs/51292062352/job/158445555205)
+confirmed automatic announcements of Workspace, Notifications, Enable
+notifications and Restore defaults. AX verified each focus transition
+and both checkbox states. On that fresh runner, Japanese mode selection
+preceded a literal “a”. Request [Hiragana with Kana](https://support.apple.com/guide/japanese-input-method/jpimf6ffb247/mac)
+and require both the selected source and a running Romaji service before
+the first letter. Keep the same full preview and commit assertions.
 
 The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
 confirmed NVDA traversal, direct Unicode input and the edited numerical
@@ -290,3 +297,6 @@ installation](https://github.com/ryancinsight/metis/actions/runs/51289631723/job
 exhausted the input test deadline. Run DISM with a local capability
 source during compilation. Wait for completion and require the Installed
 state before registering the test input profile.
+Use a separate log in the source directory. At `0b5ae3a7` the [verified
+download](https://github.com/ryancinsight/metis/actions/runs/51292062352/job/158445554542)
+completed but DISM could not open its default log.

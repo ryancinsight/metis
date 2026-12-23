@@ -25,8 +25,11 @@ if ($capability.State -ne 'Installed') {
     }
     Write-Host "Verified Japanese typing package ($length bytes). Starting DISM."
     $log = Join-Path $env:RUNNER_TEMP 'metis-typing.log'
+    # The capability query above may still own the default DISM log while
+    # the standalone servicing process starts. Give it a separate file.
+    $details = Join-Path $media.FullName 'servicing.log'
     $argsDism = @('/Online','/Add-Capability',"/CapabilityName:$name",
-        "/Source:`"$($media.FullName)`"",'/LimitAccess','/NoRestart')
+        "/Source:`"$($media.FullName)`"","/LogPath:`"$details`"",'/LimitAccess','/NoRestart')
     $installer = Start-Process -FilePath (Join-Path $env:WINDIR 'System32/dism.exe') `
         -ArgumentList $argsDism -PassThru -RedirectStandardOutput $log `
         -RedirectStandardError "$log.err" -WindowStyle Hidden
