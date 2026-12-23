@@ -13,6 +13,23 @@ uses Rust's size optimization for the final WebAssembly page crate. Compiler
 source locations in the module use workspace-relative paths and virtual
 Cargo and toolchain roots, independent of the build account.
 
+### Reproducible target identities
+
+[Cargo](https://github.com/rust-lang/cargo/blob/rust-1.97.0/src/cargo/core/compiler/build_runner/compilation_files.rs#L803-L905)
+mixes dependency identities into target metadata. Host tools can therefore
+change identifiers and function ordering in the same WASM target. The
+[page compiler](../../scripts/webview/compiler.rs) sets the target metadata
+before compilation in a fresh, private release build. For this single
+target and profile, use the locked package name and version, crate name,
+crate type and ordered configuration flags. Reject ambiguous package
+sources and missing or duplicate Cargo metadata. Leave host tools, build
+scripts and Cargo's artifact names intact. Discard the isolated target
+directory after generation so these identities cannot enter other builds.
+
+The prebuilt and Cargo-installed versions of wasm-bindgen can record
+different revision strings. Omit the optional producers section at
+generation. Compare the entire result without rewriting any output.
+
 ```sh
 python scripts/webview_page.py build
 python scripts/webview_page.py check

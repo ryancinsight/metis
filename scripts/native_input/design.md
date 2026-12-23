@@ -278,6 +278,13 @@ and stop Orca before closing its terminal.
 
 #### Windows input qualification
 
+The [first client run](https://github.com/ryancinsight/metis/actions/runs/51402435907/job/158825034108)
+installed Basic Typing but lost foreground before direct input. Use the
+shared bounded queue attachment before input. Check both the foreground
+window and the recipient of keyboard focus against the form handle.
+After composition starts, fail if the window loses foreground. Reacquiring
+focus with Alt can change the composition being measured.
+
 On the standalone application thread, use the [bounded owner-thread pump](https://github.com/ryancinsight/Moirai/blob/f46518de8689df7a9c60c6c9567d132d288c5020/docs/adr/0049-win32-window-provider.md)
 so hidden input windows receive messages. Caller-stepped sessions keep the
 HWND filter for outer-loop ownership. The [two-window test](https://github.com/ryancinsight/Moirai/actions/runs/51302783123/job/158481788576)

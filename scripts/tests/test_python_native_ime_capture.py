@@ -12,6 +12,14 @@ from native_input.windows import keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_native_ime_requires_its_own_foreground_and_keyboard_target(self) -> None:
+        window = 0x123456789
+        capture._require_native_focus(window, True, window)
+        for foreground, target in ((False, window), (True, window + 1), (True, 0)):
+            with self.subTest(foreground=foreground, target=target):
+                with self.assertRaisesRegex(RuntimeError, "native keyboard focus"):
+                    capture._require_native_focus(window, foreground, target)
+
     def test_physical_input_records_carry_scan_codes_without_unicode_or_virtual_keys(self) -> None:
         for scan in (0x1E, 0x25, 0x1C, 0x01):  # A, K, Enter and Escape
             for released in (False, True):

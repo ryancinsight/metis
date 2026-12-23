@@ -173,29 +173,22 @@ def focus_window(handle: int) -> tuple[int, bool, int]:
         # click on the window instead of delivering it. A bare ALT tap
         # through the trusted input queue grants the activation right
         # without changing any application state.
-        foreground_set = bool(user32.SetForegroundWindow(handle))
-        user32.SetFocus(focus_target)
-        if not foreground_set:
-            keyboard.send_virtual_key(abi.VK_MENU, key_up=False)
-            keyboard.send_virtual_key(abi.VK_MENU, key_up=True)
-            foreground_set = bool(user32.SetForegroundWindow(handle))
+        for attempt in range(FOCUS_ROUNDS + 1):
+            if attempt:
+                time.sleep(FOCUS_WAIT_SECONDS)
+            # The result of SetForegroundWindow is a request result. Check
+            # the real owners before injecting any modifier or retrying.
+            if (int(user32.GetForegroundWindow() or 0) == handle
+                    and int(user32.GetFocus() or 0) == focus_target):
+                break
+            if attempt and int(user32.GetForegroundWindow() or 0) != handle:
+                keyboard.send_virtual_key(abi.VK_MENU, key_up=False)
+                keyboard.send_virtual_key(abi.VK_MENU, key_up=True)
+            user32.SetForegroundWindow(handle)
             user32.SetFocus(focus_target)
-        focus_rounds = 0
-        while (
-            focus_rounds < FOCUS_ROUNDS
-            and not (
-                foreground_set and int(user32.GetFocus() or 0) == focus_target
-            )
-        ):
-            focus_rounds += 1
-            time.sleep(FOCUS_WAIT_SECONDS)
-            # The activation right is consumed by whichever window moves
-            # first, so one ALT tap can lose the race; repeat the trusted
-            # tap with each bounded retry.
-            keyboard.send_virtual_key(abi.VK_MENU, key_up=False)
-            keyboard.send_virtual_key(abi.VK_MENU, key_up=True)
-            foreground_set = bool(user32.SetForegroundWindow(handle))
-            user32.SetFocus(focus_target)
+            if (int(user32.GetForegroundWindow() or 0) == handle
+                    and int(user32.GetFocus() or 0) == focus_target):
+                break
         # Judge activation by the actual foreground window; the
         # SetForegroundWindow return value alone is not authoritative.
         foreground_set = int(user32.GetForegroundWindow() or 0) == handle
@@ -223,7 +216,7 @@ def focus_window(handle: int) -> tuple[int, bool, int]:
     )
 
 
-def require_foreground(handle: int) -> None:
+def require_foreground(handle: int, *, reactivate: bool = True) -> None:
     """Re-verify foreground activation immediately before an input claim.
 
     Activation can be lost during the bounded settle observations that run
@@ -241,6 +234,9 @@ def require_foreground(handle: int) -> None:
     user32.GetForegroundWindow.restype = ctypes.c_void_p
     if int(user32.GetForegroundWindow() or 0) == handle:
         return
+    if not reactivate:
+        # A foreground recovery tap could dismiss an IME candidate.
+        raise RuntimeError("Windows lost foreground during composition")
     _, foreground_set, _ = focus_window(handle)
     if not foreground_set:
         raise RuntimeError(

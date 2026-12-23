@@ -13,7 +13,7 @@ from typing import Any
 
 from native_capture.images import files
 from native_capture.windows import gdi, window
-from native_input.windows import abi, keyboard, queue
+from native_input.windows import keyboard, queue
 
 
 MAX_KEYS = 32
@@ -29,7 +29,6 @@ WM_IME_CONTROL = 0x0283
 IMC_GETCONVERSIONMODE = 0x0001
 IMC_GETSENTENCEMODE = 0x0003
 IMC_GETOPENSTATUS = 0x0005
-VK_MENU = 0x12
 VK_RETURN = 0x0D
 VK_SPACE = 0x20
 UIA_TIMEOUT_SECONDS = 5
@@ -282,72 +281,6 @@ def send_physical_keys(keys: tuple[int, ...], layout: int) -> None:
         scan = map_key(virtual_key, 0, layout)  # MAPVK_VK_TO_VSC
         for released in (False, True):
             keyboard.send_key_input(keyboard.scan_input(scan, key_up=released))
-
-
-def release_foreground_lock() -> None:
-    user32 = ctypes.windll.user32
-    user32.keybd_event.argtypes = [
-        ctypes.c_ubyte,
-        ctypes.c_ubyte,
-        ctypes.c_uint32,
-        ctypes.c_size_t,
-    ]
-    user32.keybd_event.restype = None
-    user32.keybd_event(VK_MENU, 0, 0, 0)
-    user32.keybd_event(VK_MENU, 0, abi.KEYEVENTF_KEYUP, 0)
-
-
-def focus_native_window(handle: int) -> tuple[int, bool]:
-    user32 = ctypes.windll.user32
-    kernel32 = ctypes.windll.kernel32
-    user32.GetForegroundWindow.restype = ctypes.c_void_p
-    user32.GetWindowThreadProcessId.argtypes = [
-        ctypes.c_void_p,
-        ctypes.POINTER(ctypes.c_uint32),
-    ]
-    user32.GetWindowThreadProcessId.restype = ctypes.c_uint32
-    user32.AttachThreadInput.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_bool]
-    user32.AttachThreadInput.restype = ctypes.c_bool
-    user32.SetForegroundWindow.argtypes = [ctypes.c_void_p]
-    user32.SetForegroundWindow.restype = ctypes.c_bool
-    user32.SetActiveWindow.argtypes = [ctypes.c_void_p]
-    user32.SetActiveWindow.restype = ctypes.c_void_p
-    user32.BringWindowToTop.argtypes = [ctypes.c_void_p]
-    user32.BringWindowToTop.restype = ctypes.c_bool
-    user32.SetFocus.argtypes = [ctypes.c_void_p]
-    user32.SetFocus.restype = ctypes.c_void_p
-    user32.GetKeyboardLayout.argtypes = [ctypes.c_uint32]
-    user32.GetKeyboardLayout.restype = ctypes.c_void_p
-    kernel32.GetCurrentThreadId.restype = ctypes.c_uint32
-
-    target_thread = user32.GetWindowThreadProcessId(handle, None)
-    if target_thread == 0:
-        raise ctypes.WinError()
-    foreground = int(user32.GetForegroundWindow() or 0)
-    if foreground == handle:
-        # An Alt tap can commit marked text or dismiss a candidate window.
-        return int(user32.GetKeyboardLayout(target_thread) or 0), True
-    foreground_thread = user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
-    current_thread = kernel32.GetCurrentThreadId()
-    release_foreground_lock()
-    attached = foreground_thread not in (0, current_thread) and bool(
-        user32.AttachThreadInput(current_thread, foreground_thread, True)
-    )
-    try:
-        user32.BringWindowToTop(handle)
-        user32.SetActiveWindow(handle)
-        user32.SetForegroundWindow(handle)
-        user32.SetFocus(handle)
-        # The Alt tap releases the foreground lock, but Windows can leave the
-        # target queue's menu modifier logically down across the attachment.
-        # Repeat a complete tap on the target queue before delivering text.
-        keyboard.send_virtual_key(VK_MENU, key_up=False)
-        keyboard.send_virtual_key(VK_MENU, key_up=True)
-    finally:
-        if attached and not user32.AttachThreadInput(current_thread, foreground_thread, False):
-            raise ctypes.WinError()
-    active = int(user32.GetForegroundWindow() or 0)
-    return int(user32.GetKeyboardLayout(target_thread) or 0), active == handle
 
 
 def ascii_keys(value: str) -> tuple[int, ...]:

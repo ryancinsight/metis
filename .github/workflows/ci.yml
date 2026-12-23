@@ -102,7 +102,8 @@ jobs:
           browser_prefixes = (b"crates/metis-web/", b"crates/metis-starter/",
                               b"crates/metis-app/src/frontend/webview/generated/",
                               b"crates/metis-webview-page/", b"scripts/browser",
-                              b"scripts/tests/test_browser")
+                              b"scripts/tests/test_browser", b"scripts/webview/",
+                              b"scripts/tests/test_webview_page.py")
           browser_inputs = {b".github/workflows/ci.yml", b"scripts/webview_page.py",
                             b"scripts/cargo_overlay.py", b"Cargo.lock", b"Cargo.toml",
                             b"rust-toolchain.toml"}

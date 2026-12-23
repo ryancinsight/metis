@@ -96,9 +96,7 @@ func verify() throws {
     }
     // The enabled notification can precede the agent and its keyboard
     // listener. Wait for both before putting the fixture in the foreground.
-    _ = wait(12) { workspace.isVoiceOverEnabled && reader()?.isFinishedLaunching == true }
-    print("VoiceOver enabled notification", workspace.isVoiceOverEnabled, "agent", reader() != nil)
-    guard workspace.isVoiceOverEnabled || reader() != nil else {
+    guard wait(12, { workspace.isVoiceOverEnabled && reader()?.isFinishedLaunching == true }) else {
         throw NSError(domain: "VoiceOver unavailable after launch", code: 1)
     }
     try traverse(reader: true)
@@ -151,8 +149,8 @@ func traverse(reader: Bool) throws {
         guard matched else { throw NSError(domain: "Missing AX focus or state on " + control, code: 1) }
         print("AX confirmed", control, "after", code)
         if label.isEmpty || !reader { continue }
-        pause(0.8)
         func copiedPhrase() -> Bool {
+            guard front() else { return false }
             let before = pasteboard.clearContents()
             key(kVK_ANSI_C, [.maskControl, .maskAlternate, .maskShift])
             guard wait(4, { pasteboard.changeCount != before && pasteboard.string(forType: .string) != nil }),
@@ -161,20 +159,22 @@ func traverse(reader: Bool) throws {
                       "clipboard changed", pasteboard.changeCount != before)
                 return false
             }
-            let known = ["Workspace", "Notifications", "Enable notifications", "Restore defaults", "Workspace name"]
-            print("VoiceOver phrase labels", known.filter { phrase.localizedCaseInsensitiveContains($0) })
-            if label == "Workspace" && phrase.localizedCaseInsensitiveContains("Workspace name") { return false }
-            return phrase.localizedCaseInsensitiveContains(label)
+            // A longer control name can contain the entire preceding tab name.
+            let known = ["Workspace name", "Enable notifications", "Restore defaults", "Workspace", "Notifications"]
+            let spoken = known.first { phrase.localizedCaseInsensitiveContains($0) }
+            print("VoiceOver phrase label", spoken ?? "unrecognized")
+            return front() && spoken == label
         }
-        if copiedPhrase() {
+        // On a cold desktop the AX event can precede the spoken phrase.
+        // Sample the reader without repeating the control's input event.
+        if wait(4, copiedPhrase) {
             print("VoiceOver and AX confirmed automatic announcement", label)
         } else {
             // A hint may have replaced the focus announcement. Request the
             // keyboard focus description and distinguish it in the evidence.
             guard front() else { throw NSError(domain: "Lost native form", code: 1) }
             key(kVK_F4, [.maskControl, .maskAlternate])
-            pause(0.8)
-            guard copiedPhrase() else { throw NSError(domain: "Missing VoiceOver phrase for " + label, code: 1) }
+            guard wait(4, copiedPhrase) else { throw NSError(domain: "Missing VoiceOver phrase for " + label, code: 1) }
             print("VoiceOver and AX confirmed requested description", label)
         }
     }

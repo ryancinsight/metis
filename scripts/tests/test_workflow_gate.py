@@ -160,6 +160,8 @@ class RequiredGateTests(unittest.TestCase):
             ((b"crates/metis-app/src/frontend/webview/generated/page.js",), True),
             ((b"crates/metis-app/src/frontend/webview/generated/page_bg.wasm",), True),
             ((b"scripts/webview_page.py",), True),
+            ((b"scripts/webview/compiler.rs",), True),
+            ((b"scripts/tests/test_webview_page.py",), True),
             ((b"scripts/cargo_overlay.py",), True),
             ((b"Cargo.lock",), True),
             ((b"Cargo.toml",), True),

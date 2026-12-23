@@ -24,7 +24,6 @@ from python_native_ime_host import (
     activate_layout,
     ascii_keys,
     capture_state,
-    focus_native_window,
     ime_state,
     installed_input_methods,
     send_physical_keys,
@@ -35,6 +34,14 @@ from python_native_ime_host import (
 
 # Keep the validation helpers discoverable to the focused script tests.
 _ascii_keys = ascii_keys
+
+
+def _require_native_focus(handle: int, foreground: bool, target: int) -> None:
+    if not foreground or target != handle:
+        raise RuntimeError(
+            f"Missing native keyboard focus (foreground={foreground}, "
+            f"expected={handle:#x}, target={target:#x})"
+        )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -130,9 +137,8 @@ def _capture_ime_journey(
     journey_dir.mkdir(parents=True, exist_ok=True)
     process, bounds = _launch(executable, command_arguments, cwd)
     try:
-        layout, foreground_set = focus_native_window(bounds.handle)
-        if not foreground_set:
-            raise RuntimeError("Windows denied foreground activation for the IME journey")
+        layout, foreground_set, target = focus.focus_window(bounds.handle)
+        _require_native_focus(bounds.handle, foreground_set, target)
         activated = activate_layout(bounds.handle, layout_spec["klid"])
         ime_before = ime_state(bounds.handle)
 
@@ -176,7 +182,7 @@ def _capture_ime_journey(
         def deliver(keys: tuple[int, ...], phase: str) -> dict[str, Any]:
             # Do not inject Alt or attach queues between keys of a live
             # composition. The actual focused window owns the whole edit.
-            focus.require_foreground(bounds.handle)
+            focus.require_foreground(bounds.handle, reactivate=False)
             send_physical_keys(keys, int(activated["active_hkl"], 16))
             try:
                 return capture_state(bounds.handle, phase, journey_dir)
@@ -252,13 +258,11 @@ def _capture_unicode_fixture(
     process, bounds = _launch(executable, command_arguments, cwd)
     try:
         before = capture_state(bounds.handle, "before", fixture_dir)
-        layout, foreground_set = focus_native_window(bounds.handle)
-        if not foreground_set:
-            raise RuntimeError(f"Windows denied foreground activation for {name}")
+        layout, foreground_set, target = focus.focus_window(bounds.handle)
+        _require_native_focus(bounds.handle, foreground_set, target)
         fixture_layout = activate_layout(bounds.handle, ENGLISH_KLID)
-        _, foreground_set = focus_native_window(bounds.handle)
-        if not foreground_set:
-            raise RuntimeError(f"Windows denied foreground activation after layout setup for {name}")
+        _, foreground_set, target = focus.focus_window(bounds.handle)
+        _require_native_focus(bounds.handle, foreground_set, target)
         keyboard.send_unicode_text(units)
         after = capture_state(bounds.handle, "after", fixture_dir)
         checks = {

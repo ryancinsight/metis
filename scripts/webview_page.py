@@ -6,10 +6,12 @@ import argparse
 import hashlib
 import json
 import os
-import tempfile
 import pathlib
 import shutil
 import subprocess
+import tempfile
+import tomllib
+from collections import Counter
 
 from cargo_overlay import isolated_cargo
 from verification import workspace
@@ -53,19 +55,25 @@ def wasm_bindgen(root: pathlib.Path) -> str:
     )
 
 
-def target_directory(root: pathlib.Path) -> pathlib.Path:
-    with isolated_cargo(root) as (directory, environment):
-        result = subprocess.run(
-            ["cargo", "metadata", "--no-deps", "--format-version", "1", "--locked",
-             "--manifest-path", str(root / "Cargo.toml")],
-            cwd=directory,
-            env=environment,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-    return pathlib.Path(json.loads(result.stdout)["target_directory"])
+def page_compiler(directory: pathlib.Path, environment: dict[str, str], staging: pathlib.Path) -> None:
+    """Use a private target tree so page identities never leak into workspace builds."""
+    packages = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))["package"]
+    counts = Counter(f"{p['name']}@{p['version']}" for p in packages)
+    ambiguous = " ".join(key for key, count in counts.items() if count > 1)
+    compiler = environment.get("RUSTC") or "rustc"
+    wrapper = staging / ("compiler.exe" if os.name == "nt" else "compiler")
+    subprocess.run(
+        [compiler, "--edition=2024", "-Dwarnings", str(ROOT / "scripts/webview/compiler.rs"),
+         "-o", str(wrapper)], cwd=directory, timeout=60, check=True,
+        env={**environment, "METIS_AMBIGUOUS_PACKAGES": ambiguous},
+    )
+    environment.pop("METIS_INNER_WRAPPER", None)
+    inner = environment.get("RUSTC_WRAPPER", environment.get("CARGO_BUILD_RUSTC_WRAPPER"))
+    if inner:
+        environment["METIS_INNER_WRAPPER"] = inner
+    environment["RUSTC_WRAPPER"] = str(wrapper)
+    environment["CARGO_TARGET_DIR"] = str(staging / "target")
+    environment["CARGO_BUILD_BUILD_DIR"] = str(staging / "build")
 
 
 def source_roots(directory: pathlib.Path, environment: dict[str, str]) -> dict[pathlib.Path, str]:
@@ -136,16 +144,20 @@ def compare_pair(assets: dict[str, bytes], generated: pathlib.Path, evidence: pa
 
 def build(*, check: bool) -> None:
     # Only the packaged module requests cdylib. The native workspace verifies the rlib.
-    with isolated_cargo(ROOT) as (directory, environment):
-        roots = source_roots(directory, environment)
-        compile_page(directory, environment, roots)
     bindgen = wasm_bindgen(ROOT)
-    module = target_directory(ROOT) / "wasm32-unknown-unknown" / "release" / (
-        "metis_webview_page.wasm"
-    )
     with tempfile.TemporaryDirectory() as staging:
-        working = pathlib.Path(staging)
-        run([bindgen, str(module), "--target", "web", "--out-name", "page", "--out-dir", staging])
+        working = pathlib.Path(staging).resolve()
+        with isolated_cargo(ROOT) as (directory, environment):
+            page_compiler(directory, environment, working)
+            roots = source_roots(directory, environment)
+            roots[working] = "/build"
+            compile_page(directory, environment, roots)
+        module = working / "target/wasm32-unknown-unknown/release/metis_webview_page.wasm"
+        # Release binaries may append a Git revision to the producers
+        # custom section. A locked Cargo install of the same CLI omits it.
+        # Select the same output at generation time and compare every byte.
+        run([bindgen, str(module), "--target", "web", "--remove-producers-section",
+             "--out-name", "page", "--out-dir", staging])
         wasm = (working / "page_bg.wasm").read_bytes()
         if not wasm.startswith(b"\0asm\x01\0\0\0"):
             raise SystemExit("wasm-bindgen emitted an invalid WebAssembly header")

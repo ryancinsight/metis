@@ -45,7 +45,7 @@
 - [x] [patch] Keep AppKit AX focus on the active control after a delayed initial focus notification.
 - [x] [patch] Confirm [VoiceOver, NVDA and Orca](scripts/native_input/design.md#probe-observations) output alongside focus and activation.
 - [x] [patch] Confirm marked Hiragana and cancellation on a [fresh Mac](scripts/native_input/design.md#probe-observations).
-- [ ] [patch] Verify Japanese input on a [configured Windows desktop](scripts/native_input/design.md#windows-input-qualification) after sign-in. Server returned Latin keys in both edits. Windows 11 language setup timed out.
+- [ ] [patch] Verify Japanese input on a [configured Windows desktop](scripts/native_input/design.md#windows-input-qualification) after sign-in. Server returned Latin keys in both edits. Windows 11 installed Basic Typing but lost foreground before direct input.
 - [x] [patch] Allow the standalone Windows form to [service input windows](scripts/native_input/design.md#probe-observations) on its UI thread.
 - [x] [patch] Keep the [packaged WebView2 page](crates/metis-webview-page/README.md#build) synchronized with the pinned dependencies and check the loader and module as a pair.
 - [ ] [patch] Resolve the [Ubuntu regeneration difference](https://github.com/ryancinsight/metis/actions/runs/51402435907/job/158825034920) without relaxing byte equality.
