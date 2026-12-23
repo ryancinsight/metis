@@ -11,8 +11,9 @@ const CLOSED: Color = Color::rgb(254, 178, 178);
 
 /// For CSS ease-out the abscissa at parameter t is (87t²−37t³)/50,
 /// strictly increasing inside [0,1], and the ordinate is 3t²−2t³.
-/// Bracket the exact inverse at ms/150 on a dyadic grid. Both endpoints
-/// must round to the same RGB bytes since each channel is monotonic.
+/// Bracket the exact inverse at ms/150 on a dyadic grid. Check that the
+/// endpoints round to the same RGB bytes. Monotonicity then certifies those
+/// bytes throughout the interval, including the exact inverse.
 /// At scale 2^32 the largest product is below 150×87×2^96 < 2^110.
 /// No floating-point approximation or production easing call enters here.
 pub fn badge(ms: u64) -> Color {
