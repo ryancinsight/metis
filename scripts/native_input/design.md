@@ -210,7 +210,11 @@ The key window confirms its own input source before the first key. Verify
 the active source and foreground window before each key.
 The [VoiceOver probe](voiceover.swift) compares the AX focused label with
 a freshly copied [last phrase](https://support.apple.com/guide/voiceover/repeat-copy-or-save-the-last-spoken-phrase-vo2725/mac).
-Only the expected labels enter the log. Local Swift probes never enable a
+[The reader can lag behind AX focus](https://github.com/ryancinsight/metis/actions/runs/51403848083/job/158829993993).
+Wait for the reader and the matching phrase without repeating the key.
+Prefer “Workspace name” to “Workspace” and “Enable notifications” to
+“Notifications” when identifying a phrase. The [next run](https://github.com/ryancinsight/metis/actions/runs/51406093818/job/158837804850)
+confirmed all four automatic announcements. Only the expected labels enter the log. Local Swift probes never enable a
 reader or change input sources.
 
 Windows verifies the language of the target thread and queries its
@@ -285,6 +289,16 @@ window and the recipient of keyboard focus against the form handle.
 After composition starts, fail if the window loses foreground. Reacquiring
 focus with Alt can change the composition being measured.
 
+On [Windows 11 Arm](https://github.com/ryancinsight/metis/actions/runs/51406093818/job/158837804208)
+the thread owned focus but the desktop denied foreground. This distinction
+also appears in the [runner investigation](https://github.com/actions/runner-images/issues/14049).
+Only on a disposable desktop, before typing, try one title bar click when
+the form has thread focus alone. Require a visible target and an exact
+[HTCAPTION](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-nchittest)
+hit in physical screen coordinates. Reject obscured windows, out-of-range
+coordinates and non-caption hits. Check both owners again before delivery.
+Never interact with another window to clear an obstruction.
+
 On the standalone application thread, use the [bounded owner-thread pump](https://github.com/ryancinsight/Moirai/blob/f46518de8689df7a9c60c6c9567d132d288c5020/docs/adr/0049-win32-window-provider.md)
 so hidden input windows receive messages. Caller-stepped sessions keep the
 HWND filter for outer-loop ownership. The [two-window test](https://github.com/ryancinsight/Moirai/actions/runs/51302783123/job/158481788576)
@@ -323,3 +337,9 @@ is set before profile activation, then restored even on failure. Windows
 11 uses the default input method. Keep the native assertion identical for
 both engines. A mode preference, process or successful API call alone
 cannot establish composition.
+
+On the [Server comparison](https://github.com/ryancinsight/metis/actions/runs/51402435907/job/158825034276),
+the reference loaded imjptip.dll, imjpapi.dll and imjppred.dll. Both
+controls still accepted ten Latin letters. The job restored the profile
+preference. Keep this observation separate from the Windows 11 foreground
+failure and from validation on a signed-in desktop.

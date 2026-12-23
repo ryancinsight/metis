@@ -48,7 +48,7 @@
 - [ ] [patch] Verify Japanese input on a [configured Windows desktop](scripts/native_input/design.md#windows-input-qualification) after sign-in. Server returned Latin keys in both edits. Windows 11 installed Basic Typing but lost foreground before direct input.
 - [x] [patch] Allow the standalone Windows form to [service input windows](scripts/native_input/design.md#probe-observations) on its UI thread.
 - [x] [patch] Keep the [packaged WebView2 page](crates/metis-webview-page/README.md#build) synchronized with the pinned dependencies and check the loader and module as a pair.
-- [ ] [patch] Resolve the [Ubuntu regeneration difference](https://github.com/ryancinsight/metis/actions/runs/51402435907/job/158825034920) without relaxing byte equality.
+- [x] [patch] Reproduce the packaged WebView2 loader and module byte for byte on [Ubuntu](https://github.com/ryancinsight/metis/actions/runs/51406093818/job/158837805895) and macOS from isolated build directories.
 - [x] [minor] Match the four WebView2 theme choices and decimal unit steps through keyboard, pointer and AX in the [native form](docs/manual/native.md#run-the-visible-form). Keep installed IME and screen reader qualification [separate](scripts/native_input/design.md#installed-desktop-checks).
 - [x] [minor] Edit all three [native demo numbers](crates/metis-app/README.md#drive-the-native-form) through the existing software form. Preserve drafts across focus changes and submit a complete capture through the backend.
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).

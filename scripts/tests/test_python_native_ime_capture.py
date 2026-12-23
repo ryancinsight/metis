@@ -8,10 +8,20 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import python_native_ime_capture as capture
-from native_input.windows import keyboard
+from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_caption_hit_test_uses_two_signed_screen_coordinates(self) -> None:
+        for x in (-32768, -1, 0, 1, 32767):
+            for y in (-32768, -1, 0, 1, 32767):
+                expected = x.to_bytes(2, "little", signed=True) + y.to_bytes(2, "little", signed=True)
+                self.assertEqual(geometry.hit_test_parameter(x, y).to_bytes(4, "little"), expected)
+        for invalid in (-32769, 32768):
+            for point in ((invalid, 0), (0, invalid)):
+                with self.assertRaises(ValueError):
+                    geometry.hit_test_parameter(*point)
+
     def test_native_ime_requires_its_own_foreground_and_keyboard_target(self) -> None:
         window = 0x123456789
         capture._require_native_focus(window, True, window)

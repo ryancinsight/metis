@@ -13,6 +13,13 @@ MAX_CLICK_COORDINATE = 16_384
 ABSOLUTE_COORDINATE_MAX = 65_535
 
 
+def hit_test_parameter(x: int, y: int) -> int:
+    """WM_NCHITTEST packs signed screen x in the low word and y in the high word."""
+    if not all(-32768 <= value <= 32767 for value in (x, y)):
+        raise ValueError("hit-test screen point exceeds the signed Win32 word range")
+    return (x & 0xFFFF) | ((y & 0xFFFF) << 16)
+
+
 def validate_click(x: int, y: int) -> tuple[int, int]:
     for coordinate in (x, y):
         if coordinate < 0 or coordinate > MAX_CLICK_COORDINATE:

@@ -19,7 +19,7 @@
 ### Fixed
 - [patch] Compare Japanese input on disposable Windows desktops with the same native form and system text box. Limit the client installation to Basic Typing and isolate the Server compatibility preference.
 - [patch] Regenerate WebView2 assets with isolated target identities and consistent producer metadata. Compare both files byte for byte in browser CI and retain the pair on mismatch.
-- [patch] Verify native keyboard ownership before Windows input. Stop on focus loss during composition. Wait for the VoiceOver phrase for the focused control and distinguish tab names from longer labels.
+- [patch] Verify native keyboard ownership before Windows input and validate the caption hit before a hosted activation click. Stop on focus loss during composition. Wait for the VoiceOver phrase for the focused control and distinguish tab names from longer labels.
 - [patch] Dispatch Win32 input helper messages on the dedicated native application thread. Caller-stepped sessions keep their existing window filter.
 - [patch] Reconcile AppKit accessibility focus with the key window after event dispatch. An initial inactive notification could hide the focused control even while the form accepted keyboard input.
 - [patch] Expose the theme selector's default press action to assistive clients alongside expansion and collapse. Verify with an external AX client.

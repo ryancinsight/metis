@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -12,7 +13,7 @@ from typing import Any
 
 from native_capture import limits, model
 from native_capture.windows import processes, window
-from native_input.windows import abi, focus, keyboard, queue
+from native_input.windows import abi, focus, keyboard, pointer, queue
 from python_native_ime_host import (
     ENGLISH_KLID,
     IME_LAYOUTS,
@@ -42,6 +43,17 @@ def _require_native_focus(handle: int, foreground: bool, target: int) -> None:
             f"Missing native keyboard focus (foreground={foreground}, "
             f"expected={handle:#x}, target={target:#x})"
         )
+
+
+def _initial_focus(handle: int) -> tuple[int, bool]:
+    layout, foreground, target = focus.focus_window(handle)
+    if (not foreground and target == handle
+            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+            and os.environ.get("GITHUB_ACTIONS") == "true"):
+        pointer.activate_caption(handle)
+        layout, foreground, target = focus.focus_window(handle)
+    _require_native_focus(handle, foreground, target)
+    return layout, foreground
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -137,13 +149,13 @@ def _capture_ime_journey(
     journey_dir.mkdir(parents=True, exist_ok=True)
     process, bounds = _launch(executable, command_arguments, cwd)
     try:
-        layout, foreground_set, target = focus.focus_window(bounds.handle)
-        _require_native_focus(bounds.handle, foreground_set, target)
+        layout, foreground_set = _initial_focus(bounds.handle)
         activated = activate_layout(bounds.handle, layout_spec["klid"])
         ime_before = ime_state(bounds.handle)
 
         def mode_key(code: int) -> None:
             # IME mode switches are virtual commands without physical keys.
+            focus.require_foreground(bounds.handle, reactivate=False)
             keyboard.send_virtual_key(code, key_up=False)
             keyboard.send_virtual_key(code, key_up=True)
 
@@ -257,10 +269,9 @@ def _capture_unicode_fixture(
     encoded, units = keyboard.validate_text(text)
     process, bounds = _launch(executable, command_arguments, cwd)
     try:
-        before = capture_state(bounds.handle, "before", fixture_dir)
-        layout, foreground_set, target = focus.focus_window(bounds.handle)
-        _require_native_focus(bounds.handle, foreground_set, target)
+        layout, foreground_set = _initial_focus(bounds.handle)
         fixture_layout = activate_layout(bounds.handle, ENGLISH_KLID)
+        before = capture_state(bounds.handle, "before", fixture_dir)
         _, foreground_set, target = focus.focus_window(bounds.handle)
         _require_native_focus(bounds.handle, foreground_set, target)
         keyboard.send_unicode_text(units)

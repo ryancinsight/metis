@@ -3,7 +3,8 @@ from __future__ import annotations
 import ctypes
 import time
 from native_capture.windows import window
-from native_input.windows import abi, focus, geometry
+from native_display import physical_coordinates
+from native_input.windows import abi, focus, geometry, queue
 
 
 WHEEL_NOTCH_WAIT_SECONDS = 0.02
@@ -173,12 +174,37 @@ def click_records(absolute_x: int, absolute_y: int) -> tuple[abi.Input, abi.Inpu
     return move, press, release
 
 
+@physical_coordinates()
+def activate_caption(handle: int) -> None:
+    """Activate a visible title bar without pressing a control in the form."""
+    outer = abi.Rect()
+    rect = ctypes.windll.user32.GetWindowRect
+    rect.argtypes = [ctypes.c_void_p, ctypes.POINTER(abi.Rect)]
+    rect.restype = ctypes.c_int32
+    if not rect(handle, ctypes.byref(outer)):
+        raise ctypes.WinError()
+    (left, top), _, _ = geometry.pointer_records(handle, 0, 0)
+    if top <= outer.top or outer.right <= outer.left:
+        raise RuntimeError("Missing non-client title area")
+    x, y = (outer.left + outer.right) // 2, (outer.top + top) // 2
+    point, absolute_x, absolute_y = geometry.pointer_records(handle, x - left, y - top)
+    if point != (x, y):
+        raise RuntimeError("Window moved during caption hit test")
+    hit = queue.request(handle, abi.WM_NCHITTEST, 0, geometry.hit_test_parameter(x, y))
+    if hit != abi.HTCAPTION:
+        raise RuntimeError(f"Refusing to activate a non-caption hit ({hit})")
+    _click(handle, point, absolute_x, absolute_y)
+    queue.flush_window(handle)
+
+
 def send_pointer_click(handle: int, client_x: int, client_y: int) -> tuple[int, int]:
     """Send one trusted OS left click at a client point; return its screen point."""
+    return _click(handle, *geometry.pointer_records(handle, client_x, client_y))
+
+
+def _click(handle: int, point: tuple[int, int], absolute_x: int, absolute_y: int) -> tuple[int, int]:
     user32 = ctypes.windll.user32
-    (point_x, point_y), absolute_x, absolute_y = geometry.pointer_records(
-        handle, client_x, client_y
-    )
+    point_x, point_y = point
     guard_input_point(handle, point_x, point_y)
     user32.SendInput.argtypes = [
         ctypes.c_uint,
