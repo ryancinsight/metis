@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import tempfile
@@ -109,6 +110,30 @@ def compile_page(directory: pathlib.Path, environment: dict[str, str], roots: di
     subprocess.run([*command, "--", "-C", "opt-level=z"], cwd=directory, env=environment, check=True, timeout=300)
 
 
+def compare_pair(assets: dict[str, bytes], generated: pathlib.Path, evidence: pathlib.Path) -> None:
+    """Preserve the validated pair on drift without modifying either shipped file."""
+    differences = []
+    for name, content in assets.items():
+        path = generated / name
+        if not path.is_file():
+            differences.append(f"{name} is missing")
+            continue
+        expected = path.read_bytes()
+        if expected != content:
+            offset = next((i for i, (a, b) in enumerate(zip(expected, content)) if a != b),
+                          min(len(expected), len(content)))
+            differences.append(
+                f"{name} differs from a clean regeneration at byte {offset}: "
+                f"committed {len(expected)} bytes ({hashlib.sha256(expected).hexdigest()}), "
+                f"built {len(content)} bytes ({hashlib.sha256(content).hexdigest()})"
+            )
+    if differences:
+        evidence.mkdir(parents=True, exist_ok=True)
+        for name, content in assets.items():
+            (evidence / name).write_bytes(content)
+        raise SystemExit("\n".join(differences))
+
+
 def build(*, check: bool) -> None:
     # Only the packaged module requests cdylib. The native workspace verifies the rlib.
     with isolated_cargo(ROOT) as (directory, environment):
@@ -130,13 +155,11 @@ def build(*, check: bool) -> None:
         glue = (working / "page.js").read_text(encoding="utf-8")
         # The generated initializer resolves page_bg.wasm relative to the loader.
         assets = {"page.js": (glue + "\nawait __wbg_init();\n").encode(), "page_bg.wasm": wasm}
-        for name, content in assets.items():
-            path = GENERATED / name
-            if check:
-                if not path.is_file() or path.read_bytes() != content:
-                    raise SystemExit(f"{name} differs from a clean regeneration")
-            else:
-                path.write_bytes(content)
+        if check:
+            compare_pair(assets, GENERATED, ROOT / "output" / "webview-drift")
+        else:
+            for name, content in assets.items():
+                (GENERATED / name).write_bytes(content)
 
 
 def main() -> None:

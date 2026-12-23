@@ -18,7 +18,7 @@
 
 ### Fixed
 - [patch] Compare Japanese input on disposable Windows desktops with the same native form and system text box. Limit the client installation to Basic Typing and isolate the Server compatibility preference.
-- [patch] Regenerate the WebView2 loader and module together from the current lockfile. Check both files for drift in browser CI.
+- [patch] Regenerate the WebView2 loader and module together from the current lockfile. Check both files for drift in browser CI and retain the generated pair on mismatch.
 - [patch] Dispatch Win32 input helper messages on the dedicated native application thread. Caller-stepped sessions keep their existing window filter.
 - [patch] Reconcile AppKit accessibility focus with the key window after event dispatch. An initial inactive notification could hide the focused control even while the form accepted keyboard input.
 - [patch] Expose the theme selector's default press action to assistive clients alongside expansion and collapse. Verify with an external AX client.

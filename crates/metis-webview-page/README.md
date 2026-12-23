@@ -23,6 +23,10 @@ toolchain or build flags can renumber the functions referenced by the
 loader even when the page source and loader length stay the same. The
 [browser asset job](../../.github/workflows/ci.yml) checks both files
 byte for byte. The Windows job separately exercises the packaged form.
+If either file differs, compare the most recent failing build under
+`output/webview-drift/` with the committed assets. The check reports
+the first differing offset, lengths and SHA-256 digests. CI attaches the
+pair to the failed job for three days.
 
 The Windows host maps the package at `https://metis.invalid/`. The generated
 loader requests `page_bg.wasm` from that package. The native target exposes
