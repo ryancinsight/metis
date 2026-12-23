@@ -27,12 +27,13 @@ if ($mode[0] -eq '--unicode-only') {
     Write-Host "Japanese input component present: $(Test-Path $ja)"
     Write-Host "Chinese input component present: $(Test-Path $dll)"
     # The input DLL and the TIP can both be registered while the Japanese
-    # typing resources are missing. Provision them only on this disposable VM.
+    # typing resources are missing. Try the runner's own component store.
+    # An online servicing request stalled until the entire test timed out.
     $name = 'Language.Basic~~~ja-JP~0.0.1.0'
     $capability = Get-WindowsCapability -Online -Name $name
     if ($capability.State -ne 'Installed') {
         try {
-            Add-WindowsCapability -Online -Name $name | Format-Table Online,RestartNeeded
+            Add-WindowsCapability -Online -LimitAccess -Name $name | Format-Table Online,RestartNeeded
         } catch {
             # Some server images already carry the engine separately.
             # Still require the real preview, commit and cancellation below.
@@ -41,11 +42,22 @@ if ($mode[0] -eq '--unicode-only') {
     }
     Get-WindowsCapability -Online -Name $name | Format-Table Name,State
     $original = Get-WinUserLanguageList
+    $previous = Get-WinDefaultInputMethodOverride
     $trial = Get-WinUserLanguageList
     $trial.Add('ja-JP')
     try {
         Set-WinUserLanguageList -LanguageList $trial -Force
-        Get-WinUserLanguageList | Format-Table LanguageTag,InputMethodTips
+        $methods = Get-WinUserLanguageList
+        $methods | Format-Table LanguageTag,InputMethodTips
+        # Ask text services to start new windows with the registered TSF
+        # profile. A bare Japanese keyboard has the same Win32 language ID.
+        $tip = @(foreach ($language in $methods) {
+            foreach ($method in $language.InputMethodTips) {
+                if ($method -like '0411:{*') { $method }
+            }
+        })[0]
+        if (!$tip) { throw 'No registered Japanese input processor' }
+        Set-WinDefaultInputMethodOverride -InputTip $tip
         # The text services monitor observes language changes for this desktop.
         if (!(Get-Process -Name ctfmon -ErrorAction SilentlyContinue)) {
             Start-Process (Join-Path $env:WINDIR 'System32/ctfmon.exe')
@@ -55,6 +67,11 @@ if ($mode[0] -eq '--unicode-only') {
           --output-dir "$probe" --manifest "$probe/trace.json" --source-revision $env:GITHUB_SHA
         if ($LASTEXITCODE -ne 0) { throw 'Japanese composition was not verified on this host' }
     } finally {
+        if ($previous.InputMethodTip) {
+            Set-WinDefaultInputMethodOverride -InputTip $previous.InputMethodTip
+        } else {
+            Set-WinDefaultInputMethodOverride
+        }
         Set-WinUserLanguageList -LanguageList $original -Force
     }
 }

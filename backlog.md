@@ -41,7 +41,8 @@
 - [ ] [minor] Apply stable keys to [virtual row projections](https://github.com/ryancinsight/metis/issues/708) under [METIS-LIST-002](#METIS-LIST-002) after settling overflow. The [remaining Rune issues](https://github.com/ryancinsight/metis/issues/697) track independent host qualifications.
 - [x] [minor] Project the native form into AppKit AX and AT-SPI with [independent reader and IME checks](scripts/native_input/design.md#installed-desktop-checks).
 - [x] [patch] Verify IBus and Fcitx composition plus Orca under both [X11 and Wayland](scripts/native_input/design.md#probe-observations).
-- [ ] [patch] Finish the [installed desktop checks](scripts/native_input/design.md#probe-observations) for Japanese composition on macOS and Windows and for VoiceOver.
+- [x] [patch] Check [Japanese input on macOS](scripts/native_input/design.md#probe-observations) with the input method selected after form activation.
+- [ ] [patch] Finish the [installed desktop checks](scripts/native_input/design.md#probe-observations) for Japanese composition on Windows and for VoiceOver.
 - [x] [minor] Match the four WebView2 theme choices and decimal unit steps through keyboard, pointer and AX in the [native form](docs/manual/native.md#run-the-visible-form). Keep installed IME and screen reader qualification [separate](scripts/native_input/design.md#installed-desktop-checks).
 - [x] [minor] Edit all three [native demo numbers](crates/metis-app/README.md#drive-the-native-form) through the existing software form. Preserve drafts across focus changes and submit a complete capture through the backend.
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).

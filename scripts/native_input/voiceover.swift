@@ -47,56 +47,44 @@ func verify() throws {
         NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.VoiceOver").first
     }
     guard reader() == nil else { throw NSError(domain: "Existing VoiceOver session", code: 1) }
-    key(kVK_F5, .maskCommand)
-    if !wait(6, { reader() != nil }) {
-        let launch = Process()
-        launch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        launch.arguments = ["/System/Library/CoreServices/VoiceOver.app"]
-        try launch.run()
-        launch.waitUntilExit()
-        guard launch.terminationStatus == 0 else { throw NSError(domain: "VoiceOver launch", code: 1) }
+    // On a clean runner the training process can replace the starter
+    // before the reader is ready. Suppress only its first-run splash, and
+    // do not modify VoiceOver scripting or accessibility permissions.
+    let domain = "com.apple.VoiceOverTraining"
+    let option = "doNotShowSplashScreen"
+    guard let training = UserDefaults(suiteName: domain) else {
+        throw NSError(domain: "Cannot access the training preferences", code: 1)
     }
-    guard wait(10, { reader() != nil }), let running = reader() else {
-        throw NSError(domain: "No VoiceOver process", code: 1)
-    }
+    let original = training.persistentDomain(forName: domain)?[option]
     defer {
         pasteboard.clearContents()
         if workspace.isVoiceOverEnabled { key(kVK_F5, .maskCommand) }
-        else if !running.isTerminated { running.terminate() }
+        else { reader()?.terminate() }
+        training.set(original, forKey: option)
+        training.synchronize()
     }
-    // VoiceOver is an agent. Its welcome panel can own keyboard input
-    // without the process ever becoming the workspace's frontmost app.
-    let agent = AXUIElementCreateApplication(running.processIdentifier)
-    var panels: CFTypeRef?
-    _ = wait(5) {
-        if workspace.isVoiceOverEnabled { return true }
-        return AXUIElementCopyAttributeValue(agent, kAXWindowsAttribute as CFString, &panels) == .success
-            && (panels as? [AXUIElement])?.isEmpty == false
+    training.set(true, forKey: option)
+    guard training.synchronize() else { throw NSError(domain: "Cannot prepare VoiceOver training", code: 1) }
+    let bundle = "/System/Library/CoreServices/VoiceOver.app"
+    let starter = bundle + "/Contents/MacOS/VoiceOverStarter"
+    let launch = Process()
+    if FileManager.default.isExecutableFile(atPath: starter) {
+        launch.executableURL = URL(fileURLWithPath: starter)
+    } else {
+        launch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        launch.arguments = ["-a", bundle]
     }
-    if !workspace.isVoiceOverEnabled {
-        var pressed = false
-        for panel in (panels as? [AXUIElement]) ?? [] {
-            var button: CFTypeRef?
-            if AXUIElementCopyAttributeValue(panel, kAXDefaultButtonAttribute as CFString, &button) == .success,
-               AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString) == .success {
-                pressed = true
-                break
-            }
-        }
-        if !pressed {
-            // Address Return only to the reader, never to a foreground app.
-            for down in [true, false] {
-                let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Return), keyDown: down)!
-                event.postToPid(running.processIdentifier)
-            }
-        }
-        print("VoiceOver welcome default button", pressed)
-        _ = wait(12) { workspace.isVoiceOverEnabled }
+    try launch.run()
+    // The launcher is short-lived. Wait for the reader's notification
+    // instead of using the launcher's process status as evidence.
+    if !wait(15, { workspace.isVoiceOverEnabled }), reader() == nil {
+        key(kVK_F5, .maskCommand)
+        _ = wait(15) { workspace.isVoiceOverEnabled }
     }
-    // The workspace flag can lag behind the process. Only actual freshly
-    // copied speech and matching AX focus can make the test pass.
-    print("VoiceOver enabled notification", workspace.isVoiceOverEnabled)
-    guard !running.isTerminated else { throw NSError(domain: "VoiceOver exited", code: 1) }
+    print("VoiceOver enabled notification", workspace.isVoiceOverEnabled, "agent", reader() != nil)
+    guard workspace.isVoiceOverEnabled || reader() != nil else {
+        throw NSError(domain: "VoiceOver unavailable after launch", code: 1)
+    }
     let child = Process()
     child.executableURL = URL(fileURLWithPath: CommandLine.arguments[1])
     try child.run()
@@ -130,9 +118,15 @@ func verify() throws {
         if label.isEmpty { continue }
         let before = pasteboard.clearContents()
         key(kVK_ANSI_C, [.maskControl, .maskAlternate, .maskShift])
-        guard wait(4, { pasteboard.changeCount != before &&
-            pasteboard.string(forType: .string)?.localizedCaseInsensitiveContains(label) == true
-        }) else { throw NSError(domain: "Missing VoiceOver phrase for " + label, code: 1) }
+        guard wait(4, {
+            guard pasteboard.changeCount != before, let phrase = pasteboard.string(forType: .string)
+            else { return false }
+            if label == "Workspace" && phrase.localizedCaseInsensitiveContains("Workspace name") { return false }
+            return phrase.localizedCaseInsensitiveContains(label)
+        }) else {
+            print("VoiceOver produced clipboard update", pasteboard.changeCount != before)
+            throw NSError(domain: "Missing VoiceOver phrase for " + label, code: 1)
+        }
         print("VoiceOver and AX confirmed", label)
     }
 }

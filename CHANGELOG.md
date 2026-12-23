@@ -5,7 +5,7 @@
 - [major] `metis_platform::Color` is now Iris's shared 8-bit color, `iris::color::Rgba8` (iris-viz 0.2.6), so Metis pixels and other Atlas raster hosts share one type and Iris's byte laws (source-over, premultiplication, the packed `0xAARRGGBB` word, hex parsing). Constructors, `BLACK`/`WHITE`/`TRANSPARENT`, `from_hex`, `is_opaque` and `Display` are unchanged; the theme constants `Color::RED`, `GREEN`, `BLUE`, `GRAY`, `LIGHT_GRAY` and `DARK_BLUE` move to `metis_platform::palette` (re-exported as `metis_ui_lang::palette`). Pixel output is unchanged.
 
 ### Added
-- [patch] Check reader speech alongside keyboard focus and checkbox state. Verify installed IME previews, commits and cancellation on disposable desktops. Fail a requested probe if its input source or reader cannot start.
+- [patch] Check reader speech alongside keyboard focus and checkbox state. Verify installed IME previews, commits and cancellation on disposable desktops. Bind the input method to the foreground form and require fresh reader output.
 - [minor] The native demonstration follows the desktop appearance and supports the four WebView2 theme choices. Step weight, concentration and dose with the arrow keys or accessible controls. Share one flex layout buffer for each row.
 - [minor] Export the native control tree to AppKit AX and AT-SPI through the shared 0.14 PAL. Verify bounded actions and desktop input separately.
 - [minor] Edit weight, concentration and target dose in the supervised [native demo](crates/metis-app/README.md#drive-the-native-form). Keyboard, pointer, IME and accessibility edits share the same capture. An incomplete number blocks submission and clears stale results.

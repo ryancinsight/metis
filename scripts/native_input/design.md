@@ -232,7 +232,7 @@ logs. Queued speech does not establish audible output.
 
 ### Probe observations
 
-At `455ccc7f` the [Linux desktop job](https://github.com/ryancinsight/metis/actions/runs/51275743131/job/158391068531)
+At `036b9871` the [Linux desktop job](https://github.com/ryancinsight/metis/actions/runs/51282712143/job/158414055697)
 observed IBus KKC (U+3042) on X11 and Fcitx Pinyin (U+4F60) on Wayland.
 Both showed the two previews, a single commit and cancellation.
 On each display Orca queued all four labels and AT-SPI confirmed focus
@@ -244,14 +244,22 @@ commit. Escape after the second Japanese preview did not confirm cancellation.
 Delete must clear the marked syllable with zero further committed changes.
 A [second run](https://github.com/ryancinsight/metis/actions/runs/51275743131/job/158391068512)
 delivered a literal “a” when the source was selected before window activation.
-The VoiceOver test checks its [welcome dialog](https://support.apple.com/guide/voiceover/turn-voiceover-on-or-off-vo2682/mac)
-using the reader's PID. Only a newly copied phrase with the corresponding
-AX focus qualifies. Process launch and workspace notifications cannot pass it.
+After selecting the source in the active window, the [hosted Mac](https://github.com/ryancinsight/metis/actions/runs/51282712143/job/158414055970)
+passed both previews, U+3042 commit and cancellation at `036b9871`.
+VoiceOver exited during startup. On a disposable Mac only, suppress
+the [training splash](https://github.com/guidepup/setup/blob/1f6a23344970f2d929bd651afda1d2913c9ca703/src/commands/setup/macOS/disableSplashScreenSystemDefaults.ts)
+and restore its preference on exit. Distinguish the short-lived
+[starter](https://github.com/guidepup/setup/blob/1f6a23344970f2d929bd651afda1d2913c9ca703/src/commands/setup/macOS/ensureLocalPreferencesExist.ts)
+from the reader. Only a newly copied phrase with corresponding AX focus
+qualifies. Process launch and workspace notifications cannot pass it.
+
 The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
 confirmed NVDA traversal, direct Unicode input and the edited numerical
 result. Registering the Japanese profile did not prove composition. UI
 Automation lost the form during the test. A [repeat](https://github.com/ryancinsight/metis/actions/runs/51279779410/job/158404356226)
 observed an open IME but the first preview changed the field value.
-The host lacked Japanese Basic Typing. Install it on the disposable
-runner before the next IME test. Run NVDA before changing profiles and
-check the checkbox value before and after Space.
+The host lacked Japanese Basic Typing. [Online servicing](https://github.com/ryancinsight/metis/actions/runs/51282712143/job/158414055919)
+timed out before the test. Check the local component store and request
+the Japanese input processor for new windows. Keep requiring the full
+composition test, even when the optional package is unavailable. NVDA
+passed before changing profiles, including checkbox state after Space.
