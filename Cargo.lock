@@ -837,6 +837,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
+name = "curve25519-dalek"
+version = "5.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.2",
+ "curve25519-dalek-derive",
+ "fiat-crypto",
+ "rustc_version",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
+name = "curve25519-dalek-derive"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "der"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1774,7 +1800,7 @@ dependencies = [
 
 [[package]]
 name = "metis-core"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "moirai-crypto",
  "tracing",
@@ -1783,7 +1809,7 @@ dependencies = [
 
 [[package]]
 name = "metis-frontend"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "criterion",
  "iris-viz",
@@ -1812,7 +1838,7 @@ dependencies = [
 
 [[package]]
 name = "metis-ipc"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "metis-core",
  "moirai-async 0.14.0",
@@ -1824,7 +1850,7 @@ dependencies = [
 
 [[package]]
 name = "metis-platform"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "criterion",
  "eunomia",
@@ -1887,7 +1913,7 @@ dependencies = [
 
 [[package]]
 name = "metis-ui-lang"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "consus-raster",
  "criterion",
@@ -2149,7 +2175,7 @@ dependencies = [
 [[package]]
 name = "moirai-async"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "aequitas 0.12.0",
  "futures-io",
@@ -2175,7 +2201,7 @@ dependencies = [
 [[package]]
 name = "moirai-async-macros"
 version = "0.13.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -2197,7 +2223,7 @@ dependencies = [
 [[package]]
 name = "moirai-core"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "aequitas 0.12.0",
  "bytemuck",
@@ -2210,12 +2236,12 @@ dependencies = [
 [[package]]
 name = "moirai-crypto"
 version = "0.13.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
+ "curve25519-dalek",
  "elliptic-curve",
- "fiat-crypto",
  "getrandom 0.2.17",
  "hkdf",
  "hmac",
@@ -2225,6 +2251,7 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "sha2",
+ "x25519-dalek",
  "zeroize",
 ]
 
@@ -2246,7 +2273,7 @@ dependencies = [
 [[package]]
 name = "moirai-executor"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "melinoe",
  "moirai-core 0.14.0",
@@ -2259,7 +2286,7 @@ dependencies = [
 [[package]]
 name = "moirai-http"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "http",
  "httparse",
@@ -2293,7 +2320,7 @@ dependencies = [
 [[package]]
 name = "moirai-pal"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -2344,7 +2371,7 @@ dependencies = [
 [[package]]
 name = "moirai-quic"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "moirai-async 0.14.0",
  "moirai-core 0.14.0",
@@ -2386,7 +2413,7 @@ dependencies = [
 [[package]]
 name = "moirai-scheduler"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "loom",
  "mnemosyne-memory 0.12.0",
@@ -2407,7 +2434,7 @@ dependencies = [
 [[package]]
 name = "moirai-tls"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "futures-rustls",
  "moirai-async 0.14.0",
@@ -2433,7 +2460,7 @@ dependencies = [
 [[package]]
 name = "moirai-transport"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "bytemuck",
  "libc",
@@ -2449,12 +2476,12 @@ checksum = "cac06abf4f6fd87b7b9b451f4f37bddd3a16c7307393c120e1d6011f4d53cb1e"
 [[package]]
 name = "moirai-utils"
 version = "0.14.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 
 [[package]]
 name = "moirai-webview"
 version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#a1aaf7d13c7fceb111fb5147958392bfa3ae9983"
+source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
 dependencies = [
  "block2 0.6.2",
  "http",
@@ -5233,6 +5260,17 @@ name = "x11rb-protocol"
 version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd"
+
+[[package]]
+name = "x25519-dalek"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7e8131a03190127fb2263afc72b322ecadae46b6ff8c6f399ff5d02f5559af6"
+dependencies = [
+ "curve25519-dalek",
+ "rand_core",
+ "zeroize",
+]
 
 [[package]]
 name = "xcursor"

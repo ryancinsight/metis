@@ -8,7 +8,9 @@
 - [x] [minor] Implement [Windows icons and opt-in signing](docs/manual/windows-identity.md) in the CLI. Verify the resource bytes and reject invalid certificate selectors.
 - [x] [patch] Decode every PNG before linking and let nonadvertised Start Menu shortcuts inherit the installed EXE artwork.
 - [x] [patch] Verify the [0.5.1 maintenance archives](https://github.com/ryancinsight/metis/issues/700) for core and platform with fresh registry consumers. Record the [crates.io publisher fields](docs/manual/distribution.md#configure-trusted-publishers-without-keys) for [#755](https://github.com/ryancinsight/metis/issues/755).
-- [ ] [patch] Qualify the [development provider set](https://github.com/ryancinsight/metis/issues/748) independently. Require clean registry consumers after the [locked API checks](https://github.com/ryancinsight/metis/issues/750).
+- [x] [patch] Verify [vertical bar coverage](https://github.com/ryancinsight/metis/issues/758) against integer intersections for both weights and adjacent representable coordinates.
+- [x] [minor] Rehearse the five 0.7.0 archives with the six [Moirai candidates](https://github.com/ryancinsight/Moirai/pull/978) and run the [locked API checks](https://github.com/ryancinsight/metis/issues/750).
+- [ ] [minor] Verify the [named uploads](https://github.com/ryancinsight/metis/issues/748) and the [fresh application](scripts/registry-consumer/README.md) after each dependency becomes available.
 - [ ] [minor] Qualify custom Cargo runners and Cargo-provided DLL directories for branded Windows development launches.
 - [ ] [minor] Verify both Authenticode signatures on Windows with an authorized certificate. Keep trusted timestamps and public distribution separate.
 - [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
@@ -57,7 +59,7 @@
 - [ ] 0.8.0–0.8.9+: close content, scoped services, migrations and distribution with a packaged host replay.
 - [ ] 0.9.0–0.9.9+: qualify release metadata, provider identities, normalized packages, performance, board hygiene and proposed freeze scope.
 - [ ] 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0: approve the supported surface, verify the exact candidate, and promote authorized channels.
-- next: run the 0.5.1 lifecycle sprint on the current 0.5.0 baseline.
+- next: check the [0.7.0 consumer](scripts/registry-consumer/README.md) against the five published libraries and record the provider graph.
 
 <a id="METIS-CURRENT-PROVIDERS-001"></a>
 ## METIS-CURRENT-PROVIDERS-001 — Admit current provider defaults [major]
@@ -105,9 +107,9 @@
 - Coeus0.13 remains with its owner and separately blocks the prepared RITK
   cases. Miri stays deferred. Incoming RITK requirements already admit Metis0.5.
 
-The workspace retains the published 0.5.0 versions until the separate
-[0.6.0 release](gap_audit.md#native-integration-review). Use the Git revision
-for the unreleased native controls.
+The 0.7.0 release branch includes the native controls. Verify their registry
+entry points independently of [installed hosts](gap_audit.md#native-integration-review).
+The 0.5.1 core and platform releases stay on the maintenance line.
 
 ## M-platform: restricted desktops on every host — needs: none
 - exit: Windows, macOS, and Linux hosts run the restricted desktop behind their OS boundaries; the mobile matrix is decided; the WebView page lifecycle is Rust-owned.

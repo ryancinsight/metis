@@ -117,6 +117,15 @@ The [redraw comparison](docs/VERIFICATION.md#incremental-repaint-comparison)
 checks retained pixels and presented bytes against a fresh layout after
 each edit. Both run only in frontend unit tests.
 
+## Use the 0.7 libraries
+
+The [registry consumer](scripts/registry-consumer/README.md) exercises
+keyed viewport ownership and checks text and framebuffer output with default
+features, desktop alone and both together. See the [migration notes](CHANGELOG.md)
+for palette constants, clipboard limits and Windows features. The
+[release record](https://github.com/ryancinsight/metis/issues/748) tracks
+the five packages separately from application installation.
+
 ## Compose native controls
 
 Run the [settings panel](crates/metis-platform/examples/native_controls.rs)

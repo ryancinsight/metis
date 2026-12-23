@@ -97,7 +97,6 @@ let display = metis_ui_lang::compute_layout(
 The renderer accepts the documented [presentation subset](../metis-ui-lang/README.md).
 Backend responses carry a MAC which this frontend does not verify. See the
 [process contract](../../docs/INTERFACE.md) and [verification](../../docs/VERIFICATION.md).
-This package is unpublished.
 
 ## Keyed components
 

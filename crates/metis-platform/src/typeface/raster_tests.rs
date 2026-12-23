@@ -82,6 +82,71 @@ fn an_axis_aligned_square_covers_exactly_its_overlap_with_each_pixel() {
 }
 
 #[test]
+fn vertical_deposits_keep_the_signed_overlap_and_column_split() {
+    use tracing::info_span;
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    // Two visible columns and a spare. In the middle of the first column
+    // include the adjacent binary64 values to reject any rounding bias.
+    let half = 0.5_f64;
+    for (x, split) in [
+        (-0.25, [1., 0., 0.]),
+        (0., [1., 0., 0.]),
+        (
+            half.next_down(),
+            [1. - half.next_down(), half.next_down(), 0.],
+        ),
+        (half, [half, half, 0.]),
+        (half.next_up(), [1. - half.next_up(), half.next_up(), 0.]),
+        (1.25, [0., 0.75, 0.25]),
+        (2., [0., 0., 0.]),
+    ] {
+        for (top, bottom, heights) in [
+            (-0.75, 3.25, [1., 1., 1.]),
+            (0.25, 2.75, [0.75, 1., 0.75]),
+            (1., 1.5, [0., 0.5, 0.]),
+            (0., 3., [1., 1., 1.]),
+            (-0.5, 0., [0.; 3]),
+            (3., 3.5, [0.; 3]),
+        ] {
+            for reverse in [false, true] {
+                let _case = info_span!("vertical", x, top, bottom, reverse).entered();
+                let (mut actual, from, to) = info_span!("arrange").in_scope(|| {
+                    let (a, b) = if reverse {
+                        (bottom, top)
+                    } else {
+                        (top, bottom)
+                    };
+                    ([0.; 9], point(x, a), point(x, b))
+                });
+                info_span!("act").in_scope(|| {
+                    accumulate(&mut actual, &mut Vec::new(), 3, (2, 3), from, to);
+                });
+                info_span!("assert").in_scope(|| {
+                    for (row, height) in actual.chunks_exact(3).zip(heights) {
+                        for (&value, share) in row.iter().zip(split) {
+                            let signed = if reverse { -height } else { height };
+                            // Accumulation starts at +0, even for a negative
+                            // edge with no contribution to this cell.
+                            let expected = 0.0 + signed * share;
+                            assert_eq!(
+                                value.to_bits(),
+                                expected.to_bits(),
+                                "{value} vs {expected}"
+                            );
+                        }
+                    }
+                });
+            }
+        }
+    }
+}
+
+#[test]
 fn coverage_sums_to_the_polygon_area_for_either_winding() {
     let mut sequence = Sequence(7);
     for _ in 0..200 {

@@ -10,7 +10,15 @@ manifest version on that line. Registry status is separate. An unchecked
 row is an active plan and closes only with exact-revision evidence. Record
 each external hold with an owner and an observable re-open condition.
 
-## Active target 0.6.0
+## Active target 0.7.0
+
+### Registry libraries
+
+- [x] [patch] Preserve the [structured coverage report](https://github.com/ryancinsight/metis/issues/762) for all consumer modes and the existing debt baseline.
+- [x] [patch] Generate the [independent consumer](https://github.com/ryancinsight/metis/issues/761) from the five release declarations outside the checkout. Verify [package and feature identity](https://github.com/ryancinsight/metis/issues/759) and the lock ownership check.
+- [x] [patch] Verify [#758](https://github.com/ryancinsight/metis/issues/758) against integer areas and binary64 neighbors in both profiles.
+- [x] [minor] Rehearse the five normalized archives and run [the consumer](../../scripts/registry-consumer/README.md) with default, desktop-only and combined features. Check the 0.5 to 0.7 API migration against published locks.
+- [ ] [minor] Confirm the [six Moirai uploads](https://github.com/ryancinsight/Moirai/issues/976), then core, IPC, platform, UI language and frontend. Compare every public archive with its source revision and check fresh resolution for [#748](https://github.com/ryancinsight/metis/issues/748).
 
 ### CLI 0.6.1
 
@@ -25,7 +33,6 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Check both list representations against linear prefixes at extreme offsets, margins and viewport sizes ([#696](https://github.com/ryancinsight/metis/issues/696)).
 - [x] [patch] Batch Windows UI Automation reads by observation and distinguish discovery, edit, invoke and result time inside the existing process limit ([#701](https://github.com/ryancinsight/metis/issues/701)).
 - [x] [patch] Verify the [0.5 registry repair](https://github.com/ryancinsight/metis/issues/700) with fresh core, platform and combined consumers. Check both 0.5.1 [receipts](https://github.com/ryancinsight/metis/pull/756/files) and the [CI publisher configuration](../manual/distribution.md#configure-trusted-publishers-without-keys).
-- [ ] [patch] Verify the [development archive prerequisites](https://github.com/ryancinsight/metis/issues/748) and repeat the consumer checks for the selected development versions.
 - [ ] [patch] Record the [locked comparison](https://github.com/ryancinsight/metis/issues/750) verdict for every named release. Keep the archive checksum and downstream resolution evidence.
 - [x] [patch] Record the [Rune implementation audit](../adr/0003-framework-conformance/rune.md) and [remaining host work](../../gap_audit.md#rune-comparison-patch). Qualification remains open below.
 - [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).
@@ -79,7 +86,7 @@ each external hold with an owner and an observable re-open condition.
 
 ## Release baseline
 
-- The [workspace manifest](../../Cargo.toml) keeps the library cohort at `0.5.0`.
+- The [workspace manifest](../../Cargo.toml) retains the `0.5.0` workspace default. Only the five named libraries declare `0.7.0` on this release branch.
   The unpublished `metis-cli` targets `0.6.1` independently.
   The root integration package is [published at 0.5.0](https://crates.io/crates/metis-ui/0.5.0)
   and retains the `metis` import. The [manifest history](https://github.com/ryancinsight/metis/commits/main/Cargo.toml)
