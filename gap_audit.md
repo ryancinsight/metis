@@ -14,8 +14,8 @@ The [audit](docs/adr/0003-framework-conformance/rune.md) reproduces three failur
 
 The [WebView2 job](https://github.com/ryancinsight/metis/actions/runs/50126061629) exceeded 20 seconds on three attempts at `a113d355`. The same tree passed on the PR. The old logs cannot isolate the delay.
 [#701](https://github.com/ryancinsight/metis/issues/701) batches properties within one observation, refreshes after actions and records [phase timings](docs/VERIFICATION.md#windows-ui-automation-observations--2026-12-17). The outer limit remains 20 seconds.
-[#700](https://github.com/ryancinsight/metis/issues/700) blocks registry qualification. Both `875e913a` and `04de7f3` fail archive verification with E0277 in Mnemosyne arena 0.8.0. A fresh registry consumer fails too.
-The packaged arena requires memory-core 0.3.x, but backend 0.6.1 implements the 0.4.0 trait. Verify a compatible upstream graph before release.
+[#700](https://github.com/ryancinsight/metis/issues/700) now reaches the missing Eunomia derives in 0.5.0. Backend 0.6.2 resolves the earlier Mnemosyne split. [The maintenance patch](https://github.com/ryancinsight/metis/pull/749) needs Moirai crypto 0.12.2 before core and platform 0.5.1. The [development archives](https://github.com/ryancinsight/metis/issues/748) need the newer Moirai provider set.
+[The earlier comparison](https://github.com/ryancinsight/metis/actions/runs/51340579849/job/158610665531) stopped during Git resolution despite a successful job status. [#750](https://github.com/ryancinsight/metis/issues/750) keeps each revision’s Cargo.lock for PR checks and verifies the published archive checksum and lock for named releases. Check fresh resolution separately.
 
 ## Windows gate tools [patch]
 
