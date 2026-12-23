@@ -327,7 +327,10 @@
       "semantics": {
         "action": {
           "0": "create session: 800x600, bounded MemoryTransport, backend exchanges=4",
-          "1": "press Tab"
+          "1": "press Tab to label-weight",
+          "2": "press Tab to label-conc",
+          "3": "press Tab to label-dose",
+          "4": "press Tab to btn-calc"
         },
         "expected": {
           "state": "idle"

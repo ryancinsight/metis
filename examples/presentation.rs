@@ -144,8 +144,12 @@ fn capture_focus(actions: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let (transport, _peer) = MemoryTransport::pair();
     let mut app = FrontendApp::new(transport, 800, 600)?;
     let mut focus_actions = actions.to_vec();
-    app.move_focus(metis_frontend::FocusDirection::Forward)?;
-    focus_actions.push("press Tab".into());
+    assert_eq!(app.focused_control(), "label-patient");
+    for target in ["label-weight", "label-conc", "label-dose", "btn-calc"] {
+        app.move_focus(metis_frontend::FocusDirection::Forward)?;
+        assert_eq!(app.focused_control(), target);
+        focus_actions.push(format!("press Tab to {target}"));
+    }
     capture(&app, "form-focus", Oracle::Idle, &focus_actions)?;
     Ok(())
 }

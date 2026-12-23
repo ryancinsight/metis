@@ -98,8 +98,8 @@ pixel keeps the card fill under keyboard focus; the same pixel keeps the card
 fill under pointer focus. It also covers return to the menu button when the
 menu closes and the Focus patient command. Removing the popover-anchor
 fallback fails the menu test. `theme_tests.rs` holds the 3:1 bound. The
-`form-focus` capture shows the ring on the submit control after one Tab. Every
-existing capture is unchanged.
+`form-focus` capture checks four Tab presses from Patient ID through Weight,
+Concentration and Target Dose to Submit. The final ring pixels are unchanged.
 
 ## Limits
 

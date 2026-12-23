@@ -52,7 +52,10 @@ the dedicated runner. Check the foreground owner before each WebView2 Tab
 so the renderer can keep child focus. Reject obscured or unchanged frames.
 UI Automation reads back the new weight, concentration and dose, then
 invokes Submit. The native rate belongs to a text child of the unnamed
-results card. WebView2 reports its result through the page status bar.
+results card. AccessKit reads a static label's name from its value. The
+native projection supplies the displayed text there when the semantic node
+has no explicit value. Editors keep their own values. WebView2 reports
+its result through the page status bar.
 The [comparison](../native_capture/windows/verify_numbers.ps1) checks
 the rates against 75 × 0.5 × 60 / 1000 = 2.25 and 2.25 / 2.5 = 0.9.
 The ordinary capture command continues to use PrintWindow by default.

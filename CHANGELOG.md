@@ -14,6 +14,7 @@
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 
 ### Fixed
+- [patch] Expose the displayed native calculation result and validation messages to Windows UI Automation as static text.
 - [patch] Collapse consecutive duplicate vertices in `draw_polyline` and `polyline_contains` so joins and square/round end caps match the deduplicated path ([#692](https://github.com/ryancinsight/metis/issues/692)).
 - [patch] Pin capability MAC coverage individually for `token_id`, `principal_id`, `scope`, `issued_at_secs`, `expires_at_secs`, `nonce`, `signature`, and key mismatch in `tests/capability_tests.rs` ([#645](https://github.com/ryancinsight/metis/issues/645)).
 - [patch] Discard superseded browser results and events while draining the exchange so a subsequent submit can reuse the session ([#718](https://github.com/ryancinsight/metis/issues/718)). Reject [incomplete numeric captures](https://github.com/ryancinsight/metis/issues/719) and [retain the session after local encoding errors](https://github.com/ryancinsight/metis/issues/720).

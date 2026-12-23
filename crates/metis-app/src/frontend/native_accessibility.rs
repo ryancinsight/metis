@@ -100,7 +100,12 @@ fn append_node(
         .map_err(|_| projection_error("native accessibility node name exceeds its bound"))?;
     node.set_description(source.description.clone())
         .map_err(|_| projection_error("native accessibility description exceeds its bound"))?;
-    node.set_value(source.value.clone())
+    // AccessKit derives a static label's UI Automation Name from its value.
+    // Keep the authored name for native consumers and preserve explicit values.
+    let value = source.value.as_ref().or_else(|| {
+        (source.role == SemanticRole::Text && !source.name.is_empty()).then_some(&source.name)
+    });
+    node.set_value(value.cloned())
         .map_err(|_| projection_error("native accessibility value exceeds its bound"))?;
     node.set_keyboard_shortcut(source.keyboard_shortcuts.clone())
         .map_err(|_| projection_error("native accessibility shortcut exceeds its bound"))?;
@@ -220,6 +225,46 @@ mod tests {
     use super::*;
     use metis_frontend::FrontendApp;
     use metis_ipc::MemoryTransport;
+    use tracing::info_span;
+
+    #[test]
+    fn result_text_provides_the_native_label_value() {
+        let _trace = tracing::subscriber::set_default(
+            tracing_subscriber::fmt()
+                .with_test_writer()
+                .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+                .finish(),
+        );
+        let tree = info_span!("arrange").in_scope(|| {
+            let (transport, _peer) = MemoryTransport::pair();
+            let app = FrontendApp::new(transport, 800, 600).expect("form");
+            app.semantic_tree().expect("semantic tree")
+        });
+        let (_, rate) = find_node(&tree.root, &mut Vec::new(), "output-rate").expect("rate");
+        let mut nodes = Vec::new();
+        info_span!("act").in_scope(|| {
+            append_node(
+                rate,
+                &mut Vec::new(),
+                &mut HashSet::new(),
+                &mut nodes,
+                &mut None,
+                "label-patient",
+            )
+            .expect("native result");
+        });
+        info_span!("assert").in_scope(|| {
+            let words = "Rate: Awaiting Backend Calculation...";
+            let mut expected = AccessibilityNode::new(
+                control_identity("output-rate"),
+                AccessibilityRole::Text,
+                words,
+            )
+            .expect("rate identity");
+            expected.set_value(Some(words.into())).expect("label text");
+            assert_eq!(nodes, [expected]);
+        });
+    }
 
     #[test]
     fn authored_form_projects_to_a_stable_native_tree() {
@@ -241,11 +286,11 @@ mod tests {
         let (transport, _peer) = MemoryTransport::pair();
         let app = FrontendApp::new(transport, 800, 600).expect("form");
         let tree = app.semantic_tree().expect("semantic tree");
-        let explicit =
-            find_identity(&tree.root, &mut Vec::new(), "btn-calc").expect("submit button");
+        let (explicit, _) =
+            find_node(&tree.root, &mut Vec::new(), "btn-calc").expect("submit button");
         assert_eq!(explicit, submit_button_identity());
-        let patient =
-            find_identity(&tree.root, &mut Vec::new(), "label-patient").expect("patient input");
+        let (patient, _) =
+            find_node(&tree.root, &mut Vec::new(), "label-patient").expect("patient input");
         assert_eq!(patient, patient_input_identity());
         assert_ne!(explicit, patient);
         assert_ne!(path_identity(&[0]), path_identity(&[1]));
@@ -268,13 +313,17 @@ mod tests {
         }
     }
 
-    fn find_identity(node: &SemanticNode, path: &mut Vec<usize>, target: &str) -> Option<u64> {
+    fn find_node<'a>(
+        node: &'a SemanticNode,
+        path: &mut Vec<usize>,
+        target: &str,
+    ) -> Option<(u64, &'a SemanticNode)> {
         if node.id.as_deref() == Some(target) {
-            return Some(node_identity(node, path));
+            return Some((node_identity(node, path), node));
         }
         for (index, child) in node.children.iter().enumerate() {
             path.push(index);
-            let identity = find_identity(child, path, target);
+            let identity = find_node(child, path, target);
             path.truncate(path.len().saturating_sub(1));
             if identity.is_some() {
                 return identity;
