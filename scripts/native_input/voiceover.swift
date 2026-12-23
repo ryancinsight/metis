@@ -69,8 +69,7 @@ func verify() throws {
             let running = workspace.runningApplications.filter {
                 $0.bundleIdentifier?.lowercased().contains("voiceover") == true
             }.count
-            print("::warning::VoiceOver inactive after launch. Processes", running, "No phrases verified.")
-            return
+            throw NSError(domain: "VoiceOver inactive after launch (\(running) processes). No phrases verified", code: 1)
         }
     }
     defer {
@@ -93,14 +92,21 @@ func verify() throws {
         guard front() else { throw NSError(domain: "Focus left native form", code: 1) }
         key(code)
         pause(0.8)
-        if label.isEmpty { continue }
+        let control = label.isEmpty ? "Enable notifications" : label
         var focused: CFTypeRef?
         guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
               [kAXTitleAttribute, kAXDescriptionAttribute].contains(where: { name in
                   var value: CFTypeRef?
                   return AXUIElementCopyAttributeValue(focused as! AXUIElement, name as CFString, &value) == .success
-                      && value as? String == label
-              }) else { throw NSError(domain: "Missing AX focus on " + label, code: 1) }
+                      && value as? String == control
+              }) else { throw NSError(domain: "Missing AX focus on " + control, code: 1) }
+        if control == "Enable notifications" {
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXValueAttribute as CFString, &value) == .success,
+                  value as? Int == (code == kVK_Space ? 0 : 1)
+            else { throw NSError(domain: "Unexpected AX checkbox state", code: 1) }
+        }
+        if label.isEmpty { continue }
         let before = pasteboard.clearContents()
         key(kVK_ANSI_C, [.maskControl, .maskAlternate, .maskShift])
         guard wait(4, { pasteboard.changeCount != before &&

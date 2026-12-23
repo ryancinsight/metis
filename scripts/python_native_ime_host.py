@@ -126,10 +126,10 @@ def _read_patient_value(handle: int) -> str:
 def installed_input_methods() -> list[dict[str, str]]:
     script = """
 $ErrorActionPreference = 'Stop'
-$list = @(Get-WinUserLanguageList | ForEach-Object {
+$list = @(foreach ($item in (Get-WinUserLanguageList)) {
     [pscustomobject]@{
-        language_tag = [string]$_.LanguageTag
-        input_method_tips = [string]($_.InputMethodTips -join ',')
+        language_tag = [string]$item.LanguageTag
+        input_method_tips = [string]($item.InputMethodTips -join ',')
     }
 })
 $list | ConvertTo-Json -Compress -Depth 3
@@ -202,6 +202,27 @@ def wait_for_ime(handle: int) -> dict[str, Any]:
         time.sleep(0.05)
 
 
+def _loaded_layout(language: int) -> int | None:
+    # The bare Japanese keyboard shares a language ID with the installed
+    # Japanese IME. Preserve the full input locale identifier of the IME.
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    imm32 = ctypes.WinDLL("imm32", use_last_error=True)
+    user32.GetKeyboardLayoutList.argtypes = [ctypes.c_int, ctypes.POINTER(ctypes.c_void_p)]
+    user32.GetKeyboardLayoutList.restype = ctypes.c_int
+    imm32.ImmIsIME.argtypes = [ctypes.c_void_p]
+    imm32.ImmIsIME.restype = ctypes.c_int
+    count = user32.GetKeyboardLayoutList(0, None)
+    if count <= 0:
+        raise ctypes.WinError(ctypes.get_last_error())
+    layouts = (ctypes.c_void_p * count)()
+    copied = user32.GetKeyboardLayoutList(count, layouts)
+    if copied <= 0:
+        raise ctypes.WinError(ctypes.get_last_error())
+    candidates = [hkl for hkl in layouts[:copied] if hkl and hkl & 0xFFFF == language]
+    return next((hkl for hkl in candidates if imm32.ImmIsIME(hkl)),
+                candidates[0] if candidates else None)
+
+
 def activate_layout(handle: int, klid: str) -> dict[str, Any]:
     user32 = ctypes.windll.user32
     user32.GetWindowThreadProcessId.argtypes = [
@@ -219,14 +240,14 @@ def activate_layout(handle: int, klid: str) -> dict[str, Any]:
     if target_thread == 0:
         raise ctypes.WinError()
     previous_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
-    layout = user32.LoadKeyboardLayoutW(klid, KLF_ACTIVATE | KLF_NOTELLSHELL)
+    language = int(klid, 16) & 0xFFFF
+    layout = _loaded_layout(language) or user32.LoadKeyboardLayoutW(klid, KLF_ACTIVATE | KLF_NOTELLSHELL)
     if not layout:
         raise ctypes.WinError()
     # ActivateKeyboardLayout affects only its calling thread. The form
     # must accept the language change on its own message pump.
     queue.request(handle, WM_INPUTLANGCHANGEREQUEST, 0, layout)
     deadline = time.monotonic() + UIA_TIMEOUT_SECONDS
-    language = int(klid, 16) & 0xFFFF
     while True:
         active_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
         if active_layout & 0xFFFF == language:
@@ -293,6 +314,9 @@ def focus_native_window(handle: int) -> tuple[int, bool]:
     if target_thread == 0:
         raise ctypes.WinError()
     foreground = int(user32.GetForegroundWindow() or 0)
+    if foreground == handle:
+        # An Alt tap can commit marked text or dismiss a candidate window.
+        return int(user32.GetKeyboardLayout(target_thread) or 0), True
     foreground_thread = user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
     current_thread = kernel32.GetCurrentThreadId()
     release_foreground_lock()

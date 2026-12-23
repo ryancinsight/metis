@@ -12,7 +12,7 @@ from typing import Any
 
 from native_capture import limits, model
 from native_capture.windows import processes, window
-from native_input.windows import keyboard, queue
+from native_input.windows import abi, focus, keyboard, queue
 from python_native_ime_host import (
     ENGLISH_KLID,
     IME_LAYOUTS,
@@ -130,7 +130,6 @@ def _capture_ime_journey(
     journey_dir.mkdir(parents=True, exist_ok=True)
     process, bounds = _launch(executable, command_arguments, cwd)
     try:
-        before = capture_state(bounds.handle, "before", journey_dir)
         layout, foreground_set = focus_native_window(bounds.handle)
         if not foreground_set:
             raise RuntimeError("Windows denied foreground activation for the IME journey")
@@ -151,35 +150,52 @@ def _capture_ime_journey(
                 f"(before={ime_before}, after={ime_after_on})"
             )
 
-        send_physical_keys(ascii_keys(layout_spec["keys"]))
-        preedit = capture_state(bounds.handle, "preedit", journey_dir)
-        _, foreground_set = focus_native_window(bounds.handle)
-        if not foreground_set:
-            raise RuntimeError("Windows lost foreground activation before IME commit")
-        send_physical_keys(tuple(layout_spec["commit_keys"]))
-        committed = capture_state(bounds.handle, "commit", journey_dir)
-        _, foreground_set = focus_native_window(bounds.handle)
-        if not foreground_set:
-            raise RuntimeError("Windows lost foreground activation before IME cancellation")
-        send_physical_keys(ascii_keys(layout_spec["keys"]))
-        cancel_preedit = capture_state(bounds.handle, "cancel-preedit", journey_dir)
-        _, foreground_set = focus_native_window(bounds.handle)
-        if not foreground_set:
-            raise RuntimeError("Windows lost foreground activation before IME escape")
-        send_physical_keys((VK_ESCAPE,))
-        canceled = capture_state(bounds.handle, "cancel", journey_dir)
+        if layout_name == "japanese" and not (ime_after_on["conversion"] & 1):
+            # An open IME may still be in alphanumeric mode. Microsoft's
+            # Hiragana shortcut changes the mode without typing any text.
+            focus.require_foreground(bounds.handle)
+            keyboard.send_virtual_key(abi.VK_CONTROL, key_up=False)
+            try:
+                send_physical_keys((0x14,))  # VK_CAPITAL
+            finally:
+                keyboard.send_virtual_key(abi.VK_CONTROL, key_up=True)
+            queue.flush_window(bounds.handle)
+            ime_after_on = wait_for_ime(bounds.handle)
+            toggle += ("Ctrl+CapsLock",)
+        before = capture_state(bounds.handle, "before", journey_dir)
         expected = before["value"]["text"] + layout_spec["expected_commit"]
-        checks = {
-            "preedit_value_unchanged": preedit["value"] == before["value"],
-            "preedit_pixels_changed": preedit["sha256"] != before["sha256"],
-            "commit_value_exact": committed["value"]["text"] == expected,
-            "cancel_preedit_pixels_changed": cancel_preedit["sha256"] != committed["sha256"],
-            "cancel_pixels_restored": canceled["sha256"] == committed["sha256"],
-            "cancel_value_unchanged": canceled["value"] == committed["value"],
-            "cancel_preedit_value_unchanged": cancel_preedit["value"] == committed["value"],
-        }
-        if not all(checks.values()):
-            raise RuntimeError(f"IME journey contract failed: {checks}")
+        checks: dict[str, bool] = {}
+
+        def deliver(keys: tuple[int, ...], phase: str) -> dict[str, Any]:
+            # Do not inject Alt or attach queues between keys of a live
+            # composition. The actual focused window owns the whole edit.
+            focus.require_foreground(bounds.handle)
+            send_physical_keys(keys)
+            try:
+                return capture_state(bounds.handle, phase, journey_dir)
+            except (OSError, RuntimeError) as error:
+                raise RuntimeError(
+                    f"IME {phase} observation failed (process exit={process.poll()}, "
+                    f"layout={activated}, mode={ime_after_on}): {error}"
+                ) from error
+
+        def confirm(**observations: bool) -> None:
+            checks.update(observations)
+            if not all(observations.values()):
+                raise RuntimeError(f"IME contract failed: {checks}, layout={activated}, mode={ime_after_on}")
+
+        letters = ascii_keys(layout_spec["keys"])
+        preedit = deliver(letters, "preedit")
+        confirm(preedit_value_unchanged=preedit["value"] == before["value"],
+                preedit_pixels_changed=preedit["sha256"] != before["sha256"])
+        committed = deliver(tuple(layout_spec["commit_keys"]), "commit")
+        confirm(commit_value_exact=committed["value"]["text"] == expected)
+        cancel_preedit = deliver(letters, "cancel-preedit")
+        confirm(cancel_preedit_pixels_changed=cancel_preedit["sha256"] != committed["sha256"],
+                cancel_preedit_value_unchanged=cancel_preedit["value"] == committed["value"])
+        canceled = deliver((VK_ESCAPE,), "cancel")
+        confirm(cancel_pixels_restored=canceled["sha256"] == committed["sha256"],
+                cancel_value_unchanged=canceled["value"] == committed["value"])
         _close(process, bounds.handle)
         return {
             "status": "passed",

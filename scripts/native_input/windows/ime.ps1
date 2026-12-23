@@ -33,6 +33,10 @@ if ($mode[0] -eq '--unicode-only') {
     try {
         Set-WinUserLanguageList -LanguageList $trial -Force
         Get-WinUserLanguageList | Format-Table LanguageTag,InputMethodTips
+        # The text services monitor observes language changes for this desktop.
+        if (!(Get-Process -Name ctfmon -ErrorAction SilentlyContinue)) {
+            Start-Process (Join-Path $env:WINDIR 'System32/ctfmon.exe')
+        }
         $probe = Join-Path $folder 'cjk-probe'
         python -S scripts/python_native_ime_capture.py @launch --layout japanese `
           --output-dir "$probe" --manifest "$probe/trace.json" --source-revision $env:GITHUB_SHA

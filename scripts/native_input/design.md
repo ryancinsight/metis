@@ -202,7 +202,8 @@ The [matrix](../../.github/workflows/native-transport.yml) exercises the
 on disposable runners. Use AppKit AX to drive the preferences example
 and the active keyboard source for the IME test. A runner may select the
 Japanese source only on its own temporary desktop. An inventory or
-permission failure provides no evidence of composition or VoiceOver.
+permission failure fails the requested probe. The default local checks
+never select another keyboard or start a reader.
 The disposable Mac enables the Romaji method before its Japanese mode.
 The [VoiceOver probe](voiceover.swift) compares the AX focused label with
 a freshly copied [last phrase](https://support.apple.com/guide/voiceover/repeat-copy-or-save-the-last-spoken-phrase-vo2725/mac).
@@ -211,8 +212,12 @@ reader or change input sources.
 
 Windows verifies the language of the target thread and queries its
 [default IME window](https://learn.microsoft.com/en-us/windows/win32/api/imm/nf-imm-immgetdefaultimewnd)
-before physical typing. The manifest records the exact committed string
-and compares preedit and cancellation frames with the preceding capture.
+before physical typing. Prefer a loaded IME over a plain keyboard with the
+same language ID. Establish focus once. Injecting Alt between preview and
+commit can interrupt the active composition. Check foreground ownership
+before each delivery and reject the first inconsistent phase. The manifest
+records the exact committed string and compares preedit and cancellation
+frames with the preceding capture.
 
 The native IME example requires changed preview pixels with unchanged text,
 one exact commit with the UTF-8 caret at the end, then cancellation back
@@ -235,3 +240,7 @@ commit. Escape after the second Japanese preview did not confirm cancellation.
 Delete must clear the marked syllable with zero further committed changes.
 The VoiceOver test now checks for its [welcome dialog](https://support.apple.com/guide/voiceover/turn-voiceover-on-or-off-vo2682/mac)
 before waiting for the enabled notification.
+The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
+confirmed NVDA traversal, direct Unicode input and the edited numerical
+result. Registering the Japanese profile did not prove composition. UI
+Automation lost the form during the test, so that check remains open.

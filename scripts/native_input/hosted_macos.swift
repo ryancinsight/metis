@@ -20,8 +20,7 @@ func probe() throws {
     guard CGPreflightPostEventAccess(),
           let method = sources.first(where: { identifier($0) == methodID }),
           let mode = japanese.first(where: { identifier($0) == modeID }) else {
-        print("::warning::This runner cannot drive a Japanese input source")
-        return
+        throw NSError(domain: "Japanese keyboard input source unavailable", code: 1)
     }
     let original = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
     let active = TISCreateInputSourceList(nil, false).takeRetainedValue() as! [TISInputSource]
