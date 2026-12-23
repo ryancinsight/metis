@@ -18,7 +18,9 @@ from typing import Any, BinaryIO
 from native_capture import limits, model
 from native_capture.images import files
 from native_capture.windows import gdi, processes, window
-from native_input.windows import focus, keyboard, queue
+from native_display import enumerate_monitors, move_window_to_monitor
+from native_input import frames
+from native_input.windows import focus, keyboard, pointer, queue
 
 
 UIA_SCRIPT = pathlib.Path(__file__).resolve().parent / "native_capture" / "windows" / "observe.ps1"
@@ -59,6 +61,10 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--edit-numbers", action="store_true",
                         help="exercise the three numerical demo controls before submission")
+    parser.add_argument("--client-size", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"),
+                        help="set the test window client size and center it in the work area")
+    parser.add_argument("--screen", action="store_true",
+                        help="capture the visible window rectangle on an unobstructed desktop")
     parser.add_argument("--initial-output", type=pathlib.Path, required=True)
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--manifest", type=pathlib.Path, required=True)
@@ -128,8 +134,10 @@ def _prepare_surface(handle: int, surface: str) -> int:
         return 0
     if surface != "webview2":
         raise ValueError(f"unsupported accessibility surface: {surface!r}")
-    focus.focus_window(handle)
     for _ in range(WEBVIEW2_FOCUS_PRIMER_TABS):
+        # WebView2 delegates focus to its renderer. Preserve that child
+        # and check the owning foreground window before each system key.
+        focus.require_foreground(handle)
         keyboard.send_virtual_key(0x09, key_up=False)
         keyboard.send_virtual_key(0x09, key_up=True)
         queue.flush_window(handle)
@@ -207,6 +215,25 @@ def _parse_trace(stdout: str) -> dict[str, Any]:
     return result
 
 
+def _frame(handle: int, screen: bool, previous: bytes | None = None) -> tuple[model.WindowObservation, bytes]:
+    """Read native WM_PRINT or the explicitly requested composited desktop."""
+    if not screen:
+        observation = window.window_observation(handle)
+        return observation, gdi.capture_window(observation.bounds)
+    last = None
+    for _ in range(frames.SETTLE_ROUNDS):
+        focus.require_foreground(handle)
+        pointer.guard_surface_visible(handle)
+        observation = window.window_observation(handle)
+        bounds = observation.bounds
+        pixels = gdi.capture_screen_window(bounds)
+        if pixels != previous and pixels == last and not frames.blank_frame(pixels, bounds.width, bounds.height):
+            return observation, pixels
+        last = pixels
+        time.sleep(frames.SETTLE_WAIT_SECONDS)
+    raise RuntimeError("Visible window did not present a stable, nonblank response")
+
+
 def _capture(
     command: pathlib.Path,
     command_arguments: list[str],
@@ -217,6 +244,8 @@ def _capture(
     output: pathlib.Path,
     manifest: pathlib.Path,
     edit_numbers: bool = False,
+    screen: bool = False,
+    client_size: list[int] | None = None,
 ) -> dict[str, Any]:
     if sys.platform != "win32":
         raise RuntimeError("native accessibility capture requires Windows")
@@ -236,15 +265,26 @@ def _capture(
     bounds: model.WindowBounds | None = None
     try:
         bounds = processes.wait_for_process_window(process)
-        initial_observation = window.window_observation(bounds.handle)
-        initial_pixels = gdi.capture_window(initial_observation.bounds)
+        if client_size is not None:
+            resized = window.resize_window(bounds.handle, *client_size).bounds
+            monitors = enumerate_monitors()
+            monitor = next((m for m in monitors if m.work_width >= resized.width
+                            and m.work_height >= resized.height), None)
+            if monitor is None:
+                raise RuntimeError("The requested window does not fit the desktop work area")
+            move_window_to_monitor(bounds.handle, monitor, resized.width, resized.height)
+            queue.flush_window(bounds.handle)
+        initial_observation, initial_pixels = _frame(bounds.handle, screen)
         initial_digest = files.write_capture(
             initial_output, initial_observation.bounds, initial_pixels
         )
         focus_primer_tabs = _prepare_surface(bounds.handle, surface)
         trace = _run_uia(bounds.handle, value, surface, edit_numbers)
-        after_observation = window.window_observation(bounds.handle)
-        after_pixels = gdi.capture_window(after_observation.bounds)
+        after_observation, after_pixels = _frame(bounds.handle, screen, initial_pixels)
+        if client_size is not None:
+            for observation in (initial_observation, after_observation):
+                if [observation.client_width, observation.client_height] != client_size:
+                    raise RuntimeError("The observed client size changed during the comparison")
         after_digest = files.write_capture(output, after_observation.bounds, after_pixels)
         window.close_window(bounds.handle)
         return_code = process.wait(timeout=limits.PROCESS_EXIT_TIMEOUT_SECONDS)
@@ -258,12 +298,14 @@ def _capture(
                 "initial": [initial_observation.bounds.width, initial_observation.bounds.height],
                 "after": [after_observation.bounds.width, after_observation.bounds.height],
                 "dpi": after_observation.dpi,
+                "client": [after_observation.client_width, after_observation.client_height],
             },
             "value_sha256": hashlib.sha256(value.encode("utf-8")).hexdigest(),
             "surface": surface,
             "focus_primer_tabs": focus_primer_tabs,
             "initial": {"image": initial_output.as_posix(), "sha256": initial_digest},
             "after": {"image": output.as_posix(), "sha256": after_digest},
+            "capture": "screen BitBlt" if screen else "PrintWindow WM_PRINT",
             "pixels_changed": initial_pixels != after_pixels,
             "uia": trace,
         }
@@ -296,6 +338,8 @@ def main() -> None:
             arguments.output.resolve(),
             arguments.manifest.resolve(),
             arguments.edit_numbers,
+            arguments.screen,
+            arguments.client_size,
         )
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error)) from error

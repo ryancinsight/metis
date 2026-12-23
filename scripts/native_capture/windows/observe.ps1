@@ -120,8 +120,9 @@ function Get-Status([System.Windows.Automation.AutomationElement[]] $nodes) {
         return
     }
     $nodes | Where-Object {
-        $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Group' -and
-        $_.Cached.Name -like 'Backend Calculation Output*'
+        # Only the child text owns the result. The containing card is unnamed.
+        $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Text' -and
+        $_.Cached.Name -like 'Rate: *'
     } | Select-Object -First 1
 }
 

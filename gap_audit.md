@@ -418,7 +418,7 @@ Use the workspace until the coordinated release described below.
 
 ## Native application automation
 
-[minor] On `a0a880f0`, focusing `label-weight` fails at step 1. The [editable form](crates/metis-frontend/src/component/design.md#numerical-drafts-in-the-native-demo) now exposes three unit-labelled numerical textboxes. The [window test](crates/metis-app/tests/window.rs) changes 60/2/0.2 to 75/2.5/0.5, then halves the dose. AppKit and Chrome return 0.900 then 0.450 mL/hr. The [Windows probe](scripts/native_capture/windows/verify_numbers.ps1) checks both desktop surfaces.
+[minor] On `a0a880f0`, focusing `label-weight` fails at step 1. The [editable form](crates/metis-frontend/src/component/design.md#numerical-drafts-in-the-native-demo) now exposes three unit-labelled numerical textboxes. The [window test](crates/metis-app/tests/window.rs) changes 60/2/0.2 to 75/2.5/0.5, then halves the dose. AppKit and Chrome return 0.900 then 0.450 mL/hr. The [first Windows run](https://github.com/ryancinsight/metis/actions/runs/51262358753/job/158347248159) lost renderer focus before editing. The [comparison](scripts/native_input/design.md#numerical-demo-comparison) preserves WebView2 child focus and reads the native rate from the text element. The packaged WebView2 assets differ from regeneration on the base and branch. Both clean builds produce identical JS and WASM.
 
 [minor] 0.6.0 candidate on `a003307c`. Four of five new process tests fail on that base at argument parsing. Invalid plans already fail there.
 The [driver](crates/metis-platform/src/native/driver/design.md) shares the native lifecycle. The [command](crates/metis-app/README.md#drive-the-native-form) runs the form on its existing private pipes.

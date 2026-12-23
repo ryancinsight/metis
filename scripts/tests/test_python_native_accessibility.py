@@ -36,6 +36,7 @@ class NativeAccessibilityTests(unittest.TestCase):
                 "--surface",
                 "webview2",
                 "--edit-numbers",
+                "--screen", "--client-size", "800", "600",
                 "--patient-value",
                 "UIA-PATIENT",
                 "--initial-output",
@@ -47,7 +48,8 @@ class NativeAccessibilityTests(unittest.TestCase):
             ]
         )
         self.assertEqual(parsed.command_arguments, ["--metis-native-window", "60"])
-        self.assertTrue(parsed.edit_numbers)
+        self.assertTrue(parsed.edit_numbers and parsed.screen)
+        self.assertEqual(parsed.client_size, [800, 600])
         self.assertIn("-EditNumbers", capture._probe_command(42, parsed.surface, parsed.edit_numbers))
         self.assertNotIn("-EditNumbers", capture._probe_command(42, "native"))
         self.assertEqual(parsed.surface, "webview2")
@@ -71,6 +73,7 @@ class NativeAccessibilityTests(unittest.TestCase):
         self.assertIn("Name -eq 'Submit calculation'", script)
         self.assertIn("AutomationId -eq 'result'", script)
         self.assertIn("ControlType.Text", script)
+        self.assertIn("Name -like 'Rate: *'", script)
         self.assertIn("surface = $surface", script)
 
     def test_cache_applies_to_one_observation_and_actions_stay_live(self) -> None:
@@ -145,7 +148,7 @@ class NativeAccessibilityTests(unittest.TestCase):
             capture._probe_input("界" * 43)
 
     def test_surface_preparation_primes_only_webview2_focus(self) -> None:
-        with patch.object(capture.focus, "focus_window") as focus:
+        with patch.object(capture.focus, "require_foreground") as focus:
             with patch.object(capture.keyboard, "send_virtual_key") as key:
                 with patch.object(capture.queue, "flush_window") as flush:
                     self.assertEqual(capture._prepare_surface(42, "native"), 0)
@@ -154,7 +157,8 @@ class NativeAccessibilityTests(unittest.TestCase):
                         capture._prepare_surface(42, "webview2"),
                         capture.WEBVIEW2_FOCUS_PRIMER_TABS,
                     )
-        focus.assert_called_once_with(42)
+        self.assertEqual(focus.call_count, capture.WEBVIEW2_FOCUS_PRIMER_TABS)
+        focus.assert_called_with(42)
         self.assertEqual(key.call_count, 4)
         self.assertEqual(flush.call_count, 2)
 
