@@ -26,7 +26,9 @@ Type to replace it, or use Left, Right, Home and End to place the caret.
 Hold Shift to extend a selection. Ctrl+A or Command+A selects the whole number.
 Backspace and Delete remove the selection or one adjacent character.
 Press Up or Down, or use the adjacent + and − controls, to step by one.
-A decrease stops at zero. Stepping preserves partial drafts and refuses
+A decrease stops at zero. In an empty editor Up sets one and Down sets
+zero. Up from a negative value resets it to zero. Down leaves it unchanged.
+Stepping preserves malformed nonempty drafts for repair and refuses
 increments beyond consecutive binary64 integers. Each edit invalidates the
 previous result. The adjacent buttons share their field's Tab stop.
 Use a decimal point and an optional exponent. Partial drafts clear the old

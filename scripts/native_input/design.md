@@ -221,3 +221,17 @@ and a separate Orca traversal. Clear DISPLAY for the Wayland client and
 verify its PID and shell through Sway. Require new reader speech after each
 key and confirm focus with AT-SPI or UI Automation. Never publish raw speech
 logs. Queued speech does not establish audible output.
+
+### Probe observations
+
+At `c28712fe` the [Wayland probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430048)
+observed preview, U+4F60, preview and cancellation. X11 passed KKC and
+Orca. A previous Orca process blocked the second session. Keep the reader
+PID and terminate the actual reader before its terminal closes. The X11
+AT-SPI session now keeps Xvfb running through client handovers.
+[AppKit](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430330)
+passed external AX actions on both forms, dead-key input and Japanese
+commit. Escape after the second Japanese preview did not confirm cancellation.
+Delete must clear the marked syllable with zero further committed changes.
+The VoiceOver test now checks for its [welcome dialog](https://support.apple.com/guide/voiceover/turn-voiceover-on-or-off-vo2682/mac)
+before waiting for the enabled notification.

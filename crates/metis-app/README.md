@@ -26,7 +26,8 @@ cargo run --locked -p metis-app -- --metis-native-window 60 2 0.2
 Click a number or press Tab from Patient ID to edit weight, concentration
 and dose in order. Typing replaces the selected number. Left and Right move
 the caret. Up and Down or the adjacent buttons change a complete nonnegative
-number by one unit, stopping at zero. Select **Theme** to choose System
+number by one unit, stopping at zero. On an empty field Up sets one
+and Down sets zero. Up from a negative value returns to zero. Select **Theme** to choose System
 preference, Light, Dark or High contrast. Escape cancels an open selector. Press Enter or click Submit calculation to send the complete
 capture. A partial number clears the old result and identifies the field
 to correct. See the [keyboard controls](../../docs/manual/native.md#run-the-visible-form).

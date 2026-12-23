@@ -24,9 +24,14 @@ func probe() throws {
         return
     }
     let original = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
-    defer { precondition(TISSelectInputSource(original) == noErr) }
+    let active = TISCreateInputSourceList(nil, false).takeRetainedValue() as! [TISInputSource]
     let parent = TISEnableInputSource(method)
-    defer { TISDisableInputSource(method) }
+    defer {
+        precondition(TISSelectInputSource(original) == noErr)
+        if !active.contains(where: { identifier($0) == methodID }) {
+            precondition(TISDisableInputSource(method) == noErr)
+        }
+    }
     let enabled = TISEnableInputSource(mode)
     RunLoop.current.run(until: Date().addingTimeInterval(0.5))
     let selected = TISSelectInputSource(mode)
@@ -41,4 +46,8 @@ func probe() throws {
     probe.waitUntilExit()
     guard probe.terminationStatus == 0 else { throw NSError(domain: "Japanese IME", code: 1) }
 }
-try probe()
+do { try probe() }
+catch {
+    FileHandle.standardError.write(Data("Japanese input verification failed: \(error)\n".utf8))
+    exit(1)
+}

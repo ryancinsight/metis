@@ -196,7 +196,7 @@ jobs:
       - name: Verify native AT-SPI actions and page traversal
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
         timeout-minutes: 2
-        run: xvfb-run -a dbus-run-session -- timeout 40 bash scripts/native_input/linux_atspi.sh target/debug/examples/native_form
+        run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" dbus-run-session -- timeout 40 bash scripts/native_input/linux_atspi.sh target/debug/examples/native_form
       - name: Verify native XIM composition with IBus and Kana Kanji
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && !cancelled()
         timeout-minutes: 2

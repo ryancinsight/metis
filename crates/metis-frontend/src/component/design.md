@@ -147,6 +147,15 @@ different value. Theme changes preserve drafts, selection and audit results.
 The WebView2 fields have a minimum of zero and accept arbitrary fractions.
 Mirror the unit increment on arrow keys and adjacent buttons. Do the edit
 in decimal to avoid binary cancellation when decrementing 1.2 to 0.2.
+Parse the written coefficient before rounding. For example,
+`10000000000000001e-16` minus one is `1e-16`, even though parsing the
+draft as binary64 first would yield one. The 24-byte limit bounds the
+coefficient. Round the stepped result once at the capture boundary.
+In an empty field Up starts at 1 and Down at 0. Up from below the
+minimum returns to 0. Preserve a malformed nonempty draft and refuse a
+unit step outside the consecutive integer range of binary64. These last
+two guards differ from Chromium, which can reset a partial exponent to
+1 or display a decimal step that the binary64 request cannot distinguish.
 Incomplete drafts never recover a hidden previous value. Every changed step
 uses the same atomic capture and invalidation path as typing. The supervised
 window test checks edits interleaved with selection and repeat submission.

@@ -88,7 +88,7 @@ func verify() throws {
 }
 
 func verifyDemo() throws {
-  guard AXIsProcessTrusted(), CGPreflightPostEventAccess() else {
+  guard AXIsProcessTrusted() else {
     throw Failure("Requires an AX-authorized terminal and the metis-app executable")
   }
   let child = Process()
@@ -117,16 +117,16 @@ func verifyDemo() throws {
     return pid_t(message[start..<end])
   }
   let app = AXUIElementCreateApplication(pid)
-  func closeForm() {
-    // Escape first dismisses an open menu, then exits the frontend.
-    for _ in 0..<2 where child.isRunning {
-      for down in [true, false] {
-        CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down)?.postToPid(pid)
-      }
-      RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-    }
+  // Close through the child's own title bar. Sending Escape to a
+  // background window can be ignored if another client holds focus.
+  let frontend = NSRunningApplication(processIdentifier: pid)
+  defer { if child.isRunning { frontend?.terminate() } }
+  func closeForm() throws {
+    guard let window = (attribute(app, "AXWindows") as? [AXUIElement])?.first,
+          let close = attribute(window, "AXCloseButton"),
+          AXUIElementPerformAction(close as! AXUIElement, kAXPressAction as CFString) == .success
+    else { throw Failure("AX close failed") }
   }
-  defer { if child.isRunning { closeForm() } }
   func check(_ name: String, _ role: String, _ value: String) throws {
     try wait(name + " = " + value) { () -> Void? in
       guard let node = find(app, name, role) else { return nil }
@@ -161,7 +161,7 @@ func verifyDemo() throws {
   try press("Submit calculation")
   let rate = "Rate: 0.900 mL/hr (2.25 mg/hr)"
   _ = try wait("rate") { find(app, rate, "AXStaticText") }
-  closeForm()
+  try closeForm()
   try wait("supervised shutdown") { child.isRunning ? nil : () }
   guard child.terminationStatus == 0 else { throw Failure("Native form did not close cleanly") }
   print("AppKit AX verified mutable numbers, increment, four themes and rate")

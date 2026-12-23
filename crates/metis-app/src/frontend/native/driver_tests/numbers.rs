@@ -149,7 +149,16 @@ fn decimal_arrows_respect_fraction_floor_precision_and_incomplete_input() {
     let mut form = info_span!("arrange").in_scope(driver);
     form.dispatch(&[key(9, plain)]).expect("focus weight");
     for (draft, code, expected) in [
+        ("", 0x26, "1"),
+        ("", 0x28, "0"),
+        ("-3.5", 0x26, "0"),
+        ("-3.5", 0x28, "-3.5"),
+        ("-0.0", 0x26, "1"),
         ("12e-1", 0x28, "0.2"),
+        ("1.0000000000000001", 0x28, "0.0000000000000001"),
+        ("10000000000000001e-16", 0x28, "0.0000000000000001"),
+        ("5e-324", 0x26, "1"),
+        ("5e-324", 0x28, "0"),
         (".25", 0x26, "1.25"),
         ("0.1", 0x28, "0"),
         ("0", 0x28, "0"),
@@ -161,7 +170,11 @@ fn decimal_arrows_respect_fraction_floor_precision_and_incomplete_input() {
     ] {
         info_span!("act", draft, code).in_scope(|| {
             let mut events = vec![key(0x41, ModifierState::CONTROL)];
-            events.extend(draft.chars().map(text));
+            if draft.is_empty() {
+                events.push(key(8, plain));
+            } else {
+                events.extend(draft.chars().map(text));
+            }
             events.push(key(code, plain));
             form.dispatch(&events).expect("edit and step");
         });

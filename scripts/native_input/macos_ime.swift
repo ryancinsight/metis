@@ -40,8 +40,10 @@ func verify() throws {
     }
     try marker("ready", pipe)
     // Option-E begins preedit. E commits one composed scalar, two UTF-8 bytes.
+    // Delete the single marked Japanese syllable. Escape may first
+    // dismiss conversion candidates while the syllable remains marked.
     let steps: [(CGKeyCode, CGEventFlags, String)] = japanese
-        ? [(0, [], "preview"), (36, [], "commit"), (0, [], "preview"), (53, [], "cancel")]
+        ? [(0, [], "preview"), (36, [], "commit"), (0, [], "preview"), (51, [], "cancel")]
         : [(14, .maskAlternate, "preview"), (14, [], "commit")]
     for (code, flags, phase) in steps {
         for down in [true, false] {
@@ -52,6 +54,7 @@ func verify() throws {
             event.postToPid(child.processIdentifier)
         }
         try marker(phase, pipe)
+        print("AppKit confirmed", phase)
     }
     child.waitUntilExit()
     guard child.terminationStatus == 0 else { throw InputFailure("AppKit input failed") }

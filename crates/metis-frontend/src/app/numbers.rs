@@ -1,5 +1,7 @@
 //! Exact decimal drafts for the software form. Only complete captures reach IPC.
 
+mod step;
+
 use super::{FormInputs, FrontendApp};
 use crate::component::{Component, FormMessage};
 use crate::presentation::format::{NUMBER_GLYPHS, write_input_number};
@@ -180,7 +182,8 @@ impl<T: IpcTransport> FrontendApp<T> {
     }
 
     /// Step the displayed number in decimal units, bounded below by zero.
-    /// Incomplete drafts and non-representable unit steps are left intact.
+    /// An empty field starts at zero. A positive step from a negative
+    /// value moves to the minimum. Malformed nonempty drafts stay intact.
     ///
     /// # Errors
     /// Reports the same presentation errors as a typed replacement.
@@ -188,41 +191,10 @@ impl<T: IpcTransport> FrontendApp<T> {
         if self.composition.is_some() {
             return Ok(false);
         }
-        let Ok(value) = self.numbers.text(field).parse::<f64>() else {
+        let Some(result) = step::step(self.numbers.text(field), up) else {
             return Ok(false);
         };
-        if !value.is_finite() || value < 0.0 {
-            return Ok(false);
-        }
-        // Split the shortest round-trip decimal at the radix point. Adding
-        // one affects only the integral part. This avoids subtractive
-        // cancellation (1.2 - 1), including after exponent entry.
-        let decimal = value.abs().to_string();
-        let (whole, fraction) = decimal.split_once('.').unwrap_or((&decimal, ""));
-        let Ok(whole) = whole.parse::<u64>() else {
-            return Ok(false);
-        };
-        // Consecutive integers are exactly representable through 2^53.
-        if whole > (1 << f64::MANTISSA_DIGITS) || (up && whole == 1 << f64::MANTISSA_DIGITS) {
-            return Ok(false);
-        }
-        let mut next = if !up && whole == 0 {
-            String::from("0")
-        } else {
-            let mut number = if up { whole + 1 } else { whole - 1 }.to_string();
-            if !fraction.is_empty() {
-                number.push('.');
-                number.push_str(fraction);
-            }
-            number
-        };
-        let Ok(result) = next.parse::<f64>() else {
-            return Ok(false);
-        };
-        if result.to_bits() == value.abs().to_bits() {
-            return Ok(false);
-        }
-        next.clear();
+        let mut next = String::new();
         crate::presentation::written(write_input_number(&mut next, result, 0))?;
         self.set_number_text(field, &next)
     }

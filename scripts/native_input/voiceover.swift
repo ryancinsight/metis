@@ -9,11 +9,26 @@ func pause(_ seconds: Double) {
     RunLoop.current.run(until: Date().addingTimeInterval(seconds))
 }
 func key(_ code: Int, _ flags: CGEventFlags = []) {
-    for down in [true, false] {
+    // VoiceOver tracks the modifier transitions independently of the
+    // flags on a subsequent key press.
+    let keys: [(Int, CGEventFlags)] = [(kVK_Command, .maskCommand),
+        (kVK_Control, .maskControl), (kVK_Option, .maskAlternate), (kVK_Shift, .maskShift)]
+    var held: CGEventFlags = []
+    func post(_ code: Int, _ down: Bool) {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: down)!
-        event.flags = flags
+        event.flags = held
         event.post(tap: .cghidEventTap)
         pause(0.06)
+    }
+    for (modifier, flag) in keys where flags.contains(flag) {
+        held.insert(flag)
+        post(modifier, true)
+    }
+    post(code, true)
+    post(code, false)
+    for (modifier, flag) in keys.reversed() where flags.contains(flag) {
+        held.remove(flag)
+        post(modifier, false)
     }
 }
 func wait(_ seconds: Double, _ condition: () -> Bool) -> Bool {
@@ -28,26 +43,39 @@ func verify() throws {
     guard ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted",
           CommandLine.arguments.count == 2, AXIsProcessTrusted(),
           CGPreflightPostEventAccess(), !workspace.isVoiceOverEnabled else { exit(2) }
+    // The welcome dialog precedes the enabled notification on a new
+    // account. Confirm only the reader's own foreground panel.
+    func started() -> Bool {
+        var accepted = false
+        return wait(8) {
+            if !accepted,
+               workspace.frontmostApplication?.bundleIdentifier?.lowercased().contains("voiceover") == true {
+                key(kVK_Return)
+                accepted = true
+                print("Confirmed VoiceOver welcome")
+                pause(1)
+            }
+            return workspace.isVoiceOverEnabled
+        }
+    }
     key(kVK_F5, .maskCommand)
-    if !wait(6, { workspace.isVoiceOverEnabled }) {
+    if !started() {
         let launch = Process()
         launch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        launch.arguments = ["-a", "VoiceOver"]
+        launch.arguments = ["/System/Library/CoreServices/VoiceOver.app"]
         try launch.run()
         launch.waitUntilExit()
-    }
-    guard wait(8, { workspace.isVoiceOverEnabled }) else {
-        print("::warning::VoiceOver could not start in the hosted session. No phrases verified.")
-        return
+        guard launch.terminationStatus == 0, started() else {
+            let running = workspace.runningApplications.filter {
+                $0.bundleIdentifier?.lowercased().contains("voiceover") == true
+            }.count
+            print("::warning::VoiceOver inactive after launch. Processes", running, "No phrases verified.")
+            return
+        }
     }
     defer {
         pasteboard.clearContents()
         if workspace.isVoiceOverEnabled { key(kVK_F5, .maskCommand) }
-    }
-    // Accept the first-run welcome panel only when it belongs to VoiceOver.
-    pause(1)
-    if workspace.frontmostApplication?.bundleIdentifier?.lowercased().contains("voiceover") == true {
-        key(kVK_Return)
     }
     let child = Process()
     child.executableURL = URL(fileURLWithPath: CommandLine.arguments[1])
