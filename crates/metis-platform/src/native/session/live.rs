@@ -11,7 +11,7 @@ use std::{io, time::Duration};
 /// events pass through the same transition and presentation.
 pub struct NativeSession<A, S> {
     application: A,
-    surface: S,
+    pub(in crate::native) surface: S,
     ended: bool,
 }
 
@@ -101,7 +101,7 @@ impl<A: NativeApplication, S: NativeSurfaceDriver> NativeSession<A, S> {
     }
 
     pub(in crate::native) fn run(
-        mut self,
+        &mut self,
         wait: Duration,
     ) -> Result<(), NativeHostError<A::Error>> {
         while self.pump(wait)? != NativeFlow::Exit {}

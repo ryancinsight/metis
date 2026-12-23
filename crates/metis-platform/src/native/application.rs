@@ -35,6 +35,9 @@ impl NativeSurfaceDriver for NativeSurface {
 /// presentation and terminal-window cleanup. The application owns all state,
 /// event policy and format-specific interpretation. This keeps application
 /// domain protocols outside the platform crate.
+/// On Windows this loop owns dispatch for the UI thread, including hidden
+/// text service windows. Use [`NativeSession::open`] with an outer loop to
+/// dispatch only messages addressed to the form.
 ///
 /// # Errors
 /// Returns [`NativeHostError::Surface`] when the provider rejects an operation
@@ -48,7 +51,10 @@ pub fn run_native_application<A>(
 where
     A: NativeApplication,
 {
-    NativeSession::open(config, application)?.run(wait)
+    let mut session = NativeSession::open(config, application)?;
+    #[cfg(windows)]
+    session.surface.window.enable_thread_dispatch();
+    session.run(wait)
 }
 
 impl<A: NativeApplication> NativeSession<A, NativeSurface> {

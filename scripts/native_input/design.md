@@ -187,7 +187,7 @@ The OS input and reader checks use these separate witnesses.
   fields and a theme selector. A node count measures neither speed nor
   accessibility quality.
 
-## Numerical demo comparison
+## Theme selector and AX actions
 
 On `420c7524` the driver could select a theme while an external AX press
 left the selector closed. The projection now advertises both expansion
@@ -199,7 +199,7 @@ and 0.5 mcg/kg/min, hence 2.25 mg/hr and 0.900 mL/hr.
 ## Current hosted qualification
 
 The [matrix](../../.github/workflows/native-transport.yml) exercises the
-[shared provider](https://github.com/ryancinsight/Moirai/commit/d8254b23703d986a3f5170a5054d9252b201acc0)
+[shared provider](https://github.com/ryancinsight/Moirai/commit/f46518de8689df7a9c60c6c9567d132d288c5020)
 on disposable runners. Use AppKit AX to drive the preferences example
 and the active keyboard source for the IME test. A runner may select the
 Japanese source only on its own temporary desktop. An inventory or
@@ -324,3 +324,15 @@ The [Mac view](https://github.com/ryancinsight/metis/actions/runs/51299047469/jo
 reported Japanese while committing Latin text. Require a native NSTextView
 to show marked Hiragana on a disposable runner before testing the form.
 No keys in the application under test are retried.
+On a [fresh Mac](https://github.com/ryancinsight/metis/actions/runs/51301028162/job/158475863109)
+the cooperating application had exited. A local U.S. dead key reproduced
+the inactive reference. Activate the hosted reference explicitly.
+
+At [bcec4342](https://github.com/ryancinsight/metis/actions/runs/51301028162/job/158475863247)
+the Windows system edit returned no text and the native edit received
+literal letters. Use the [bounded thread pump](https://github.com/ryancinsight/Moirai/blob/f46518de8689df7a9c60c6c9567d132d288c5020/docs/adr/0049-win32-window-provider.md)
+in the standalone application. An HWND filter can starve text service
+windows. Keep the filter on caller-stepped sessions so their outer loop
+continues to own all other messages. Verify separately with the live IME.
+Run the installed composition before direct Unicode fixtures switch to
+English. Observe the system edit's conversion mode before Return.

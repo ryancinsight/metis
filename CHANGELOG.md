@@ -17,6 +17,7 @@
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 
 ### Fixed
+- [patch] Dispatch Win32 input helper messages on the dedicated native application thread. Caller-stepped sessions keep their existing window filter.
 - [patch] Reconcile AppKit accessibility focus with the key window after event dispatch. An initial inactive notification could hide the focused control even while the form accepted keyboard input.
 - [patch] Expose the theme selector's default press action to assistive clients alongside expansion and collapse. Verify with an external AX client.
 - [patch] Align native stepping on empty and below-minimum fields with the packaged number inputs. Apply a unit to the written decimal before rounding the result.

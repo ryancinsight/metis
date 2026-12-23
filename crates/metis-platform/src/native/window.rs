@@ -28,7 +28,7 @@ use super::{AccessibilityAction, AccessibilityNode, AccessibilityRole};
 /// commit and cancellation arrive as bounded [`WindowEvent::TextComposition`]
 /// values; the application decides how committed text changes its state.
 pub struct NativeSurface {
-    window: NativeWindow,
+    pub(super) window: NativeWindow,
     config: WindowConfig,
     accessibility_tree: Option<AccessibilityTree>,
 }

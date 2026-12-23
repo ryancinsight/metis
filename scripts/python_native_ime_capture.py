@@ -304,17 +304,8 @@ def _capture(
     source_revision = _validate_source_revision(source_revision)
     output_dir.mkdir(parents=True, exist_ok=True)
     host_input_methods = installed_input_methods()
-    fixtures = {
-        name: _capture_unicode_fixture(
-            executable,
-            command_arguments,
-            cwd,
-            name,
-            text,
-            output_dir,
-        )
-        for name, text in UNICODE_FIXTURES.items()
-    }
+    # Exercise the selected input service before the direct Unicode
+    # fixtures deliberately switch the foreground thread to English.
     if layout_name is None:
         ime = {"status": "not_requested"}
         status = "unicode_only"
@@ -329,6 +320,17 @@ def _capture(
                 "reason": str(error),
             }
             status = "blocked"
+    fixtures = {
+        name: _capture_unicode_fixture(
+            executable,
+            command_arguments,
+            cwd,
+            name,
+            text,
+            output_dir,
+        )
+        for name, text in UNICODE_FIXTURES.items()
+    }
     result = {
         "schema": 1,
         "status": status,

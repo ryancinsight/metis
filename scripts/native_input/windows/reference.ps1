@@ -29,9 +29,10 @@ try {
     Write-Host "System edit language $($layout -band 0xffff), mode $($field.ImeMode)"
     if (!$form.ContainsFocus) { throw 'System reference lost focus' }
     $edit = $field.Handle.ToInt64()
-    $script = "from native_input.windows.focus import focus_window; from python_native_ime_host import ascii_keys,send_physical_keys,IME_LAYOUTS; hkl,active,target=focus_window($root); assert active and target==$edit and hkl==$layout; fixture=IME_LAYOUTS['japanese']; send_physical_keys(ascii_keys(fixture['keys'])+fixture['commit_keys'],hkl)"
     # Pump the form while the input process asks it to accept focus.
-    $driver = Start-Process python -NoNewWindow -PassThru -ArgumentList "-S -c `"$script`""
+    $driver = Start-Process python -NoNewWindow -PassThru -ArgumentList @(
+        '-S', 'scripts/native_input/windows/reference.py', $root, $edit, $layout
+    )
     # Retain the process handle for ExitCode on Windows PowerShell.
     $null = $driver.Handle
     $deadline = [DateTime]::UtcNow.AddSeconds(10)

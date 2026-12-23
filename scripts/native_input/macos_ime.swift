@@ -45,7 +45,9 @@ func requireMarkedHiragana(_ source: TISInputSource) throws {
     window.makeKeyAndOrderFront(nil)
     defer { window.close() }
     guard window.makeFirstResponder(field) else { throw InputFailure("Cannot focus the AppKit reference") }
-    if #available(macOS 14, *) { app.activate() } else { app.activate(ignoringOtherApps: true) }
+    // The previous foreground process has already exited. A cooperative
+    // activation request can leave this command-line client inactive.
+    app.activate(ignoringOtherApps: true)
     func pump(_ seconds: Double) {
         let until = Date().addingTimeInterval(seconds)
         while Date() < until, let event = app.nextEvent(matching: .any, until: until, inMode: .default, dequeue: true) {
@@ -79,7 +81,7 @@ func requireMarkedHiragana(_ source: TISInputSource) throws {
         requests += 1
         pump(0.3)
     }
-    throw InputFailure("No AppKit marked Hiragana after \(requests) requests")
+    throw InputFailure("No AppKit marked Hiragana after \(requests) requests (active \(app.isActive), key \(window.isKeyWindow), source \(field.inputContext?.selectedKeyboardInputSource ?? "unknown"))")
 }
 
 func withJapaneseInput(_ run: (String) throws -> Void) throws {

@@ -284,6 +284,7 @@ for that contract.
 - [x] [patch] **0.7.0** · Check AppKit AX focus and checkbox state while traversing the preferences window with the keyboard.
 - [x] [patch] **0.7.0** · Verify [VoiceOver automatic announcements](../../scripts/native_input/design.md#probe-observations) against AX focus and the checkbox transition.
 - [ ] [patch] **0.7.0** · Verify Japanese composition and cancellation on Windows and repeat AppKit input on a [fresh desktop](../../scripts/native_input/design.md#installed-desktop-checks).
+- [x] [patch] **0.7.0** · Keep external message loops isolated while the standalone form opts into [thread dispatch](../../scripts/native_input/design.md#probe-observations).
 - [x] [minor] **0.7.0** · Edit weight, concentration and dose in the [native demo](../../crates/metis-app/README.md#drive-the-native-form) and verify partial drafts, correction, repeat submission and the [semantic capture](../manual/images/native-semantic.json).
 
 - [x] [minor] **0.7.0** · Verify [keyed mounts](../adr/0065-keyed-component-ownership.md) and superseded browser calculations in [#703](https://github.com/ryancinsight/metis/issues/703) and [#718](https://github.com/ryancinsight/metis/issues/718).
