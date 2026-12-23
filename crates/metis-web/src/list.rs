@@ -57,9 +57,15 @@ impl DomList {
         )?;
         let before = document.create_element("div")?;
         let after = document.create_element("div")?;
-        for spacer in [&before, &after] {
+        // Keep both spacers adjacent to the visible track but outside its
+        // normal flow. Large CSS top and spacer distances rounded separately
+        // by the browser need not cancel, even at unit zoom.
+        for (spacer, edge) in [(&before, "bottom"), (&after, "top")] {
             spacer.set_attribute("aria-hidden", "true")?;
-            spacer.set_attribute("style", BLOCK)?;
+            spacer.set_attribute(
+                "style",
+                &format!("{BLOCK};position:absolute;left:0;right:0;{edge}:100%"),
+            )?;
         }
         root.set_attribute("role", "listbox")?;
         root.set_attribute("aria-label", label)?;
@@ -130,8 +136,11 @@ impl DomList {
         let mut mounted = retained.unwrap_or_else(|| Vec::with_capacity(options.len()));
         self.root
             .set_style_property("height", &format!("{}px", frame.height()))?;
+        // The track starts at the first prefix. Subtract in integer
+        // coordinates. This translation is smaller than one row stride.
+        let inset = frame.offset() - frame.before();
         self.track
-            .set_style_property("top", &format!("-{}px", frame.offset()))?;
+            .set_style_property("top", &format!("-{inset}px"))?;
         self.before
             .set_style_property("height", &format!("{}px", frame.before()))?;
         self.after
