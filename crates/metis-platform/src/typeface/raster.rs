@@ -14,10 +14,12 @@
 //! glyphs. Composites and all M PLUS glyphs use the nonzero winding
 //! rule on [`NONZERO_SUBROWS`] rows per pixel, exact along x.
 
+mod column;
 mod sweep;
 
 use super::glyf::Point;
 use crate::conversion::pixel;
+use column::Column;
 
 /// Largest distance a flattened chord may stray from its quadratic, in
 /// pixels.
@@ -395,15 +397,18 @@ fn accumulate(
         // A horizontal segment bounds no area.
         return;
     }
+    if dx == 0.0 {
+        if let Some(column) = Column::at(from.x, width) {
+            column.vertical(accumulation, stride, from.y, to.y);
+        }
+        return;
+    }
     // Parameters where the segment crosses a pixel column or row, so every
     // piece between consecutive crossings lies inside a single cell.
     crossings.clear();
     crossings.push(0.0);
     crossings.push(1.0);
     for (start, delta) in [(from.x, dx), (from.y, dy)] {
-        if delta == 0.0 {
-            continue;
-        }
         let end = start + delta;
         let (low, high) = (start.min(end), start.max(end));
         let mut line = low.floor() + 1.0;
@@ -427,20 +432,9 @@ fn accumulate(
         let Some(row) = cell(y, height) else {
             continue;
         };
-        let (column, within) = if x < 0.0 {
-            // Entirely left of the bitmap: the whole row to the right is
-            // covered, which the first column carries.
-            (0, 0.0)
-        } else {
-            match cell(x, width) {
-                Some(column) => (column, x - x.floor()),
-                // Right of the bitmap covers nothing visible.
-                None => continue,
-            }
-        };
-        let base = row * stride + column;
-        accumulation[base] += piece_dy * (1.0 - within);
-        accumulation[base + 1] += piece_dy * within;
+        if let Some(column) = Column::at(x, width) {
+            column.deposit(&mut accumulation[row * stride..], piece_dy);
+        }
     }
 }
 

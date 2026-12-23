@@ -413,7 +413,8 @@ qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancin
 The macOS and Linux adapters retain accessibility projections locally.
 System accessibility, WebView parity and sandbox qualification remain open.
 
-Use the workspace for `desktop` until the [coordinated release](https://github.com/ryancinsight/metis/issues/748). Platform 0.5.1 lacks this feature and 0.6.0 remains unpublished.
+[Platform 0.7.0](https://github.com/ryancinsight/metis/issues/748) adds `desktop` relative to 0.5.1. The [registry consumer](scripts/registry-consumer/README.md) passed six combinations of profile and features against staged archives. Public receipts remain separate.
+[#758](https://github.com/ryancinsight/metis/issues/758) reproduced undercoverage at (9, 42) regular and (5, 42) bold. Direct signed row intersections preserve half coverage. Both weights pass the [integer area comparison](crates/metis-platform/tests/text_coverage.rs).
 
 ## Native application automation
 

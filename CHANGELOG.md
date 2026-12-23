@@ -1,8 +1,15 @@
 # Changelog
 
-## [0.7.0] - Unreleased
+## [0.7.0] - Library release candidate
+
+[Release scope](https://github.com/ryancinsight/metis/issues/748) covers
+`metis-core`, `metis-ipc`, `metis-platform`, `metis-ui-lang` and `metis-frontend`.
+For migration from 0.5, apply the WebView2, clipboard and Eunomia changes
+under 0.6.0 below as well. The five libraries share one version. The CLI,
+application and Python distribution have separate qualification.
+
 ### Breaking
-- [major] `metis_platform::Color` is now Iris's shared 8-bit color, `iris::color::Rgba8` (iris-viz 0.2.6), so Metis pixels and other Atlas raster hosts share one type and Iris's byte laws (source-over, premultiplication, the packed `0xAARRGGBB` word, hex parsing). Constructors, `BLACK`/`WHITE`/`TRANSPARENT`, `from_hex`, `is_opaque` and `Display` are unchanged; the theme constants `Color::RED`, `GREEN`, `BLUE`, `GRAY`, `LIGHT_GRAY` and `DARK_BLUE` move to `metis_platform::palette` (re-exported as `metis_ui_lang::palette`). Pixel output is unchanged.
+- [major] `metis_platform::Color` is now Iris's shared 8-bit color, `iris::color::Rgba8` (iris-viz 0.2.7), so Metis pixels and other Atlas raster hosts share one type and Iris's byte laws (source-over, premultiplication, the packed `0xAARRGGBB` word, hex parsing). Constructors, `BLACK`/`WHITE`/`TRANSPARENT`, `from_hex`, `is_opaque` and `Display` are unchanged; the theme constants `Color::RED`, `GREEN`, `BLUE`, `GRAY`, `LIGHT_GRAY` and `DARK_BLUE` move to `metis_platform::palette` (re-exported as `metis_ui_lang::palette`). Pixel output is unchanged.
 ### Added
 - [patch] [Timed frame tests](crates/metis-frontend/tests/timed_frame.rs) compare the settled semantic tree, focus, damage, next tick and visible pixels throughout the badge transition ([#709](https://github.com/ryancinsight/metis/issues/709)).
 - [minor] The [keyed viewport](docs/manual/keyed-list.md) retains visible rows and selection through scroll, resize, remeasurement and reorder in software and the DOM ([#708](https://github.com/ryancinsight/metis/issues/708)).
@@ -13,6 +20,7 @@
 - [patch] Compare each source revision under its own lockfile and use the published archive lock for named Rust releases ([#750](https://github.com/ryancinsight/metis/issues/750)).
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 ### Fixed
+- [patch] Compute vertical glyph coverage from signed row intersections. Both weights now round exact half coverage to 128 even on long stems ([#758](https://github.com/ryancinsight/metis/issues/758)).
 - [patch] Nested framebuffer clips intersect the enclosing damage region and restore it on return or unwind ([#745](https://github.com/ryancinsight/metis/issues/745)).
 - [patch] Collapse consecutive duplicate vertices in `draw_polyline` and `polyline_contains` so joins and square/round end caps match the deduplicated path ([#692](https://github.com/ryancinsight/metis/issues/692)).
 - [patch] Pin capability MAC coverage individually for `token_id`, `principal_id`, `scope`, `issued_at_secs`, `expires_at_secs`, `nonce`, `signature`, and key mismatch in `tests/capability_tests.rs` ([#645](https://github.com/ryancinsight/metis/issues/645)).

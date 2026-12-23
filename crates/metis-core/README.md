@@ -47,7 +47,7 @@ The provider's fixed-width comparison and HMAC vectors are tested upstream;
 Metis's capability and audit tests exercise the same functions at their
 canonical wire boundaries.
 See the workspace [wire contract](../../docs/INTERFACE.md) and
-[verification limits](../../docs/VERIFICATION.md). This package is unpublished.
+[verification limits](../../docs/VERIFICATION.md).
 
 `input` owns pointer displacement and the keyboard accelerator vocabulary every
 host shares. `PointerDrag` captures a press coordinate and its scale, then

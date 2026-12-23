@@ -1,0 +1,18 @@
+[workspace]
+[package]
+name = "keyed-consumer"
+publish = false
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+
+[dependencies]
+metis-core = "=0.7.0"
+metis-ipc = "=0.7.0"
+metis-platform = { version = "=0.7.0", default-features = false }
+metis-frontend = "=0.7.0"
+metis-ui-lang = "=0.7.0"
+
+[features]
+default = ["metis-platform/default"]
+desktop = ["metis-platform/desktop"]
