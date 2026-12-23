@@ -1,4 +1,9 @@
-Prepared framework target: Metis0.5.0; unpublished review in existing PR505.
+Maintenance target 0.5.1 · [patch] [#700](https://github.com/ryancinsight/metis/issues/700)
+
+- [x] [patch] Verify the [nested drawing regression](crates/metis-platform/tests/nested_clip.rs) and the 0.12 provider source lock.
+- [ ] [patch] Verify registry availability in order, Moirai crypto 0.12.2,
+  Métis core 0.5.1, then platform 0.5.1. Run the [consumer checklist](gap_audit.md#platform-maintenance-051-patch).
+  Track the development line separately in [#748](https://github.com/ryancinsight/metis/issues/748).
 
 ## Provider checkpoint — 2026-10-15 (historical; source [held owner checkpoint](https://github.com/ryancinsight/metis/commit/0a9544957a1b748c32c89fe798e1e579637bbb9a))
 

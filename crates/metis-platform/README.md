@@ -198,3 +198,12 @@ only finite waiting, initial presentation and terminal-window cleanup. The
 contract is format-neutral: RITK keeps DICOM decoding and medical display
 semantics in its own repository and can supply validated viewer frames to this
 seam without adding a parser or a GUI dependency to Metis.
+
+## Check a registry installation
+
+Copy [the text example](examples/text.rs) to `src/main.rs` in a fresh
+Rust 2024 project outside the workspace. Use only the default-feature
+dependency `metis-platform = "=0.5.1"`. Run `cargo run` followed by
+`cargo run --locked --release`. Both faces must fill pixels inside and
+outside the cut. The clipped result must match the original within the
+rectangle and remain transparent elsewhere. The two faces must differ.

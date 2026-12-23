@@ -217,17 +217,19 @@ impl Framebuffer {
         self.clip
     }
 
-    /// Runs `draw` with writes confined to `region` on the surface, then
-    /// restores the whole-surface clip.
+    /// Intersects the active clip with `region` for the duration of `draw`,
+    /// then restores the enclosing clip within the surface bounds.
     ///
-    /// Every pixel outside `region` keeps its value, and every pixel inside
+    /// Use clip-aware raster operations in `draw`. Replacing the framebuffer
+    /// or writing through [`Self::pixels_mut`] bypasses this contract.
+    /// Every pixel outside the intersection keeps its value. Each pixel inside
     /// it receives exactly what an unclipped draw would give it: rasterizers
     /// evaluate pixels independently, so narrowing the clip changes which
     /// pixels are computed, never their values.
     ///
     /// # Panics
     ///
-    /// Panics only if `draw` does; the whole-surface clip is restored first.
+    /// Panics only if `draw` does; the enclosing clip is restored first.
     pub fn render_clipped<R>(&mut self, region: Rect, draw: impl FnOnce(&mut Self) -> R) -> R {
         let bound = |start: i32, extent: i32, limit: u32| {
             let low = i64::from(start).clamp(0, i64::from(limit));
