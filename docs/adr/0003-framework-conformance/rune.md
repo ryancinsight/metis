@@ -55,7 +55,7 @@ The [form dispatch][dispatch] calls scalar suffix deletion during composition an
 - **Executed.** Métis returns the exact offset and interval with each gap charged to its preceding row. Rune's public runtime reports that interval with row 18,000 at y = 0. Its first frame called the key function 20,000 times and built 10 rows. The jump called it zero times and built 15 rows. Counts describe this fixture only. [Rune can force a full mount][forced] after repeated retries.
 - **Adopt with limits.** Use stable keys for the top visible row and its intra-row offset, selection, focus and callbacks. Recalculate on prepend, reorder, measured height changes and resize. Define removal behavior and reject duplicate keys. Measure key scans, mounted rows and allocations separately. Require a bounded recovery path and compare wheel and keyboard scroll with explicit prefix sums on native and DOM hosts. Keep the planned 10,000-row capture.
 
-**Timed semantic and pixel replay.** [Rune tooling][timeline] associates scripted events and snapshots with the same timeline. A [hello][hello] tap at 100 ms gave the following observations at scale 1. Repeating 200 ms produced identical decoded pixels and parsed tree.
+**Timed semantic and pixel replay.** [Subsequent software checks](../../../crates/metis-frontend/tests/timed_frame.rs) exercise the local clock boundary. [Rune tooling][timeline] associates scripted events and snapshots with the same timeline. A [hello][hello] tap at 100 ms gave the following observations at scale 1. Repeating 200 ms produced identical decoded pixels and parsed tree.
 
 | Sample | Switch state | Knob x | Animating |
 | --- | --- | ---: | --- |

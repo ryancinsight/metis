@@ -4260,14 +4260,13 @@ exactly the two `Arc` blocks a `Default` construction allocates. The copy now
 shares both pointers and allocates only the command storage, so both allocation
 tests pass for the authored form, which declares a transition on its badge.
 
-Adoption: `status-badge` declares `transition: color 150ms ease-out` in
-`CLINICAL_SCREEN_XML`. `the_authored_badge_declares_the_transition_it_is_sampled_with`
-reads the painted frame through `FrontendApp::painted_display`, asserts the
-declared property and 150 ms duration, and asserts the ready color paints in one
-frame when no clock is supplied. `a_palette_change_settles_instead_of_interpolating`
-supplies a clock, switches to the dark theme, and asserts `next_tick()` is
-`None`: a palette change recolors every command, so it settles rather than
-interpolating, which is the behaviour ADR 0060's Limits claim.
+The [joint frame test](../crates/metis-frontend/tests/timed_frame.rs) starts the authored
+150 ms ease-out after 37 ms. Thirteen observations per policy pair semantic revision,
+step, time and focus with the exact software surface. The [integer reference](../crates/metis-frontend/tests/timed_frame/reference.rs)
+brackets CSS interpolation at every whole millisecond and repaints the full form.
+A 75 ms sample yields `#dec2b3` while the semantic badge already says SESSION CLOSED.
+Reduced motion and a palette change settle the run. Synthetic observations use a closed
+memory transport and leave IPC deadlines and browser CSS interpolation independent.
 
 Clock and policy (`metis-platform`, `metis-app`):
 `a_moving_application_shortens_the_host_wait_to_its_tick` records every timeout
