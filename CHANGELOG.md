@@ -18,6 +18,9 @@
 
 - [patch] Compare each reviewed source lock and use the published
   archive lock in the named API release gate ([#750](https://github.com/ryancinsight/metis/issues/750)).
+- [patch] Give release test compilation its own deadline and align the
+  Windows verification job with the 30-minute limit on main
+  ([#752](https://github.com/ryancinsight/metis/issues/752)).
 
 ## [0.5.0] - 2026-11-20
 
