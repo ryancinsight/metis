@@ -37,6 +37,19 @@ impl Clip {
         let (top, bottom) = bound(rect.y, rect.height, height);
         Self::new(left, top, right, bottom)
     }
+    // For half-open intervals a point must meet both lower bounds and
+    // both upper bounds. Collapse disjoint intervals to an empty span.
+    fn intersect(self, other: Self) -> Self {
+        let right = self.right.min(other.right);
+        let bottom = self.bottom.min(other.bottom);
+        Self::new(
+            self.left.max(other.left).min(right),
+            self.top.max(other.top).min(bottom),
+            right,
+            bottom,
+        )
+    }
+
     /// First writable column.
     #[must_use]
     pub const fn left(self) -> u32 {
@@ -80,22 +93,25 @@ impl Clip {
     }
 }
 
-/// Restores the whole-surface clip when a clipped render ends, unwinding
+/// Restores the enclosing clip when a clipped render ends, unwinding
 /// included, so a panic inside it cannot leave later writes silently narrowed.
 pub(super) struct ClipScope<'surface> {
     pub(super) surface: &'surface mut Framebuffer,
+    parent: Clip,
 }
 
 impl<'surface> ClipScope<'surface> {
-    pub(super) const fn narrow(surface: &'surface mut Framebuffer, clip: Clip) -> Self {
-        surface.set_clip(clip);
-        Self { surface }
+    pub(super) fn narrow(surface: &'surface mut Framebuffer, clip: Clip) -> Self {
+        let parent = surface.clip();
+        surface.set_clip(parent.intersect(clip));
+        Self { surface, parent }
     }
 }
 
 impl Drop for ClipScope<'_> {
     fn drop(&mut self) {
-        let whole = self.surface.surface();
-        self.surface.set_clip(whole);
+        // A callback can replace the framebuffer with a smaller allocation.
+        self.surface
+            .set_clip(self.parent.intersect(self.surface.surface()));
     }
 }

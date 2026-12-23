@@ -5,6 +5,9 @@
 
 pub mod theme;
 
+#[cfg(target_arch = "wasm32")]
+pub mod list;
+
 #[cfg(any(target_arch = "wasm32", test))]
 mod http;
 

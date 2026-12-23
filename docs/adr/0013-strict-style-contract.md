@@ -2,9 +2,7 @@
 
 Status: Accepted
 
-Date: 2026-09-07
-
-Driver: `METIS-UI-001`.
+Date: 2026-09-07 · Driver: `METIS-UI-001`.
 
 Revision: 2026-09-09 — `METIS-LAYOUT-001`
 closes the silent custom-renderer style gap by rejecting declarations without
@@ -62,6 +60,9 @@ property, one whole-millisecond duration and one easing keyword
 ([ADR 0060](0060-bounded-property-transitions.md)). It is admitted with the
 sampler that consumes it, so the declaration is never the silent no-op the
 contract exists to prevent.
+
+Revision 2026-12-23 · [#708](https://github.com/ryancinsight/metis/issues/708)
+keeps `overflow` outside the software style language. The [list viewport](../../crates/metis-frontend/src/list/design.md) owns scroll and clipping. Only its browser adapter uses CSS.
 
 ## Context
 
@@ -143,7 +144,6 @@ documentation and the full visual gate run against the delivered revision.
 
 ## Limits
 
-This contract covers only inline declarations consumed by the software
-renderer. It does not implement selectors, inheritance, cascading stylesheets,
-browser layout, text shaping, accessibility or native input. The browser and
-desktop host gaps remain on their owning backlog items.
+This contract covers inline software declarations. Selectors, inheritance,
+cascading stylesheets, browser layout, shaping, accessibility and native input
+remain outside this parser.

@@ -49,7 +49,7 @@ The [form dispatch][dispatch] calls scalar suffix deletion during composition an
 
 ## What the hosts still need
 
-**Keyed row projection.** The [result explorer][explorer] caps data at 256 rows and [reuses eight DOM slots][slots]. The general extent index has no production host consuming its window at this revision. Rune's [lazy builders][rows] separate stable keys, measurements and row construction. Keep the Métis index and implement that separation at the projection boundary.
+**Keyed row projection.** [Subsequent Métis results and capture](../../manual/keyed-list.md) cover both hosts. The [result explorer][explorer] caps data at 256 rows and [reuses eight DOM slots][slots]. The general extent index has no production host consuming its window at this revision. Rune's [lazy builders][rows] separate stable keys, measurements and row construction. Keep the Métis index and implement that separation at the projection boundary.
 
 - On each side use 20,000 rows repeating heights 24, 48, 96, 36 and 72 with 4 units between rows. Each complete group spans 296. Total extent is `4,000 × 296 − 4 = 1,183,996`. Row 18,000 starts at `3,600 × 296 = 1,065,600`. A 500-unit viewport intersects nine rows, `18000..18009`. The first eight use 476 units including gaps and the ninth reaches 516.
 - **Executed.** Métis returns the exact offset and interval with each gap charged to its preceding row. Rune's public runtime reports that interval with row 18,000 at y = 0. Its first frame called the key function 20,000 times and built 10 rows. The jump called it zero times and built 15 rows. Counts describe this fixture only. [Rune can force a full mount][forced] after repeated retries.

@@ -38,7 +38,8 @@
 - [x] [minor] Compose [native forms](crates/metis-platform/examples/native_form.rs) from text fields, dropdowns, radio groups, tab pages and responsive layouts. Preserve committed state across suspension and rejected IME updates. Retain the browser and embedded page routes. See [verification](gap_audit.md#native-forms).
 - [x] [minor] Compose [native controls](crates/metis-platform/src/native/controls/design.md) in the retained host. Verify input, focus, exact slider steps and redraws through the public driver. See the component lifetime evidence below.
 - [x] [arch] METIS-COMPONENT-001 · [ADR 0065](docs/adr/0065-keyed-component-ownership.md) specifies [keyed ownership](https://github.com/ryancinsight/metis/issues/703). The [same scenarios](crates/metis-starter/examples/ownership/scenario.rs) run the clinical form and greeting on software and DOM hosts. An [edit during submission](https://github.com/ryancinsight/metis/issues/718) revokes publication while the page drains the authenticated exchange.
-- [ ] [minor] Apply stable keys to [virtual row projections](https://github.com/ryancinsight/metis/issues/708) under [METIS-LIST-002](#METIS-LIST-002) after settling overflow. The [remaining Rune issues](https://github.com/ryancinsight/metis/issues/697) track independent host qualifications.
+- [x] [minor] METIS-LIST-002 · [Keyed list projection](docs/manual/keyed-list.md) preserves the visible anchor on both hosts ([#708](https://github.com/ryancinsight/metis/issues/708)). [ADR 0013](docs/adr/0013-strict-style-contract.md) assigns overflow to the viewport. Keep [extreme overscan](https://github.com/ryancinsight/metis/issues/696) and [nested clips](https://github.com/ryancinsight/metis/issues/745) under test.
+- [x] [patch] METIS-LIST-003 · [Remeasure the index](docs/VERIFICATION.md#virtual-list-change-path--2026-10-23) and verify retained row allocations. Next, match [timed semantics and pixels](https://github.com/ryancinsight/metis/issues/709) under the [Rune tracker](https://github.com/ryancinsight/metis/issues/697).
 - [x] [minor] Drive native applications without WebDriver. The [demo](crates/metis-app/README.md#drive-the-native-form) checks semantic actions over real IPC. See [native and web evidence](gap_audit.md#native-application-automation).
 - [x] [minor] Present and step native framebuffer windows on AppKit, Win32, X11 and Wayland through the [desktop provider](crates/metis-platform/src/native/desktop/design.md). See [platform verification status](gap_audit.md#desktop-window-sessions).
 - [x] [major] Separate the [native-only executable](crates/metis-app/README.md#select-the-desktop-runtime) from the optional WebView2 runtime. Preserve the default Windows host and the browser service.
@@ -483,28 +484,6 @@ for the unreleased native controls.
 - mechanism analysis (2026-09-30, measured): binary size does not discriminate (10 locales compile-timed cost 275 KiB against a multi-MB binary; a 28 KiB runtime parse is microseconds). Both safety and workflow favor a compile-time macro table: keys type-check (a misspelled key is a compile error, eliminating missing-translation runtime bugs as a class), lookup is zero-cost with zero startup, and no locale file crosses the trust boundary. Runtime bundles win only if locales must ship independently of releases, which the release train gates.
 - API sketch (delivered as code in metis#444, not just directive): `Locale` as validated BCP-47 newtype; `Catalog<L: LocaleSpec>` mapping `&'static str` keys to `&'static str` values; `resolve(key)` returning the source string plus a logged miss when absent; message patterns as `MessageFormat` with named (never positional) slots. No `dyn`, no heap at lookup, no I/O on the render path.
 - next: migrate the first consumer display-text call sites (RITK viewer strings via the shared-text surface, then asset strings) — NOT the first-party Rust literals surveyed, which are ids, roles, errors, and fixtures that must stay put. Coordinate with RITK-SNAP-METIS-SHARED-TEXT-001, which moves the same text to `Arc<str>`: the catalog resolves borrowed text and the call site wraps in `Arc`, so the two changes compose without conflict.
-
-<a id="METIS-LIST-002"></a>
-## METIS-LIST-002 — Scroll and project the virtualized window in both hosts [minor]
-- Status: todo; priority: feature; needs: none
-- milestone: M-input.
-- Outcome: a user scrolls a long list with the wheel and keyboard, and each host builds only the rows the window shows.
-- Scope: connect the [extent index](crates/metis-ui-lang/src/layout/virtual_list.rs) to a shared keyed window, DOM spacers and software paint. The overflow declaration needs its admitted-style decision in [ADR 0013](docs/adr/0013-strict-style-contract.md) first.
-- Acceptance: at each offset the built rows and spacers equal the fresh-list oracle; one wheel step moves the window by the scrolled extent; a 10,000-row capture is inspected before it enters the manual.
-- basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
-- [patch] [#696](https://github.com/ryancinsight/metis/issues/696) bounds overscan before addition and excludes trailing empty rows from the visible interval. Keep the [prefix comparisons](crates/metis-ui-lang/tests/presentation/virtual_list.rs) in both profiles.
-- [minor] Decide whether to admit `overflow`, then verify the [20,000-row jump](docs/adr/0003-framework-conformance/rune.md#what-the-hosts-still-need), focus and scroll anchors after prepend and resize. Measure key scans separately from row builds.
-
-<a id="METIS-LIST-003"></a>
-## METIS-LIST-003 — Measure the changed-row rebuild before adding per-row updates [tightening]
-- Status: blocked; priority: tightening; needs: none; note: measurement closed the item
-- milestone: M-input.
-- Outcome: the `VirtualList` rebuild after a change is replaced by per-row Fenwick updates only if it measurably costs more than a frame.
-- Scope: `metis-ui-lang` layout `virtual_list` and its future host projections under METIS-LIST-002. Measure before changing production code.
-- Acceptance: a controlled local benchmark (median with confidence interval, pinned 10⁵-row model, one change per query) records the rebuild cost; per-row updates land only when that cost exceeds the frame budget, and match the rebuild oracle.
-- basis: ce47b2b2ebc11c09b0d6f67d7c2e60487fe71cc6
-- Measured (2026-10-23): `crates/metis-ui-lang/benches/virtual_list.rs` measures the pinned 10^5-row model of four repeating extents with criterion's 100 samples and 95% intervals — construction `VirtualList::variable` 113.21 µs (111.20–115.29), one changed row `set_extent` 5.96 ns (5.797–6.124), one window query 101.39 ns (98.06–104.66). A changed row is already a Fenwick update (`ExtentTree::set` walks O(log n) sums and `VirtualList::set_extent` delegates to it), so the rebuild this item anticipated does not exist: 5.96 ns is about 2.8 million times under a 16.67 ms frame, and even a full 10^5-row reconstruction is 0.7% of a frame. Per-row updates are therefore not warranted and none were added, which is this item's own acceptance condition. `VirtualList` has no production consumer yet — `METIS-LIST-002` wires it into a host — so these are a floor for that work, not a profile of a shipped path.
-- next: none; the measurement closed the item. Re-run the harness when `METIS-LIST-002` lands, where the cost that matters is the row projection, not the extent index.
 
 <a id="METIS-ANIMATION-001"></a>
 ## METIS-ANIMATION-001 — Admit bounded transitions on presented properties [feature]

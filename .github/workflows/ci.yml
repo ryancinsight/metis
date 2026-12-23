@@ -388,6 +388,7 @@ jobs:
         run: |
           python scripts/browser.py build
           python scripts/browser_components.py --build
+          python scripts/browser_list.py --build
       - name: Check browser harness and subprocess-tree contracts
         run: python -m unittest scripts.tests.test_process_tree scripts.tests.test_browser_canvas_input scripts.tests.test_browser_canvas_capture
       - name: Upload browser assets
@@ -529,6 +530,10 @@ jobs:
         if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' }}
         timeout-minutes: 2
         run: python scripts/browser_components.py --engine "${{ matrix.engine }}" --driver-url "${{ matrix.driver_url }}"
+      - name: Verify keyed list geometry and ownership
+        if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' }}
+        timeout-minutes: 2
+        run: python scripts/browser_list.py --engine "${{ matrix.engine }}" --driver-url "${{ matrix.driver_url }}"
       - name: Verify superseded calculations through the authorized loopback service
         if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' && matrix.engine == 'chromium' }}
         timeout-minutes: 2

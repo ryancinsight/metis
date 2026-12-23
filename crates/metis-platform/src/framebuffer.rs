@@ -138,17 +138,17 @@ impl Framebuffer {
         self.clip
     }
 
-    /// Runs `draw` with writes confined to `region` on the surface, then
-    /// restores the whole-surface clip.
+    /// Intersects the active clip with `region` for the duration of `draw`,
+    /// then restores the enclosing clip within the surface bounds.
     ///
-    /// Every pixel outside `region` keeps its value, and every pixel inside
+    /// Every pixel outside the intersection keeps its value. Each pixel inside
     /// it receives exactly what an unclipped draw would give it: rasterizers
     /// evaluate pixels independently, so narrowing the clip changes which
     /// pixels are computed, never their values.
     ///
     /// # Panics
     ///
-    /// Panics only if `draw` does; the whole-surface clip is restored first.
+    /// Panics only if `draw` does; the enclosing clip is restored first.
     pub fn render_clipped<R>(&mut self, region: Rect, draw: impl FnOnce(&mut Self) -> R) -> R {
         let clip = Clip::from_rect(region, self.width, self.height);
         let scope = ClipScope::narrow(self, clip);

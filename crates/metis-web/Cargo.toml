@@ -26,6 +26,7 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
 [dev-dependencies]
+metis-platform.workspace = true
 iris.workspace = true
 moirai-crypto.workspace = true
 tracing.workspace = true
@@ -49,3 +50,8 @@ crate-type = ["cdylib"]
 [[example]]
 name = "offline_payload"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "keyed_list"
+crate-type = ["cdylib"]
+test = true

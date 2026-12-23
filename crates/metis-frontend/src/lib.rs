@@ -8,6 +8,7 @@ mod commands;
 pub mod component;
 mod document;
 mod focus;
+pub mod list;
 pub mod navigation;
 pub mod presentation;
 pub mod reactive;

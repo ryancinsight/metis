@@ -4337,11 +4337,11 @@ this item anticipated does not exist. 5.96 ns is about 2.8 million times under a
 of one. Per-row updates were therefore not added, which is the item's own
 acceptance condition.
 
-Two limits. `VirtualList` has no production consumer yet: `METIS-LIST-002` is
-the item that wires it into a host, so these numbers are a floor for that work
-rather than a profile of a shipped path. And they come from one host, one
-process, with no CPU pinning or frequency control, so the ratios between the
-three operations are the durable result, not the absolute nanoseconds.
+On 2026-12-23 the same 100-sample harness measured build 258.99 µs
+(242.11–281.71), update 6.31 ns (6.25–6.42) and query 102.78 ns (96.24–110.42)
+on one unpinned Mac. These intervals cover the index alone. The [keyed list](manual/keyed-list.md)
+counts source reads, builds and callbacks separately. The [allocation test](../crates/metis-frontend/tests/render_allocations.rs)
+records zero Rust heap requests for ten retained rows with and without one earlier stride change.
 
 ## Relayout and reprojection of one edit — 2026-10-24
 

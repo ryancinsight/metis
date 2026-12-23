@@ -186,3 +186,42 @@ fn an_edit_requests_memory_for_what_it_changed() {
     );
     assert!(edit <= 48, "a one-character edit requested {edit} requests");
 }
+
+#[test]
+fn stable_list_window_and_single_measurement_allocate_nothing() {
+    use metis_frontend::list::Viewport;
+    use tracing::info_span;
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let _case = info_span!("keyed_list_allocations").entered();
+    let mut list = info_span!("arrange").in_scope(|| {
+        let mut list = Viewport::new(500);
+        list.replace((0..100_000).map(|i| (i, 50)))
+            .expect("fixture rows");
+        list.scroll_to(1_000_000);
+        list.frame(|&k| Ok::<_, ()>(k)).expect("ten entrants");
+        list
+    });
+    for stride in [50, 51] {
+        let (requests, projection) = info_span!("act", stride).in_scope(|| {
+            COUNT.set(0);
+            RECORDING.set(true);
+            list.measure(&0, stride).expect("row preceding anchor");
+            let frame = list
+                .frame::<()>(|_| panic!("rebuilt survivor"))
+                .expect("retained frame");
+            let projection = frame.rows().map(|row| *row.binding).sum::<usize>();
+            RECORDING.set(false);
+            (COUNT.get(), projection)
+        });
+        info_span!("assert", stride).in_scope(|| {
+            assert_eq!(projection, (20_000..20_010).sum::<usize>());
+            assert_eq!(list.offset(), 1_000_000 + u64::from(stride - 50));
+            assert_eq!(requests, 0);
+        });
+    }
+}
