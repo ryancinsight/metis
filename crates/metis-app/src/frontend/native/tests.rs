@@ -45,6 +45,7 @@ fn native_composition_events_keep_preedit_transient_and_cancel_on_focus_loss() {
         pid: 1,
         patient_id: "patient".to_owned(),
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     };
@@ -109,6 +110,7 @@ fn native_accessibility_focus_targets_the_authored_submit_control() {
         pid: 1,
         patient_id: "patient".to_owned(),
         focused: false,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     };
@@ -137,6 +139,7 @@ fn native_accessibility_patient_input_accepts_focus_and_bounded_value() {
         pid: 1,
         patient_id: "patient".to_owned(),
         focused: false,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     };
@@ -198,6 +201,7 @@ fn native_accessibility_patient_input_rejects_invalid_values() {
             pid: 1,
             patient_id: "patient".to_owned(),
             focused: true,
+            system_dark: None,
             taken_accessibility: None,
             started: std::time::Instant::now(),
         }
@@ -236,6 +240,7 @@ fn dpi_event_repaints_and_scales_the_submit_hit_region() {
         pid: 1,
         patient_id: "patient".to_owned(),
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     };
@@ -286,6 +291,7 @@ fn native_command_menu_pointer_and_escape_follow_host_neutral_state() {
         pid: 1,
         patient_id: "patient".to_owned(),
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     };
@@ -329,6 +335,7 @@ fn native_command_accessibility_action_applies_theme_only_when_menu_is_open() {
         pid: 1,
         patient_id: "patient".to_owned(),
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     };
@@ -370,6 +377,7 @@ fn native_popover_dismisses_without_clicking_through_and_tracks_theme() {
         pid: 1,
         patient_id: "patient".to_owned(),
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     };
@@ -460,6 +468,7 @@ fn rejected_patient_edits_leave_the_next_event_live() {
                 pid: 1,
                 patient_id: initial.clone(),
                 focused: true,
+                system_dark: None,
                 taken_accessibility: None,
                 started: std::time::Instant::now(),
             }

@@ -24,8 +24,10 @@ cargo run --locked -p metis-app -- --metis-native-window 60 2 0.2
 ```
 
 Click a number or press Tab from Patient ID to edit weight, concentration
-and dose in order. Typing replaces the selected number. Arrow keys move
-the caret. Press Enter or click Submit calculation to send the complete
+and dose in order. Typing replaces the selected number. Left and Right move
+the caret. Up and Down or the adjacent buttons change a complete nonnegative
+number by one unit, stopping at zero. Select **Theme** to choose System
+preference, Light, Dark or High contrast. Escape cancels an open selector. Press Enter or click Submit calculation to send the complete
 capture. A partial number clears the old result and identifies the field
 to correct. See the [keyboard controls](../../docs/manual/native.md#run-the-visible-form).
 The window handles resize, DPI, focus and close events. The interactive session has a
@@ -86,7 +88,7 @@ Use `--metis-semantic-capture` to inspect the initial document.
 | --- | --- | --- |
 | `focus` | None | The enabled, focusable control has focus. |
 | `set_value` | `value` string | The editable control exposes the requested value after delivery. Patient ID accepts up to 128 UTF-8 bytes without control characters. Each number accepts up to 24 printable ASCII characters without spaces, enough for a binary64 round trip in scientific notation. |
-| `activate` | None | A menu toggles, a local command reaches its expected state or submission returns a fresh audit sequence. Copy result is unavailable. |
+| `activate` | None | A number steps, a theme is selected, a menu toggles, a local command reaches its expected state or submission returns a fresh audit sequence. Copy result is unavailable. |
 | `click` | None | Click the painted center. An editor takes focus and a button must activate. |
 | `press_enter` | None | The target already has focus. Enter submits from an editor or activates the focused button. |
 | `expect_value` | `value` string | The accessible value matches exactly. |

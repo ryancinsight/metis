@@ -18,14 +18,16 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// needs the report because a palette change recolors every command, so it
     /// must paint the new palette rather than interpolate towards it.
     pub(super) fn apply_theme(&mut self) -> Result<bool> {
-        if self.applied_theme == Some(self.theme) {
+        if self.applied_theme == Some(self.effective_theme()) {
             return Ok(false);
         }
-        let palette = ThemePalette::for_theme(self.theme);
+        let palette = ThemePalette::for_theme(self.effective_theme());
         self.set_background("main-screen", palette.page)?;
         self.set_gradient("header", &palette.header)?;
         self.set_background("application-navigation", palette.panel)?;
         self.set_background("command-menu", palette.surface)?;
+        self.set_background("theme-list", palette.surface)?;
+        self.set_border("theme-list", palette.border)?;
         self.set_background("patient-card", palette.surface)?;
         self.set_background("results-card", palette.surface)?;
         for id in ["patient-card", "results-card", "command-menu"] {
@@ -57,11 +59,21 @@ impl<T: IpcTransport> FrontendApp<T> {
             "command-theme-system",
             "command-copy-result",
             "btn-calc",
-        ] {
+        ]
+        .into_iter()
+        .chain(crate::NumberField::STEPS.map(|(id, _, _)| id))
+        {
             self.set_gradient(id, &palette.control)?;
-            self.set_text_color(id, Color::WHITE)?;
+            self.set_text_color(id, palette.control_text)?;
+            self.set_text_color(&format!("caption-{id}"), palette.control_text)?;
         }
-        self.applied_theme = Some(self.theme);
+        self.set_gradient("theme-mode", &palette.control)?;
+        self.set_text_color("theme-caption", palette.control_text)?;
+        for mode in ApplicationTheme::ALL {
+            self.set_gradient(mode.option(), &palette.control)?;
+            self.set_text_color(&format!("caption-{}", mode.value()), palette.control_text)?;
+        }
+        self.applied_theme = Some(self.effective_theme());
         Ok(true)
     }
 
@@ -121,7 +133,8 @@ pub(super) struct ThemePalette {
     panel: Color,
     /// Rate readout color.
     accent: Color,
-    /// Command control fill; every stop keeps white labels at a 4.5:1
+    control_text: Color,
+    /// Command control fill keeps labels at a 4.5:1
     /// contrast or better (WCAG 2.2 criterion 1.4.3).
     control: LinearGradient,
 }
@@ -134,14 +147,15 @@ impl ThemePalette {
     /// whole palette.
     pub(super) const fn focus_color(theme: ApplicationTheme) -> Color {
         match theme {
-            ApplicationTheme::System => Color::rgb(43, 108, 176),
+            ApplicationTheme::System | ApplicationTheme::Light => Color::rgb(43, 108, 176),
+            ApplicationTheme::HighContrast => Color::rgb(0, 255, 255),
             ApplicationTheme::Dark => Color::rgb(56, 189, 248),
         }
     }
 
     pub(super) fn for_theme(theme: ApplicationTheme) -> Self {
         match theme {
-            ApplicationTheme::System => ThemePalette {
+            ApplicationTheme::System | ApplicationTheme::Light => ThemePalette {
                 page: Color::rgb(240, 244, 248),
                 surface: Color::WHITE,
                 header: ramp(135.0, palette::DARK_BLUE, Color::rgb(44, 82, 130)),
@@ -150,8 +164,24 @@ impl ThemePalette {
                 border: Color::rgb(226, 232, 240),
                 panel: Color::rgb(226, 232, 240),
                 accent: Color::rgb(43, 108, 176),
+                control_text: Color::WHITE,
                 control: ramp(180.0, Color::rgb(44, 120, 196), Color::rgb(38, 98, 168)),
             },
+            ApplicationTheme::HighContrast => {
+                let yellow = Color::rgb(255, 255, 0);
+                ThemePalette {
+                    page: Color::BLACK,
+                    surface: Color::BLACK,
+                    header: ramp(135.0, Color::BLACK, Color::BLACK),
+                    text: Color::WHITE,
+                    muted: Color::WHITE,
+                    border: Color::WHITE,
+                    panel: Color::BLACK,
+                    accent: yellow,
+                    control_text: Color::BLACK,
+                    control: ramp(180.0, yellow, yellow),
+                }
+            }
             ApplicationTheme::Dark => ThemePalette {
                 page: Color::rgb(15, 23, 42),
                 surface: Color::rgb(30, 41, 59),
@@ -161,6 +191,7 @@ impl ThemePalette {
                 border: Color::rgb(100, 116, 139),
                 panel: Color::rgb(39, 52, 72),
                 accent: Color::rgb(56, 189, 248),
+                control_text: Color::WHITE,
                 control: ramp(180.0, Color::rgb(14, 116, 144), Color::rgb(21, 94, 117)),
             },
         }

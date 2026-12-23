@@ -159,3 +159,62 @@ fn edit_three_numbers_then_correct_a_rejected_capture_in_the_same_window() {
         assert!(report.contains("3 audit records verified"), "{report}");
     }
 }
+
+#[test]
+fn theme_selection_preserves_number_drafts_and_stepping_recomputes_both_rates() {
+    let _trace = trace();
+    let plan = info_span!("arrange").in_scope(|| {
+        r#"[
+        {"op":"expect_value","id":"theme-mode","value":"system"},
+        {"op":"set_value","id":"label-conc","value":"2.5e"},
+        {"op":"click","id":"theme-mode"},
+        {"op":"expect_expanded","id":"theme-mode","expanded":true},
+        {"op":"click","id":"theme-high-contrast"},
+        {"op":"expect_value","id":"theme-mode","value":"high-contrast"},
+        {"op":"expect_value","id":"label-conc","value":"2.5e"},
+        {"op":"set_value","id":"label-conc","value":"2.5"},
+        {"op":"click","id":"weight-up"},
+        {"op":"expect_value","id":"label-weight","value":"75"},
+        {"op":"activate","id":"conc-up"},
+        {"op":"expect_value","id":"label-conc","value":"3.5"},
+        {"op":"click","id":"conc-down"},
+        {"op":"click","id":"dose-down"},
+        {"op":"expect_value","id":"label-dose","value":"0.5"},
+        {"op":"activate","id":"btn-calc"},
+        {"op":"activate","id":"theme-mode"},
+        {"op":"activate","id":"theme-light"},
+        {"op":"expect_value","id":"theme-mode","value":"light"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: 0.900 mL/hr (2.25 mg/hr)"},
+        {"op":"activate","id":"theme-mode"},
+        {"op":"activate","id":"theme-dark"},
+        {"op":"expect_value","id":"theme-mode","value":"dark"},
+        {"op":"activate","id":"theme-mode"},
+        {"op":"activate","id":"theme-system"},
+        {"op":"expect_value","id":"theme-mode","value":"system"},
+        {"op":"activate","id":"dose-up"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: Awaiting Backend Calculation..."},
+        {"op":"activate","id":"btn-calc"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: 2.700 mL/hr (6.75 mg/hr)"}
+    ]"#
+    });
+    for role in ["--metis-native-drive", "--metis-native-window-drive"] {
+        let result = info_span!("act", role).in_scope(|| {
+            Command::new(env!("CARGO_BIN_EXE_metis-app"))
+                .args([role, plan, "74", "2", "1.5"])
+                .output()
+                .expect("demo")
+        });
+        let _assert = info_span!("assert").entered();
+        let report = String::from_utf8(result.stderr).expect("diagnostics");
+        assert!(result.status.success(), "{report}");
+        assert!(
+            report.contains("rate_ml_hr=0.9 drug_rate_mg_hr=2.25 audit_sequence=2 "),
+            "{report}"
+        );
+        assert!(
+            report.contains("rate_ml_hr=2.7 drug_rate_mg_hr=6.75 audit_sequence=3 "),
+            "{report}"
+        );
+        assert!(report.contains("3 audit records verified"), "{report}");
+    }
+}

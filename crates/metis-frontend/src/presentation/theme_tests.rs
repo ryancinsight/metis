@@ -1,4 +1,4 @@
-//! Contrast of white labels over the themed fills.
+//! Contrast of labels over the themed fills.
 
 use super::super::{BADGE_CLOSED, BADGE_READY};
 use super::ThemePalette;
@@ -36,15 +36,18 @@ fn white_contrast(background: Color) -> f64 {
 const SAMPLES: [f64; 5] = [0.0, 0.25, 0.5, 0.75, 1.0];
 
 #[test]
-fn white_labels_keep_minimum_contrast_across_every_themed_fill() {
+fn labels_keep_minimum_contrast_across_every_themed_fill() {
     // Criterion 1.4.3: 4.5:1 for text below 18.66 px bold. Control labels
     // are 14 px bold; the header's 22 px bold title would need only 3:1.
-    for theme in [ApplicationTheme::System, ApplicationTheme::Dark] {
+    for theme in ApplicationTheme::ALL {
         let palette = ThemePalette::for_theme(theme);
-        for (name, fill) in [("control", &palette.control), ("header", &palette.header)] {
+        for (name, fill, text) in [
+            ("control", &palette.control, palette.control_text),
+            ("header", &palette.header, Color::WHITE),
+        ] {
             for fraction in SAMPLES {
                 let color = fill.color_at_fraction(fraction);
-                let ratio = white_contrast(color);
+                let ratio = contrast(text, color);
                 assert!(
                     ratio >= 4.5,
                     "{theme:?} {name} at {fraction}: {color:?} gives {ratio:.2}:1"
@@ -57,7 +60,7 @@ fn white_labels_keep_minimum_contrast_across_every_themed_fill() {
 #[test]
 fn status_badge_colors_stay_legible_over_both_headers() {
     // 13 px regular text needs 4.5:1 across the whole header gradient.
-    for theme in [ApplicationTheme::System, ApplicationTheme::Dark] {
+    for theme in ApplicationTheme::ALL {
         let header = ThemePalette::for_theme(theme).header;
         for badge in [BADGE_READY, BADGE_CLOSED] {
             for fraction in SAMPLES {
@@ -77,7 +80,7 @@ fn themed_text_meets_its_size_threshold_on_its_panel() {
     // Every themed run is below the large-text bounds (24 px regular,
     // 18.66 px bold): headings are 16 px bold and the rate readout 18 px
     // bold, so each pair needs 4.5:1.
-    for theme in [ApplicationTheme::System, ApplicationTheme::Dark] {
+    for theme in ApplicationTheme::ALL {
         let palette = ThemePalette::for_theme(theme);
         let pairs = [
             (
@@ -107,7 +110,7 @@ fn themed_text_meets_its_size_threshold_on_its_panel() {
 fn the_focus_ring_stands_out_from_every_fill_it_borders() {
     // Criterion 1.4.11: a focus indicator needs 3:1 against adjacent colors.
     // The ring sits in a gap over the page, the command bar or a card.
-    for theme in [ApplicationTheme::System, ApplicationTheme::Dark] {
+    for theme in ApplicationTheme::ALL {
         let palette = ThemePalette::for_theme(theme);
         for (name, fill) in [
             ("page", palette.page),

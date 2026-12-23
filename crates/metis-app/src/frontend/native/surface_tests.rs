@@ -95,6 +95,7 @@ fn form(width: u32, height: u32) -> NativeForm<MemoryTransport> {
         pid: 1,
         patient_id: String::new(),
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     }

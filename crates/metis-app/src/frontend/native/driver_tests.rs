@@ -19,6 +19,7 @@ fn driver() -> NativeDriver<NativeForm<MemoryTransport>> {
         pid: std::process::id(),
         patient_id: "drive".into(),
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     })

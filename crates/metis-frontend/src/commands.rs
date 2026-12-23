@@ -1,6 +1,7 @@
 //! Host-neutral command state for the authored application surface.
 
 mod shortcut;
+mod theme;
 
 use crate::app::FrontendApp;
 use crate::focus::INITIAL_FOCUS;
@@ -11,10 +12,14 @@ use metis_ipc::IpcTransport;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ApplicationTheme {
-    /// Use the native host's default light presentation.
+    /// Follow the native color preference, defaulting to light when unspecified.
     System,
     /// Use the bounded dark presentation palette.
     Dark,
+    /// Keep the light presentation regardless of host appearance.
+    Light,
+    /// Use black surfaces, yellow controls and a cyan focus indicator.
+    HighContrast,
 }
 
 impl ApplicationTheme {
@@ -27,6 +32,8 @@ impl ApplicationTheme {
         match self {
             Self::System => "system theme",
             Self::Dark => "dark theme",
+            Self::Light => "light theme",
+            Self::HighContrast => "high contrast theme",
         }
     }
 }
@@ -101,8 +108,7 @@ impl ApplicationCommand {
     #[must_use]
     pub const fn theme_value(self) -> Option<&'static str> {
         match self.theme() {
-            Some(ApplicationTheme::Dark) => Some("dark"),
-            Some(ApplicationTheme::System) => Some("system"),
+            Some(theme) => Some(theme.value()),
             None => None,
         }
     }
@@ -161,6 +167,7 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// Preserves the prior menu state when the authored surface cannot render.
     pub fn toggle_command_menu(&mut self) -> Result<()> {
         let previous_menu = self.command_menu;
+        let previous_selector = std::mem::take(&mut self.theme_open);
         let previous_status = self.command_status.clone();
         self.command_menu = self.command_menu.toggled();
         self.command_status = if self.command_menu_open() {
@@ -170,6 +177,7 @@ impl<T: IpcTransport> FrontendApp<T> {
         };
         if let Err(error) = self.render() {
             self.command_menu = previous_menu;
+            self.theme_open = previous_selector;
             self.command_status = previous_status;
             return Err(error);
         }
@@ -203,6 +211,7 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// Preserves the prior command state when the authored surface cannot render.
     pub fn activate_command(&mut self, command: ApplicationCommand) -> Result<()> {
         let previous_menu = self.command_menu;
+        let previous_selector = std::mem::take(&mut self.theme_open);
         let previous_status = self.command_status.clone();
         let previous_theme = self.theme;
         self.command_menu = CommandMenuState::Closed;
@@ -221,6 +230,7 @@ impl<T: IpcTransport> FrontendApp<T> {
         };
         if let Err(error) = result {
             self.command_menu = previous_menu;
+            self.theme_open = previous_selector;
             self.command_status = previous_status;
             self.theme = previous_theme;
             return Err(error);

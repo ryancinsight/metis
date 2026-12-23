@@ -18,6 +18,7 @@ fn form() -> NativeForm<MemoryTransport> {
         pid: 1,
         patient_id,
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: std::time::Instant::now(),
     }
@@ -55,6 +56,8 @@ fn tab_and_shift_tab_move_focus_with_a_ring() {
 fn space_on_the_menu_button_opens_the_menu_on_its_first_item() {
     let mut form = form();
     key(&mut form, TAB_KEY, ModifierState::SHIFT);
+    assert_eq!(form.app.focused_control(), "theme-mode");
+    key(&mut form, TAB_KEY, ModifierState::SHIFT);
     key(&mut form, TAB_KEY, ModifierState::SHIFT);
     assert_eq!(form.app.focused_control(), "command-menu-toggle");
     key(&mut form, SPACE_KEY, ModifierState::NONE);
@@ -82,6 +85,8 @@ fn space_on_the_menu_button_opens_the_menu_on_its_first_item() {
 fn typing_reaches_the_patient_reference_only_while_it_has_focus() {
     let mut form = form();
     let before = form.app.inputs().patient_id.clone();
+    key(&mut form, TAB_KEY, ModifierState::SHIFT);
+    assert_eq!(form.app.focused_control(), "theme-mode");
     key(&mut form, TAB_KEY, ModifierState::SHIFT);
     assert_eq!(form.app.focused_control(), "command-focus-patient");
     form.handle_events(&[WindowEvent::TextInput { character: 'x' }])
@@ -208,4 +213,38 @@ fn copy_result_accessibility_activation_respects_the_menu_contract() {
     );
     assert_eq!(form.app.command_status(), "No result to copy");
     assert!(!form.app.command_menu_open());
+}
+
+#[test]
+fn theme_keyboard_cancellation_and_explicit_overrides_follow_host_changes() {
+    use crate::frontend::native::tests::trace_patient_edits;
+    use tracing::info_span;
+    let _trace = trace_patient_edits();
+    let mut form = info_span!("arrange").in_scope(form);
+    let plain = ModifierState::NONE;
+    info_span!("act").in_scope(|| {
+        form.app.set_system_dark(true).expect("dark host");
+        key(&mut form, TAB_KEY, ModifierState::SHIFT);
+        key(&mut form, SPACE_KEY, plain);
+        key(&mut form, 0x23, plain);
+    });
+    info_span!("assert").in_scope(|| {
+        assert_eq!(form.app.focused_control(), "theme-high-contrast");
+        assert_eq!(form.app.effective_theme(), ApplicationTheme::Dark);
+    });
+    info_span!("act").in_scope(|| {
+        key(&mut form, super::ESCAPE_KEY, plain);
+        assert_eq!(form.app.focused_control(), "theme-mode");
+        assert_eq!(form.app.theme(), ApplicationTheme::System);
+        key(&mut form, 0x28, plain);
+    });
+    info_span!("assert").in_scope(|| {
+        assert_eq!(form.app.effective_theme(), ApplicationTheme::Light);
+        assert!(!form.app.set_system_dark(false).expect("explicit light"));
+        assert!(!form.app.set_system_dark(true).expect("explicit light"));
+        key(&mut form, 0x24, plain);
+        assert_eq!(form.app.effective_theme(), ApplicationTheme::Dark);
+        assert!(form.app.set_system_dark(false).expect("return to light"));
+        assert_eq!(form.app.effective_theme(), ApplicationTheme::Light);
+    });
 }

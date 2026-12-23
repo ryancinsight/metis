@@ -25,12 +25,16 @@ Click or tab into a number to select it. An underline shows the selection.
 Type to replace it, or use Left, Right, Home and End to place the caret.
 Hold Shift to extend a selection. Ctrl+A or Command+A selects the whole number.
 Backspace and Delete remove the selection or one adjacent character.
+Press Up or Down, or use the adjacent + and − controls, to step by one.
+A decrease stops at zero. Stepping preserves partial drafts and refuses
+increments beyond consecutive binary64 integers. Each edit invalidates the
+previous result. The adjacent buttons share their field's Tab stop.
 Use a decimal point and an optional exponent. Partial drafts clear the old
 result and block submission until corrected. The backend checks the ranges.
 **Enter** or **Space** activates a focused
 button, and on the Commands button opens the menu with focus on its first
 item. With any field focused, press **Enter** or **Ctrl+Enter**,
-or click the blue **Submit calculation** surface, to send the
+or click the **Submit calculation** surface, to send the
 exact numeric inputs through the private pipe. Clicking a control focuses it
 without a ring. Alt/Windows-modified Enter is
 left to the operating system instead of triggering the application shortcut.
@@ -46,8 +50,13 @@ Clicking outside it or switching away from the window dismisses it; an outside
 click does not activate the underlying control. Escape closes that menu first;
 a second Escape closes the child. The
 toolbar's **Focus patient** command moves native input focus to the patient
-reference. Its menu also applies the bounded dark or system presentation theme;
-these actions mutate `FrontendApp` state and never cross the backend IPC seam.
+reference. The **Theme** selector offers System preference, Light, Dark and
+High contrast. System follows host light and dark preferences where available,
+defaulting to light. Explicit choices ignore host changes. Use Shift+Tab from
+Patient ID to reach the selector. Open with Space or Enter, navigate with
+arrows or Home and End, then press Enter to select or Escape to cancel.
+The Commands menu retains its dark and system shortcuts. Theme changes
+preserve drafts and results and never send a calculation to the backend.
 
 A host that owns the validated `WindowConfig` can call
 `NativeSurface::reopen` after `close` to create a fresh HWND with the same
@@ -130,8 +139,8 @@ cargo run --locked -p metis-app -- --metis-semantic-capture $semantic 60 2 0.2
 
 The reviewed specimen is
 [`native-semantic.json`](images/native-semantic.json). It is schema `1`, has
-36 elements and 16,562 bytes, and has SHA-256
-`8a550871e1281a8a583c0bcc9f5cfa0f7240e46b0eb31845be151707658afe16`.
+59 elements and 28,721 bytes, and has SHA-256
+`198351a4221b928d4d4b37c6b2e7989ffc1b71b796f8372dfb20ee4d3aab1172`.
 The application and unnamed groups have empty names. Command status has an explicit label that follows the visible message.
 Under `main-screen`, the `label-patient`, `label-weight`, `label-conc` and
 `label-dose` textboxes expose their current values and `set_value` actions.

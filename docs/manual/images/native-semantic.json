@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "element_count": 36,
+  "element_count": 59,
   "root": {
     "id": "main-screen",
     "role": "application",
@@ -106,7 +106,7 @@
                 ],
                 "children": [
                   {
-                    "id": null,
+                    "id": "caption-command-menu-toggle",
                     "role": "text",
                     "name": "Commands",
                     "description": null,
@@ -139,13 +139,186 @@
                 ],
                 "children": [
                   {
-                    "id": null,
+                    "id": "caption-command-focus-patient",
                     "role": "text",
                     "name": "Focus patient",
                     "description": null,
                     "value": null,
                     "disabled": false,
                     "hidden": false,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "theme-mode",
+                "role": "combobox",
+                "name": "Theme",
+                "description": null,
+                "value": "system",
+                "disabled": false,
+                "hidden": false,
+                "expanded": false,
+                "selected": null,
+                "checked": null,
+                "focusable": true,
+                "actions": [
+                  "open"
+                ],
+                "children": [
+                  {
+                    "id": "theme-caption",
+                    "role": "text",
+                    "name": "Theme: System preference",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": false,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "theme-list",
+            "role": "menu",
+            "name": "",
+            "description": null,
+            "value": null,
+            "disabled": false,
+            "hidden": true,
+            "expanded": null,
+            "selected": null,
+            "checked": null,
+            "focusable": false,
+            "actions": [],
+            "children": [
+              {
+                "id": "theme-system",
+                "role": "menuitem",
+                "name": "",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": true,
+                "expanded": null,
+                "selected": true,
+                "checked": null,
+                "focusable": false,
+                "actions": [],
+                "children": [
+                  {
+                    "id": "caption-system",
+                    "role": "text",
+                    "name": "",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": true,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "theme-light",
+                "role": "menuitem",
+                "name": "",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": true,
+                "expanded": null,
+                "selected": false,
+                "checked": null,
+                "focusable": false,
+                "actions": [],
+                "children": [
+                  {
+                    "id": "caption-light",
+                    "role": "text",
+                    "name": "",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": true,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "theme-dark",
+                "role": "menuitem",
+                "name": "",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": true,
+                "expanded": null,
+                "selected": false,
+                "checked": null,
+                "focusable": false,
+                "actions": [],
+                "children": [
+                  {
+                    "id": "caption-dark",
+                    "role": "text",
+                    "name": "",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": true,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "theme-high-contrast",
+                "role": "menuitem",
+                "name": "",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": true,
+                "expanded": null,
+                "selected": false,
+                "checked": null,
+                "focusable": false,
+                "actions": [],
+                "children": [
+                  {
+                    "id": "caption-high-contrast",
+                    "role": "text",
+                    "name": "",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": true,
                     "expanded": null,
                     "selected": null,
                     "checked": null,
@@ -186,7 +359,7 @@
                 "actions": [],
                 "children": [
                   {
-                    "id": null,
+                    "id": "caption-command-theme-dark",
                     "role": "text",
                     "name": "",
                     "description": null,
@@ -217,7 +390,7 @@
                 "actions": [],
                 "children": [
                   {
-                    "id": null,
+                    "id": "caption-command-theme-system",
                     "role": "text",
                     "name": "",
                     "description": null,
@@ -248,7 +421,7 @@
                 "actions": [],
                 "children": [
                   {
-                    "id": null,
+                    "id": "caption-command-copy-result",
                     "role": "text",
                     "name": "",
                     "description": null,
@@ -375,6 +548,72 @@
                   "set_value"
                 ],
                 "children": []
+              },
+              {
+                "id": "weight-down",
+                "role": "button",
+                "name": "Decrease weight",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": false,
+                "expanded": null,
+                "selected": null,
+                "checked": null,
+                "focusable": true,
+                "actions": [
+                  "activate"
+                ],
+                "children": [
+                  {
+                    "id": "caption-weight-down",
+                    "role": "text",
+                    "name": "-",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": false,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "weight-up",
+                "role": "button",
+                "name": "Increase weight",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": false,
+                "expanded": null,
+                "selected": null,
+                "checked": null,
+                "focusable": true,
+                "actions": [
+                  "activate"
+                ],
+                "children": [
+                  {
+                    "id": "caption-weight-up",
+                    "role": "text",
+                    "name": "+",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": false,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
               }
             ]
           },
@@ -408,6 +647,72 @@
                   "set_value"
                 ],
                 "children": []
+              },
+              {
+                "id": "conc-down",
+                "role": "button",
+                "name": "Decrease concentration",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": false,
+                "expanded": null,
+                "selected": null,
+                "checked": null,
+                "focusable": true,
+                "actions": [
+                  "activate"
+                ],
+                "children": [
+                  {
+                    "id": "caption-conc-down",
+                    "role": "text",
+                    "name": "-",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": false,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "conc-up",
+                "role": "button",
+                "name": "Increase concentration",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": false,
+                "expanded": null,
+                "selected": null,
+                "checked": null,
+                "focusable": true,
+                "actions": [
+                  "activate"
+                ],
+                "children": [
+                  {
+                    "id": "caption-conc-up",
+                    "role": "text",
+                    "name": "+",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": false,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
               }
             ]
           },
@@ -441,6 +746,72 @@
                   "set_value"
                 ],
                 "children": []
+              },
+              {
+                "id": "dose-down",
+                "role": "button",
+                "name": "Decrease target dose",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": false,
+                "expanded": null,
+                "selected": null,
+                "checked": null,
+                "focusable": true,
+                "actions": [
+                  "activate"
+                ],
+                "children": [
+                  {
+                    "id": "caption-dose-down",
+                    "role": "text",
+                    "name": "-",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": false,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "dose-up",
+                "role": "button",
+                "name": "Increase target dose",
+                "description": null,
+                "value": null,
+                "disabled": false,
+                "hidden": false,
+                "expanded": null,
+                "selected": null,
+                "checked": null,
+                "focusable": true,
+                "actions": [
+                  "activate"
+                ],
+                "children": [
+                  {
+                    "id": "caption-dose-up",
+                    "role": "text",
+                    "name": "+",
+                    "description": null,
+                    "value": null,
+                    "disabled": false,
+                    "hidden": false,
+                    "expanded": null,
+                    "selected": null,
+                    "checked": null,
+                    "focusable": false,
+                    "actions": [],
+                    "children": []
+                  }
+                ]
               }
             ]
           },
@@ -475,7 +846,7 @@
                 ],
                 "children": [
                   {
-                    "id": null,
+                    "id": "caption-btn-calc",
                     "role": "text",
                     "name": "Submit calculation",
                     "description": null,

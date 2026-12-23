@@ -77,6 +77,15 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "DICOM belongs in RITK"):
             self.verify["workspace"].format_neutral_workspace(metadata)
 
+    def test_system_appearance_is_desktop_host_only(self):
+        admits = self.verify["workspace"].registry_boundary
+        source = "registry+https://github.com/rust-lang/crates.io-index"
+        desktop = 'cfg(any(windows, target_os = "macos", target_os = "linux"))'
+        self.assertTrue(admits("metis-app", "mundy", source, target=desktop))
+        self.assertFalse(admits("metis-frontend", "mundy", source, target=desktop))
+        self.assertFalse(admits("metis-app", "mundy", source))
+        self.assertFalse(admits("metis-app", "mundy", source, "build", target=desktop))
+
     def test_registry_boundary_allows_only_the_owned_grapheme_policy_dependency(self):
         boundaries = self.verify["workspace"].REGISTRY_BOUNDARIES
         self.assertIn(("metis-web", "unicode-segmentation"), boundaries)

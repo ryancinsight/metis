@@ -11,7 +11,9 @@ use super::{
 };
 use metis_core::error::Result;
 use metis_core::input::{Accelerator, Key, Modifiers};
-use metis_frontend::{ApplicationCommand, FocusDirection, FocusOrigin};
+use metis_frontend::{
+    ApplicationCommand, ApplicationTheme, FocusDirection, FocusOrigin, NumberField,
+};
 use metis_ipc::IpcTransport;
 use metis_platform::native::{ModifierState, NativeFlow};
 
@@ -63,7 +65,7 @@ impl<T: IpcTransport> NativeForm<T> {
         } else {
             match virtual_key {
                 ESCAPE_KEY if !repeated => {
-                    if !self.app.close_command_menu()? {
+                    if !self.app.show_themes(false)? && !self.app.close_command_menu()? {
                         return Ok(NativeFlow::Exit);
                     }
                     true
@@ -97,7 +99,37 @@ impl<T: IpcTransport> NativeForm<T> {
             return Ok(None);
         }
         match virtual_key {
+            0x26 | 0x28 | 0x24 | 0x23
+                if self.app.theme_open() || self.app.focused_control() == "theme-mode" =>
+            {
+                let choices = ApplicationTheme::ALL;
+                let current = choices
+                    .iter()
+                    .position(|choice| {
+                        if self.app.theme_open() {
+                            choice.option() == self.app.focused_control()
+                        } else {
+                            *choice == self.app.theme()
+                        }
+                    })
+                    .unwrap_or_default();
+                let last = choices.len() - 1;
+                let next = match virtual_key {
+                    0x26 => current.saturating_sub(1),
+                    0x28 => (current + 1).min(last),
+                    0x24 => 0,
+                    _ => last,
+                };
+                if self.app.theme_open() {
+                    self.app
+                        .focus_control(choices[next].option(), FocusOrigin::Keyboard)?;
+                } else {
+                    self.app.select_theme(choices[next])?;
+                }
+                Ok(Some(true))
+            }
             TAB_KEY => {
+                self.app.show_themes(false)?;
                 let direction = if modifiers.shift() {
                     FocusDirection::Backward
                 } else {
@@ -121,6 +153,26 @@ impl<T: IpcTransport> NativeForm<T> {
     /// Performs the action of the control `id`, returning whether the frame
     /// changed; `origin` decides whether a menu opened here takes focus.
     pub(super) fn activate_control(&mut self, id: &str, origin: FocusOrigin) -> Result<bool> {
+        if id == "theme-mode" {
+            self.app.show_themes(!self.app.theme_open())?;
+            if self.app.theme_open() {
+                self.app.focus_control(self.app.theme().option(), origin)?;
+            }
+            return Ok(true);
+        }
+        if let Some(choice) = ApplicationTheme::ALL
+            .into_iter()
+            .find(|choice| choice.option() == id)
+        {
+            if !self.app.theme_open() {
+                return Ok(false);
+            }
+            self.app.select_theme(choice)?;
+            return Ok(true);
+        }
+        if let Some((field, up)) = NumberField::from_step(id) {
+            return self.app.step_number(field, up);
+        }
         if id == MENU_BUTTON {
             self.app.toggle_command_menu()?;
             if self.app.command_menu_open() && origin == FocusOrigin::Keyboard {

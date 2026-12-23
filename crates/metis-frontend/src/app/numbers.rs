@@ -23,6 +23,25 @@ impl NumberField {
     /// Every numerical control.
     pub const ALL: [Self; 3] = [Self::Weight, Self::Concentration, Self::Dose];
 
+    /// Auxiliary buttons, paired with their editor and increment direction.
+    pub const STEPS: [(&'static str, Self, bool); 6] = [
+        ("weight-down", Self::Weight, false),
+        ("weight-up", Self::Weight, true),
+        ("conc-down", Self::Concentration, false),
+        ("conc-up", Self::Concentration, true),
+        ("dose-down", Self::Dose, false),
+        ("dose-up", Self::Dose, true),
+    ];
+
+    /// Returns the editor and direction for an authored step button.
+    #[must_use]
+    pub fn from_step(id: &str) -> Option<(Self, bool)> {
+        Self::STEPS
+            .into_iter()
+            .find(|step| step.0 == id)
+            .map(|(_, field, up)| (field, up))
+    }
+
     /// Stable authored control identifier shared by pointer and accessibility routing.
     #[must_use]
     pub const fn id(self) -> &'static str {
@@ -160,6 +179,54 @@ impl<T: IpcTransport> FrontendApp<T> {
         self.render()
     }
 
+    /// Step the displayed number in decimal units, bounded below by zero.
+    /// Incomplete drafts and non-representable unit steps are left intact.
+    ///
+    /// # Errors
+    /// Reports the same presentation errors as a typed replacement.
+    pub fn step_number(&mut self, field: NumberField, up: bool) -> Result<bool> {
+        if self.composition.is_some() {
+            return Ok(false);
+        }
+        let Ok(value) = self.numbers.text(field).parse::<f64>() else {
+            return Ok(false);
+        };
+        if !value.is_finite() || value < 0.0 {
+            return Ok(false);
+        }
+        // Split the shortest round-trip decimal at the radix point. Adding
+        // one affects only the integral part. This avoids subtractive
+        // cancellation (1.2 - 1), including after exponent entry.
+        let decimal = value.abs().to_string();
+        let (whole, fraction) = decimal.split_once('.').unwrap_or((&decimal, ""));
+        let Ok(whole) = whole.parse::<u64>() else {
+            return Ok(false);
+        };
+        // Consecutive integers are exactly representable through 2^53.
+        if whole > (1 << f64::MANTISSA_DIGITS) || (up && whole == 1 << f64::MANTISSA_DIGITS) {
+            return Ok(false);
+        }
+        let mut next = if !up && whole == 0 {
+            String::from("0")
+        } else {
+            let mut number = if up { whole + 1 } else { whole - 1 }.to_string();
+            if !fraction.is_empty() {
+                number.push('.');
+                number.push_str(fraction);
+            }
+            number
+        };
+        let Ok(result) = next.parse::<f64>() else {
+            return Ok(false);
+        };
+        if result.to_bits() == value.abs().to_bits() {
+            return Ok(false);
+        }
+        next.clear();
+        crate::presentation::written(write_input_number(&mut next, result, 0))?;
+        self.set_number_text(field, &next)
+    }
+
     /// Replaces a whole field through the same bounded edit as typing.
     ///
     /// # Errors
@@ -244,6 +311,9 @@ impl<T: IpcTransport> FrontendApp<T> {
         let left = selection.caret.saturating_sub(1);
         let right = (selection.caret + 1).min(len);
         let next = match (key.modifiers(), key.key()) {
+            (Modifiers::NONE, Key::ArrowUp | Key::ArrowDown) => {
+                return self.step_number(field, key.key() == Key::ArrowUp);
+            }
             (Modifiers::CTRL | Modifiers::META, Key::Letter(l)) if l.byte() == b'A' => Selection {
                 anchor: 0,
                 caret: len,

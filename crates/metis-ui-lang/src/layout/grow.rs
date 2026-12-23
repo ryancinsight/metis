@@ -78,6 +78,7 @@ pub(super) fn plan(
         gap,
         display_scale,
     } = container;
+    let mut total = 0_u64;
     let mut bases = Vec::new();
     bases
         .try_reserve_exact(element.children.len())
@@ -86,7 +87,7 @@ pub(super) fn plan(
     for child in &element.children {
         let (base, weight) = match child {
             DomNode::Element(child) if !in_flow(child) => {
-                bases.push(None);
+                bases.push(Grown::Natural);
                 continue;
             }
             DomNode::Element(child) => {
@@ -103,7 +104,7 @@ pub(super) fn plan(
                 } else {
                     max_content_height(child, available_height, display_scale)?
                 };
-                (Some(base), child.computed_style.flex_grow)
+                (base, child.computed_style.flex_grow)
             }
             DomNode::Text(text) => {
                 let text_style = text_style(style, display_scale)?;
@@ -114,15 +115,20 @@ pub(super) fn plan(
                 };
                 consumed = add(consumed, extent)?;
                 count = add(count, 1)?;
-                bases.push(None);
+                bases.push(Grown::Natural);
                 continue;
             }
         };
-        if let Some(base) = base {
-            consumed = add(consumed, base)?;
-        }
+        consumed = add(consumed, base)?;
         count = add(count, 1)?;
-        bases.push(base.map(|base| (base, weight)));
+        total += u64::from(weight.thousandths());
+        bases.push(if row {
+            Grown::Width(base)
+        } else if weight.grows() {
+            Grown::Height(base)
+        } else {
+            Grown::Natural
+        });
     }
     let gaps = gap
         .checked_mul((count - 1).max(0))
@@ -134,28 +140,19 @@ pub(super) fn plan(
         column_content_height(style, occupied, available_height, display_scale)?
     };
     let free = sub(content_main, occupied)?.max(0);
-    let weights: Vec<FlexGrow> = bases.iter().flatten().map(|&(_, weight)| weight).collect();
-    let mut shares = shares(free, &weights)?.into_iter();
-    bases
-        .into_iter()
-        .map(|entry| {
-            let Some((base, weight)) = entry else {
-                return Ok(Grown::Natural);
-            };
-            let grown = add(base, shares.next().unwrap_or(0))?;
-            Ok(if row {
-                Grown::Width(grown)
-            } else if weight.grows() {
-                Grown::Height(grown)
-            } else {
-                Grown::Natural
-            })
-        })
-        .collect::<Result<Vec<_>>>()
-        .map(Some)
+    // Reuse the plan as scratch. Natural entries have no share, so
+    // omitting them leaves both cumulative sums unchanged.
+    let mut share = distribute(free, total);
+    for (entry, child) in bases.iter_mut().zip(&element.children) {
+        if let (Grown::Width(base) | Grown::Height(base), DomNode::Element(child)) = (entry, child)
+        {
+            *base = add(*base, share(child.computed_style.flex_grow)?)?;
+        }
+    }
+    Ok(Some(bases))
 }
 
-/// Divides `free` pixels among `weights`, in the order given.
+/// Divides `free` pixels among successive weights of sum `total` in thousandths.
 ///
 /// Shares follow the running total of the weights, and each is the difference
 /// of two floored cumulative values, so rounding never loses or invents a
@@ -165,25 +162,18 @@ pub(super) fn plan(
 ///
 /// # Errors
 /// Returns a layout limit error when a share leaves the coordinate range.
-pub(super) fn shares(free: i32, weights: &[FlexGrow]) -> Result<Vec<i32>> {
-    let total: u64 = weights
-        .iter()
-        .map(|weight| u64::from(weight.thousandths()))
-        .sum();
+pub(super) fn distribute(free: i32, total: u64) -> impl FnMut(FlexGrow) -> Result<i32> {
     let denominator = i128::from(total.max(u64::from(FlexGrow::ONE)));
     let free = i128::from(free.max(0));
     let (mut running, mut previous) = (0_i128, 0_i128);
-    weights
-        .iter()
-        .map(|weight| {
-            running += i128::from(weight.thousandths());
-            let reached = free * running / denominator;
-            let share = i32::try_from(reached - previous)
-                .map_err(|_| limit_error("Flex-grow share exceeds coordinate range"))?;
-            previous = reached;
-            Ok(share)
-        })
-        .collect()
+    move |weight| {
+        running += i128::from(weight.thousandths());
+        let reached = free * running / denominator;
+        let share = i32::try_from(reached - previous)
+            .map_err(|_| limit_error("Flex-grow share exceeds coordinate range"))?;
+        previous = reached;
+        Ok(share)
+    }
 }
 
 /// The content-box height of a column whose children occupy `occupied` pixels.

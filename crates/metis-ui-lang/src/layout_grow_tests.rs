@@ -4,7 +4,7 @@
 //! tests pin two things: where grown children land, and that the height
 //! measure the column plan relies on agrees with the height layout produces.
 
-use super::grow::shares;
+use super::grow::distribute;
 use super::intrinsic::max_content_height;
 use super::{LayoutViewport, compute_layout};
 use crate::dom::{DomElement, DomNode};
@@ -23,6 +23,18 @@ fn rects(markup: &str, viewport: LayoutViewport, ids: &[&str]) -> Vec<Rect> {
                 .element_rect(id)
                 .unwrap_or_else(|| panic!("#{id} laid out"))
         })
+        .collect()
+}
+
+fn shares(free: i32, weights: &[FlexGrow]) -> metis_core::Result<Vec<i32>> {
+    let total = weights
+        .iter()
+        .map(|weight| u64::from(weight.thousandths()))
+        .sum();
+    weights
+        .iter()
+        .copied()
+        .map(distribute(free, total))
         .collect()
 }
 

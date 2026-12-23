@@ -141,3 +141,47 @@ fn preedit_stays_with_its_number_until_commit_or_focus_transfer() {
         assert_presentation(&form);
     });
 }
+
+#[test]
+fn decimal_arrows_respect_fraction_floor_precision_and_incomplete_input() {
+    let _trace = trace_patient_edits();
+    let plain = ModifierState::NONE;
+    let mut form = info_span!("arrange").in_scope(driver);
+    form.dispatch(&[key(9, plain)]).expect("focus weight");
+    for (draft, code, expected) in [
+        ("12e-1", 0x28, "0.2"),
+        (".25", 0x26, "1.25"),
+        ("0.1", 0x28, "0"),
+        ("0", 0x28, "0"),
+        ("9007199254740991", 0x26, "9007199254740992"),
+        ("9007199254740992", 0x26, "9007199254740992"),
+        ("9007199254740992", 0x28, "9007199254740991"),
+        ("2e", 0x26, "2e"),
+        ("1e309", 0x28, "1e309"),
+    ] {
+        info_span!("act", draft, code).in_scope(|| {
+            let mut events = vec![key(0x41, ModifierState::CONTROL)];
+            events.extend(draft.chars().map(text));
+            events.push(key(code, plain));
+            form.dispatch(&events).expect("edit and step");
+        });
+        info_span!("assert", expected).in_scope(|| {
+            let app = &form.application().app;
+            let field = app
+                .document()
+                .find_element_by_id("label-weight")
+                .expect("weight");
+            assert_eq!(field.attributes["value"], expected);
+            if let Ok(value) = expected.parse::<f64>()
+                && value.is_finite()
+            {
+                assert_eq!(app.inputs().weight_kg.to_bits(), value.to_bits());
+            } else {
+                assert_eq!(
+                    app.invalid_number(),
+                    Some(metis_frontend::NumberField::Weight)
+                );
+            }
+        });
+    }
+}

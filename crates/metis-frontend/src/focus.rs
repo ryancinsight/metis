@@ -100,7 +100,10 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// Rejects a form with no focusable control, and preserves the prior
     /// focus when the surface cannot render.
     pub fn move_focus(&mut self, direction: FocusDirection) -> Result<()> {
-        let order = self.focus_order()?;
+        // The spin buttons are directly focusable by assistive technology.
+        // The editor owns their Tab stop and its arrow keys perform both actions.
+        let mut order = self.focus_order()?;
+        order.retain(|id| crate::NumberField::from_step(id).is_none() || *id == self.focus.control);
         let count = order.len();
         if count == 0 {
             return Err(no_focusable_control());

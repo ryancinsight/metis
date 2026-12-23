@@ -24,7 +24,7 @@ use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
 pub(super) fn project(document: &DomDocument) -> Result<SemanticTree> {
-    let scan = Scan::index(document, &[])?;
+    let scan = Scan::index(document, &[], 0)?;
     Ok(SemanticTree {
         root: rebuild(&document.root, None, &scan, 1, false)?,
         element_count: scan.elements,
@@ -48,7 +48,7 @@ impl SemanticTree {
         if changed.is_empty() {
             return Ok(self);
         }
-        let scan = Scan::index(document, changed)?;
+        let scan = Scan::index(document, changed, self.element_count)?;
         if scan.elements != self.element_count {
             return Self::from_document(document);
         }
@@ -91,8 +91,13 @@ struct Scan<'a> {
 }
 
 impl<'a> Scan<'a> {
-    fn index(document: &'a DomDocument, changed: &[String]) -> Result<Self> {
-        let mut scan = Self::default();
+    fn index(document: &'a DomDocument, changed: &[String], previous_count: usize) -> Result<Self> {
+        // A refresh normally retains every element. Reserve at most one
+        // identity per element and bound even a deserialized count.
+        let mut scan = Self {
+            ids: HashMap::with_capacity(previous_count.min(MAX_NODES)),
+            ..Self::default()
+        };
         let mut path = Vec::new();
         scan.element(&document.root, 1, &mut path, changed, false, false)?;
         scan.references(&document.root, &mut path)?;

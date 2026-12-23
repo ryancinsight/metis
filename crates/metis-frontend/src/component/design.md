@@ -135,3 +135,18 @@ and trailing zeros. The existing binary64 request stays unchanged.
 The public native process and window plans check edits against independent
 rates, a fresh audit sequence, rejection, correction and result invalidation.
 The native driver checks focus, selection, paint and composition.
+
+### Native control parity
+
+A theme selection and a numerical capture are independent. The selector owns
+one of the four WebView2 values. Resolve System against the most recent host
+appearance, with Light for no preference. Explicit choices ignore host changes.
+Only one popup may be open. Cancellation restores focus without selecting a
+different value. Theme changes preserve drafts, selection and audit results.
+
+The WebView2 fields have a minimum of zero and accept arbitrary fractions.
+Mirror the unit increment on arrow keys and adjacent buttons. Do the edit
+in decimal to avoid binary cancellation when decrementing 1.2 to 0.2.
+Incomplete drafts never recover a hidden previous value. Every changed step
+uses the same atomic capture and invalidation path as typing. The supervised
+window test checks edits interleaved with selection and repeat submission.

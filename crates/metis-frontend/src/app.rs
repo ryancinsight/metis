@@ -85,6 +85,8 @@ pub struct FrontendApp<T> {
     pub(crate) command_menu: CommandMenuState,
     pub(crate) command_status: String,
     pub(crate) theme: ApplicationTheme,
+    pub(crate) theme_open: bool,
+    pub(crate) system_dark: bool,
     /// The theme whose palette the document's styles hold, so a render that
     /// keeps the theme does not restyle; `None` before the first render.
     pub(crate) applied_theme: Option<ApplicationTheme>,
@@ -124,6 +126,8 @@ impl<T: IpcTransport> FrontendApp<T> {
             command_menu: CommandMenuState::default(),
             command_status: "Commands ready".to_owned(),
             theme: ApplicationTheme::default(),
+            theme_open: false,
+            system_dark: false,
             applied_theme: None,
             focus: Focus::initial(),
             focus_revision: 0,

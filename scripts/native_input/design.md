@@ -184,7 +184,7 @@ The OS input and reader checks use these separate witnesses.
   fields and a theme selector. A node count measures neither speed nor
   accessibility quality.
 
-## Installed desktop checks
+## Current hosted qualification
 
 The [matrix](../../.github/workflows/native-transport.yml) exercises the
 [shared provider](https://github.com/ryancinsight/Moirai/commit/d8254b23703d986a3f5170a5054d9252b201acc0)
@@ -192,6 +192,11 @@ on disposable runners. Use AppKit AX to drive the preferences example
 and the active keyboard source for the IME test. A runner may select the
 Japanese source only on its own temporary desktop. An inventory or
 permission failure provides no evidence of composition or VoiceOver.
+The disposable Mac enables the Romaji method before its Japanese mode.
+The [VoiceOver probe](voiceover.swift) compares the AX focused label with
+a freshly copied [last phrase](https://support.apple.com/guide/voiceover/repeat-copy-or-save-the-last-spoken-phrase-vo2725/mac).
+Only the expected labels enter the log. Local Swift probes never enable a
+reader or change input sources.
 
 The native IME example requires changed preview pixels with unchanged text,
 one exact commit with the UTF-8 caret at the end, then cancellation back

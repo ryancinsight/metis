@@ -42,10 +42,17 @@ fn focus_order_follows_the_document_and_the_open_menu() {
     let closed = [
         "command-menu-toggle",
         "command-focus-patient",
+        "theme-mode",
         "label-patient",
         "label-weight",
+        "weight-down",
+        "weight-up",
         "label-conc",
+        "conc-down",
+        "conc-up",
         "label-dose",
+        "dose-down",
+        "dose-up",
         "btn-calc",
     ];
     assert_eq!(app.focus_order().expect("order"), closed);
@@ -55,13 +62,20 @@ fn focus_order_follows_the_document_and_the_open_menu() {
         [
             "command-menu-toggle",
             "command-focus-patient",
+            "theme-mode",
             "command-theme-dark",
             "command-theme-system",
             "command-copy-result",
             "label-patient",
             "label-weight",
+            "weight-down",
+            "weight-up",
             "label-conc",
+            "conc-down",
+            "conc-up",
             "label-dose",
+            "dose-down",
+            "dose-up",
             "btn-calc",
         ]
     );
@@ -140,6 +154,8 @@ fn closing_the_menu_returns_focus_to_its_anchor() {
 #[test]
 fn the_focus_patient_command_moves_focus_and_keeps_its_origin() {
     let mut app = app();
+    app.move_focus(FocusDirection::Backward).expect("shift tab");
+    assert_eq!(app.focused_control(), "theme-mode");
     app.move_focus(FocusDirection::Backward).expect("shift tab");
     assert_eq!(app.focused_control(), "command-focus-patient");
     app.activate_command(ApplicationCommand::FocusPatient)

@@ -35,6 +35,38 @@ impl<T: metis_ipc::IpcTransport> FrontendApp<T> {
     pub(crate) fn render_command_surface(&mut self) -> Result<()> {
         let menu_open = self.command_menu_open();
         let doc = &mut self.doc;
+        set_text(doc, "theme-caption", self.theme.caption())?;
+        set_attribute(doc, "theme-mode", "value", self.theme.value())?;
+        set_attribute(
+            doc,
+            "theme-mode",
+            "aria-expanded",
+            bool_text(self.theme_open),
+        )?;
+        set_attribute(
+            doc,
+            "theme-list",
+            "aria-hidden",
+            bool_text(!self.theme_open),
+        )?;
+        found(
+            doc.restyle("theme-list", |style| {
+                style.display = if self.theme_open {
+                    Display::Flex
+                } else {
+                    Display::None
+                };
+            }),
+            || "Missing theme list".to_owned(),
+        )?;
+        for mode in crate::ApplicationTheme::ALL {
+            set_attribute(
+                doc,
+                mode.option(),
+                "aria-selected",
+                bool_text(self.theme == mode),
+            )?;
+        }
         set_attribute(
             doc,
             "command-menu-toggle",

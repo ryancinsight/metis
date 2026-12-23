@@ -45,7 +45,7 @@ impl<T: IpcTransport> FrontendApp<T> {
             return display.append_line(
                 (left, top),
                 (right, bottom),
-                ThemePalette::focus_color(self.theme),
+                ThemePalette::focus_color(self.effective_theme()),
             );
         }
         Ok(())
@@ -85,7 +85,7 @@ impl<T: IpcTransport> FrontendApp<T> {
             ring,
             width,
             CornerRadius::clamped(radius, ring),
-            ThemePalette::focus_color(self.theme),
+            ThemePalette::focus_color(self.effective_theme()),
         )
     }
 }

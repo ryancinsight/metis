@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use super::native_accessibility;
 use keyboard::{MENU_BUTTON, PATIENT_INPUT, SUBMIT};
 
+mod actions;
 mod copy_result;
 pub(crate) mod drive;
 mod keyboard;
@@ -55,6 +56,7 @@ fn connect(
         pid,
         patient_id,
         focused: true,
+        system_dark: None,
         taken_accessibility: None,
         started: Instant::now(),
     })
@@ -70,7 +72,20 @@ fn window_config() -> std::io::Result<metis_platform::native::WindowConfig> {
 pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
     // Binary reporter boundary for OS, host and application errors.
     use metis_platform::native::run_native_application;
-    let application = connect(inputs)?;
+    let mut application = connect(inputs)?;
+    // Subscribe on the main thread. The callback never touches the UI or
+    // holds a reference to a torn-down window. The host samples it on wake.
+    let dark = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    application.system_dark = Some(dark.clone());
+    let _appearance = mundy::Preferences::subscribe(
+        mundy::Interest::ColorScheme,
+        move |preferences: mundy::Preferences| {
+            dark.store(
+                preferences.color_scheme.is_dark(),
+                std::sync::atomic::Ordering::Relaxed,
+            );
+        },
+    );
     let pid = application.pid;
     let config = window_config()?;
     eprintln!(
@@ -88,6 +103,8 @@ struct NativeForm<T> {
     pid: u32,
     patient_id: String,
     focused: bool,
+    /// Real windows observe host changes. Replay drivers choose their own appearance.
+    system_dark: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     /// The accessibility revision the host last took, so a batch that changed
     /// no semantic state projects no tree.
     taken_accessibility: Option<(u64, u64)>,
@@ -128,7 +145,12 @@ impl<T: IpcTransport> NativeApplication for NativeForm<T> {
         // from here, and a batch that arrives mid-transition samples at the
         // time it actually arrived.
         self.app.set_now(self.started.elapsed());
-        let mut repaint = false;
+        let mut repaint = if let Some(dark) = &self.system_dark {
+            self.app
+                .set_system_dark(dark.load(std::sync::atomic::Ordering::Relaxed))?
+        } else {
+            false
+        };
         for (index, event) in events.iter().enumerate() {
             match event {
                 WindowEvent::CloseRequested | WindowEvent::Destroyed => {
@@ -148,6 +170,7 @@ impl<T: IpcTransport> NativeApplication for NativeForm<T> {
                 WindowEvent::FocusGained => self.focused = true,
                 WindowEvent::FocusLost => {
                     self.focused = false;
+                    repaint |= self.app.show_themes(false)?;
                     repaint |= self.app.close_command_menu()?;
                 }
                 WindowEvent::Resized { width, height }
@@ -249,132 +272,6 @@ impl<T: IpcTransport> NativeForm<T> {
                 Ok(Some(true))
             }
             _ => Ok(None),
-        }
-    }
-
-    fn handle_pointer_up(&mut self, x: i32, y: i32) -> Result<bool> {
-        self.focused = true;
-        let menu_open = self.app.command_menu_open();
-        let targets = if menu_open {
-            &OPEN_MENU_TARGETS[..]
-        } else {
-            &CLOSED_MENU_TARGETS[..]
-        };
-        for target in targets {
-            if painted_rect(&self.app, target)?.contains(x, y) {
-                // A press focuses what it hits without a ring, then acts.
-                let composing = self.app.composition().is_some();
-                self.app.focus_control(target, FocusOrigin::Pointer)?;
-                if composing && *target == SUBMIT {
-                    return Ok(true);
-                }
-                return self.activate_control(target, FocusOrigin::Pointer);
-            }
-        }
-        if menu_open {
-            if painted_rect(&self.app, "command-menu")?.contains(x, y) {
-                return Ok(false);
-            }
-            return self.app.close_command_menu();
-        }
-        for id in std::iter::once(PATIENT_INPUT).chain(NumberField::ALL.map(NumberField::id)) {
-            if painted_rect(&self.app, id)?.contains(x, y) {
-                return self.app.focus_control(id, FocusOrigin::Pointer);
-            }
-        }
-        Ok(false)
-    }
-
-    fn apply_accessibility_action(&mut self, request: &AccessibilityActionRequest) -> Result<bool> {
-        if request.action == AccessibilityAction::Focus {
-            // An assistive-technology focus request moves focus as the
-            // keyboard does, ring included; a control that cannot take focus
-            // now, such as an item of a closed menu, keeps focus where it is.
-            let Some(control) = self
-                .app
-                .focus_order()?
-                .into_iter()
-                .find(|id| native_accessibility::control_identity(id) == request.target_node)
-            else {
-                return Ok(false);
-            };
-            self.focused = true;
-            return self.app.focus_control(&control, FocusOrigin::Keyboard);
-        }
-        if request.action == AccessibilityAction::SetValue
-            && let Some(field) = NumberField::ALL.into_iter().find(|field| {
-                native_accessibility::control_identity(field.id()) == request.target_node
-            })
-            && let Some(text) = request.value.as_deref()
-        {
-            return self.app.set_number_text(field, text);
-        }
-        match request.target_node {
-            target if target == native_accessibility::submit_button_identity() => {
-                match request.action {
-                    AccessibilityAction::Activate => submit(&mut self.app, self.pid),
-                    _ => Ok(false),
-                }
-            }
-            target if target == native_accessibility::command_menu_toggle_identity() => {
-                match request.action {
-                    AccessibilityAction::Activate => {
-                        self.app.toggle_command_menu()?;
-                        Ok(true)
-                    }
-                    _ => Ok(false),
-                }
-            }
-            target if target == native_accessibility::focus_patient_identity() => {
-                match request.action {
-                    AccessibilityAction::Activate => {
-                        self.app
-                            .activate_command(ApplicationCommand::FocusPatient)?;
-                        self.focused = true;
-                        Ok(true)
-                    }
-                    _ => Ok(false),
-                }
-            }
-            target if target == native_accessibility::theme_dark_identity() => {
-                if !self.app.command_menu_open() {
-                    return Ok(false);
-                }
-                match request.action {
-                    AccessibilityAction::Activate => {
-                        self.app.activate_command(ApplicationCommand::ThemeDark)?;
-                        Ok(true)
-                    }
-                    _ => Ok(false),
-                }
-            }
-            target if target == native_accessibility::theme_system_identity() => {
-                if !self.app.command_menu_open() {
-                    return Ok(false);
-                }
-                match request.action {
-                    AccessibilityAction::Activate => {
-                        self.app.activate_command(ApplicationCommand::ThemeSystem)?;
-                        Ok(true)
-                    }
-                    _ => Ok(false),
-                }
-            }
-            target if target == native_accessibility::copy_result_identity() => {
-                copy_result::apply(self, request)
-            }
-            target if target == native_accessibility::patient_input_identity() => {
-                match request.action {
-                    AccessibilityAction::SetValue => {
-                        let Some(value) = request.value.as_deref() else {
-                            return Ok(false);
-                        };
-                        set_patient_value(&mut self.app, &mut self.patient_id, value)
-                    }
-                    _ => Ok(false),
-                }
-            }
-            _ => Ok(false),
         }
     }
 }

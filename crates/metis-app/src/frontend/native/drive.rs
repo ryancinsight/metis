@@ -6,7 +6,7 @@ use super::{
     native_accessibility, painted_rect,
 };
 use crate::invocation::drive::{Step, Target};
-use metis_frontend::{ApplicationCommand, FormState, FrontendApp};
+use metis_frontend::{ApplicationCommand, ApplicationTheme, FormState, FrontendApp, NumberField};
 use metis_ipc::IpcTransport;
 use metis_platform::native::NativeApplication;
 use metis_platform::native::{
@@ -126,6 +126,11 @@ fn apply<T: IpcTransport>(driver: &mut FormDriver<T>, step: &Step) -> io::Result
         {
             AccessibilityAction::Activate
         }
+        Step::Activate { .. } | Step::Click { .. } | Step::PressEnter { .. }
+            if node.actions.contains(&SemanticAction::Open) =>
+        {
+            AccessibilityAction::Open
+        }
         _ => return Err(io::Error::other("control does not admit this action")),
     };
     let previous_audit = audit_sequence(driver.application().app.state());
@@ -182,6 +187,13 @@ fn apply<T: IpcTransport>(driver: &mut FormDriver<T>, step: &Step) -> io::Result
             let updated = app.semantic_tree().map_err(io::Error::other)?;
             check_value(visible(&updated.root, id)?, value)
         }
+        _ if let Some((field, _)) = NumberField::from_step(id) => {
+            let updated = app.semantic_tree().map_err(io::Error::other)?;
+            check(
+                visible(&updated.root, field.id())?.value != visible(&tree.root, field.id())?.value,
+                "step did not change number",
+            )
+        }
         _ => check_activation(app, id, node.expanded, previous_audit),
     }
 }
@@ -216,6 +228,19 @@ fn check_activation<T: IpcTransport>(
                 .is_some_and(|next| previous_audit.is_none_or(|last| next > last)),
             "submission did not produce a fresh result",
         ),
+        "theme-mode" => check(
+            expanded == Some(!app.theme_open()),
+            "theme choices did not toggle",
+        ),
+        _ if ApplicationTheme::ALL
+            .iter()
+            .any(|choice| choice.option() == id) =>
+        {
+            check(
+                !app.theme_open() && app.theme().option() == id,
+                "theme not selected",
+            )
+        }
         MENU_BUTTON => check(
             expanded == Some(!app.command_menu_open()),
             "menu did not toggle",
