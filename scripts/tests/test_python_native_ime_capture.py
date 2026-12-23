@@ -12,6 +12,18 @@ from native_input.windows import keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_physical_input_records_carry_scan_codes_without_unicode_or_virtual_keys(self) -> None:
+        for scan in (0x1E, 0x25, 0x1C, 0x01):  # A, K, Enter and Escape
+            for released in (False, True):
+                event = keyboard.scan_input(scan, key_up=released)
+                self.assertEqual(event.kind, 1)
+                self.assertEqual(event.keyboard.virtual_key, 0)
+                self.assertEqual(event.keyboard.scan_code, scan)
+                self.assertEqual(event.keyboard.flags, 0x000A if released else 0x0008)
+        for invalid in (-1, 0, 0x100):
+            with self.assertRaises(ValueError):
+                keyboard.scan_input(invalid, key_up=False)
+
     def test_layout_fixtures_have_bounded_physical_sequences_and_oracles(self) -> None:
         for fixture in capture.IME_LAYOUTS.values():
             keys = capture._ascii_keys(fixture["keys"])

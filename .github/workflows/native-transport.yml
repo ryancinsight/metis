@@ -120,14 +120,17 @@ jobs:
       - name: Exercise installed Japanese input
         if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch'
         timeout-minutes: 3
-        run: |
-          swiftc scripts/native_input/macos_ime.swift -o "$RUNNER_TEMP/probe"
-          swift scripts/native_input/hosted_macos.swift "$RUNNER_TEMP/probe" "$PWD/target/debug/examples/native_ime"
+        run: swift scripts/native_input/macos_ime.swift "$PWD/target/debug/examples/native_ime" --japanese
       - name: Check VoiceOver phrases against native focus on a disposable Mac
         if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && !cancelled()
         timeout-minutes: 2
         run: swift scripts/native_input/voiceover.swift "$PWD/target/debug/examples/native_form"
-      - name: Exercise Windows Unicode input and inventory installed IMEs
+      - name: Verify NVDA speech and keyboard activation
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && !cancelled()
+        timeout-minutes: 4
+        shell: pwsh
+        run: ./scripts/native_input/windows/nvda.ps1
+      - name: Exercise Windows Unicode input and installed IME composition
         if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && !cancelled()
         timeout-minutes: 5
         shell: powershell
@@ -214,11 +217,6 @@ jobs:
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && !cancelled()
         timeout-minutes: 2
         run: xvfb-run -a dbus-run-session -- timeout 80 bash scripts/native_input/wayland.sh reader target/debug/examples/native_form
-      - name: Verify NVDA speech and keyboard activation
-        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch' && !cancelled()
-        timeout-minutes: 4
-        shell: pwsh
-        run: ./scripts/native_input/windows/nvda.ps1
 
   webview:
     name: Windows WebView2 form

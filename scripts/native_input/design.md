@@ -152,7 +152,7 @@ the installed Japanese or Simplified Chinese IME when available. A
 `unicode_only` record leaves installed composition unverified. The standalone
 IME command defaults to Japanese and fails when that journey cannot run.
 
-### Executed evidence
+### Historical baseline before the PAL 0.14 update
 
 The [desktop matrix](https://github.com/ryancinsight/metis/actions/runs/49102271842)
 runs the implementation at `c268da1b` with [Moirai PAL](https://github.com/ryancinsight/Moirai/commit/aa96063424b290725d18c72be31843052162bcce).
@@ -204,7 +204,9 @@ and the active keyboard source for the IME test. A runner may select the
 Japanese source only on its own temporary desktop. An inventory or
 permission failure fails the requested probe. The default local checks
 never select another keyboard or start a reader.
-The disposable Mac enables the Romaji method before its Japanese mode.
+The disposable Mac waits for the form to gain keyboard focus, then
+enables the Romaji method and selects Japanese. Verify the active source
+and foreground window before each key.
 The [VoiceOver probe](voiceover.swift) compares the AX focused label with
 a freshly copied [last phrase](https://support.apple.com/guide/voiceover/repeat-copy-or-save-the-last-spoken-phrase-vo2725/mac).
 Only the expected labels enter the log. Local Swift probes never enable a
@@ -212,7 +214,8 @@ reader or change input sources.
 
 Windows verifies the language of the target thread and queries its
 [default IME window](https://learn.microsoft.com/en-us/windows/win32/api/imm/nf-imm-immgetdefaultimewnd)
-before physical typing. Prefer a loaded IME over a plain keyboard with the
+before physical typing. Use the target layout to generate physical key
+scan codes. Prefer a loaded IME over a plain keyboard with the
 same language ID. Establish focus once. Injecting Alt between preview and
 commit can interrupt the active composition. Check foreground ownership
 before each delivery and reject the first inconsistent phase. The manifest
@@ -229,18 +232,26 @@ logs. Queued speech does not establish audible output.
 
 ### Probe observations
 
-At `c28712fe` the [Wayland probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430048)
-observed preview, U+4F60, preview and cancellation. X11 passed KKC and
-Orca. A previous Orca process blocked the second session. Keep the reader
-PID and terminate the actual reader before its terminal closes. The X11
-AT-SPI session now keeps Xvfb running through client handovers.
+At `455ccc7f` the [Linux desktop job](https://github.com/ryancinsight/metis/actions/runs/51275743131/job/158391068531)
+observed IBus KKC (U+3042) on X11 and Fcitx Pinyin (U+4F60) on Wayland.
+Both showed the two previews, a single commit and cancellation.
+On each display Orca queued all four labels and AT-SPI confirmed focus
+and checkbox activation. A previous Orca process blocked the second
+session. Terminate the reader before its terminal closes.
 [AppKit](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430330)
 passed external AX actions on both forms, dead-key input and Japanese
 commit. Escape after the second Japanese preview did not confirm cancellation.
 Delete must clear the marked syllable with zero further committed changes.
-The VoiceOver test now checks for its [welcome dialog](https://support.apple.com/guide/voiceover/turn-voiceover-on-or-off-vo2682/mac)
-before waiting for the enabled notification.
+A [second run](https://github.com/ryancinsight/metis/actions/runs/51275743131/job/158391068512)
+delivered a literal “a” when the source was selected before window activation.
+The VoiceOver test checks its [welcome dialog](https://support.apple.com/guide/voiceover/turn-voiceover-on-or-off-vo2682/mac)
+using the reader's PID. Only a newly copied phrase with the corresponding
+AX focus qualifies. Process launch and workspace notifications cannot pass it.
 The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
 confirmed NVDA traversal, direct Unicode input and the edited numerical
 result. Registering the Japanese profile did not prove composition. UI
-Automation lost the form during the test, so that check remains open.
+Automation lost the form during the test. A [repeat](https://github.com/ryancinsight/metis/actions/runs/51279779410/job/158404356226)
+observed an open IME but the first preview changed the field value.
+The host lacked Japanese Basic Typing. Install it on the disposable
+runner before the next IME test. Run NVDA before changing profiles and
+check the checkbox value before and after Space.

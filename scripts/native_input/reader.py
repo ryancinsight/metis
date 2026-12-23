@@ -35,12 +35,14 @@ def windows_input(process):
     if not focus.focus_window(handle)[1]:
         raise RuntimeError("Cannot focus the test window")
 
-    def confirm(label, initial=False):
+    def confirm(label, initial=False, activated=False):
         check = Path(__file__).parent / "windows" / "reader_focus.ps1"
         args = ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(check),
                 "-ProcessNumber", str(process.pid), "-Window", str(handle), "-Label", label]
         if initial:
             args.append("-Initial")
+        if activated:
+            args.append("-Activated")
         subprocess.run(args, check=True, timeout=10)
 
     confirm("Workspace", initial=True)
@@ -50,7 +52,7 @@ def windows_input(process):
         code = {"Tab": 9, "Right": 39, "space": 32}[key]
         keyboard.send_virtual_key(code, key_up=False, extended=key == "Right")
         keyboard.send_virtual_key(code, key_up=True, extended=key == "Right")
-        confirm(expected or "Enable notifications")
+        confirm(expected or "Enable notifications", activated=key == "space")
 
     return send
 

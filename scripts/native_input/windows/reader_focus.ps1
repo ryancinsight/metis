@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][int] $ProcessNumber,
     [Parameter(Mandatory)][long] $Window,
     [Parameter(Mandatory)][string] $Label,
-    [switch] $Initial
+    [switch] $Initial,
+    [switch] $Activated
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
@@ -16,6 +17,14 @@ $deadline = [DateTime]::UtcNow.AddSeconds(5)
 do {
     $control = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
     if ($null -ne $control -and ($Initial -or $control.Current.HasKeyboardFocus)) {
+        if ($Label -eq 'Enable notifications') {
+            $toggle = $control.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+            $expected = if ($Activated) { 'Off' } else { 'On' }
+            if ($toggle.Current.ToggleState.ToString() -ne $expected) {
+                Start-Sleep -Milliseconds 50
+                continue
+            }
+        }
         Write-Host "UI Automation confirmed $Label"
         exit 0
     }

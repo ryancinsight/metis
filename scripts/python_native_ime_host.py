@@ -264,14 +264,18 @@ def activate_layout(handle: int, klid: str) -> dict[str, Any]:
     }
 
 
-def send_physical_keys(keys: tuple[int, ...]) -> None:
+def send_physical_keys(keys: tuple[int, ...], layout: int) -> None:
     if not keys or len(keys) > MAX_KEYS:
         raise ValueError(f"physical key sequence must contain 1..{MAX_KEYS} keys")
+    map_key = ctypes.windll.user32.MapVirtualKeyExW
+    map_key.argtypes = [ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p]
+    map_key.restype = ctypes.c_uint
     for virtual_key in keys:
         if not 0 < virtual_key <= 0xFF:
             raise ValueError(f"virtual key is outside the Win32 byte range: {virtual_key}")
-        keyboard.send_virtual_key(virtual_key, key_up=False)
-        keyboard.send_virtual_key(virtual_key, key_up=True)
+        scan = map_key(virtual_key, 0, layout)  # MAPVK_VK_TO_VSC
+        for released in (False, True):
+            keyboard.send_key_input(keyboard.scan_input(scan, key_up=released))
 
 
 def release_foreground_lock() -> None:

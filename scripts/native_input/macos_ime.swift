@@ -1,6 +1,7 @@
-// Exercise AppKit's U.S. dead-key input source on a dedicated process.
+// Exercise U.S. dead keys locally or Japanese input on a disposable runner.
 import AppKit
 import ApplicationServices
+import Carbon
 
 struct InputFailure: Error {
     let message: String
@@ -23,6 +24,51 @@ func marker(_ expected: String, _ pipe: Pipe) throws {
     }
 }
 
+func identifier(_ source: TISInputSource) -> String {
+    guard let pointer = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else { return "" }
+    return Unmanaged<CFString>.fromOpaque(pointer).takeUnretainedValue() as String
+}
+func withJapaneseInput(_ child: Process, _ run: (String) throws -> Void) throws {
+    guard ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted" else { exit(2) }
+    // macOS can restore a different input source when the key window changes.
+    let deadline = ProcessInfo.processInfo.systemUptime + 8
+    while NSWorkspace.shared.frontmostApplication?.processIdentifier != child.processIdentifier {
+        guard child.isRunning, ProcessInfo.processInfo.systemUptime < deadline else {
+            throw InputFailure("The native IME window never became active")
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+    }
+    let sources = TISCreateInputSourceList(nil, true).takeRetainedValue() as! [TISInputSource]
+    let japanese = sources.filter { identifier($0).hasSuffix(".Japanese") && identifier($0).contains("Kotoeri") }
+    print("Japanese modes", japanese.map(identifier))
+    // The enabled flag of a mode can be true while its input method is
+    // disabled. KanaTyping also maps the physical A key differently.
+    let methodID = "com.apple.inputmethod.Kotoeri.RomajiTyping"
+    let modeID = methodID + ".Japanese"
+    guard CGPreflightPostEventAccess(),
+          let method = sources.first(where: { identifier($0) == methodID }),
+          let mode = japanese.first(where: { identifier($0) == modeID }) else {
+        throw NSError(domain: "Japanese keyboard input source unavailable", code: 1)
+    }
+    let original = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
+    let active = TISCreateInputSourceList(nil, false).takeRetainedValue() as! [TISInputSource]
+    let parent = TISEnableInputSource(method)
+    defer {
+        precondition(TISSelectInputSource(original) == noErr)
+        if !active.contains(where: { identifier($0) == methodID }) {
+            precondition(TISDisableInputSource(method) == noErr)
+        }
+    }
+    let enabled = TISEnableInputSource(mode)
+    RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+    let selected = TISSelectInputSource(mode)
+    RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+    guard selected == noErr, identifier(TISCopyCurrentKeyboardInputSource().takeRetainedValue()) == modeID else {
+        throw NSError(domain: "Kotoeri (method \(parent), mode \(enabled), selection \(selected))", code: Int(selected))
+    }
+    try run(modeID)
+}
+
 func verify() throws {
     let japanese = Array(CommandLine.arguments.dropFirst(2)) == ["--japanese"]
     guard (CommandLine.arguments.count == 2 || japanese), CGPreflightPostEventAccess() else {
@@ -39,22 +85,41 @@ func verify() throws {
         child.waitUntilExit()
     }
     try marker("ready", pipe)
-    // Option-E begins preedit. E commits one composed scalar, two UTF-8 bytes.
-    // Delete the single marked Japanese syllable. Escape may first
-    // dismiss conversion candidates while the syllable remains marked.
-    let steps: [(CGKeyCode, CGEventFlags, String)] = japanese
-        ? [(0, [], "preview"), (36, [], "commit"), (0, [], "preview"), (51, [], "cancel")]
-        : [(14, .maskAlternate, "preview"), (14, [], "commit")]
-    for (code, flags, phase) in steps {
-        for down in [true, false] {
-            guard child.isRunning,
-                  let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
-            else { throw InputFailure("Cannot send a key to the test window") }
-            event.flags = flags
-            event.postToPid(child.processIdentifier)
+    func exercise(_ source: String?) throws {
+        // Option-E begins preedit. E commits one composed scalar, two UTF-8 bytes.
+        // Delete the single marked Japanese syllable. Escape may first
+        // dismiss conversion candidates while the syllable remains marked.
+        let steps: [(CGKeyCode, CGEventFlags, String)] = japanese
+            ? [(0, [], "preview"), (36, [], "commit"), (0, [], "preview"), (51, [], "cancel")]
+            : [(14, .maskAlternate, "preview"), (14, [], "commit")]
+        for (code, flags, phase) in steps {
+            if let source {
+                // Let the input manager finish the previous key-up and marked
+                // range update before delivering another physical key.
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                guard identifier(TISCopyCurrentKeyboardInputSource().takeRetainedValue()) == source,
+                      NSWorkspace.shared.frontmostApplication?.processIdentifier == child.processIdentifier
+                else { throw InputFailure("Lost Japanese input or keyboard focus before " + phase) }
+            }
+            for down in [true, false] {
+                guard child.isRunning,
+                      let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
+                else { throw InputFailure("Cannot send a key to the test window") }
+                event.flags = flags
+                if source != nil {
+                    event.post(tap: .cghidEventTap)
+                } else {
+                    event.postToPid(child.processIdentifier)
+                }
+            }
+            try marker(phase, pipe)
+            print("AppKit confirmed", phase)
         }
-        try marker(phase, pipe)
-        print("AppKit confirmed", phase)
+    }
+    if japanese {
+        try withJapaneseInput(child) { try exercise($0) }
+    } else {
+        try exercise(nil)
     }
     child.waitUntilExit()
     guard child.terminationStatus == 0 else { throw InputFailure("AppKit input failed") }

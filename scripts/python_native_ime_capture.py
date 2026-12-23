@@ -135,12 +135,18 @@ def _capture_ime_journey(
             raise RuntimeError("Windows denied foreground activation for the IME journey")
         activated = activate_layout(bounds.handle, layout_spec["klid"])
         ime_before = ime_state(bounds.handle)
-        send_physical_keys((VK_IME_ON,))
+
+        def mode_key(code: int) -> None:
+            # IME mode switches are virtual commands without physical keys.
+            keyboard.send_virtual_key(code, key_up=False)
+            keyboard.send_virtual_key(code, key_up=True)
+
+        mode_key(VK_IME_ON)
         queue.flush_window(bounds.handle)
         ime_after_on = wait_for_ime(bounds.handle)
         toggle = ("VK_IME_ON",)
         if not ime_after_on["open"]:
-            send_physical_keys((VK_KANJI,))
+            mode_key(VK_KANJI)
             queue.flush_window(bounds.handle)
             ime_after_on = wait_for_ime(bounds.handle)
             toggle = ("VK_IME_ON", "VK_KANJI")
@@ -156,7 +162,7 @@ def _capture_ime_journey(
             focus.require_foreground(bounds.handle)
             keyboard.send_virtual_key(abi.VK_CONTROL, key_up=False)
             try:
-                send_physical_keys((0x14,))  # VK_CAPITAL
+                mode_key(0x14)  # VK_CAPITAL
             finally:
                 keyboard.send_virtual_key(abi.VK_CONTROL, key_up=True)
             queue.flush_window(bounds.handle)
@@ -170,7 +176,7 @@ def _capture_ime_journey(
             # Do not inject Alt or attach queues between keys of a live
             # composition. The actual focused window owns the whole edit.
             focus.require_foreground(bounds.handle)
-            send_physical_keys(keys)
+            send_physical_keys(keys, int(activated["active_hkl"], 16))
             try:
                 return capture_state(bounds.handle, phase, journey_dir)
             except (OSError, RuntimeError) as error:
@@ -182,7 +188,11 @@ def _capture_ime_journey(
         def confirm(**observations: bool) -> None:
             checks.update(observations)
             if not all(observations.values()):
-                raise RuntimeError(f"IME contract failed: {checks}, layout={activated}, mode={ime_after_on}")
+                raise RuntimeError(
+                    f"IME contract failed: {checks}, layout={activated}, mode={ime_after_on}, "
+                    f"preview_bytes={preedit['value']['utf8_bytes']}, "
+                    f"literal_keys={preedit['value']['text'] == before['value']['text'] + layout_spec['keys']}"
+                )
 
         letters = ascii_keys(layout_spec["keys"])
         preedit = deliver(letters, "preedit")

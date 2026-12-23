@@ -43,39 +43,60 @@ func verify() throws {
     guard ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted",
           CommandLine.arguments.count == 2, AXIsProcessTrusted(),
           CGPreflightPostEventAccess(), !workspace.isVoiceOverEnabled else { exit(2) }
-    // The welcome dialog precedes the enabled notification on a new
-    // account. Confirm only the reader's own foreground panel.
-    func started() -> Bool {
-        var accepted = false
-        return wait(8) {
-            if !accepted,
-               workspace.frontmostApplication?.bundleIdentifier?.lowercased().contains("voiceover") == true {
-                key(kVK_Return)
-                accepted = true
-                print("Confirmed VoiceOver welcome")
-                pause(1)
-            }
-            return workspace.isVoiceOverEnabled
-        }
+    func reader() -> NSRunningApplication? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.VoiceOver").first
     }
+    guard reader() == nil else { throw NSError(domain: "Existing VoiceOver session", code: 1) }
     key(kVK_F5, .maskCommand)
-    if !started() {
+    if !wait(6, { reader() != nil }) {
         let launch = Process()
         launch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         launch.arguments = ["/System/Library/CoreServices/VoiceOver.app"]
         try launch.run()
         launch.waitUntilExit()
-        guard launch.terminationStatus == 0, started() else {
-            let running = workspace.runningApplications.filter {
-                $0.bundleIdentifier?.lowercased().contains("voiceover") == true
-            }.count
-            throw NSError(domain: "VoiceOver inactive after launch (\(running) processes). No phrases verified", code: 1)
-        }
+        guard launch.terminationStatus == 0 else { throw NSError(domain: "VoiceOver launch", code: 1) }
+    }
+    guard wait(10, { reader() != nil }), let running = reader() else {
+        throw NSError(domain: "No VoiceOver process", code: 1)
     }
     defer {
         pasteboard.clearContents()
         if workspace.isVoiceOverEnabled { key(kVK_F5, .maskCommand) }
+        else if !running.isTerminated { running.terminate() }
     }
+    // VoiceOver is an agent. Its welcome panel can own keyboard input
+    // without the process ever becoming the workspace's frontmost app.
+    let agent = AXUIElementCreateApplication(running.processIdentifier)
+    var panels: CFTypeRef?
+    _ = wait(5) {
+        if workspace.isVoiceOverEnabled { return true }
+        return AXUIElementCopyAttributeValue(agent, kAXWindowsAttribute as CFString, &panels) == .success
+            && (panels as? [AXUIElement])?.isEmpty == false
+    }
+    if !workspace.isVoiceOverEnabled {
+        var pressed = false
+        for panel in (panels as? [AXUIElement]) ?? [] {
+            var button: CFTypeRef?
+            if AXUIElementCopyAttributeValue(panel, kAXDefaultButtonAttribute as CFString, &button) == .success,
+               AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString) == .success {
+                pressed = true
+                break
+            }
+        }
+        if !pressed {
+            // Address Return only to the reader, never to a foreground app.
+            for down in [true, false] {
+                let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Return), keyDown: down)!
+                event.postToPid(running.processIdentifier)
+            }
+        }
+        print("VoiceOver welcome default button", pressed)
+        _ = wait(12) { workspace.isVoiceOverEnabled }
+    }
+    // The workspace flag can lag behind the process. Only actual freshly
+    // copied speech and matching AX focus can make the test pass.
+    print("VoiceOver enabled notification", workspace.isVoiceOverEnabled)
+    guard !running.isTerminated else { throw NSError(domain: "VoiceOver exited", code: 1) }
     let child = Process()
     child.executableURL = URL(fileURLWithPath: CommandLine.arguments[1])
     try child.run()

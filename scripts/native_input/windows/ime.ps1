@@ -26,7 +26,20 @@ if ($mode[0] -eq '--unicode-only') {
     $ja = Join-Path $env:WINDIR 'System32/InputMethod/JPN'
     Write-Host "Japanese input component present: $(Test-Path $ja)"
     Write-Host "Chinese input component present: $(Test-Path $dll)"
-    Get-WindowsCapability -Online -Name 'Language.Basic~~~ja-JP~0.0.1.0' | Format-Table Name,State
+    # The input DLL and the TIP can both be registered while the Japanese
+    # typing resources are missing. Provision them only on this disposable VM.
+    $name = 'Language.Basic~~~ja-JP~0.0.1.0'
+    $capability = Get-WindowsCapability -Online -Name $name
+    if ($capability.State -ne 'Installed') {
+        try {
+            Add-WindowsCapability -Online -Name $name | Format-Table Online,RestartNeeded
+        } catch {
+            # Some server images already carry the engine separately.
+            # Still require the real preview, commit and cancellation below.
+            Write-Warning "Japanese Basic Typing provisioning failed: $($_.Exception.Message)"
+        }
+    }
+    Get-WindowsCapability -Online -Name $name | Format-Table Name,State
     $original = Get-WinUserLanguageList
     $trial = Get-WinUserLanguageList
     $trial.Add('ja-JP')

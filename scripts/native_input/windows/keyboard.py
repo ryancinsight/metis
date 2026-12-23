@@ -52,7 +52,22 @@ def send_unicode_text(text_units: tuple[int, ...]) -> None:
         raise ctypes.WinError()
 
 
-def send_virtual_key(virtual_key: int, *, key_up: bool, extended: bool = False) -> None:
+def scan_input(scan: int, *, key_up: bool) -> abi.Input:
+    """Encode a non-extended physical key so the active IME owns translation."""
+    if not 0 < scan <= 0xFF:
+        raise ValueError(f"Expected a non-extended scan code, got {scan}")
+    record = abi.Input(kind=abi.SEND_INPUT_KEYBOARD)
+    record.keyboard = abi.KeyboardInput(
+        virtual_key=0,
+        scan_code=scan,
+        flags=abi.KEYEVENTF_SCANCODE | (abi.KEYEVENTF_KEYUP if key_up else 0),
+        time=0,
+        extra_info=0,
+    )
+    return record
+
+
+def send_key_input(record: abi.Input) -> None:
     user32 = ctypes.windll.user32
     user32.SendInput.argtypes = [
         ctypes.c_uint,
@@ -60,6 +75,12 @@ def send_virtual_key(virtual_key: int, *, key_up: bool, extended: bool = False) 
         ctypes.c_int,
     ]
     user32.SendInput.restype = ctypes.c_uint
+    sent = user32.SendInput(1, ctypes.byref(record), ctypes.sizeof(abi.Input))
+    if sent != 1:
+        raise ctypes.WinError()
+
+
+def send_virtual_key(virtual_key: int, *, key_up: bool, extended: bool = False) -> None:
     record = abi.Input(kind=abi.SEND_INPUT_KEYBOARD)
     record.keyboard = abi.KeyboardInput(
         virtual_key=virtual_key,
@@ -68,9 +89,7 @@ def send_virtual_key(virtual_key: int, *, key_up: bool, extended: bool = False) 
         time=0,
         extra_info=0,
     )
-    sent = user32.SendInput(1, ctypes.byref(record), ctypes.sizeof(abi.Input))
-    if sent != 1:
-        raise ctypes.WinError()
+    send_key_input(record)
 
 
 def send_shortcut(shortcut: str) -> None:
