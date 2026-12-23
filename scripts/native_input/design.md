@@ -262,6 +262,10 @@ changed pages and toggled the switch while all AXFocused values remained
 false. After each event pump reconcile the adapter with the AppKit key
 window. Preserve every input event. The independent AX-only traversal
 failed before this correction and passed six consecutive launches afterward.
+The [hosted AX replay](https://github.com/ryancinsight/metis/actions/runs/51289631723/job/158437269689)
+confirmed the same sequence and the Japanese input checks. VoiceOver
+started but did not return the first label. Wait for the agent after the
+enabled notification and preserve device-specific modifier flags.
 
 The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
 confirmed NVDA traversal, direct Unicode input and the edited numerical
@@ -281,4 +285,8 @@ package has data extent 354757, block size 2048 and length 60590466.
 Read exactly that range, verify its length and SHA-256, then install via
 DISM. The CAB manifest identifies the amd64 Japanese typing package
 10.0.26100.1. Reject a changed payload, another OS build or unsuccessful
-installation. No language files are redistributed by Métis.
+installation. No language files are redistributed by Métis. The [first
+installation](https://github.com/ryancinsight/metis/actions/runs/51289631723/job/158437269668)
+exhausted the input test deadline. Run DISM with a local capability
+source during compilation. Wait for completion and require the Installed
+state before registering the test input profile.

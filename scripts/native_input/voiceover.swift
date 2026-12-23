@@ -3,6 +3,7 @@
 // "Copy last spoken phrase" command, without logging arbitrary desktop text.
 import AppKit
 import Carbon
+import IOKit.hidsystem
 
 let workspace = NSWorkspace.shared
 let pasteboard = NSPasteboard.general
@@ -12,23 +13,29 @@ func pause(_ seconds: Double) {
 func key(_ code: Int, _ flags: CGEventFlags = []) {
     // VoiceOver tracks the modifier transitions independently of the
     // flags on a subsequent key press.
-    let keys: [(Int, CGEventFlags)] = [(kVK_Command, .maskCommand),
-        (kVK_Control, .maskControl), (kVK_Option, .maskAlternate), (kVK_Shift, .maskShift)]
+    // Preserve both the logical and device-specific bits emitted by the
+    // left modifiers. Keep the intrinsic Fn bit on function key events.
+    let keys: [(Int, CGEventFlags, Int)] = [
+        (kVK_Command, .maskCommand, Int(NX_DEVICELCMDKEYMASK)),
+        (kVK_Control, .maskControl, Int(NX_DEVICELCTLKEYMASK)),
+        (kVK_Option, .maskAlternate, Int(NX_DEVICELALTKEYMASK)),
+        (kVK_Shift, .maskShift, Int(NX_DEVICELSHIFTKEYMASK))]
     var held: CGEventFlags = []
+    let source = CGEventSource(stateID: .privateState)!
     func post(_ code: Int, _ down: Bool) {
-        let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: down)!
-        event.flags = held
+        let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(code), keyDown: down)!
+        event.flags.formUnion(held)
         event.post(tap: .cghidEventTap)
         pause(0.06)
     }
-    for (modifier, flag) in keys where flags.contains(flag) {
-        held.insert(flag)
+    for (modifier, flag, side) in keys where flags.contains(flag) {
+        held.formUnion([flag, CGEventFlags(rawValue: UInt64(side))])
         post(modifier, true)
     }
     post(code, true)
     post(code, false)
-    for (modifier, flag) in keys.reversed() where flags.contains(flag) {
-        held.remove(flag)
+    for (modifier, flag, side) in keys.reversed() where flags.contains(flag) {
+        held.subtract([flag, CGEventFlags(rawValue: UInt64(side))])
         post(modifier, false)
     }
 }
@@ -87,6 +94,9 @@ func verify() throws {
         key(kVK_F5, .maskCommand)
         _ = wait(15) { workspace.isVoiceOverEnabled }
     }
+    // The enabled notification can precede the agent and its keyboard
+    // listener. Wait for both before putting the fixture in the foreground.
+    _ = wait(12) { workspace.isVoiceOverEnabled && reader()?.isFinishedLaunching == true }
     print("VoiceOver enabled notification", workspace.isVoiceOverEnabled, "agent", reader() != nil)
     guard workspace.isVoiceOverEnabled || reader() != nil else {
         throw NSError(domain: "VoiceOver unavailable after launch", code: 1)
@@ -146,7 +156,13 @@ func traverse(reader: Bool) throws {
             let before = pasteboard.clearContents()
             key(kVK_ANSI_C, [.maskControl, .maskAlternate, .maskShift])
             guard wait(4, { pasteboard.changeCount != before && pasteboard.string(forType: .string) != nil }),
-                  let phrase = pasteboard.string(forType: .string) else { return false }
+                  let phrase = pasteboard.string(forType: .string) else {
+                print("No phrase copied, reader active", workspace.isVoiceOverEnabled,
+                      "clipboard changed", pasteboard.changeCount != before)
+                return false
+            }
+            let known = ["Workspace", "Notifications", "Enable notifications", "Restore defaults", "Workspace name"]
+            print("VoiceOver phrase labels", known.filter { phrase.localizedCaseInsensitiveContains($0) })
             if label == "Workspace" && phrase.localizedCaseInsensitiveContains("Workspace name") { return false }
             return phrase.localizedCaseInsensitiveContains(label)
         }
