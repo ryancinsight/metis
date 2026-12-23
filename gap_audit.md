@@ -1,5 +1,31 @@
 # Open capability and evidence risks
 
+## Platform maintenance 0.5.1 [patch]
+
+The [0.5.0 source](https://github.com/ryancinsight/metis/commit/0be8cb1b2d83d566c7a279ac5cf31b7e910c1a76)
+builds with locked Eunomia 0.12.1. A clean application using only the
+published platform selects 0.12.3 and fails E0433 at both `Color` derives.
+The platform owns the feature because it derives the traits. The public
+type, provider minor line and byte layout stay unchanged.
+
+A first archive using core 0.5.0 rendered both weights, but the resulting
+lock selected Moirai crypto 0.12.1 and failed the existing dependency audit
+on RUSTSEC-2026-0620. The source and fuzz locks use
+[Moirai 2bb509c](https://github.com/ryancinsight/Moirai/commit/2bb509c30f803ed660b62a037b128c62ecf1a515).
+The registry needs the corresponding compatible provider before core can
+ship. Keep one workspace version and release the affected packages in
+dependency order. No release of the development branch is implied.
+
+- [x] [patch] Check geometry on the published source. The inner clear
+  incorrectly paints (2, 0). The [regression](crates/metis-platform/tests/nested_clip.rs)
+  verifies every pixel and parent restoration in 18 cases.
+- [ ] [patch] Verify published Moirai crypto 0.12.2 and the normalized core
+  archive. Confirm core 0.5.1 is retrievable before publishing platform.
+- [ ] [patch] Run the [standalone platform consumer](crates/metis-platform/examples/text.rs)
+  from a new Cargo project with only `metis-platform = "=0.5.1"`.
+  Check the resolved sources and advisory results. The 0.5 line exposes
+  the Windows adapter on Windows and has no optional `desktop` feature.
+
 ## Hosted publishing gates — 2026-10-29 [patch]
 
 The [reviewed publishing candidate](https://github.com/ryancinsight/metis/commit/f08ccabd432296cce01a218643b7af3ff4390372) passes both normal delivery hooks, the complete

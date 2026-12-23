@@ -1,6 +1,20 @@
 # Changelog
 
-## [0.5.0] - Unreleased
+## [0.5.1] - Unreleased
+
+### Fixed
+
+- [patch] `metis-platform` explicitly enables the derives for the existing
+  `Color` layout traits with Eunomia 0.12.2 or later in the 0.12 line.
+  A [standalone consumer](crates/metis-platform/examples/text.rs) checks
+  regular and bold text pixels ([#700](https://github.com/ryancinsight/metis/issues/700)).
+- [patch] Nested drawing intersects both clips and restores the parent on
+  return or unwind ([#745](https://github.com/ryancinsight/metis/issues/745)).
+- [patch] Require `metis-core` 0.5.1 and its Moirai crypto 0.12.2 dependency
+  so a fresh registry lock cannot select the old provider.
+- [patch] Validate portable input arguments before selecting a desktop.
+
+## [0.5.0] - 2026-11-20
 
 ### Breaking
 
