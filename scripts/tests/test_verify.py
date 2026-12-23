@@ -117,6 +117,19 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
             self.assertFalse(admits("metis-platform", name, "registry+https://example.invalid", target=target))
             self.assertFalse(admits("metis-web", name, registry, target=target))
 
+    def test_native_ime_can_read_only_the_macos_development_input_context(self):
+        admits = self.verify["workspace"].registry_boundary
+        registry = "registry+https://github.com/rust-lang/crates.io-index"
+        mac = 'cfg(target_os = "macos")'
+        for name in ("objc2-app-kit", "objc2-foundation"):
+            self.assertTrue(admits("metis-platform", name, registry, "dev", target=mac))
+            for kind in (None, "build"):
+                self.assertFalse(admits("metis-platform", name, registry, kind, target=mac))
+            for target in (None, "cfg(windows)", 'cfg(target_os = "linux")'):
+                self.assertFalse(admits("metis-platform", name, registry, "dev", target=target))
+            self.assertFalse(admits("metis-app", name, registry, "dev", target=mac))
+            self.assertFalse(admits("metis-platform", name, "registry+https://example.invalid", "dev", target=mac))
+
     def test_native_driver_tracing_is_development_only(self):
         admits = self.verify["workspace"].registry_boundary
         crates_io = "registry+https://github.com/rust-lang/crates.io-index"

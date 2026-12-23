@@ -102,6 +102,12 @@ DEVELOPMENT_BOUNDARIES = {
 
 def registry_boundary(package, dependency, source, kind=None, *, target=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
+    # The IME example must observe the key view's NSTextInputContext.
+    # These AppKit bindings cannot be production, portable or build edges.
+    if dependency in ("objc2-app-kit", "objc2-foundation"):
+        return (package == "metis-platform" and kind == "dev"
+                and target == 'cfg(target_os = "macos")'
+                and source == "registry+https://github.com/rust-lang/crates.io-index")
     if dependency == "mundy":
         return (package == "metis-app" and kind is None
                 and target == 'cfg(any(windows, target_os = "macos", target_os = "linux"))'

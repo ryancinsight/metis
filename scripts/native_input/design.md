@@ -243,6 +243,9 @@ On a [cold launch](https://github.com/ryancinsight/metis/actions/runs/5129686245
 the Fcitx controller appeared before input method discovery completed.
 Confirm the requested Pinyin mode on the focused seat before typing.
 Only the selection request is idempotent. Deliver each physical key once.
+After [all four phases](https://github.com/ryancinsight/metis/actions/runs/51299047469/job/158469116829)
+complete, reap Fcitx before deleting its profile. A shutdown write can
+otherwise recreate the directory during cleanup.
 [AppKit](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430330)
 passed external AX actions on both forms, dead-key input and Japanese
 commit. Escape after the second Japanese preview did not confirm cancellation.
@@ -279,7 +282,10 @@ could not establish readiness. On a [repeat](https://github.com/ryancinsight/met
 Text Input Services in the automation process reported Japanese but
 the window received Latin text. Check the view's own NSTextInputContext
 in the native example. Only the hosted process may select the Japanese
-source. Local checks merely read the current selection.
+source. Local checks merely read the current selection. The AppKit and
+Foundation bindings are development dependencies of metis-platform on
+macOS only. Test the [provider boundary](../tests/test_verify.py) against
+normal, build, foreign-registry and non-macOS dependencies.
 
 The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
 confirmed NVDA traversal, direct Unicode input and the edited numerical
@@ -310,3 +316,11 @@ observed literal text despite a native conversion mode. Activate the
 [registered input processor](https://learn.microsoft.com/en-us/windows/win32/api/msctf/nf-msctf-itfinputprocessorprofilemgr-activateprofile)
 on the disposable desktop. Compare a failed edit against the system's
 own text box without substituting that result for the Métis form.
+Give the child edit keyboard focus while the parent pumps messages. The
+[initial diagnostic](https://github.com/ryancinsight/metis/actions/runs/51299047469/job/158469116813)
+targeted the frame. Run the comparison before launching the application.
+
+The [Mac view](https://github.com/ryancinsight/metis/actions/runs/51299047469/job/158469117272)
+reported Japanese while committing Latin text. Require a native NSTextView
+to show marked Hiragana on a disposable runner before testing the form.
+No keys in the application under test are retried.

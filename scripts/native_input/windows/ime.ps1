@@ -48,11 +48,11 @@ if ($mode[0] -eq '--unicode-only') {
             Start-Process (Join-Path $env:WINDIR 'System32/ctfmon.exe')
         }
         & "$PSScriptRoot/profile.ps1" -Tip $tip
+        & "$PSScriptRoot/reference.ps1"
         $probe = Join-Path $folder 'cjk-probe'
         python -S scripts/python_native_ime_capture.py @launch --layout japanese `
           --output-dir "$probe" --manifest "$probe/trace.json" --source-revision $env:GITHUB_SHA
         if ($LASTEXITCODE -ne 0) {
-            & "$PSScriptRoot/reference.ps1"
             throw 'Japanese composition was not verified on this host'
         }
     } finally {

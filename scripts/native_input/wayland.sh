@@ -21,12 +21,14 @@ WLR_BACKENDS=x11 WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
     sway -c "$runtime/sway.conf" >"$runtime/sway.log" 2>&1 &
 compositor=$!
 cleanup() {
-    if [[ -n ${app:-} ]]; then kill "$app" 2>/dev/null || true; fi
-    if [[ -n ${engine:-} ]]; then kill "$engine" 2>/dev/null || true; fi
-    kill "$compositor" 2>/dev/null || true
-    wait "$compositor" || true
-    kill "$manager" 2>/dev/null || true
-    wait "$manager" || true
+    # Fcitx writes its profile during shutdown. Reap the owning clients
+    # before stopping their display and removing the configuration tree.
+    local pid
+    for pid in "${app:-}" "${engine:-}" "$compositor" "$manager"; do
+        [[ -n "$pid" ]] || continue
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" || true
+    done
     rm -rf "$runtime"
 }
 trap cleanup EXIT

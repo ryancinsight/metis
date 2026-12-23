@@ -29,6 +29,59 @@ func identifier(_ source: TISInputSource) -> String {
     return Unmanaged<CFString>.fromOpaque(pointer).takeUnretainedValue() as String
 }
 
+// Enabling a new source and selecting its identifier can both succeed while
+// AppKit is still passing Latin keys through. Check an independent NSTextView
+// for marked Hiragana before launching the tested process. Never retry keys
+// in the Métis fixture or use this reference as evidence for its behavior.
+func requireMarkedHiragana(_ source: TISInputSource) throws {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.regular)
+    app.finishLaunching()
+    let frame = NSRect(x: 0, y: 0, width: 360, height: 100)
+    let window = NSWindow(contentRect: frame, styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    let field = NSTextView(frame: frame)
+    window.contentView = field
+    window.makeKeyAndOrderFront(nil)
+    defer { window.close() }
+    guard window.makeFirstResponder(field) else { throw InputFailure("Cannot focus the AppKit reference") }
+    if #available(macOS 14, *) { app.activate() } else { app.activate(ignoringOtherApps: true) }
+    func pump(_ seconds: Double) {
+        let until = Date().addingTimeInterval(seconds)
+        while Date() < until, let event = app.nextEvent(matching: .any, until: until, inMode: .default, dequeue: true) {
+            app.sendEvent(event)
+        }
+    }
+    let end = ProcessInfo.processInfo.systemUptime + 12
+    var requests = 0
+    while ProcessInfo.processInfo.systemUptime < end {
+        pump(0.1)
+        guard app.isActive, window.isKeyWindow else { continue }
+        if field.hasMarkedText(), field.string == "あ" {
+            print("AppKit reference observed marked Hiragana after", requests, "requests")
+            field.inputContext?.discardMarkedText()
+            return
+        }
+        if field.hasMarkedText() { continue }
+        guard field.string.isEmpty || field.string == "a" else {
+            throw InputFailure("Unexpected text from the AppKit reference")
+        }
+        field.string = ""
+        guard TISSelectInputSource(source) == noErr else { throw InputFailure("Cannot select Japanese mode") }
+        pump(0.25)
+        guard field.inputContext?.selectedKeyboardInputSource == identifier(source) else { continue }
+        for down in [true, false] {
+            guard app.isActive, window.isKeyWindow,
+                  let key = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_A), keyDown: down)
+            else { throw InputFailure("Cannot type in the AppKit reference") }
+            key.post(tap: .cghidEventTap)
+        }
+        requests += 1
+        pump(0.3)
+    }
+    throw InputFailure("No AppKit marked Hiragana after \(requests) requests")
+}
+
 func withJapaneseInput(_ run: (String) throws -> Void) throws {
     guard ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted" else { exit(2) }
     let sources = TISCreateInputSourceList(nil, true).takeRetainedValue() as! [TISInputSource]
@@ -64,7 +117,7 @@ func withJapaneseInput(_ run: (String) throws -> Void) throws {
             throw InputFailure("Kotoeri registration failed (method \(parent), mode \(enabled))")
         }
     } while true
-    guard TISSelectInputSource(mode) == noErr else { throw InputFailure("Cannot select Japanese mode") }
+    try requireMarkedHiragana(mode)
     try run(modeID)
 }
 
