@@ -10,12 +10,17 @@ type, provider minor line and byte layout stay unchanged.
 
 A first archive using core 0.5.0 rendered both weights, but the resulting
 lock selected Moirai crypto 0.12.1 and failed the existing dependency audit
-on RUSTSEC-2026-0620. The source and fuzz locks use
-[Moirai 2bb509c](https://github.com/ryancinsight/Moirai/commit/2bb509c30f803ed660b62a037b128c62ecf1a515).
-The registry needs the corresponding compatible provider before core can
-ship. Keep one workspace version and release the affected packages in
-dependency order. No release of the development branch is implied.
+on RUSTSEC-2026-0620. The source and fuzz locks now use
+[Moirai aa24a8a](https://github.com/ryancinsight/Moirai/commit/aa24a8a75fa3fa2bab18e90f6905a5df4da7d5b9).
+[Moirai #971](https://github.com/ryancinsight/Moirai/pull/971) retains the
+published provider family with Dalek 3 and a curve dependency floor of
+5.1. The earlier 2bb509c experiment below checks package order only.
+Release the affected packages in dependency order and verify each
+registry archive before publishing its dependent. The development
+branch has separate [archive requirements](https://github.com/ryancinsight/metis/issues/748).
 
+- [x] [patch] Check both locks against the reviewed 0.12.2 revision and
+  match all five new registry entries by version and checksum.
 - [x] [patch] Check geometry on the published source. The inner clear
   incorrectly paints (2, 0). The [regression](crates/metis-platform/tests/nested_clip.rs)
   verifies every pixel and parent restoration in 18 cases.
