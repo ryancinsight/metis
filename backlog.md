@@ -3,9 +3,12 @@ Maintenance target 0.5.1 · [patch] [#700](https://github.com/ryancinsight/metis
 - [x] [patch] Verify the [nested drawing regression](crates/metis-platform/tests/nested_clip.rs) and both locks against the [0.12 maintenance provider](https://github.com/ryancinsight/Moirai/pull/971).
 - [x] [patch] Separate Windows release compilation and execution under
   the existing main limits ([#752](https://github.com/ryancinsight/metis/issues/752)).
-- [ ] [patch] Verify registry availability in order, Moirai crypto 0.12.2,
-  Métis core 0.5.1, then platform 0.5.1. Run the [consumer checklist](gap_audit.md#platform-maintenance-051-patch).
-  Track the development line separately in [#748](https://github.com/ryancinsight/metis/issues/748).
+- [x] [patch] Verify Moirai crypto 0.12.2, core 0.5.1 and platform 0.5.1
+  in order. Record each [registry receipt and consumer check](gap_audit.md#platform-maintenance-051-patch).
+- [x] [patch] Verify the [crates.io publisher fields](docs/manual/distribution.md#configure-trusted-publishers-without-keys)
+  and CI recovery for [#755](https://github.com/ryancinsight/metis/issues/755).
+
+Track the development line separately in [#748](https://github.com/ryancinsight/metis/issues/748).
 
 ## Provider checkpoint — 2026-10-15 (historical; source [held owner checkpoint](https://github.com/ryancinsight/metis/commit/0a9544957a1b748c32c89fe798e1e579637bbb9a))
 

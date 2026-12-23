@@ -407,61 +407,32 @@ component identities survive package rebuilds.
 
 ## Publish crates through CI
 
-`.github/workflows/rust-release.yml` is a thin caller of Atlas's pinned
-`crates-publish.yml` and `semver-gate.yml` workflows. A GitHub Release tagged
-`crate-<package>-v<version>` runs the release gate and publishes one validated
-workspace package. The root facade package is `metis-ui` because the crates.io
-name `metis` belongs to another publisher; its library target keeps the name
-`metis`, so `use metis::...` paths and the `metis-ui` release tag
-`crate-metis-ui-v<version>` are the only places the two names meet. `workflow_dispatch` calls a separate validation-only job;
-that path has no OIDC permission and cannot publish. A push to `main` and a
-daily schedule call Atlas's `crates-publish-pending.yml`, which publishes every
-workspace package whose manifest version crates.io lacks, so a merged version
-bump publishes without a hand-created release.
+[`rust-release.yml`](../../.github/workflows/rust-release.yml) calls pinned Atlas workflows. Choose the trigger that matches the release.
 
-The publish job requests a short-lived crates.io token through GitHub Actions
-OIDC and the `crates-io` environment. The repository stores no Cargo token,
-private signing key or other registry credential. Each crate must have its
-trusted publisher registered at crates.io with owner `ryancinsight`, repository
-`metis`, workflow `.github/workflows/rust-release.yml` and environment
-`crates-io`; registry setup and the first publication remain explicit release
-authority actions.
+- A push to `main` or the daily schedule calls `crates-publish-pending.yml`. It selects unpublished versions of eligible crates, waits for missing dependencies, checks compatibility and publishes in dependency order.
+- For a maintenance branch, publish a GitHub Release tagged `crate-<package>-v<version>` at the reviewed commit. `semver-gate.yml` and `crates-publish.yml` check and publish that package. Use `crate-metis-ui-v<version>` for the root package. Another publisher owns the crate name `metis`, which remains our Rust library import.
+- A manual `workflow_dispatch` validates the named package and version. The reusable workflow skips its upload job.
 
-No private-key prompt is part of this release path. If a developer's local Git
-installation asks for a signing key, cancel it and inspect that local Git
-configuration; Metis publication does not invoke local signing. The GitHub
-jobs exchange their OIDC identity for a short-lived registry credential.
-
-The `metis-python` crate builds the `metis-ui` PyPI distribution for
-`import metis`. Its caller uses Atlas's `python-wheels.yml` and the `pypi`
-environment with OIDC; a long-lived PyPI token or developer private key is not
-added to the repository. See the [Python binding manual](python.md) for the
-local wheel test and release tag contract.
+The publish job exchanges GitHub Actions OIDC identity for a short-lived credential in the `crates-io` environment. Keep registry credentials and private keys out of the repository and environments. Cancel any local signing prompt and check the local Git configuration.
 
 ### Configure trusted publishers without keys
 
-Create the GitHub environments named `crates-io` and `pypi` and apply the
-repository's normal tag or reviewer protection rules. Leave registry secrets,
-passwords and signing keys out of these environments. The environment is an
-approval and trust boundary; it is not a credential store. The `crates-io` and
-`pypi` environments now exist without protection rules, secrets or variables.
-Add reviewer/tag protection and registry trusted publishers as release-owner
-actions.
-
-For every publishable Cargo package, add a crates.io GitHub Actions trusted
-publisher with these exact values:
+The release owner manages initial publication, registry setup and reviewer or tag protections for the existing `crates-io` and `pypi` environments.
+For each existing crate, open **Settings → Trusted Publishing → Add** on crates.io and select GitHub.
+The form supplies `.github/workflows/`. Enter the caller's filename.
 
 ```text
-Owner: ryancinsight
-Repository: metis
-Workflow: .github/workflows/rust-release.yml
-Environment: crates-io
+Repository owner: ryancinsight
+Repository name: metis
+Workflow filename: rust-release.yml
+Environment name: crates-io
 ```
 
-The first crates.io publication still requires the registry's normal initial
-release step. After that, the publisher entry authorizes the reusable Atlas job
-to exchange its GitHub OIDC identity for a short-lived upload token. See the
-[Rust Forge trusted-publishing guide](https://forge.rust-lang.org/infra/docs/trusted-publishing.html).
+Check the saved entry for each package. See the [Rust Forge trusted-publishing guide](https://forge.rust-lang.org/infra/docs/trusted-publishing.html).
+If token exchange fails, confirm the release tag and run still match the reviewed commit. Check the crates.io index for the exact version.
+If present, verify the archive checksum and source revision. If absent and the upload step never ran, correct the registration and rerun only the failed jobs on the existing release. Resolve any uncertain upload outcome before retrying.
+
+The `metis-python` crate builds the `metis-ui` PyPI distribution for `import metis` using Atlas's `python-wheels.yml`. See the [Python binding manual](python.md) for local tests and release tags.
 
 For the `metis-ui` project on PyPI, add a GitHub Actions trusted publisher (or
 a pending publisher before the project is created) with:
