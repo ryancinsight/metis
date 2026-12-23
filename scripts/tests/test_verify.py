@@ -38,6 +38,18 @@ class NeutralWorkspaceTests(unittest.TestCase):
                 self.assertEqual(root, physical)
 
 
+class ReleaseTestBudgetTests(unittest.TestCase):
+    """Keep release test compilation out of the execution budget."""
+
+    def test_release_test_binaries_build_before_the_timed_run(self):
+        source = (SCRIPTS / "verify.py").read_text(encoding="utf-8")
+        build = source.index('cargo("release-test-build", ["nextest", "run", "--workspace", "--release", '
+                             '"--profile", "ci", "--no-run"],\n              seconds=720)')
+        run = source.index('cargo("release-tests", ["nextest", "run", "--workspace", "--release", '
+                           '"--profile", "ci"])\n')
+        self.assertLess(build, run)
+
+
 class FormatNeutralWorkspaceTests(unittest.TestCase):
     """Keep DICOM parsing and medical display in the RITK boundary."""
 
@@ -314,6 +326,14 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("github.event_name == 'pull_request' && github.event.pull_request.draft == false", self.source)
         self.assertNotIn("pull_request_target", self.source)
         self.assertIn("runs-on: windows-latest", self.source)
+
+    def test_windows_job_allows_the_full_cold_build_with_bounded_tests(self):
+        verify = self.source.split("\n  verify:\n", 1)[1].split("\n  apple:\n", 1)[0]
+        self.assertRegex(verify, r"(?m)^    timeout-minutes: 30$")
+        profiles = tomllib.loads((SCRIPTS.parent / ".config/nextest.toml").read_text())["profile"]
+        self.assertEqual(profiles["ci"].get("slow-timeout", profiles["default"]["slow-timeout"]),
+                         {"period": "30s", "terminate-after": 2})
+        self.assertEqual(profiles["ci"]["retries"], 0)
 
     def test_scheduled_fuzz_campaign_is_pinned_and_bounded(self):
         for fragment in (

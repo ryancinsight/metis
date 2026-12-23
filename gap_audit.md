@@ -24,6 +24,15 @@ dependency order. No release of the development branch is implied.
   fresh consumers pass in debug and release, with platform alone and
   with published frontend and UI language 0.5.0. Both pass the advisory
   check. This proves package ordering locally.
+- [x] [patch] Bound the cold Windows build separately from test execution
+  ([#752](https://github.com/ryancinsight/metis/issues/752)). At
+  [225d697](https://github.com/ryancinsight/metis/actions/runs/51341903103/job/158615054630)
+  the shared host target was already active. Release test compilation
+  and execution took 279 seconds and passed. The 20-minute job stopped
+  during benchmark smoke. Even the [faster run](https://github.com/ryancinsight/metis/actions/runs/51341434408/job/158620658824)
+  stopped after doctests. Use the main branch limits of 30 minutes for
+  the job, 720 seconds for compilation and 300 seconds for execution.
+  Keep the 60-second per-test limit and all downstream stages.
 - [ ] [patch] Verify published Moirai crypto 0.12.2 and the normalized core
   archive. Confirm core 0.5.1 is retrievable before publishing platform.
 - [ ] [patch] Run the [standalone platform consumer](crates/metis-platform/examples/text.rs)

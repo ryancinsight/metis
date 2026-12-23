@@ -1,6 +1,8 @@
 Maintenance target 0.5.1 · [patch] [#700](https://github.com/ryancinsight/metis/issues/700)
 
 - [x] [patch] Verify the [nested drawing regression](crates/metis-platform/tests/nested_clip.rs) and the 0.12 provider source lock.
+- [x] [patch] Separate Windows release compilation and execution under
+  the existing main limits ([#752](https://github.com/ryancinsight/metis/issues/752)).
 - [ ] [patch] Verify registry availability in order, Moirai crypto 0.12.2,
   Métis core 0.5.1, then platform 0.5.1. Run the [consumer checklist](gap_audit.md#platform-maintenance-051-patch).
   Track the development line separately in [#748](https://github.com/ryancinsight/metis/issues/748).
