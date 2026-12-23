@@ -141,6 +141,10 @@ cargo run --locked -p metis-platform --no-default-features --features desktop --
 The [controls API](crates/metis-platform/README.md#native-controls)
 uses the same Rust application in a live window and the offscreen driver.
 
+Use a [keyed list](docs/manual/keyed-list.md) to scroll variable-height rows
+in a software framebuffer or browser while retaining selection and subscriptions
+for the visible keys.
+
 ## Automate a native application
 
 Launch the supervised form in a real macOS, Windows or Linux window. The

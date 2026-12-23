@@ -5,14 +5,14 @@
 - [major] `metis_platform::Color` is now Iris's shared 8-bit color, `iris::color::Rgba8` (iris-viz 0.2.6), so Metis pixels and other Atlas raster hosts share one type and Iris's byte laws (source-over, premultiplication, the packed `0xAARRGGBB` word, hex parsing). Constructors, `BLACK`/`WHITE`/`TRANSPARENT`, `from_hex`, `is_opaque` and `Display` are unchanged; the theme constants `Color::RED`, `GREEN`, `BLUE`, `GRAY`, `LIGHT_GRAY` and `DARK_BLUE` move to `metis_platform::palette` (re-exported as `metis_ui_lang::palette`). Pixel output is unchanged.
 
 ### Added
+- [minor] The [keyed viewport](docs/manual/keyed-list.md) retains visible rows and selection through scroll, resize, remeasurement and reorder in software and the DOM ([#708](https://github.com/ryancinsight/metis/issues/708)).
 - [patch] [Incremental repaint tests](docs/VERIFICATION.md#incremental-repaint-comparison) compare every pixel and RGBA transfer against fresh layout and independent compositing, including layer removal and changes in stacking order ([#715](https://github.com/ryancinsight/metis/issues/715)).
 - [patch] [Synthetic frame diagnostics](docs/VERIFICATION.md#synthetic-frame-diagnostics) attribute layout work, command copies, RGBA transfers and dirty pixels by cause. Frontend tests report bounded pixel contributors and flag unsupported effects and truncation ([#716](https://github.com/ryancinsight/metis/issues/716)).
 - [minor] [Keyed component ownership](docs/adr/0065-keyed-component-ownership.md) preserves state, bindings and focus across reorder. The clinical form and starter share the typed update and view contract.
-
 ### Changed
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
-
 ### Fixed
+- [patch] Nested framebuffer clips intersect the enclosing damage region and restore it on return or unwind ([#745](https://github.com/ryancinsight/metis/issues/745)).
 - [patch] Collapse consecutive duplicate vertices in `draw_polyline` and `polyline_contains` so joins and square/round end caps match the deduplicated path ([#692](https://github.com/ryancinsight/metis/issues/692)).
 - [patch] Pin capability MAC coverage individually for `token_id`, `principal_id`, `scope`, `issued_at_secs`, `expires_at_secs`, `nonce`, `signature`, and key mismatch in `tests/capability_tests.rs` ([#645](https://github.com/ryancinsight/metis/issues/645)).
 - [patch] Discard superseded browser results and events while draining the exchange so a subsequent submit can reuse the session ([#718](https://github.com/ryancinsight/metis/issues/718)). Reject [incomplete numeric captures](https://github.com/ryancinsight/metis/issues/719) and [retain the session after local encoding errors](https://github.com/ryancinsight/metis/issues/720).
