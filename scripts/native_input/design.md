@@ -233,134 +233,78 @@ logs. Queued speech does not establish audible output.
 
 ### Probe observations
 
-At `036b9871` the [Linux desktop job](https://github.com/ryancinsight/metis/actions/runs/51282712143/job/158414055697)
-observed IBus KKC (U+3042) on X11 and Fcitx Pinyin (U+4F60) on Wayland.
-Both showed the two previews, a single commit and cancellation.
-On each display Orca queued all four labels and AT-SPI confirmed focus
-and checkbox activation. A previous Orca process blocked the second
-session. Terminate the reader before its terminal closes.
-On a [cold launch](https://github.com/ryancinsight/metis/actions/runs/51296862459/job/158461697082)
-the Fcitx controller appeared before input method discovery completed.
-Confirm the requested Pinyin mode on the focused seat before typing.
-Only the selection request is idempotent. Deliver each physical key once.
-After [all four phases](https://github.com/ryancinsight/metis/actions/runs/51299047469/job/158469116829)
-complete, reap Fcitx before deleting its profile. A shutdown write can
-otherwise recreate the directory during cleanup.
-[AppKit](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430330)
-passed external AX actions on both forms, dead-key input and Japanese
-commit. Escape after the second Japanese preview did not confirm cancellation.
-Delete must clear the marked syllable with zero further committed changes.
-A [second run](https://github.com/ryancinsight/metis/actions/runs/51275743131/job/158391068512)
-delivered a literal “a” when the source was selected before window activation.
-After selecting the source in the active window, the [hosted Mac](https://github.com/ryancinsight/metis/actions/runs/51282712143/job/158414055970)
-passed both previews, U+3042 commit and cancellation at `036b9871`.
-VoiceOver exited during startup. On a disposable Mac only, suppress
-the [training splash](https://github.com/guidepup/setup/blob/1f6a23344970f2d929bd651afda1d2913c9ca703/src/commands/setup/macOS/disableSplashScreenSystemDefaults.ts)
-and restore its preference on exit. Distinguish the short-lived
-[starter](https://github.com/guidepup/setup/blob/1f6a23344970f2d929bd651afda1d2913c9ca703/src/commands/setup/macOS/ensureLocalPreferencesExist.ts)
-from the reader. Only a newly copied phrase with corresponding AX focus
-qualifies. Process launch and workspace notifications cannot pass it.
-The log distinguishes an automatic announcement from a requested
-[keyboard focus description](https://support.apple.com/guide/voiceover/cpvokys03/mac).
+[Run 51307907896](https://github.com/ryancinsight/metis/actions/runs/51307907896)
+tests Métis `46153a43` with Moirai `f46518de`. The Windows composition
+requirement remains open.
 
-At `4e0dbdb4` the [reader started](https://github.com/ryancinsight/metis/actions/runs/51285892483/job/158424652381)
-but AX focus on Workspace failed. Locally the same keyboard sequence
-changed pages and toggled the switch while all AXFocused values remained
-false. After each event pump reconcile the adapter with the AppKit key
-window. Preserve every input event. The independent AX-only traversal
-failed before this correction and passed six consecutive launches afterward.
-The [hosted AX replay](https://github.com/ryancinsight/metis/actions/runs/51289631723/job/158437269689)
-confirmed the same sequence and the Japanese input checks. VoiceOver
-started but did not return the first label. Wait for the agent after the
-enabled notification and preserve device-specific modifier flags.
-At `0b5ae3a7` the [VoiceOver probe](https://github.com/ryancinsight/metis/actions/runs/51292062352/job/158445555205)
-confirmed automatic announcements of Workspace, Notifications, Enable
-notifications and Restore defaults. AX verified each focus transition
-and both checkbox states. On that fresh runner, Japanese mode selection
-preceded a literal “a”. A [process name check](https://github.com/ryancinsight/metis/actions/runs/51294172100/job/158452654594)
-could not establish readiness. On a [repeat](https://github.com/ryancinsight/metis/actions/runs/51296862459/job/158461697164)
-Text Input Services in the automation process reported Japanese but
-the window received Latin text. Check the view's own NSTextInputContext
-in the native example. Only the hosted process may select the Japanese
-source. Local checks merely read the current selection. The AppKit and
-Foundation bindings are development dependencies of metis-platform on
-macOS only. Test the [provider boundary](../tests/test_verify.py) against
-normal, build, foreign-registry and non-macOS dependencies.
+| Desktop | Input method | Reader and focus |
+| --- | --- | --- |
+| [macOS](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499251712) | U.S. dead-key é and Japanese あ. The Japanese test observes both previews, one commit and cancellation. | VoiceOver automatically announces all four control labels. AppKit AX confirms focus and checkbox state. |
+| [X11 and Wayland](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499252182) | IBus KKC あ on X11 and Fcitx Pinyin 你 on Wayland both pass preview, commit and cancellation. | Orca queues all four labels on each display. AT-SPI confirms focus and activation. |
+| [Windows Server 2025](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499252536) | Four Unicode edits pass. The system edit and Métis both receive literal Latin keys during Japanese preedit. | NVDA queues all four labels. UI Automation confirms focus and activation. |
+| [Windows 11 Arm](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499251994) | The ARM64 native app builds. Language installation times out after nine minutes and the input inventory times out before typing. | Reader checks run on Server 2025. |
 
-The [Windows probe](https://github.com/ryancinsight/metis/actions/runs/51273714343/job/158384430255)
-confirmed NVDA traversal, direct Unicode input and the edited numerical
-result. Registering the Japanese profile did not prove composition. UI
-Automation lost the form during the test. A [repeat](https://github.com/ryancinsight/metis/actions/runs/51279779410/job/158404356226)
-observed an open IME but the first preview changed the field value.
-The host lacked Japanese Basic Typing. [Online servicing](https://github.com/ryancinsight/metis/actions/runs/51282712143/job/158414055919)
-timed out before the test. The [local component store](https://github.com/ryancinsight/metis/actions/runs/51285892483/job/158424652250)
-lacked the files and the preview committed the literal Latin keys. NVDA
-passed before changing profiles, including checkbox state after Space.
+The native and [WebView2](https://github.com/ryancinsight/metis/actions/runs/51307907896/job/158499252342)
+artifacts both record the three numerical edits and the two expected
+rates above. The [Mac AX test](macos.swift) also steps weight and selects
+each of the four themes. Reader verification uses the separate preferences
+form and checks Workspace, Notifications, Enable notifications and Restore
+defaults in sequence.
 
-For a disposable Server 2025 host on build 26100, use Microsoft's
-[Features on Demand media](https://learn.microsoft.com/en-us/windows-server/get-started/server-core-app-compatibility-feature-on-demand#install-the-app-compatibility-feature-on-demand)
-linked as [Windows Server 2025](https://go.microsoft.com/fwlink/?linkid=2273506).
-The UDF entry under `LanguagesAndOptionalFeatures` for the Basic Japanese
-package has data extent 354757, block size 2048 and length 60590466.
-Read exactly that range, verify its length and SHA-256, then install via
-DISM. The CAB manifest identifies the amd64 Japanese typing package
-10.0.26100.1. Reject a changed payload, another OS build or unsuccessful
-installation. No language files are redistributed by Métis. The [first
-installation](https://github.com/ryancinsight/metis/actions/runs/51289631723/job/158437269668)
-exhausted the input test deadline. The [background installer](https://github.com/ryancinsight/metis/actions/runs/51294172100/job/158452655107)
-could not open its log even with a dedicated location. Use the DISM
-PowerShell module synchronously with the local capability source.
-Require the Installed state before registering the test input profile.
-The [first installed run](https://github.com/ryancinsight/metis/actions/runs/51296862459/job/158461697087)
-observed literal text despite a native conversion mode. Activate the
-[registered input processor](https://learn.microsoft.com/en-us/windows/win32/api/msctf/nf-msctf-itfinputprocessorprofilemgr-activateprofile)
-on the disposable desktop. Compare a failed edit against the system's
-own text box without substituting that result for the Métis form.
-Give the child edit keyboard focus while the parent pumps messages. The
-[initial diagnostic](https://github.com/ryancinsight/metis/actions/runs/51299047469/job/158469116813)
-targeted the frame. Run the comparison before launching the application.
+#### AppKit and Linux readiness
 
-The [Mac view](https://github.com/ryancinsight/metis/actions/runs/51299047469/job/158469117272)
-reported Japanese while committing Latin text. Require a native NSTextView
-to show marked Hiragana on a disposable runner before testing the form.
-No keys in the application under test are retried.
-On a [fresh Mac](https://github.com/ryancinsight/metis/actions/runs/51301028162/job/158475863109)
-the cooperating application had exited. A local U.S. dead key reproduced
-the inactive reference. Activate the hosted reference explicitly.
+At [4e0dbdb4](https://github.com/ryancinsight/metis/actions/runs/51285892483/job/158424652381)
+keyboard navigation worked while AX reported no focused control. Reconcile
+focus with the AppKit key window after dispatch. The independent AX-only
+traversal failed before this correction and passed six launches afterward.
+On disposable Macs, suppress the [training splash](https://github.com/guidepup/setup/blob/1f6a23344970f2d929bd651afda1d2913c9ca703/src/commands/setup/macOS/disableSplashScreenSystemDefaults.ts)
+and restore its preference on exit. Wait for the reader agent after the
+enabled notification. Keep automatic announcements distinct from requested
+[keyboard focus descriptions](https://support.apple.com/guide/voiceover/cpvokys03/mac).
 
-At [bcec4342](https://github.com/ryancinsight/metis/actions/runs/51301028162/job/158475863247)
-the Windows system edit returned no text and the native edit received
-literal letters. Use the [bounded thread pump](https://github.com/ryancinsight/Moirai/blob/f46518de8689df7a9c60c6c9567d132d288c5020/docs/adr/0049-win32-window-provider.md)
-in the standalone application. An HWND filter can starve text service
-windows. Keep the filter on caller-stepped sessions so their outer loop
-continues to own all other messages. Verify separately with the live IME.
-Run the installed composition before direct Unicode fixtures switch to
-English. Observe the system edit's conversion mode before Return.
+[Source selection](https://github.com/ryancinsight/metis/actions/runs/51299047469/job/158469117272)
+could succeed while the first letter committed as Latin. Before launching
+the fixture, require a separate active NSTextView to show marked Hiragana.
+Check the actual view's NSTextInputContext before typing. The first key
+must produce a preview. Delete cancels one marked syllable. Escape can
+dismiss a candidate list while leaving the syllable marked. AppKit and
+Foundation are [macOS-only development dependencies](../tests/test_verify.py).
 
-On `b4c79570` the [AppKit reference](https://github.com/ryancinsight/metis/actions/runs/51303039183/job/158482673913)
-showed marked Hiragana after the first request. Both previews, commit,
-cancellation and the four automatic VoiceOver announcements passed.
-[Linux](https://github.com/ryancinsight/metis/actions/runs/51303039183/job/158482674110)
-passed both engines and both Orca traversals. The [Windows PAL test](https://github.com/ryancinsight/Moirai/actions/runs/51302783123/job/158481788576)
-confirmed helper dispatch, event isolation and preservation of the quit code.
-On [Windows](https://github.com/ryancinsight/metis/actions/runs/51303039183/job/158482673763)
-both the system edit and Métis received the same ten Latin letters
-despite an open context with conversion mode 25. The profile and typing
-package alone did not establish composition.
+On [Wayland](https://github.com/ryancinsight/metis/actions/runs/51296862459/job/158461697082)
+the controller can start before engine discovery completes. Confirm
+Pinyin selection on the focused seat. Send each physical key once. Reap
+Fcitx before removing its [profile](https://github.com/ryancinsight/metis/actions/runs/51299047469/job/158469116829)
+and stop Orca before closing its terminal.
 
-Follow Microsoft's [offline language setup](https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/troubleshoot-ime-common-issues#how-to-install-a-language-pack-that-includes-basic-typing-in-a-non-internet-environment)
-for the language pack and Basic Typing. The Server Japanese language CAB
-starts at block 2462394 and occupies 57264757 bytes on the same medium.
-Check the text input service and the monitor for the current desktop.
-The disposable job cannot sign out and back in during execution. Only an
-observed composition in the live application can qualify that session.
+#### Windows input qualification
 
-On [Server 2025](https://github.com/ryancinsight/metis/actions/runs/51305000717/job/158489342952)
-both packages installed without requesting a restart. The monitor was
-in session 2 with the application. The system text box and Métis both
-received ten literal Latin letters in Hiragana mode. Do not credit
-preedit, commit or cancellation on the basis of the reported mode.
-Run the same comparison on [Windows 11 Arm](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
-with the client's [language installer](https://learn.microsoft.com/en-us/powershell/module/languagepackmanagement/install-language).
-Keep both results visible. A client installation failure still permits
-observing the current desktop, while leaving the failed step in the job.
+On the standalone application thread, use the [bounded owner-thread pump](https://github.com/ryancinsight/Moirai/blob/f46518de8689df7a9c60c6c9567d132d288c5020/docs/adr/0049-win32-window-provider.md)
+so hidden input windows receive messages. Caller-stepped sessions keep the
+HWND filter for outer-loop ownership. The [two-window test](https://github.com/ryancinsight/Moirai/actions/runs/51302783123/job/158481788576)
+confirms dispatch, event isolation and preservation of the quit code.
+
+On disposable Server 2025 build 26100, [typing.ps1](windows/typing.ps1)
+reads two UDF extents from Microsoft's [Features on Demand media](https://learn.microsoft.com/en-us/windows-server/get-started/server-core-app-compatibility-feature-on-demand#install-the-app-compatibility-feature-on-demand)
+for [Windows Server 2025](https://go.microsoft.com/fwlink/?linkid=2273506).
+Each block is 2048 bytes. The Japanese server language pack starts at block
+2462394 and occupies 57264757 bytes. Basic Typing starts at block 354757
+and occupies 60590466 bytes. Require the pinned SHA-256 and exact length
+before installing each CAB. Métis redistributes neither package.
+[Windows 11 Arm](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+uses the client's [language installer](https://learn.microsoft.com/en-us/powershell/module/languagepackmanagement/install-language).
+
+Both server packages installed without requesting a restart. The input
+service ran and its monitor shared the form's session. The registered
+[Japanese processor](https://learn.microsoft.com/en-us/windows/win32/api/msctf/nf-msctf-itfinputprocessorprofilemgr-activateprofile)
+activated, ImmIsIME returned true, and both edits reported an open context
+with conversion mode 25. Both still committed `konnichiha`. The native
+edit changed from 4 to 14 UTF-8 bytes before Return at the first preview.
+The [system text box](windows/reference.ps1) provides an independent
+comparison and cannot qualify the application.
+
+Microsoft's [offline setup procedure](https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/troubleshoot-ime-common-issues#how-to-install-a-language-pack-that-includes-basic-typing-in-a-non-internet-environment)
+includes a new sign-in. Signing out terminates the hosted job. The cause
+of the literal input remains unresolved. Repeat the [standalone capture](../../docs/manual/native.md#exercise-the-installed-windows-ime)
+on an already configured, signed-in Japanese desktop. Require unchanged
+committed text during both previews, exactly `demoこんにちは` after
+Return, and the same value and pixels after Escape.

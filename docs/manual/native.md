@@ -589,11 +589,33 @@ launches the real production `metis-app.exe`, captures a before frame, focuses
 the HWND, activates a requested Windows keyboard layout, toggles the native IME
 through Win32 and sends a bounded physical key sequence. It captures preedit,
 commit, a second preedit and Escape cancellation only after the IME reports an
-open context. Direct combining-mark, emoji and mixed-direction fixtures run in
-fresh production hosts through `SendInput(KEYEVENTF_UNICODE)` and are recorded
-separately; committed Unicode transport is not presented as IME composition.
+open context. Direct CJK, combining-mark, emoji and mixed-direction inputs
+use fresh production hosts and are recorded separately.
 
-The measured command was:
+Use a dedicated Windows desktop with Japanese Microsoft IME and English
+already installed. Sign in after language setup. First confirm that typing
+`konnichiha` in Hiragana mode and pressing Return produces こんにちは in an
+ordinary Windows text box.
+The capture takes keyboard focus and switches input layouts. Run it from
+the repository root in PowerShell.
+
+```powershell
+cargo build --locked -p metis-app --no-default-features
+$revision = git rev-parse HEAD
+python -S scripts/python_native_ime_capture.py `
+  --command target/debug/metis-app.exe `
+  --argument=--metis-native-window --argument=60 --argument=2 --argument=0.2 `
+  --layout japanese --source-revision $revision `
+  --output-dir output/native-ime --manifest output/native-ime/trace.json
+```
+
+Require `ime_journey.status = passed`. The first preview must leave
+`demo` unchanged. Return must produce `demoこんにちは` exactly once.
+The second preview must leave this value unchanged. Escape must restore
+the frame from the commit. The [hosted Windows checks](../../scripts/native_input/design.md#windows-input-qualification)
+leave this test open.
+
+The historical capture at `6c0d553d` used the following command.
 
 ```powershell
 D:\miniforge3\python.exe -u -S scripts/python_native_ime_capture.py `

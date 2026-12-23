@@ -158,6 +158,10 @@ For a native-only executable, build the app package on its own. This
 excludes the Windows WebView2 bindings and the bundled HTML and WASM page.
 The form uses Métis layout, controls and software rendering on the host
 desktop. It needs no installed browser, browser driver or web runtime.
+[Edit the three numbers](docs/manual/native.md#run-the-visible-form) with
+the keyboard or adjacent step buttons. Choose system, light, dark or high
+contrast without losing the current draft. The [desktop test results](scripts/native_input/design.md#probe-observations)
+separate screen reader output, committed text and IME composition.
 
 ```sh
 cargo run --locked -p metis-app --no-default-features -- --metis-native-window 60 2 0.2
