@@ -1,12 +1,14 @@
 //! A manufactured scene with exact coverage, presentation costs and source-over colors.
 use super::{
-    cost::{Cause, Cost, Meter},
+    cost::{Cause, Cost},
     pixel::{Effect, Unsupported, trace_pixel},
+    reference::{draw, over},
+    retained::Retained,
     tracing_guard,
 };
 use crate::{
     document::TrackedDocument,
-    presentation::{RenderCache, render::BACKDROP, repaint},
+    presentation::{render::BACKDROP, repaint},
 };
 use metis_platform::{Color, Damage, Framebuffer, Rect, rasterizer::CornerRadius};
 use metis_ui_lang::{
@@ -23,35 +25,16 @@ const SCENE: &str = "<a style='height:100%;background:#102030'>\
     <b id='layer' style='margin:1px 0 0 2px;width:3px;height:2px;background:#e0104080'>\
     <c id='tint' style='width:2px;height:1px;background:#20d06055'/></b></a>";
 
-/// Opaque destination, straight channels. The denominator 255 is odd, so
-/// nearest is unique and adding 127 before integer division rounds exactly.
-fn over(src: Color, dst: Color) -> Color {
-    assert_eq!(dst.a, 255);
-    let a = u16::from(src.a);
-    let channel = |s, d| {
-        let weighted = u16::from(s) * a + u16::from(d) * (255 - a);
-        u8::try_from((weighted + 127) / 255).expect("convex combination")
-    };
-    Color::rgb(
-        channel(src.r, dst.r),
-        channel(src.g, dst.g),
-        channel(src.b, dst.b),
-    )
-}
-
 #[test]
 fn retained_sequence_matches_fresh_layout_and_exact_composites() {
     let _guard = tracing_guard();
-    let (mut doc, mut cache, mut meter, mut surface) = info_span!("arrange").in_scope(|| {
+    let viewport = LayoutViewport::new(8, 5);
+    let (mut doc, mut retained) = info_span!("arrange").in_scope(|| {
         (
             TrackedDocument::new(parse_markup(SCENE).expect("markup")),
-            RenderCache::default(),
-            Meter::default(),
-            Framebuffer::new(8, 5).expect("surface"),
+            Retained::new(viewport),
         )
     });
-    let mut painted = None;
-    let mut plane = vec![0; 8 * 5 * 4];
     // Background, two fills and two hit rectangles. A cache hit still copies
     // all five commands. The extra reserved focus slot is not copied.
     let spine = 5 * size_of::<DisplayCommand>();
@@ -67,24 +50,14 @@ fn retained_sequence_matches_fresh_layout_and_exact_composites() {
     .into_iter()
     .enumerate()
     {
-        let viewport = LayoutViewport::new(8, 5);
-        let (next, damage, reading) = info_span!("act", step).in_scope(|| {
+        let reading = info_span!("act", step).in_scope(|| {
             let edits = [
                 doc.restyle("layer", |style| style.margin.left = x),
                 doc.restyle("tint", |style| style.background_color = Some(tint)),
             ];
             assert!(!edits.contains(&Edit::Missing));
             assert_eq!(edits.contains(&Edit::Changed), cause == Cause::Document);
-            let next = cache.frame(&doc, viewport).expect("frame");
-            let damage = painted.as_ref().map_or(Damage::Full, |last| {
-                next.damage_since(last, Rect::new(0, 0, 8, 5))
-            });
-            let reading = meter.measure(&cache, 0, &surface, damage);
-            repaint(&mut surface, &next, damage);
-            surface
-                .write_rgba8(&mut plane, 32, damage)
-                .expect("present");
-            (next, damage, reading)
+            retained.present(&doc)
         });
         info_span!("assert", step).in_scope(|| {
             assert_eq!(reading.cause, cause);
@@ -98,19 +71,21 @@ fn retained_sequence_matches_fresh_layout_and_exact_composites() {
                     dirty_pixels: area,
                 }
             );
-            assert_eq!(damage == Damage::Unchanged, area == 0);
-            let mut fresh = Framebuffer::new(8, 5).expect("fresh");
-            fresh.clear(BACKDROP);
-            compute_layout(&doc, viewport)
-                .expect("independent layout")
-                .render_to(&mut fresh);
-            check_composite(&next, &surface, &fresh, &plane, x, tint);
+            assert_eq!(reading.damage == Damage::Unchanged, area == 0);
+            let layout = compute_layout(&doc, viewport).expect("independent layout");
+            let fresh = draw(&layout, viewport);
+            check_composite(
+                retained.display(),
+                &retained.surface,
+                &fresh,
+                &retained.plane,
+                x,
+                tint,
+            );
         });
-        meter.record(&reading);
-        painted = Some(next);
     }
     assert_eq!(
-        meter.totals[&Cause::Document],
+        retained.meter.totals[&Cause::Document],
         Cost {
             builds: 4,
             layouts: 4,
@@ -120,7 +95,7 @@ fn retained_sequence_matches_fresh_layout_and_exact_composites() {
         }
     );
     assert_eq!(
-        meter.totals[&Cause::Unchanged],
+        retained.meter.totals[&Cause::Unchanged],
         Cost {
             builds: 2,
             layouts: 0,

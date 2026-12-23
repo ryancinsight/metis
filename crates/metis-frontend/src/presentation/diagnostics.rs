@@ -1,7 +1,10 @@
-//! Synthetic software diagnostics for #716. Only compiled into the unit-test binary.
+//! Synthetic software diagnostics for #715 and #716. Only compiled into the unit-test binary.
 mod cost;
 mod form;
 mod pixel;
+mod redraw;
+pub(super) mod reference;
+mod retained;
 mod sequence;
 
 pub(super) use cost::Builds;

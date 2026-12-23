@@ -3384,6 +3384,58 @@ test requests the first differing pixel on failure. All diagnostics compile
 only under `cfg(test)`. These synthetic counts establish neither timings nor
 device or browser behavior.
 
+#### Incremental repaint comparison
+
+[#715](https://github.com/ryancinsight/metis/issues/715) uses the
+[#716 meter and contributor trace](#synthetic-frame-diagnostics) to check
+[damage-limited painting](adr/0051-damage-limited-repaint.md). Run both
+the manufactured sequence and the public form edits with
+
+```sh
+cargo test --locked -p metis-frontend --lib presentation::diagnostics::redraw -- --nocapture --test-threads=1
+cargo test --locked -p metis-frontend --lib presentation::repaint_tests
+```
+
+The [retained path](../crates/metis-frontend/src/presentation/diagnostics/retained.rs)
+keeps the cache, previous display list, framebuffer and RGBA plane. For each
+document revision the [comparison](../crates/metis-frontend/src/presentation/diagnostics/redraw.rs)
+calls `compute_layout` from scratch. It clears a new surface to the backdrop
+and draws the complete list with no damage input. Both paths use the software
+rasterizer. To detect shared mistakes the test also specifies each layer's
+half-open box and painter order independently. It folds all covering colors
+over the opaque backdrop using [integer source-over](../crates/metis-frontend/src/presentation/diagnostics/reference.rs)
+with rounding after each layer.
+
+All 1,330 pixel positions across 19 frames of 10 × 7 pixels agree in retained
+color, presented RGBA, fresh color and independent arithmetic. Device bounds
+also match for every visible layer. The 14 regional frames cover 324 dirty
+pixels, the three full frames cover 210, and the two repeats transfer nothing.
+The total is 2,136 RGBA bytes. Frame numbers start at zero.
+
+| Frames | Change | Expected result |
+| --- | --- | --- |
+| 0–2 | Initial paint, repeat, grow the anchor by one row | Both boxes move down one row. Damage covers both old and new extents. |
+| 3 | Raise red to a popover without moving either box | At (4,2) the order reversal changes RGB (165,119,179) to (198,105,152). |
+| 4–8 | Set red alpha to 0, 1, 254, 255 and 128 | Recompute the overlap and expose blue at zero alpha. |
+| 9–14 | Move blue across all four edges, fully outside and back | The fully offscreen move has a nonempty damage rectangle and copies no bytes. |
+| 15 | Replace blue with green at equal command count | Repaint 24 pixels, including the vacated footprint. |
+| 16–18 | Detach the red subtree, hide the last fill, repeat | Each shorter list repaints the whole surface. Uncovered pixels return to the backdrop. |
+
+The first mismatch in frame and row order reports the coordinate, retained
+and fresh values, RGBA bytes, independent result and both bounded traces.
+The negative test corrupts presented (4,1) and retained (0,2) before an
+unchanged frame and requires frame 1 at (4,1). Withholding the stacking or
+removal repaint during fault injection first diverged at frame 3 at (4,2)
+or frame 16 at (2,2), respectively.
+
+On [the base](https://github.com/ryancinsight/metis/commit/0f90f18f0a5b3d7f2969d007702454003eda21ae)
+the [form reference](../crates/metis-frontend/src/presentation/repaint_tests.rs)
+replayed the painted list. Changing the page before the next render left
+the reference at RGB (240,244,248) instead of (13,97,211) at (0,0).
+The test now lays out the current document and rebuilds the focus ring
+at the current display scale. These edits use no animation clock. GPU,
+browser and timed animation parity require separate evidence.
+
 #### Browser WebGPU recovery — 2026-09-19
 
 The `canvas_recovery` example exercises `CanvasSurface` directly with bounded,

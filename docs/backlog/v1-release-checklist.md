@@ -300,6 +300,7 @@ for that contract.
 ## 0.8, close content and system integration
 
 - [x] [patch] For 0.8.5 and 0.8.7, check [#716](https://github.com/ryancinsight/metis/issues/716) on the [synthetic software sequence](../VERIFICATION.md#synthetic-frame-diagnostics). Verify frame and layout counts, copy volume, clipped area, contributor order, unsupported effects and truncation. GPU and matched resource gates stay open.
+- [x] [patch] For 0.8.5, verify [#715](https://github.com/ryancinsight/metis/issues/715) with [19 synthetic frames](../VERIFICATION.md#incremental-repaint-comparison). Check every retained and presented pixel, removal and stacking order, then identify the first divergent frame and coordinate on injected errors.
 
 | Sprint | Backlog and packages | Acceptance | Implementation and verification |
 | --- | --- | --- | --- |

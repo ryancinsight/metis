@@ -113,7 +113,9 @@ human-readable results go to standard error. `--help` writes usage to standard o
 
 The [synthetic frame diagnostics](docs/VERIFICATION.md#synthetic-frame-diagnostics)
 report rebuilds, regional copies and the paint order at a requested pixel.
-They run only in frontend unit tests.
+The [redraw comparison](docs/VERIFICATION.md#incremental-repaint-comparison)
+checks retained pixels and presented bytes against a fresh layout after
+each edit. Both run only in frontend unit tests.
 
 ## Compose native controls
 

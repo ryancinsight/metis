@@ -7,15 +7,58 @@ use iris::render::RenderBackend;
 use metis_ipc::MemoryTransport;
 use metis_platform::rasterizer::CornerRadius;
 use metis_platform::{Damage, DisplayScale, Framebuffer, Rect};
-use metis_ui_lang::{Color, DisplayCommand, DisplayList};
+use metis_ui_lang::{Color, DisplayCommand, DisplayList, LayoutViewport, compute_layout};
 
 fn full_repaint(app: &FrontendApp<MemoryTransport>) -> Framebuffer {
-    let mut reference = app.framebuffer().clone();
-    reference.clear(BACKDROP);
-    reference
-        .render(app.painted.as_ref().expect("a rendered frame"))
-        .unwrap_or_else(|never| match never {});
-    reference
+    // With no host clock every transition lands at its target. Reconstruct
+    // the overlay from focus state on the new layout, never from painted.
+    assert!(app.now.is_none());
+    let viewport = LayoutViewport::with_scale(
+        i32::try_from(app.framebuffer().width()).expect("width"),
+        i32::try_from(app.framebuffer().height()).expect("height"),
+        app.display_scale(),
+    );
+    let mut list = compute_layout(app.document(), viewport).expect("form layout");
+    app.append_focus_ring(&mut list).expect("focus ring");
+    super::diagnostics::reference::draw(&list, viewport)
+}
+
+fn assert_redraw(app: &FrontendApp<MemoryTransport>, fresh: &Framebuffer, frame: usize) {
+    assert!(
+        app.framebuffer().pixels() == fresh.pixels(),
+        "frame {frame} {}",
+        super::diagnostics::mismatch(
+            app.painted_display().expect("rendered form"),
+            app.framebuffer(),
+            fresh,
+        )
+    );
+}
+
+#[test]
+fn fresh_redraw_observes_the_document_before_the_next_render() {
+    let _guard = super::diagnostics::tracing_guard();
+    let mut app = tracing::info_span!("arrange").in_scope(|| {
+        let (transport, _peer) = MemoryTransport::pair();
+        FrontendApp::new(transport, 320, 240).expect("form")
+    });
+    // The corner belongs only to the page. Deliberately leave the cache,
+    // painted commands and surface at the previous document revision.
+    let ink = Color::rgb(13, 97, 211);
+    let fresh = tracing::info_span!("act").in_scope(|| {
+        assert_eq!(
+            app.doc
+                .restyle("main-screen", |s| s.background_color = Some(ink)),
+            metis_ui_lang::Edit::Changed
+        );
+        full_repaint(&app)
+    });
+    tracing::info_span!("assert").in_scope(|| {
+        assert_ne!(app.framebuffer().get_pixel(0, 0), ink);
+        assert_eq!(fresh.get_pixel(0, 0), ink);
+        app.render().expect("render changed document");
+        assert_redraw(&app, &fresh, 1);
+    });
 }
 
 /// One user-visible change to the form.
@@ -56,6 +99,7 @@ fn every_edit_leaves_the_surface_as_a_full_repaint_would() {
         FrontendApp::new(transport, 800, 600).expect("initial form")
     });
     assert_eq!(app.take_damage(), Damage::Full);
+    assert_redraw(&app, &full_repaint(&app), 0);
     for (step, edit) in [
         Edit::Keystroke("PT-9042-ALPHAB"),
         Edit::Keystroke("PT-9042-ALPHABC"),
@@ -76,16 +120,7 @@ fn every_edit_leaves_the_surface_as_a_full_repaint_would() {
         let before = app.framebuffer().clone();
         tracing::info_span!("act", step).in_scope(|| edit.apply(&mut app));
         let _assert = tracing::info_span!("assert", step).entered();
-        let fresh = full_repaint(&app);
-        assert!(
-            app.framebuffer().pixels() == fresh.pixels(),
-            "step {step} {}",
-            super::diagnostics::mismatch(
-                app.painted_display().expect("rendered form"),
-                app.framebuffer(),
-                &fresh,
-            )
-        );
+        assert_redraw(&app, &full_repaint(&app), step + 1);
         let damage = app.take_damage();
         assert_eq!(
             app.take_damage(),
