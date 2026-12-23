@@ -24,7 +24,8 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Distinguish 東京 and 大阪 in form pixels and semantics, and verify both fallback weights, clipping and pointer ties ([#695](https://github.com/ryancinsight/metis/issues/695)).
 - [x] [patch] Check both list representations against linear prefixes at extreme offsets, margins and viewport sizes ([#696](https://github.com/ryancinsight/metis/issues/696)).
 - [x] [patch] Batch Windows UI Automation reads by observation and distinguish discovery, edit, invoke and result time inside the existing process limit ([#701](https://github.com/ryancinsight/metis/issues/701)).
-- [ ] [patch] Verify the [0.5 registry repair](https://github.com/ryancinsight/metis/issues/700) and the [development archive prerequisites](https://github.com/ryancinsight/metis/issues/748) with separate, fresh consumers.
+- [x] [patch] Verify the [0.5 registry repair](https://github.com/ryancinsight/metis/issues/700) with fresh core, platform and combined consumers. Check both 0.5.1 [receipts](https://github.com/ryancinsight/metis/pull/756/files) and the [CI publisher configuration](../manual/distribution.md#configure-trusted-publishers-without-keys).
+- [ ] [patch] Verify the [development archive prerequisites](https://github.com/ryancinsight/metis/issues/748) and repeat the consumer checks for the selected development versions.
 - [ ] [patch] Record the [locked comparison](https://github.com/ryancinsight/metis/issues/750) verdict for every named release. Keep the archive checksum and downstream resolution evidence.
 - [x] [patch] Record the [Rune implementation audit](../adr/0003-framework-conformance/rune.md) and [remaining host work](../../gap_audit.md#rune-comparison-patch). Qualification remains open below.
 - [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).

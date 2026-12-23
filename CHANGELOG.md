@@ -133,6 +133,8 @@
 
 ## [0.5.1] - Unreleased
 
+The entries below track development work. The 2026-12-23 maintenance release covers only [metis-core](https://crates.io/crates/metis-core/0.5.1) and [metis-platform](https://crates.io/crates/metis-platform/0.5.1). See the [maintenance changelog](https://github.com/ryancinsight/metis/blob/release/0.5/CHANGELOG.md) for the shipped fixes.
+
 ### Fixed
 
 - [patch] Batch Windows UI Automation reads, verify exact input and report
