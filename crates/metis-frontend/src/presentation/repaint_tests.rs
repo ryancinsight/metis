@@ -19,7 +19,7 @@ fn full_repaint(app: &FrontendApp<MemoryTransport>) -> Framebuffer {
         app.display_scale(),
     );
     let mut list = compute_layout(app.document(), viewport).expect("form layout");
-    app.append_focus_ring(&mut list).expect("focus ring");
+    app.append_focus_overlays(&mut list).expect("focus ring");
     super::diagnostics::reference::draw(&list, viewport)
 }
 

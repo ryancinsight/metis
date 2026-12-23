@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][long] $WindowHandle,
     [Parameter(Mandatory)][ValidateSet('native', 'webview2')][string] $Surface,
     [Parameter(Mandatory)][int] $PollSeconds,
-    [Parameter(Mandatory)][int] $PollMilliseconds
+    [Parameter(Mandatory)][int] $PollMilliseconds,
+    [switch] $EditNumbers
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,6 +57,44 @@ function Get-Patient([System.Windows.Automation.AutomationElement[]] $nodes) {
         $_.Cached.ControlType.ProgrammaticName -eq 'ControlType.Edit' -and
         $_.Cached.Name -eq 'Patient ID'
     } | Select-Object -First 1
+}
+
+# Chromium exposes a spinner, the software renderer exposes an edit.
+# Resolve by the unit-bearing accessible name and read the live pattern
+# back after every write. These fixtures are exactly representable.
+function Set-DemoNumber([string] $label, [double] $initial, [double] $wanted) {
+    $matchesByName = @(Get-Nodes $root | Where-Object {
+        $_.Cached.Name -ceq $label -and
+        $_.Cached.ControlType.ProgrammaticName -in 'ControlType.Edit', 'ControlType.Spinner'
+    })
+    if ($matchesByName.Count -ne 1) { throw "Expected one editable $label" }
+    $field = $matchesByName[0]
+    if (-not $field.Cached.IsEnabled -or -not $field.Cached.IsKeyboardFocusable) {
+        throw "Unavailable field: $label"
+    }
+    $field.SetFocus()
+    $pattern = $null
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    if ($field.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern) -and
+        -not $pattern.Current.IsReadOnly) {
+        $argument = $wanted.ToString($culture)
+        $action = 'ValuePattern.SetValue'
+    } elseif ($field.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$pattern) -and
+              -not $pattern.Current.IsReadOnly) {
+        $argument = $wanted
+        $action = 'RangeValuePattern.SetValue'
+    } else { throw "No writable UI Automation value for $label" }
+    $start = [Convert]::ToDouble($pattern.Current.Value, $culture)
+    if ($start -ne $initial) { throw "Unexpected initial value for $label" }
+    $pattern.SetValue($argument)
+    do {
+        $actual = [Convert]::ToDouble($pattern.Current.Value, $culture)
+        if ($actual -eq $wanted) {
+            return [pscustomobject]@{ name = $label; before = $start; after = $actual; action = $action }
+        }
+        Start-Sleep -Milliseconds $PollMilliseconds
+    } while ($clock.Elapsed.TotalSeconds -lt $deadline)
+    throw "The requested edit did not reach $label"
 }
 
 function Get-Submit([System.Windows.Automation.AutomationElement[]] $nodes) {
@@ -144,6 +183,14 @@ do {
     Start-Sleep -Milliseconds $PollMilliseconds
 } while ($clock.Elapsed.TotalSeconds -lt $deadline)
 if (-not $applied) { throw 'UI Automation SetValue did not apply the requested value' }
+$numbers = @()
+if ($EditNumbers) {
+    $numbers = @(
+        Set-DemoNumber 'Weight (kg)' 60 75
+        Set-DemoNumber 'Concentration (mg/mL)' 2 2.5
+        Set-DemoNumber 'Target dose (mcg/kg/min)' 0.2 0.5
+    )
+}
 Start-Phase 'submit'
 $invokePattern.Invoke()
 Start-Phase 'result'
@@ -171,6 +218,7 @@ Start-Phase 'complete'
     }
     tree = [pscustomobject]@{ named_count = $tree.Count; nodes = $tree }
     value = [pscustomobject]@{ before = $before; after = $after; action = 'ValuePattern.SetValue' }
+    numbers = $numbers
     submit_action = 'InvokePattern.Invoke'
     status = $status
 } | ConvertTo-Json -Compress -Depth 8

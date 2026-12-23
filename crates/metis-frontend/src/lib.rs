@@ -13,7 +13,7 @@ pub mod presentation;
 pub mod reactive;
 #[path = "result_explorer/mod.rs"]
 mod result_explorer;
-pub use app::{FormInputs, FormState, FrontendApp, MAX_COMPOSITION_BYTES};
+pub use app::{FormInputs, FormState, FrontendApp, MAX_COMPOSITION_BYTES, NumberField};
 pub use async_app::AsyncFrontendApp;
 pub use commands::{ApplicationCommand, ApplicationTheme, CommandMenuState};
 pub use focus::{FocusDirection, FocusOrigin};

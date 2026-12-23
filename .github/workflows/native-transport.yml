@@ -97,6 +97,19 @@ jobs:
         if: runner.os == 'Windows'
         timeout-minutes: 2
         run: python -S scripts/windows_native_input.py target/debug/metis-app.exe
+      - name: Verify numerical edits in native
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 2
+        run: ./scripts/native_capture/windows/verify_numbers.ps1 -Surface native
+      - name: Retain native demo evidence
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-numbers
+          path: output/native-numbers
+          if-no-files-found: error
+          retention-days: 7
       - name: Install private Linux display servers
         if: runner.os == 'Linux'
         run: |
@@ -184,3 +197,14 @@ jobs:
               $trace.uia.status -cne 'Rate 0.36 mL/hour; drug 0.72 mg/hour; audit 2') {
             throw 'Unexpected WebView2 edit or calculation result'
           }
+      - name: Verify numerical edits in webview2
+        shell: pwsh
+        timeout-minutes: 2
+        run: ./scripts/native_capture/windows/verify_numbers.ps1 -Surface webview2
+      - name: Retain webview2 demo evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: webview2-numbers
+          path: output/webview2-numbers
+          if-no-files-found: error
+          retention-days: 7

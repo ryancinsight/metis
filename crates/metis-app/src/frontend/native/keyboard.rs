@@ -2,9 +2,8 @@
 //!
 //! Tab and Shift+Tab move focus through the frontend's navigation order.
 //! Enter and Space activate the focused control, following the button
-//! pattern; the patient reference keeps Enter as the submit shortcut and
-//! Space as text. Keyboard activation of the menu button opens the menu with
-//! focus on its first item, as the menu-button pattern does.
+//! pattern; editors retain Enter as the submit shortcut. Keyboard activation
+//! of the menu button moves focus to its first item.
 
 use super::{
     BACKSPACE_KEY, ESCAPE_KEY, NativeForm, patient_field::remove_patient_grapheme, submit,
@@ -19,7 +18,7 @@ use metis_platform::native::{ModifierState, NativeFlow};
 const TAB_KEY: u32 = 0x09;
 const SPACE_KEY: u32 = 0x20;
 const RETURN_KEY: u32 = super::RETURN_KEY;
-/// Authored id of the patient reference, the form's one text control.
+/// Authored id of the patient reference, the initial text control.
 pub(super) const PATIENT_INPUT: &str = "label-patient";
 /// Authored id of the command-menu button.
 pub(super) const MENU_BUTTON: &str = "command-menu-toggle";
@@ -54,9 +53,9 @@ impl<T: IpcTransport> NativeForm<T> {
             } else {
                 false
             }
-        } else if !repeated
-            && let Some(accelerator) = accelerator(virtual_key, modifiers)
-            && self.app.activate_shortcut(accelerator)?
+        } else if let Some(accelerator) = accelerator(virtual_key, modifiers)
+            && ((!repeated && self.app.activate_shortcut(accelerator)?)
+                || self.app.number_key(accelerator)?)
         {
             true
         } else if let Some(changed) = self.handle_focus_key(virtual_key, repeated, modifiers)? {
@@ -108,7 +107,7 @@ impl<T: IpcTransport> NativeForm<T> {
                 Ok(Some(true))
             }
             RETURN_KEY | SPACE_KEY if !repeated && !modifiers.shift() => {
-                if self.app.focused_control() == PATIENT_INPUT {
+                if self.editor_has_focus() {
                     return Ok(None);
                 }
                 let control = self.app.focused_control().to_owned();

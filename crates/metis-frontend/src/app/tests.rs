@@ -146,20 +146,91 @@ fn authored_form_exposes_host_neutral_semantics() {
         button.actions,
         vec![metis_ui_lang::SemanticAction::Activate]
     );
-    let patient = tree
-        .root
-        .children
-        .iter()
-        .flat_map(|node| node.children.iter())
-        .flat_map(|node| node.children.iter())
-        .find(|node| node.id.as_deref() == Some("label-patient"))
-        .expect("patient input");
-    assert_eq!(patient.role, metis_ui_lang::SemanticRole::TextBox);
-    assert_eq!(patient.name, "Patient ID");
-    assert_eq!(patient.value.as_deref(), Some("PT-9042-ALPHA"));
-    assert!(patient.focusable);
-    assert_eq!(
-        patient.actions,
-        vec![metis_ui_lang::SemanticAction::SetValue]
+    for (id, name, value) in [
+        ("label-patient", "Patient ID", "PT-9042-ALPHA"),
+        ("label-weight", "Weight (kg)", "72.50"),
+        ("label-conc", "Concentration (mg/mL)", "4.00"),
+        ("label-dose", "Target dose (mcg/kg/min)", "0.500"),
+    ] {
+        let field = tree
+            .root
+            .children
+            .iter()
+            .flat_map(|node| &node.children)
+            .flat_map(|node| &node.children)
+            .find(|node| node.id.as_deref() == Some(id))
+            .expect("authored field");
+        assert_eq!(field.role, metis_ui_lang::SemanticRole::TextBox);
+        assert_eq!(field.name, name);
+        assert_eq!(field.value.as_deref(), Some(value));
+        assert!(field.focusable && !field.disabled && !field.hidden);
+        assert_eq!(field.actions, [metis_ui_lang::SemanticAction::SetValue]);
+    }
+}
+
+#[test]
+fn numerical_drafts_round_trip_binary64_and_recover_from_partial_text() {
+    use crate::{FormState, NumberField};
+    let _guard = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
     );
+    let (transport, _peer) = MemoryTransport::pair();
+    let mut app = tracing::info_span!("arrange")
+        .in_scope(|| FrontendApp::new(transport, 800, 600).expect("form"));
+    for weight in [
+        0.25_f64.next_down(),
+        0.25,
+        0.25_f64.next_up(),
+        500.0_f64.next_up(),
+        1e22,
+        f64::MIN_POSITIVE,
+        f64::from_bits(1),
+        -f64::MAX,
+        -0.0,
+    ] {
+        let _case = tracing::info_span!("capture", weight).entered();
+        tracing::info_span!("act").in_scope(|| {
+            app.set_inputs("sample", weight, 4.0, 0.5).expect("capture");
+            app.set_number_text(NumberField::Concentration, "1e-")
+                .expect("partial");
+            app.set_patient_id("updated").expect("patient");
+        });
+        tracing::info_span!("assert").in_scope(|| {
+            assert_eq!(app.invalid_number(), Some(NumberField::Concentration));
+            assert_eq!(
+                app.submit_calculation().expect_err("local block").code,
+                ErrorCode::NumericInstability
+            );
+            assert_eq!(app.state(), &FormState::Idle);
+            assert!(
+                app.set_number_text(NumberField::Concentration, "1e-3")
+                    .expect("repair")
+            );
+            assert_eq!(app.invalid_number(), None);
+            assert_eq!(app.inputs().patient_id, "updated");
+            assert_eq!(app.inputs().weight_kg.to_bits(), weight.to_bits());
+            assert_eq!(
+                app.inputs().concentration_mg_ml.to_bits(),
+                0.001_f64.to_bits()
+            );
+            let exact = "-1.7976931348623157e-308";
+            assert!(
+                app.set_number_text(NumberField::Dose, exact)
+                    .expect("full line")
+            );
+            let before = app.accessibility_revision();
+            assert!(
+                !app.set_number_text(NumberField::Dose, &format!("{exact}1"))
+                    .expect("overflow")
+            );
+            assert_eq!(app.accessibility_revision(), before);
+            assert_eq!(
+                app.inputs().target_dose_mcg_kg_min.to_bits(),
+                (-1.797_693_134_862_315_7e-308_f64).to_bits()
+            );
+        });
+    }
 }

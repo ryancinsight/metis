@@ -8,7 +8,7 @@ use metis_ui_lang::MAX_SEMANTIC_TEXT_BYTES;
 use std::borrow::Cow;
 use std::fmt;
 
-use crate::presentation::format::write_input_number;
+use crate::NumberField;
 use crate::presentation::outcome::write_outcome;
 
 const PATIENT_PREVIEW_GLYPHS: usize = 40;
@@ -110,7 +110,9 @@ impl<T: metis_ipc::IpcTransport> FrontendApp<T> {
         push_preview(text, &inputs.patient_id, PATIENT_PREVIEW_GLYPHS);
         // The composition is uncommitted native input; the wire request
         // uses the committed identifier alone.
-        if let Some(composition) = self.composition.as_deref() {
+        if self.focus.control == crate::focus::INITIAL_FOCUS
+            && let Some(composition) = self.composition.as_deref()
+        {
             text.push_str(" [");
             push_preview(text, composition, COMPOSITION_PREVIEW_GLYPHS);
             text.push(']');
@@ -122,36 +124,33 @@ impl<T: metis_ipc::IpcTransport> FrontendApp<T> {
             "value",
             &bounded_accessible_value(&inputs.patient_id),
         )?;
-        for (id, label, value, decimals, unit) in [
-            ("label-weight", "Weight", inputs.weight_kg, 2, "kg"),
-            (
-                "label-conc",
-                "Drug Concentration",
-                inputs.concentration_mg_ml,
-                2,
-                "mg/mL",
-            ),
-            (
-                "label-dose",
-                "Target Dose",
-                inputs.target_dose_mcg_kg_min,
-                3,
-                "mcg/kg/min",
-            ),
-        ] {
+        for field in NumberField::ALL {
+            let draft = self.numbers.text(field);
             text.clear();
-            text.push_str(label);
+            text.push_str(field.label());
             text.push_str(": ");
-            written(write_input_number(text, value, decimals))?;
+            text.push_str(draft);
+            if self.focus.control == field.id()
+                && let Some(composition) = self.composition.as_deref()
+            {
+                text.push_str(" [");
+                push_preview(text, composition, COMPOSITION_PREVIEW_GLYPHS);
+                text.push(']');
+            }
             text.push(' ');
-            text.push_str(unit);
-            set_text(doc, id, text)?;
+            text.push_str(field.unit());
+            set_text(doc, field.id(), text)?;
+            set_attribute(doc, field.id(), "value", draft)?;
         }
         text.clear();
         detail.clear();
         let signature = written_outcome(write_outcome(view.state, text, detail))?;
         set_text(doc, "output-rate", text)?;
-        set_text(doc, "output-status", detail)?;
+        let status = self
+            .numbers
+            .invalid
+            .map_or(detail.as_str(), |field| field.diagnostic());
+        set_text(doc, "output-status", status)?;
         set_text(doc, "output-signature", signature)
     }
 }

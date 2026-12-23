@@ -37,7 +37,7 @@ fn tab_and_shift_tab_move_focus_with_a_ring() {
     let mut form = form();
     assert_eq!(form.app.focused_control(), PATIENT_INPUT);
     key(&mut form, TAB_KEY, ModifierState::NONE);
-    assert_eq!(form.app.focused_control(), "btn-calc");
+    assert_eq!(form.app.focused_control(), "label-weight");
     assert!(form.app.focus_visible());
     key(&mut form, TAB_KEY, ModifierState::SHIFT);
     assert_eq!(form.app.focused_control(), PATIENT_INPUT);
@@ -82,7 +82,8 @@ fn space_on_the_menu_button_opens_the_menu_on_its_first_item() {
 fn typing_reaches_the_patient_reference_only_while_it_has_focus() {
     let mut form = form();
     let before = form.app.inputs().patient_id.clone();
-    key(&mut form, TAB_KEY, ModifierState::NONE);
+    key(&mut form, TAB_KEY, ModifierState::SHIFT);
+    assert_eq!(form.app.focused_control(), "command-focus-patient");
     form.handle_events(&[WindowEvent::TextInput { character: 'x' }])
         .expect("text on a button");
     assert_eq!(form.app.inputs().patient_id, before);

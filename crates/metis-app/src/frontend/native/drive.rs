@@ -107,6 +107,7 @@ fn apply<T: IpcTransport>(driver: &mut FormDriver<T>, step: &Step) -> io::Result
         .semantic_tree()
         .map_err(io::Error::other)?;
     let node = visible(&tree.root, id)?;
+    let editor = node.focusable && node.actions.contains(&SemanticAction::SetValue);
     let action = match step {
         Step::ExpectName { name, .. } => return check(node.name == *name, "name mismatch"),
         Step::ExpectExpanded { expanded, .. } => {
@@ -114,6 +115,8 @@ fn apply<T: IpcTransport>(driver: &mut FormDriver<T>, step: &Step) -> io::Result
         }
         Step::ExpectValue { value, .. } => return check_value(node, value),
         Step::Focus { .. } if node.focusable => AccessibilityAction::Focus,
+        Step::Click { .. } if editor => AccessibilityAction::Focus,
+        Step::PressEnter { .. } if editor => AccessibilityAction::Activate,
         Step::SetValue { .. } if node.actions.contains(&SemanticAction::SetValue) => {
             AccessibilityAction::SetValue
         }
@@ -172,7 +175,9 @@ fn apply<T: IpcTransport>(driver: &mut FormDriver<T>, step: &Step) -> io::Result
     check(flow != NativeFlow::Exit, "application exited during action")?;
     let app = &driver.application().app;
     match step {
+        Step::Click { .. } if editor => check(app.focused_control() == id, "editor focus rejected"),
         Step::Focus { .. } => check(app.focused_control() == id, "focus rejected"),
+        Step::PressEnter { .. } if editor => check_activation(app, SUBMIT, None, previous_audit),
         Step::SetValue { value, .. } => {
             let updated = app.semantic_tree().map_err(io::Error::other)?;
             check_value(visible(&updated.root, id)?, value)

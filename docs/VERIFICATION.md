@@ -2475,11 +2475,11 @@ cargo run --locked -p metis-app -- --metis-semantic-capture $semantic 60 2 0.2
 ```
 
 The reviewed [`native-semantic.json`](manual/images/native-semantic.json)
-artifact is schema `1`, contains 36 elements, is 16,426 bytes and hashes to
-`2a7b85234288daf146d9d5cb2d2d4730b78a6cebe169521b4c08576befbd26cd`. It is
+artifact is schema `1`, contains 36 elements, is 16,562 bytes and hashes to
+`8a550871e1281a8a583c0bcc9f5cfa0f7240e46b0eb31845be151707658afe16`. It is
 regenerated from the production semantic capture command. Its value-semantic oracle finds the
-`main-screen` application root, the focusable `label-patient` textbox with its
-bounded current value and `set_value` action, and an enabled, focusable
+`main-screen` application root, four focusable textboxes with
+individual names, current values and `set_value` actions, and an enabled, focusable
 `btn-calc` button with the single `activate` action. This exercises
 the production native executable and semantic projection, not an in-memory
 test-only tree. The Windows native consumer now projects this same tree into

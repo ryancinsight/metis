@@ -14,6 +14,9 @@ use metis_platform::{Damage, DisplayScale, Framebuffer, MotionPreference, Rect};
 use metis_ui_lang::{DisplayList, DomDocument, SemanticTree, parse_markup};
 use std::time::Duration;
 
+mod numbers;
+pub use numbers::NumberField;
+
 /// Outcome for the current inputs. Only success carries a result.
 /// Pending is painted before synchronous IPC; it does not imply an async host.
 #[derive(Debug, Clone, PartialEq)]
@@ -76,6 +79,7 @@ pub struct FrontendApp<T> {
     pub(crate) doc: TrackedDocument,
     pub(crate) framebuffer: Framebuffer,
     pub(crate) form: ClinicalForm,
+    pub(crate) numbers: numbers::Numbers,
     pub(crate) composition: Option<String>,
     pub(crate) display_scale: DisplayScale,
     pub(crate) command_menu: CommandMenuState,
@@ -114,6 +118,7 @@ impl<T: IpcTransport> FrontendApp<T> {
             doc: TrackedDocument::new(parse_markup(CLINICAL_SCREEN_XML)?),
             framebuffer: Framebuffer::new(width, height)?,
             form: ClinicalForm::default(),
+            numbers: numbers::Numbers::default(),
             composition: None,
             display_scale: DisplayScale::ONE,
             command_menu: CommandMenuState::default(),
@@ -129,6 +134,7 @@ impl<T: IpcTransport> FrontendApp<T> {
             now: None,
             motion: MotionPreference::default(),
         };
+        app.numbers.reset(app.form.inputs())?;
         app.render()?;
         Ok(app)
     }
@@ -138,7 +144,8 @@ impl<T: IpcTransport> FrontendApp<T> {
     pub const fn state(&self) -> &FormState {
         self.form.state()
     }
-    /// Exact captured inputs, including values the backend may reject.
+    /// Last complete numerical capture and current patient identifier.
+    /// An incomplete draft blocks submission until all fields parse.
     #[must_use]
     pub const fn inputs(&self) -> &FormInputs {
         self.form.inputs()
@@ -263,6 +270,7 @@ impl<T: IpcTransport> FrontendApp<T> {
             concentration_mg_ml: conc,
             target_dose_mcg_kg_min: dose,
         }));
+        self.numbers.reset(self.form.inputs())?;
         self.composition = None;
         self.render()
     }
@@ -270,7 +278,7 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// Replaces the uncommitted text composition and repaints the form.
     ///
     /// Composition text is transient and is never included in a backend
-    /// request until the host commits it through [`Self::set_inputs`].
+    /// request until the host commits the edit.
     ///
     /// # Errors
     /// Returns a bounded-input or presentation error and restores the previous
@@ -281,7 +289,7 @@ impl<T: IpcTransport> FrontendApp<T> {
         {
             return Err(MetisError::protocol(
                 ErrorCode::PayloadTooLarge,
-                "Native text composition exceeds the bounded patient-field limit",
+                "Native text composition exceeds the bounded field limit",
             ));
         }
         let previous = std::mem::replace(&mut self.composition, composition);
@@ -339,6 +347,12 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// failures close it because the transaction outcome is uncertain. The cause
     /// remains in `state()` even if subsequent rendering fails.
     pub fn submit_calculation(&mut self) -> Result<()> {
+        if let Some(field) = self.invalid_number() {
+            return Err(MetisError::ui(
+                ErrorCode::NumericInstability,
+                field.diagnostic(),
+            ));
+        }
         self.form.update(FormMessage::Outcome(FormState::Pending));
         self.render()?;
         let payload = match self.request_payload() {

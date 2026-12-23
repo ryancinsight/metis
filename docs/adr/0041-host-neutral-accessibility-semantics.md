@@ -71,11 +71,11 @@ Copy result command and its text child added since the earlier specimen.
 
 The `metis-app --metis-semantic-capture` role serializes the production
 frontend's validated tree to a bounded schema-1 JSON artifact. The reviewed
-[36-element capture](../manual/images/native-semantic.json) is 16,426 bytes
+[36-element capture](../manual/images/native-semantic.json) is 16,562 bytes
 and has SHA-256
-`2a7b85234288daf146d9d5cb2d2d4730b78a6cebe169521b4c08576befbd26cd`. The
-oracle checks the application root, the focusable `label-patient` textbox with
-its bounded value and `set_value` action, and the enabled, focusable `btn-calc`
+`8a550871e1281a8a583c0bcc9f5cfa0f7240e46b0eb31845be151707658afe16`. The
+oracle checks the application root, four focusable textboxes with
+bounded values and `set_value` actions, and the enabled, focusable `btn-calc`
 button with its `activate` action. The command uses the production
 `FrontendApp` with an in-memory transport and therefore does not claim backend
 execution, an OS accessibility provider, spoken output or screen-reader

@@ -87,7 +87,7 @@ impl<T: IpcTransport> FrontendApp<T> {
             &self.doc,
             LayoutViewport::with_scale(width, height, self.display_scale),
         )?;
-        self.append_focus_ring(&mut display)?;
+        self.append_focus_overlays(&mut display)?;
         // A declared transition is sampled here, at the paint boundary: the
         // document, its semantics and its layout are already final, so only
         // the colors of the animated element's commands move. A palette change

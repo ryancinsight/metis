@@ -103,6 +103,8 @@ python scripts/verify.py
 ```
 
 The arguments are weight in kg, concentration in mg/mL and dose in mcg/kg/min.
+In the [native demo](crates/metis-app/README.md#drive-the-native-form), click
+any of the three numbers or press Tab to edit it, then press Enter to submit.
 The gate verifies the committed Git dependency lock, including when invoked inside Atlas.
 The `metis-app` executable launches another instance of itself for presentation,
 receives its submitted values and returns the calculated result. One application

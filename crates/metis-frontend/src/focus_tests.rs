@@ -43,6 +43,9 @@ fn focus_order_follows_the_document_and_the_open_menu() {
         "command-menu-toggle",
         "command-focus-patient",
         "label-patient",
+        "label-weight",
+        "label-conc",
+        "label-dose",
         "btn-calc",
     ];
     assert_eq!(app.focus_order().expect("order"), closed);
@@ -56,6 +59,9 @@ fn focus_order_follows_the_document_and_the_open_menu() {
             "command-theme-system",
             "command-copy-result",
             "label-patient",
+            "label-weight",
+            "label-conc",
+            "label-dose",
             "btn-calc",
         ]
     );
@@ -64,15 +70,22 @@ fn focus_order_follows_the_document_and_the_open_menu() {
 #[test]
 fn sequential_navigation_wraps_in_both_directions() {
     let mut app = app();
-    app.move_focus(FocusDirection::Forward).expect("tab");
-    assert_eq!(app.focused_control(), "btn-calc");
-    assert!(app.focus_visible());
-    app.move_focus(FocusDirection::Forward).expect("tab");
-    assert_eq!(app.focused_control(), "command-menu-toggle");
-    app.move_focus(FocusDirection::Backward).expect("shift tab");
-    assert_eq!(app.focused_control(), "btn-calc");
-    app.move_focus(FocusDirection::Backward).expect("shift tab");
-    assert_eq!(app.focused_control(), INITIAL_FOCUS);
+    let order = [
+        "label-weight",
+        "label-conc",
+        "label-dose",
+        "btn-calc",
+        "command-menu-toggle",
+    ];
+    for id in order {
+        app.move_focus(FocusDirection::Forward).expect("tab");
+        assert_eq!(app.focused_control(), id);
+        assert!(app.focus_visible());
+    }
+    for id in order[..4].iter().rev().copied().chain([INITIAL_FOCUS]) {
+        app.move_focus(FocusDirection::Backward).expect("shift tab");
+        assert_eq!(app.focused_control(), id);
+    }
 }
 
 #[test]

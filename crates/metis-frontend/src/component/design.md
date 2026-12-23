@@ -112,3 +112,26 @@ uses `python scripts/browser.py build`, `cargo build --locked -p metis-app` and
 `python scripts/browser_component_exchange.py --app target/debug/metis-app --driver-url http://127.0.0.1:9515`.
 It launches a fresh service at the WebSocket port admitted by the workbench
 content security policy.
+
+## Numerical drafts in the native demo
+
+The software frontend owns the exact text of the three numerical controls.
+One decimal point or an incomplete exponent can be a useful editing state.
+Formatting a parsed number after each keystroke would discard that state
+and trailing zeros. The existing binary64 request stays unchanged.
+
+- Given a new capture, seed each draft with the round-trip input formatter.
+  A focus change selects the new field and cancels the previous preedit.
+  Selections index ASCII number text, so every byte boundary is a character
+  boundary. The maximum accommodates a signed round-trip scientific value.
+- Given any changed draft, invalidate the result before repaint. Only a
+  complete finite triple replaces the captured numbers. Patient edits keep
+  every draft. Reject incomplete submissions locally without using the prior
+  capture or closing the session. The backend retains all domain bounds.
+- Given an accessibility replacement, keyboard edit or IME commit, project
+  the same text into the value and pixels. Units belong to the name.
+  Preedit stays outside the value and cannot submit.
+
+The public native process and window plans check edits against independent
+rates, a fresh audit sequence, rejection, correction and result invalidation.
+The native driver checks focus, selection, paint and composition.

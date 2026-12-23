@@ -361,17 +361,19 @@
             "children": [
               {
                 "id": "label-weight",
-                "role": "text",
-                "name": "Weight: 60.00 kg",
+                "role": "textbox",
+                "name": "Weight (kg)",
                 "description": null,
-                "value": null,
+                "value": "60.00",
                 "disabled": false,
                 "hidden": false,
                 "expanded": null,
                 "selected": null,
                 "checked": null,
-                "focusable": false,
-                "actions": [],
+                "focusable": true,
+                "actions": [
+                  "set_value"
+                ],
                 "children": []
               }
             ]
@@ -392,17 +394,19 @@
             "children": [
               {
                 "id": "label-conc",
-                "role": "text",
-                "name": "Drug Concentration: 2.00 mg/mL",
+                "role": "textbox",
+                "name": "Concentration (mg/mL)",
                 "description": null,
-                "value": null,
+                "value": "2.00",
                 "disabled": false,
                 "hidden": false,
                 "expanded": null,
                 "selected": null,
                 "checked": null,
-                "focusable": false,
-                "actions": [],
+                "focusable": true,
+                "actions": [
+                  "set_value"
+                ],
                 "children": []
               }
             ]
@@ -423,17 +427,19 @@
             "children": [
               {
                 "id": "label-dose",
-                "role": "text",
-                "name": "Target Dose: 0.200 mcg/kg/min",
+                "role": "textbox",
+                "name": "Target dose (mcg/kg/min)",
                 "description": null,
-                "value": null,
+                "value": "0.200",
                 "disabled": false,
                 "hidden": false,
                 "expanded": null,
                 "selected": null,
                 "checked": null,
-                "focusable": false,
-                "actions": [],
+                "focusable": true,
+                "actions": [
+                  "set_value"
+                ],
                 "children": []
               }
             ]

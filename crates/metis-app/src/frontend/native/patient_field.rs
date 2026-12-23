@@ -1,7 +1,7 @@
 //! Bounded edits of the authored patient identifier.
 //!
 //! Reject invalid suffixes before allocation or mutation. An admitted edit
-//! uses [`FrontendApp::set_inputs`], which retains its new inputs on render
+//! uses [`FrontendApp::set_patient_id`], which retains its new inputs on render
 //! failure. Such errors propagate and terminate the native session.
 
 use metis_core::error::{ErrorCode, MetisError, Result};
@@ -74,10 +74,7 @@ fn replace_patient_suffix<T: IpcTransport>(
     })?;
     updated.push_str(&patient_id[..start]);
     updated.push_str(text);
-    let weight = app.inputs().weight_kg;
-    let concentration = app.inputs().concentration_mg_ml;
-    let dose = app.inputs().target_dose_mcg_kg_min;
-    app.set_inputs(&updated, weight, concentration, dose)?;
+    app.set_patient_id(&updated)?;
     *patient_id = updated;
     Ok(true)
 }

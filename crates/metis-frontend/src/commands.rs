@@ -205,23 +205,24 @@ impl<T: IpcTransport> FrontendApp<T> {
         let previous_menu = self.command_menu;
         let previous_status = self.command_status.clone();
         let previous_theme = self.theme;
-        let previous_focus = self.focus.clone();
         self.command_menu = CommandMenuState::Closed;
         command.status().clone_into(&mut self.command_status);
         if let Some(theme) = command.theme() {
             self.theme = theme;
         }
-        if command == ApplicationCommand::FocusPatient {
-            INITIAL_FOCUS.clone_into(&mut self.focus.control);
-        }
         if command == ApplicationCommand::CopyResult {
             return self.copy_result_to_clipboard();
         }
-        if let Err(error) = self.render() {
+        let result = if command == ApplicationCommand::FocusPatient {
+            self.focus_control(INITIAL_FOCUS, self.focus.origin)
+                .map(|_| ())
+        } else {
+            self.render()
+        };
+        if let Err(error) = result {
             self.command_menu = previous_menu;
             self.command_status = previous_status;
             self.theme = previous_theme;
-            self.focus = previous_focus;
             return Err(error);
         }
         Ok(())

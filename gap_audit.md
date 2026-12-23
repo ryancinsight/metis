@@ -418,13 +418,11 @@ Use the workspace until the coordinated release described below.
 
 ## Native application automation
 
-[minor] 0.6.0 candidate on `a003307c`. Four of the five new process tests
-fail on that base at argument parsing. Invalid plans already fail there.
-The [driver](crates/metis-platform/src/native/driver/design.md) shares the
-native lifecycle. The [command](crates/metis-app/README.md#drive-the-native-form)
-runs the form on its existing private pipes. A menu check reads the disclosure
-state. Repeat submissions require a new audit sequence. Only explicit steps
-run. A failed check ends the plan before the next dispatch.
+[minor] On `a0a880f0`, focusing `label-weight` fails at step 1. The [editable form](crates/metis-frontend/src/component/design.md#numerical-drafts-in-the-native-demo) now exposes three unit-labelled numerical textboxes. The [window test](crates/metis-app/tests/window.rs) changes 60/2/0.2 to 75/2.5/0.5, then halves the dose. AppKit and Chrome return 0.900 then 0.450 mL/hr. The [Windows probe](scripts/native_capture/windows/verify_numbers.ps1) checks both desktop surfaces.
+
+[minor] 0.6.0 candidate on `a003307c`. Four of five new process tests fail on that base at argument parsing. Invalid plans already fail there.
+The [driver](crates/metis-platform/src/native/driver/design.md) shares the native lifecycle. The [command](crates/metis-app/README.md#drive-the-native-form) runs the form on its existing private pipes.
+A menu check reads the disclosure state. Repeat submissions require a new audit sequence. Only explicit steps run. A failed check ends the plan before the next dispatch.
 
 On Apple Silicon, `cargo nextest run --locked --workspace` passes 944 tests
 including ten driver and command tests. The pixel comparison unpacks every

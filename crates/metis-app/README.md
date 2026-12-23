@@ -23,9 +23,12 @@ cleanup. The form handles text, IME and submit events.
 cargo run --locked -p metis-app -- --metis-native-window 60 2 0.2
 ```
 
-The window paints the real frontend framebuffer, routes Unicode text to the
-patient reference while focused, accepts Enter or the authored submit surface,
-and handles resize, DPI, focus and close events. The interactive session has a
+Click a number or press Tab from Patient ID to edit weight, concentration
+and dose in order. Typing replaces the selected number. Arrow keys move
+the caret. Press Enter or click Submit calculation to send the complete
+capture. A partial number clears the old result and identifies the field
+to correct. See the [keyboard controls](../../docs/manual/native.md#run-the-visible-form).
+The window handles resize, DPI, focus and close events. The interactive session has a
 finite five-minute supervisor budget; it does not grant file, network or device
 permissions.
 
@@ -58,8 +61,11 @@ cargo run --locked -p metis-app -- --metis-native-drive '[
   {"op":"focus","id":"label-patient"},
   {"op":"set_value","id":"label-patient","value":"demo-界"},
   {"op":"expect_value","id":"label-patient","value":"demo-界"},
+  {"op":"set_value","id":"label-weight","value":"75"},
+  {"op":"set_value","id":"label-conc","value":"2.5"},
+  {"op":"set_value","id":"label-dose","value":"0.5"},
   {"op":"activate","id":"btn-calc"},
-  {"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}
+  {"op":"expect_name","id":"output-rate","name":"Rate: 0.900 mL/hr (2.25 mg/hr)"}
 ]' 60 2 0.2
 ```
 
@@ -79,10 +85,10 @@ Use `--metis-semantic-capture` to inspect the initial document.
 | Operation | Additional field | Condition for success |
 | --- | --- | --- |
 | `focus` | None | The enabled, focusable control has focus. |
-| `set_value` | `value` string | The editable control exposes the requested value after delivery. The demo field accepts up to 128 UTF-8 bytes and rejects control characters. |
+| `set_value` | `value` string | The editable control exposes the requested value after delivery. Patient ID accepts up to 128 UTF-8 bytes without control characters. Each number accepts up to 24 printable ASCII characters without spaces, enough for a binary64 round trip in scientific notation. |
 | `activate` | None | A menu toggles, a local command reaches its expected state or submission returns a fresh audit sequence. Copy result is unavailable. |
-| `click` | None | Press and release at the current painted center of an activatable control. The activation must succeed. |
-| `press_enter` | None | The activatable target already has focus and accepts an Enter press and release. |
+| `click` | None | Click the painted center. An editor takes focus and a button must activate. |
+| `press_enter` | None | The target already has focus. Enter submits from an editor or activates the focused button. |
 | `expect_value` | `value` string | The accessible value matches exactly. |
 | `expect_name` | `name` string | The accessible name matches exactly. |
 | `expect_expanded` | `expanded` boolean | The disclosure reports the specified state. |
@@ -90,7 +96,7 @@ Use `--metis-semantic-capture` to inspect the initial document.
 A hidden or missing target, rejected input or failed assertion ends the
 command with a nonzero exit and a one-based step number. Earlier actions
 remain applied. Check the exit status, even if a prior submission succeeded.
-The successful example reports `native_steps=5` and two verified audit records
+The successful example reports `native_steps=8` and two verified audit records
 on stderr. Stdout stays reserved for IPC. The supervisor applies its normal
 ten-second noninteractive session limit.
 

@@ -36,13 +36,13 @@ pub const CLINICAL_SCREEN_XML: &str = r#"<screen id="main-screen" style="display
       <text id="label-patient" role="textbox" aria-label="Patient ID" value="PT-9042-ALPHA" tabindex="0" style="color: #4a5568; font-size: 14px;">Patient ID: PT-9042-ALPHA</text>
     </div>
     <div id="row-weight" style="display: flex; flex-direction: row; gap: 10px;">
-      <text id="label-weight" style="color: #4a5568; font-size: 14px;">Weight: 72.50 kg</text>
+      <text id="label-weight" role="textbox" aria-label="Weight (kg)" value="72.50" tabindex="0" style="color: #4a5568; font-size: 14px;">Weight: 72.50 kg</text>
     </div>
     <div id="row-conc" style="display: flex; flex-direction: row; gap: 10px;">
-      <text id="label-conc" style="color: #4a5568; font-size: 14px;">Drug Concentration: 4.00 mg/mL</text>
+      <text id="label-conc" role="textbox" aria-label="Concentration (mg/mL)" value="4.00" tabindex="0" style="color: #4a5568; font-size: 14px;">Drug Concentration: 4.00 mg/mL</text>
     </div>
     <div id="row-dose" style="display: flex; flex-direction: row; gap: 10px;">
-      <text id="label-dose" style="color: #4a5568; font-size: 14px;">Target Dose: 0.500 mcg/kg/min</text>
+      <text id="label-dose" role="textbox" aria-label="Target dose (mcg/kg/min)" value="0.500" tabindex="0" style="color: #4a5568; font-size: 14px;">Target Dose: 0.500 mcg/kg/min</text>
     </div>
     <div id="actions" style="display: flex; flex-direction: row; gap: 10px; margin: 10px 0 0 0; justify-content: center;">
       <button id="btn-calc" style="width: 360px; background: linear-gradient(#2c78c4, #2662a8); color: #ffffff; padding: 8px 16px; border-radius: 6px; min-height: 44px; justify-content: center; align-items: center; box-shadow: 0 2px 4px #2c528240;">

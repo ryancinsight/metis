@@ -35,6 +35,7 @@ class NativeAccessibilityTests(unittest.TestCase):
                 "60",
                 "--surface",
                 "webview2",
+                "--edit-numbers",
                 "--patient-value",
                 "UIA-PATIENT",
                 "--initial-output",
@@ -46,6 +47,9 @@ class NativeAccessibilityTests(unittest.TestCase):
             ]
         )
         self.assertEqual(parsed.command_arguments, ["--metis-native-window", "60"])
+        self.assertTrue(parsed.edit_numbers)
+        self.assertIn("-EditNumbers", capture._probe_command(42, parsed.surface, parsed.edit_numbers))
+        self.assertNotIn("-EditNumbers", capture._probe_command(42, "native"))
         self.assertEqual(parsed.surface, "webview2")
         self.assertEqual(parsed.patient_value, "UIA-PATIENT")
         self.assertEqual(parsed.initial_output, pathlib.Path("before.png"))

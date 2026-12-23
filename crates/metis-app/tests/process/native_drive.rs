@@ -195,3 +195,69 @@ fn native_build_rejects_embedded_pages_before_session_start() {
         assert!(!report.contains("frontend_pid="), "{role}: {report}");
     }
 }
+
+#[test]
+fn edited_numbers_reach_the_supervised_backend_and_painted_result() {
+    let _trace = trace();
+    // Independent unit conversion: 75 × 0.5 = 37.5 mcg/min, hence 2250
+    // mcg/hr or 2.25 mg/hr. At 2.5 mg/mL that requires 0.9 mL/hr.
+    let plan = info_span!("arrange").in_scope(|| {
+        r#"[
+        {"op":"focus","id":"label-weight"},
+        {"op":"set_value","id":"label-weight","value":"75"},
+        {"op":"set_value","id":"label-conc","value":"2.50"},
+        {"op":"set_value","id":"label-dose","value":"0.5"},
+        {"op":"set_value","id":"label-patient","value":"revised"},
+        {"op":"expect_value","id":"label-weight","value":"75"},
+        {"op":"expect_value","id":"label-conc","value":"2.50"},
+        {"op":"expect_value","id":"label-dose","value":"0.5"},
+        {"op":"activate","id":"btn-calc"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: 0.900 mL/hr (2.25 mg/hr)"},
+        {"op":"set_value","id":"label-dose","value":"1e-"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: Awaiting Backend Calculation..."}
+    ]"#
+    });
+    let (status, report) =
+        info_span!("act").in_scope(|| execute(&["--metis-native-drive", plan, "60", "2", "0.2"]));
+    let _assert = info_span!("assert").entered();
+    assert!(status.success(), "{report}");
+    assert_session(&report, 0.9);
+    assert!(report.contains("drug_rate_mg_hr=2.25 "), "{report}");
+    assert!(report.contains("native_steps=12"), "{report}");
+}
+
+#[test]
+fn incomplete_or_rejected_numbers_never_submit_the_starting_values() {
+    let _trace = trace();
+    for (id, value) in [
+        ("label-weight", ""),
+        ("label-conc", "."),
+        ("label-dose", "1e-"),
+        ("label-weight", "NaN"),
+        ("label-conc", "1e309"),
+        ("label-dose", "inf"),
+        ("label-weight", "500.00000000000006"),
+        ("label-conc", "0"),
+        ("label-dose", "-0.2"),
+    ] {
+        let _case = info_span!("invalid", id, value).entered();
+        let plan = info_span!("arrange").in_scope(|| {
+            format!(
+                r#"[
+            {{"op":"set_value","id":"{id}","value":"{value}"}},
+            {{"op":"expect_value","id":"{id}","value":"{value}"}},
+            {{"op":"activate","id":"btn-calc"}}
+        ]"#
+            )
+        });
+        let (status, report) = info_span!("act")
+            .in_scope(|| execute(&["--metis-native-drive", &plan, "60", "2", "0.2"]));
+        let _assert = info_span!("assert").entered();
+        assert!(!status.success(), "{report}");
+        assert!(
+            report.contains("native step 3: submission did not produce a fresh result"),
+            "{report}"
+        );
+        assert!(!report.contains("rate_ml_hr="), "{report}");
+    }
+}

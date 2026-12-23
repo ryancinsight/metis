@@ -1,7 +1,7 @@
 //! Native form shared by installed and automated hosts.
 
 use metis_core::error::{ErrorCode, MetisError, Result};
-use metis_frontend::{ApplicationCommand, FocusOrigin, FormState, FrontendApp};
+use metis_frontend::{ApplicationCommand, FocusOrigin, FormState, FrontendApp, NumberField};
 use metis_ipc::IpcTransport;
 use metis_platform::native::{
     AccessibilityAction, AccessibilityActionRequest, AccessibilityTree, CompositionPhase,
@@ -185,7 +185,7 @@ impl<T: IpcTransport> NativeApplication for NativeForm<T> {
             }
             // Window, keyboard, pointer and accessibility focus changes
             // all end preedit before the next event in this same batch.
-            if self.app.composition().is_some() && !self.patient_has_focus() {
+            if self.app.composition().is_some() && !self.editor_has_focus() {
                 self.app.set_composition(None)?;
                 repaint = true;
             }
@@ -198,18 +198,30 @@ impl<T: IpcTransport> NativeApplication for NativeForm<T> {
 }
 
 impl<T: IpcTransport> NativeForm<T> {
-    /// Applies the events that edit the patient identifier field.
+    fn editor_has_focus(&self) -> bool {
+        self.focused
+            && (self.patient_has_focus()
+                || NumberField::from_id(self.app.focused_control()).is_some())
+    }
+
+    /// Applies events to the focused editor, including transient preedit.
     ///
     /// `None` means the event is not text editing, so the caller's match has
     /// already handled everything it accepts and this one changes nothing.
     fn handle_text_edit(&mut self, event: &WindowEvent) -> Result<Option<bool>> {
         match event {
-            WindowEvent::TextInput { character } => Ok(Some(
-                self.patient_has_focus()
-                    && self.app.composition().is_none()
-                    && append_patient_character(&mut self.app, &mut self.patient_id, *character)?,
-            )),
-            WindowEvent::TextComposition { phase, text } if self.patient_has_focus() => {
+            WindowEvent::TextInput { character }
+                if self.editor_has_focus() && self.app.composition().is_none() =>
+            {
+                let changed = if self.patient_has_focus() {
+                    append_patient_character(&mut self.app, &mut self.patient_id, *character)?
+                } else {
+                    self.app
+                        .insert_number_text(character.encode_utf8(&mut [0; 4]))?
+                };
+                Ok(Some(changed))
+            }
+            WindowEvent::TextComposition { phase, text } if self.editor_has_focus() => {
                 match phase {
                     CompositionPhase::Started | CompositionPhase::Updated => {
                         // Reject malformed preedit without allocating a copy, clearing
@@ -222,9 +234,13 @@ impl<T: IpcTransport> NativeForm<T> {
                         self.app.set_composition(Some(text.clone()))?;
                     }
                     CompositionPhase::Committed => {
-                        // A successful edit clears preedit in set_inputs. A
-                        // rejected commit also ends the IME transaction.
-                        if !append_patient_text(&mut self.app, &mut self.patient_id, text)? {
+                        let committed = if self.patient_has_focus() {
+                            append_patient_text(&mut self.app, &mut self.patient_id, text)?
+                        } else {
+                            self.app.insert_number_text(text)?
+                        };
+                        // Rejection also ends this IME transaction.
+                        if !committed {
                             self.app.set_composition(None)?;
                         }
                     }
@@ -247,7 +263,11 @@ impl<T: IpcTransport> NativeForm<T> {
         for target in targets {
             if painted_rect(&self.app, target)?.contains(x, y) {
                 // A press focuses what it hits without a ring, then acts.
+                let composing = self.app.composition().is_some();
                 self.app.focus_control(target, FocusOrigin::Pointer)?;
+                if composing && *target == SUBMIT {
+                    return Ok(true);
+                }
                 return self.activate_control(target, FocusOrigin::Pointer);
             }
         }
@@ -257,8 +277,10 @@ impl<T: IpcTransport> NativeForm<T> {
             }
             return self.app.close_command_menu();
         }
-        if painted_rect(&self.app, PATIENT_INPUT)?.contains(x, y) {
-            return self.app.focus_control(PATIENT_INPUT, FocusOrigin::Pointer);
+        for id in std::iter::once(PATIENT_INPUT).chain(NumberField::ALL.map(NumberField::id)) {
+            if painted_rect(&self.app, id)?.contains(x, y) {
+                return self.app.focus_control(id, FocusOrigin::Pointer);
+            }
         }
         Ok(false)
     }
@@ -278,6 +300,14 @@ impl<T: IpcTransport> NativeForm<T> {
             };
             self.focused = true;
             return self.app.focus_control(&control, FocusOrigin::Keyboard);
+        }
+        if request.action == AccessibilityAction::SetValue
+            && let Some(field) = NumberField::ALL.into_iter().find(|field| {
+                native_accessibility::control_identity(field.id()) == request.target_node
+            })
+            && let Some(text) = request.value.as_deref()
+        {
+            return self.app.set_number_text(field, text);
         }
         match request.target_node {
             target if target == native_accessibility::submit_button_identity() => {
@@ -383,8 +413,8 @@ const fn classify_submit_modifier_class(class: SubmitModifierClass) -> Option<Su
 
 fn submit<T: IpcTransport>(app: &mut FrontendApp<T>, pid: u32) -> Result<bool> {
     // A pending candidate is neither final nor part of the backend request.
-    // Never submit the previous identifier on behalf of an active editor.
-    if app.composition().is_some() {
+    // Never submit a prior capture for a partial or malformed draft.
+    if app.composition().is_some() || app.invalid_number().is_some() {
         return Ok(false);
     }
     app.submit_calculation()?;

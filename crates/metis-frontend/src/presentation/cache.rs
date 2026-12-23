@@ -6,8 +6,8 @@ use crate::focus::focusable_order;
 use metis_core::Result;
 use metis_ui_lang::{DisplayList, LayoutViewport, SemanticTree, compute_layout_into};
 
-/// Room a frame keeps beyond the cached layout, for the focus ring.
-const OVERLAY_COMMANDS: usize = 1;
+/// Room a frame keeps beyond the cached layout, for the focus ring and numerical selection.
+const OVERLAY_COMMANDS: usize = 2;
 
 /// Derived render state, each part valid for the document revision it was
 /// derived at.

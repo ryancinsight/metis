@@ -57,6 +57,8 @@ def _parser() -> argparse.ArgumentParser:
         default="UIA-PATIENT",
         help="bounded value delivered through ValuePattern.SetValue",
     )
+    parser.add_argument("--edit-numbers", action="store_true",
+                        help="exercise the three numerical demo controls before submission")
     parser.add_argument("--initial-output", type=pathlib.Path, required=True)
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--manifest", type=pathlib.Path, required=True)
@@ -96,7 +98,7 @@ def _validate_paths(
     return executable
 
 
-def _probe_command(handle: int, surface: str) -> list[str]:
+def _probe_command(handle: int, surface: str, edit_numbers: bool = False) -> list[str]:
     if surface not in {"native", "webview2"}:
         raise ValueError(f"unsupported accessibility surface: {surface!r}")
     return [
@@ -113,6 +115,7 @@ def _probe_command(handle: int, surface: str) -> list[str]:
         "-Surface", surface,
         "-PollSeconds", str(UIA_TIMEOUT_SECONDS),
         "-PollMilliseconds", str(UIA_POLL_MILLISECONDS),
+        *(["-EditNumbers"] if edit_numbers else []),
     ]
 
 
@@ -155,8 +158,8 @@ def _timeout_message(error: subprocess.TimeoutExpired, progress: BinaryIO) -> st
             f"Last phase was {phase}.")
 
 
-def _run_uia(handle: int, value: str, surface: str = "native") -> dict[str, Any]:
-    command = _probe_command(handle, surface)
+def _run_uia(handle: int, value: str, surface: str = "native", edit_numbers: bool = False) -> dict[str, Any]:
+    command = _probe_command(handle, surface, edit_numbers)
     payload = _probe_input(value)
     with tempfile.TemporaryFile() as progress:
         started = time.monotonic_ns()
@@ -213,6 +216,7 @@ def _capture(
     initial_output: pathlib.Path,
     output: pathlib.Path,
     manifest: pathlib.Path,
+    edit_numbers: bool = False,
 ) -> dict[str, Any]:
     if sys.platform != "win32":
         raise RuntimeError("native accessibility capture requires Windows")
@@ -238,7 +242,7 @@ def _capture(
             initial_output, initial_observation.bounds, initial_pixels
         )
         focus_primer_tabs = _prepare_surface(bounds.handle, surface)
-        trace = _run_uia(bounds.handle, value, surface)
+        trace = _run_uia(bounds.handle, value, surface, edit_numbers)
         after_observation = window.window_observation(bounds.handle)
         after_pixels = gdi.capture_window(after_observation.bounds)
         after_digest = files.write_capture(output, after_observation.bounds, after_pixels)
@@ -291,6 +295,7 @@ def main() -> None:
             arguments.initial_output.resolve(),
             arguments.output.resolve(),
             arguments.manifest.resolve(),
+            arguments.edit_numbers,
         )
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error)) from error

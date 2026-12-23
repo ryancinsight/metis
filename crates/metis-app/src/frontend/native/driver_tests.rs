@@ -245,3 +245,4 @@ fn distinct_identifiers_render_distinct_pixels() {
         assert!(cjk > 0, "Japanese identifiers must change the field");
     });
 }
+mod numbers;

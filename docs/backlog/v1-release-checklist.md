@@ -277,6 +277,8 @@ for that contract.
 
 ## 0.7, close input and presentation behavior
 
+- [x] [minor] **0.7.0** · Edit weight, concentration and dose in the [native demo](../../crates/metis-app/README.md#drive-the-native-form) and verify partial drafts, correction, repeat submission and the [semantic capture](../manual/images/native-semantic.json).
+
 - [x] [minor] **0.7.0** · Verify [keyed mounts](../adr/0065-keyed-component-ownership.md) and superseded browser calculations in [#703](https://github.com/ryancinsight/metis/issues/703) and [#718](https://github.com/ryancinsight/metis/issues/718).
 
 - [ ] [patch] For 0.7.2 and 0.7.3, rerun the [paired editing and glyph cases](../adr/0003-framework-conformance/rune.md#reproduced-gaps) in debug and release. Verify visible text and selection alongside semantic state. Retain installed IME checks.

@@ -140,7 +140,18 @@ impl<T: IpcTransport> FrontendApp<T> {
 
     fn set_focus(&mut self, focus: Focus) -> Result<()> {
         let previous = std::mem::replace(&mut self.focus, focus);
+        let selection = self.numbers.selection;
+        let preedit = if previous.control == self.focus.control {
+            None
+        } else {
+            self.numbers.selection = None;
+            self.composition.take()
+        };
         if let Err(error) = self.render() {
+            self.numbers.selection = selection;
+            if preedit.is_some() {
+                self.composition = preedit;
+            }
             self.focus = previous;
             return Err(error);
         }

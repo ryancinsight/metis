@@ -53,5 +53,10 @@ pub(crate) fn write_input_number(
             }
         }
     }
+    // Minimum fractional padding can push a large integer over the bound.
+    if out.len() - start > NUMBER_GLYPHS {
+        out.truncate(start);
+        write!(out, "{value:e}")?;
+    }
     Ok(())
 }

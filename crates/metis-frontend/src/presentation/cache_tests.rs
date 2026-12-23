@@ -63,11 +63,21 @@ fn every_edit_paints_the_layout_a_fresh_computation_gives() {
         edit(&mut app);
         let fresh = fresh_layout(&app);
         let painted = app.painted.as_ref().expect("a rendered frame").commands();
-        // A focus ring is the one command a frame adds to the layout.
-        assert!(
-            painted.starts_with(&fresh) && painted.len() - fresh.len() <= 1,
-            "{name}: the painted frame is not the fresh layout"
-        );
+        assert!(painted.starts_with(&fresh), "{name}: layout changed");
+        let mut overlays = painted[fresh.len()..].iter();
+        if crate::NumberField::from_id(app.focused_control()).is_some() {
+            assert!(
+                matches!(overlays.next(), Some(DisplayCommand::DrawLine { .. })),
+                "{name}: missing selection"
+            );
+        }
+        if app.focus_visible() {
+            assert!(
+                matches!(overlays.next(), Some(DisplayCommand::DrawBorder { .. })),
+                "{name}: missing ring"
+            );
+        }
+        assert_eq!(overlays.next(), None, "{name}: unexpected overlay");
     }
 }
 

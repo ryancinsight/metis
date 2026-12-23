@@ -112,3 +112,50 @@ fn missing_display_fails_only_the_requested_desktop_mode() {
         );
     }
 }
+
+#[test]
+fn edit_three_numbers_then_correct_a_rejected_capture_in_the_same_window() {
+    let _trace = trace();
+    // The first accepted values give 2.25 mg/hr and 0.9 mL/hr. Halving
+    // only the dose must halve both outputs on the next audited submission.
+    let plan = info_span!("arrange").in_scope(|| r#"[
+        {"op":"click","id":"label-weight"},
+        {"op":"set_value","id":"label-weight","value":"75"},
+        {"op":"click","id":"label-conc"},
+        {"op":"set_value","id":"label-conc","value":"2.5"},
+        {"op":"click","id":"label-dose"},
+        {"op":"set_value","id":"label-dose","value":"5e-"},
+        {"op":"expect_name","id":"output-status","name":"Enter a finite number for target dose (mcg/kg/min)"},
+        {"op":"set_value","id":"label-dose","value":"5e-1"},
+        {"op":"press_enter","id":"label-dose"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: 0.900 mL/hr (2.25 mg/hr)"},
+        {"op":"set_value","id":"label-dose","value":"0.25"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: Awaiting Backend Calculation..."},
+        {"op":"click","id":"btn-calc"},
+        {"op":"expect_name","id":"output-rate","name":"Rate: 0.450 mL/hr (1.12 mg/hr)"}
+    ]"#);
+    for role in ["--metis-native-window-drive", "--metis-native-drive"] {
+        let result = info_span!("act", role).in_scope(|| {
+            Command::new(env!("CARGO_BIN_EXE_metis-app"))
+                .args([role, plan, "60", "2", "0.2"])
+                .output()
+                .expect("demo")
+        });
+        let _assert = info_span!("assert").entered();
+        let report = String::from_utf8(result.stderr).expect("diagnostics");
+        assert!(result.status.success(), "{report}");
+        assert_eq!(
+            report.contains("native_window_presented="),
+            role == "--metis-native-window-drive"
+        );
+        assert!(
+            report.contains("rate_ml_hr=0.9 drug_rate_mg_hr=2.25 audit_sequence=2 "),
+            "{report}"
+        );
+        assert!(
+            report.contains("rate_ml_hr=0.45 drug_rate_mg_hr=1.125 audit_sequence=3 "),
+            "{report}"
+        );
+        assert!(report.contains("3 audit records verified"), "{report}");
+    }
+}

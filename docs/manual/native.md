@@ -20,9 +20,16 @@ The form opens with focus on the patient reference. Typed text extends it.
 **Backspace** removes one extended grapheme cluster, including a combining
 sequence or a joined emoji. A committed edit clears the previous result.
 **Tab** and **Shift+Tab** move focus through the controls and paint a focus ring.
-Typing reaches the patient reference only while it holds focus. **Enter** or **Space** activates a focused
+Tab from Patient ID to Weight, Concentration and Target Dose, then Submit.
+Click or tab into a number to select it. An underline shows the selection.
+Type to replace it, or use Left, Right, Home and End to place the caret.
+Hold Shift to extend a selection. Ctrl+A or Command+A selects the whole number.
+Backspace and Delete remove the selection or one adjacent character.
+Use a decimal point and an optional exponent. Partial drafts clear the old
+result and block submission until corrected. The backend checks the ranges.
+**Enter** or **Space** activates a focused
 button, and on the Commands button opens the menu with focus on its first
-item. With the patient reference focused, press **Enter** or **Ctrl+Enter**,
+item. With any field focused, press **Enter** or **Ctrl+Enter**,
 or click the blue **Submit calculation** surface, to send the
 exact numeric inputs through the private pipe. Clicking a control focuses it
 without a ring. Alt/Windows-modified Enter is
@@ -31,7 +38,7 @@ The result and audit sequence are painted by the same frontend state machine as
 the headless workflow. Resize the window to exercise framebuffer replacement;
 DPI, focus and close events are consumed by the host. During IME preedit,
 **Escape** cancels the preview. Backspace, text input and submission cannot
-alter or submit the committed identifier until composition ends. Moving focus
+alter or submit the committed field until composition ends. Moving focus
 away dismisses the preview. Unfocused windows ignore queued keystrokes.
 When idle, **Escape** or the window close control ends the child cleanly. When the authored **Commands** menu is
 open, it floats at the laid-out Commands button without moving the form.
@@ -123,12 +130,12 @@ cargo run --locked -p metis-app -- --metis-semantic-capture $semantic 60 2 0.2
 
 The reviewed specimen is
 [`native-semantic.json`](images/native-semantic.json). It is schema `1`, has
-36 elements and 16,426 bytes, and has SHA-256
-`2a7b85234288daf146d9d5cb2d2d4730b78a6cebe169521b4c08576befbd26cd`.
+36 elements and 16,562 bytes, and has SHA-256
+`8a550871e1281a8a583c0bcc9f5cfa0f7240e46b0eb31845be151707658afe16`.
 The application and unnamed groups have empty names. Command status has an explicit label that follows the visible message.
-The `main-screen` application root, the `label-patient` textbox and the
-`btn-calc` submit button are present. The textbox exposes its bounded current
-value and typed `set_value` action; the button is focusable, enabled and
+Under `main-screen`, the `label-patient`, `label-weight`, `label-conc` and
+`label-dose` textboxes expose their current values and `set_value` actions.
+The `btn-calc` button is focusable, enabled and
 exposes the typed `activate` action. The artifact is a deterministic
 host-neutral projection. It does not establish
 UIA, NSAccessibility or AT-SPI translation, spoken screen-reader output,
