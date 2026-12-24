@@ -66,12 +66,7 @@ pub(super) fn submit(
         return;
     };
     let inputs = state.borrow().form.view().inputs.clone();
-    app.set_inputs(
-        &inputs.patient_id,
-        inputs.infusion.weight_kg,
-        inputs.infusion.concentration_mg_ml,
-        inputs.infusion.target_dose_mcg_kg_min,
-    );
+    app.set_inputs(&inputs.patient_id, inputs.infusion);
     let ticket = {
         let mut state = state.borrow_mut();
         state.bridge = BridgeStatus::Submitting;

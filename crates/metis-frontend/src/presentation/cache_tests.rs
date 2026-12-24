@@ -1,9 +1,16 @@
 //! What the render cache serves equals what a fresh derivation gives.
 
-use crate::{ApplicationCommand, FocusDirection, FrontendApp};
+use crate::{ApplicationCommand, FocusDirection, FrontendApp, InfusionInputs};
 use metis_ipc::MemoryTransport;
 use metis_platform::DisplayScale;
 use metis_ui_lang::{DisplayCommand, LayoutViewport, compute_layout};
+
+/// Captured numbers shared by these tests.
+const INPUTS: InfusionInputs = InfusionInputs {
+    weight_kg: 72.5,
+    concentration_mg_ml: 4.0,
+    target_dose_mcg_kg_min: 0.5,
+};
 
 type App = FrontendApp<MemoryTransport>;
 /// One user-visible change to the form.
@@ -30,12 +37,10 @@ fn fresh_layout(app: &App) -> Vec<DisplayCommand> {
 fn every_edit_paints_the_layout_a_fresh_computation_gives() {
     let edits: [(&str, Step); 9] = [
         ("keystroke", |app| {
-            app.set_inputs("PT-9042-ALPHAB", 72.5, 4.0, 0.5)
-                .expect("input");
+            app.set_inputs("PT-9042-ALPHAB", INPUTS).expect("input");
         }),
         ("equal keystroke", |app| {
-            app.set_inputs("PT-9042-ALPHAB", 72.5, 4.0, 0.5)
-                .expect("input");
+            app.set_inputs("PT-9042-ALPHAB", INPUTS).expect("input");
         }),
         ("composition", |app| {
             app.set_composition(Some("ひら".to_owned()))
@@ -55,7 +60,14 @@ fn every_edit_paints_the_layout_a_fresh_computation_gives() {
                 .expect("scale");
         }),
         ("shorter patient", |app| {
-            app.set_inputs("PT-1", 70.0, 4.0, 0.5).expect("input");
+            app.set_inputs(
+                "PT-1",
+                InfusionInputs {
+                    weight_kg: 70.0,
+                    ..INPUTS
+                },
+            )
+            .expect("input");
         }),
     ];
     let mut app = form();
@@ -76,7 +88,7 @@ fn the_document_revision_moves_only_when_the_form_changes() {
     let mut app = form();
     let settled = app.doc.revision();
     app.render().expect("render");
-    app.set_inputs("PT-9042-ALPHA", 72.5, 4.0, 0.5)
+    app.set_inputs("PT-9042-ALPHA", INPUTS)
         .expect("equal inputs");
     assert_eq!(
         app.doc.revision(),
@@ -84,8 +96,7 @@ fn the_document_revision_moves_only_when_the_form_changes() {
         "unchanged state is not an edit"
     );
 
-    app.set_inputs("PT-9042-ALPHAB", 72.5, 4.0, 0.5)
-        .expect("input");
+    app.set_inputs("PT-9042-ALPHAB", INPUTS).expect("input");
     assert_ne!(app.doc.revision(), settled, "a changed label is an edit");
 }
 

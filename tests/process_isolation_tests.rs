@@ -2,7 +2,7 @@
 use metis_backend::{BackendService, clinical::SafetyEnvelope};
 use metis_core::error::ErrorCode;
 use metis_core::protocol::{ClinicalCalcResponsePayload, MessageType};
-use metis_frontend::{BADGE_CLOSED, BADGE_READY, FormState, FrontendApp};
+use metis_frontend::{BADGE_CLOSED, BADGE_READY, FormState, FrontendApp, InfusionInputs};
 use metis_ipc::{
     client::HandshakeError,
     server::{IpcHandler, IpcServer},
@@ -12,6 +12,14 @@ use metis_platform::framebuffer::{Color, Framebuffer};
 use metis_ui_lang::layout::{DisplayCommand, LayoutViewport, compute_layout};
 use moirai_core::TaskSpawner;
 use moirai_executor::ExecutorBuilder;
+
+fn weighing(weight_kg: f64) -> InfusionInputs {
+    InfusionInputs {
+        weight_kg,
+        concentration_mg_ml: 2.0,
+        target_dose_mcg_kg_min: 0.2,
+    }
+}
 
 fn session_trace(
     request_count: usize,
@@ -178,12 +186,12 @@ fn assert_clinical_event(app: &mut FrontendApp<MemoryTransport>, rate: f64, sequ
 fn form_edits_clear_result_before_rejection_and_recovery() {
     let (_, service) = session_trace(5, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs("demo", weighing(60.0)).expect("inputs");
         app.submit_calculation().expect("submission");
         assert_result(app, 0.36, 2);
         assert_clinical_event(app, 0.36, 2);
         let success_pixels = app.framebuffer().pixels().to_vec();
-        app.set_inputs("demo", 80.0, 2.0, 0.2)
+        app.set_inputs("demo", weighing(80.0))
             .expect("edited inputs");
         assert_eq!(app.state(), &FormState::Idle);
         assert_eq!(label(app, "label-weight"), "Weight: 80.00 kg");
@@ -198,7 +206,7 @@ fn form_edits_clear_result_before_rejection_and_recovery() {
         app.submit_calculation().expect("changed submission");
         assert_result(app, 0.48, 3);
         assert_clinical_event(app, 0.48, 3);
-        app.set_inputs("demo", 0.0, 2.0, 0.2)
+        app.set_inputs("demo", weighing(0.0))
             .expect("invalid domain input");
         app.submit_calculation().expect("correlated rejection");
         let FormState::Rejected(error) = app.state() else {
@@ -206,7 +214,7 @@ fn form_edits_clear_result_before_rejection_and_recovery() {
         };
         assert_eq!(error.error_code, ErrorCode::InvalidPatientWeight as u16);
         assert_no_result(app, "Backend rejected request [0x3001]");
-        app.set_inputs("demo", 60.0, 2.0, 0.2)
+        app.set_inputs("demo", weighing(60.0))
             .expect("corrected inputs");
         assert_eq!(app.state(), &FormState::Idle);
         app.submit_calculation().expect("recovery");
@@ -239,7 +247,7 @@ fn missing_capability_is_visible_and_handshake_recovers() {
         assert_no_result(app, "Request not sent [0x2001]");
         app.init(1234, [1; 16])
             .expect("handshake after local failure");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs("demo", weighing(60.0)).expect("inputs");
         app.submit_calculation().expect("submission");
         assert_result(app, 0.36, 2);
     });
@@ -250,11 +258,11 @@ fn missing_capability_is_visible_and_handshake_recovers() {
 fn encoding_failure_preserves_session_without_sending_request() {
     let (_, service) = session_trace(3, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs("demo", weighing(60.0)).expect("inputs");
         app.submit_calculation().expect("first result");
         assert_result(app, 0.36, 2);
         let oversized_reference = "x".repeat(usize::from(u16::MAX) + 1);
-        app.set_inputs(&oversized_reference, 60.0, 2.0, 0.2)
+        app.set_inputs(&oversized_reference, weighing(60.0))
             .expect("domain input capture");
         let error = app.submit_calculation().expect_err("wire string bound");
         assert_eq!(error.code, ErrorCode::PayloadTooLarge);
@@ -265,7 +273,7 @@ fn encoding_failure_preserves_session_without_sending_request() {
             label(app, "label-patient"),
             format!("Patient ID: {}...", "x".repeat(40))
         );
-        app.set_inputs("demo", 60.0, 2.0, 0.2)
+        app.set_inputs("demo", weighing(60.0))
             .expect("bounded reference");
         app.submit_calculation().expect("same-session recovery");
         assert_result(app, 0.36, 3);
@@ -277,7 +285,7 @@ fn encoding_failure_preserves_session_without_sending_request() {
 fn closed_peer_replaces_success_and_new_session_recovers() {
     let (mut app, service) = session_trace(2, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs("demo", weighing(60.0)).expect("inputs");
         app.submit_calculation().expect("first result");
         assert_result(app, 0.36, 2);
     });
@@ -317,7 +325,7 @@ fn closed_peer_replaces_success_and_new_session_recovers() {
     assert_eq!(service.ledger().records().len(), 2);
     let (_, recovered) = session_trace(2, |app| {
         app.init(1234, [1; 16]).expect("new handshake");
-        app.set_inputs("demo", 80.0, 2.0, 0.2).expect("new inputs");
+        app.set_inputs("demo", weighing(80.0)).expect("new inputs");
         app.submit_calculation().expect("new session result");
         assert_result(app, 0.48, 2);
     });
@@ -328,7 +336,7 @@ fn closed_peer_replaces_success_and_new_session_recovers() {
 fn repeated_handshake_clears_success_and_closes_session() {
     let (_, service) = session_trace(3, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs("demo", weighing(60.0)).expect("inputs");
         app.submit_calculation().expect("first result");
         assert_result(app, 0.36, 2);
         let error = app.init(1234, [1; 16]).expect_err("repeated handshake");
@@ -363,7 +371,10 @@ fn repeated_handshake_clears_success_and_closes_session() {
 fn accepted_small_inputs_keep_their_value_on_screen() {
     let (_, service) = session_trace(2, |app| {
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 0.001, 0.0001)
+        let mut small = weighing(60.0);
+        small.concentration_mg_ml = 0.001;
+        small.target_dose_mcg_kg_min = 0.0001;
+        app.set_inputs("demo", small)
             .expect("small accepted inputs");
         assert_eq!(label(app, "label-conc"), "Drug Concentration: 0.001 mg/mL");
         assert_eq!(label(app, "label-dose"), "Target Dose: 0.0001 mcg/kg/min");
@@ -459,7 +470,7 @@ fn response_faults_invalidate_success_and_stop_further_dispatch() {
             .expect("admit backend task");
         let mut app = FrontendApp::new(front, 800, 600).expect("presentation");
         app.init(1234, [1; 16]).expect("handshake");
-        app.set_inputs("demo", 60.0, 2.0, 0.2).expect("inputs");
+        app.set_inputs("demo", weighing(60.0)).expect("inputs");
         app.submit_calculation().expect("first result");
         assert_result(&app, 0.36, 2);
         let error = app.submit_calculation().expect_err("corrupted response");

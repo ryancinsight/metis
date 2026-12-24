@@ -96,12 +96,7 @@ impl BrowserApplication {
                 let mut frontend = AsyncFrontendApp::new(transport, Duration::from_secs(5))
                     .map_err(HandshakeError::from)?;
                 let inputs = state.borrow().form.view().inputs.clone();
-                frontend.set_inputs(
-                    &inputs.patient_id,
-                    inputs.infusion.weight_kg,
-                    inputs.infusion.concentration_mg_ml,
-                    inputs.infusion.target_dose_mcg_kg_min,
-                );
+                frontend.set_inputs(&inputs.patient_id, inputs.infusion);
                 frontend.init(config.process_id, config.principal).await?;
                 Ok::<_, HandshakeError>(frontend)
             }

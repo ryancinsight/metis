@@ -3,10 +3,17 @@ use super::{
     cost::{Cause, Meter},
     tracing_guard,
 };
-use crate::{FocusDirection, FrontendApp};
+use crate::{FocusDirection, FrontendApp, InfusionInputs};
 use metis_ipc::MemoryTransport;
 use metis_platform::Damage;
 use tracing::info_span;
+
+/// Captured numbers shared by these tests.
+const INPUTS: InfusionInputs = InfusionInputs {
+    weight_kg: 72.5,
+    concentration_mg_ml: 4.0,
+    target_dose_mcg_kg_min: 0.5,
+};
 
 type Form = FrontendApp<MemoryTransport>;
 
@@ -70,8 +77,7 @@ fn public_frames_distinguish_layout_overlay_and_idle_work() {
     check(&mut app, Cause::Unchanged, 2, 0);
     for (cause, layouts) in [(Cause::Document, 1), (Cause::Unchanged, 0)] {
         info_span!("act", event = "input").in_scope(|| {
-            app.set_inputs("PT-9042-ALPHAB", 72.5, 4.0, 0.5)
-                .expect("edit");
+            app.set_inputs("PT-9042-ALPHAB", INPUTS).expect("edit");
         });
         check(&mut app, cause, 1, layouts);
     }
@@ -86,8 +92,7 @@ fn public_frames_distinguish_layout_overlay_and_idle_work() {
     info_span!("act", event = "idle").in_scope(|| assert!(!app.advance_transitions()));
     check(&mut app, Cause::Unchanged, 0, 0);
     info_span!("act", event = "batch").in_scope(|| {
-        app.set_inputs("PT-9042-ALPHA", 72.5, 4.0, 0.5)
-            .expect("edit");
+        app.set_inputs("PT-9042-ALPHA", INPUTS).expect("edit");
         app.resize(800, 600).expect("resize");
     });
     check(&mut app, Cause::Combined, 2, 2);

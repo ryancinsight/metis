@@ -122,7 +122,6 @@ fn run_with_mode(
     if let Some(capability) = native_capability {
         service.add_target_capability(capability)?;
     }
-    let [weight, concentration, dose] = inputs;
     // Role, at most two mode arguments and the three numeric inputs.
     let mut arguments = Vec::with_capacity(6);
     arguments.push(frontend_role.to_owned());
@@ -135,7 +134,7 @@ fn run_with_mode(
             arguments.push(theme.query_value().to_owned());
         }
     }
-    arguments.extend([weight, concentration, dose]);
+    arguments.extend(inputs);
     eprintln!("backend_pid={}", std::process::id());
     let environment = match mode {
         FrontendMode::WebView(_) => ProcessEnvironment::Runtime,

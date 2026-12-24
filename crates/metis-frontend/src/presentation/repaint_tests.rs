@@ -2,12 +2,19 @@
 //! the same frame would.
 
 use super::render::{BACKDROP, clear_is_redundant, paint};
-use crate::{ApplicationCommand, FocusDirection, FrontendApp};
+use crate::{ApplicationCommand, FocusDirection, FrontendApp, InfusionInputs};
 use iris::render::RenderBackend;
 use metis_ipc::MemoryTransport;
 use metis_platform::rasterizer::CornerRadius;
 use metis_platform::{Damage, DisplayScale, Framebuffer, Rect};
 use metis_ui_lang::{Color, DisplayCommand, DisplayList, LayoutViewport, compute_layout};
+
+/// Captured numbers shared by these tests.
+const INPUTS: InfusionInputs = InfusionInputs {
+    weight_kg: 72.5,
+    concentration_mg_ml: 4.0,
+    target_dose_mcg_kg_min: 0.5,
+};
 
 fn full_repaint(app: &FrontendApp<MemoryTransport>) -> Framebuffer {
     // With no host clock every transition lands at its target. Reconstruct
@@ -76,7 +83,7 @@ enum Edit {
 impl Edit {
     fn apply(self, app: &mut FrontendApp<MemoryTransport>) {
         match self {
-            Self::Keystroke(patient) => app.set_inputs(patient, 72.5, 4.0, 0.5).expect("input"),
+            Self::Keystroke(patient) => app.set_inputs(patient, INPUTS).expect("input"),
             Self::Composition(text) => app
                 .set_composition(text.map(str::to_owned))
                 .expect("composition"),
@@ -164,8 +171,7 @@ fn construction_and_resize_report_the_whole_frame() {
     let (transport, _peer) = MemoryTransport::pair();
     let mut app = FrontendApp::new(transport, 320, 240).expect("initial form");
     assert_eq!(app.take_damage(), Damage::Full);
-    app.set_inputs("PT-9042-ALPHAB", 72.5, 4.0, 0.5)
-        .expect("input");
+    app.set_inputs("PT-9042-ALPHAB", INPUTS).expect("input");
     app.resize(400, 300).expect("resize");
     assert_eq!(
         app.take_damage(),

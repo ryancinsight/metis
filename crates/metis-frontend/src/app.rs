@@ -254,21 +254,9 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// # Errors
     /// Reports presentation failure; new inputs and idle state remain owned.
     /// Numeric acceptance and calculation are backend operations.
-    pub fn set_inputs(
-        &mut self,
-        patient_id: &str,
-        weight: f64,
-        conc: f64,
-        dose: f64,
-    ) -> Result<()> {
-        self.form.update(FormMessage::Inputs(FormInputs::new(
-            patient_id,
-            InfusionInputs {
-                weight_kg: weight,
-                concentration_mg_ml: conc,
-                target_dose_mcg_kg_min: dose,
-            },
-        )));
+    pub fn set_inputs(&mut self, patient_id: &str, infusion: InfusionInputs) -> Result<()> {
+        self.form
+            .update(FormMessage::Inputs(FormInputs::new(patient_id, infusion)));
         self.composition = None;
         self.render()
     }

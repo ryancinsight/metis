@@ -1,7 +1,7 @@
 //! Test-owned presentation time stays separate from transport time.
 //! Read both sides of a synchronous frame under one exclusive application borrow.
 use metis_core::ErrorCode;
-use metis_frontend::{ApplicationCommand, FocusOrigin, FrontendApp};
+use metis_frontend::{ApplicationCommand, FocusOrigin, FrontendApp, InfusionInputs};
 use metis_ipc::{MemoryTransport, client::HandshakeError};
 use metis_platform::{Color, Damage, MotionPreference, Rect};
 use metis_ui_lang::{SemanticTree, TransitionProperty};
@@ -87,8 +87,15 @@ pub fn join(state: State, paint: Paint) -> Result<Frame, Error> {
 pub fn form() -> Form {
     let (transport, peer) = MemoryTransport::pair();
     let mut app = Form::new(transport, 800, 600).expect("real form");
-    app.set_inputs("frame-709", 60., 2., 0.2)
-        .expect("synthetic data");
+    app.set_inputs(
+        "frame-709",
+        InfusionInputs {
+            weight_kg: 60.0,
+            concentration_mg_ml: 2.0,
+            target_dose_mcg_kg_min: 0.2,
+        },
+    )
+    .expect("synthetic data");
     assert!(
         app.focus_control("btn-calc", FocusOrigin::Keyboard)
             .expect("focus")

@@ -1,11 +1,12 @@
 //! Windows `WebView2` host for the supervised form workflow.
 
+use super::infusion_inputs;
 use super::webview_protocol::{
     PageMessage, WebViewAction, WebViewRequest, is_permission_probe_complete,
 };
 use crate::invocation::{WebViewMode, WebViewTheme};
 use metis_core::error::{ErrorCode, MetisError, Result};
-use metis_frontend::{FormState, FrontendApp};
+use metis_frontend::{FormState, FrontendApp, InfusionInputs};
 use metis_ipc::{IpcTransport, StreamTransport};
 use metis_platform::native::{
     WebViewEvent, WebViewHostEvent, WebViewSurface, WindowConfig, WindowEvent, WindowVisibility,
@@ -107,19 +108,13 @@ fn run_with_page(
     capture_output: Option<&Path>,
     initial_theme: Option<WebViewTheme>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let [weight, concentration, dose] = inputs;
     let transport = StreamTransport::new(stdin(), stdout());
     let mut app = FrontendApp::new(transport, INITIAL_WIDTH, INITIAL_HEIGHT)?;
     let pid = std::process::id();
     let mut principal_id = [0; 16];
     principal_id[..4].copy_from_slice(&pid.to_be_bytes());
     app.init(pid, principal_id)?;
-    app.set_inputs(
-        "demo",
-        weight.parse()?,
-        concentration.parse()?,
-        dose.parse()?,
-    )?;
+    app.set_inputs("demo", infusion_inputs(inputs)?)?;
 
     let package = Package::create(page, initial_theme)?;
     let window = match WindowConfig::with_visibility(
@@ -328,9 +323,11 @@ fn handle_message<T: IpcTransport>(
         WebViewAction::Submit => {
             app.set_inputs(
                 &request.patient_id,
-                request.weight_kg,
-                request.concentration_mg_ml,
-                request.target_dose_mcg_kg_min,
+                InfusionInputs {
+                    weight_kg: request.weight_kg,
+                    concentration_mg_ml: request.concentration_mg_ml,
+                    target_dose_mcg_kg_min: request.target_dose_mcg_kg_min,
+                },
             )?;
             if let Err(error) = app.submit_calculation() {
                 return post_message(

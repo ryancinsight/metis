@@ -75,12 +75,7 @@ fn replace_patient_suffix<T: IpcTransport>(
     updated.push_str(&patient_id[..start]);
     updated.push_str(text);
     let infusion = app.inputs().infusion;
-    app.set_inputs(
-        &updated,
-        infusion.weight_kg,
-        infusion.concentration_mg_ml,
-        infusion.target_dose_mcg_kg_min,
-    )?;
+    app.set_inputs(&updated, infusion)?;
     *patient_id = updated;
     Ok(true)
 }

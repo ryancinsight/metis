@@ -10,7 +10,7 @@ use metis_platform::native::{
 use metis_platform::{Damage, DisplayScale, Framebuffer, Rect};
 use std::time::{Duration, Instant};
 
-use super::native_accessibility;
+use super::{infusion_inputs, native_accessibility};
 use keyboard::{MENU_BUTTON, PATIENT_INPUT, SUBMIT};
 
 mod copy_result;
@@ -35,19 +35,13 @@ fn connect(
     use metis_ipc::StreamTransport;
     use std::io::{stdin, stdout};
 
-    let [weight, concentration, dose] = inputs;
     let transport = StreamTransport::new(stdin(), stdout());
     let mut app = FrontendApp::new(transport, INITIAL_WIDTH, INITIAL_HEIGHT)?;
     let pid = std::process::id();
     let mut principal_id = [0; 16];
     principal_id[..4].copy_from_slice(&pid.to_be_bytes());
     app.init(pid, principal_id)?;
-    app.set_inputs(
-        "demo",
-        weight.parse()?,
-        concentration.parse()?,
-        dose.parse()?,
-    )?;
+    app.set_inputs("demo", infusion_inputs(inputs)?)?;
 
     let patient_id = app.inputs().patient_id.clone();
     Ok(NativeForm {

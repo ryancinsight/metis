@@ -9,7 +9,7 @@
 //! every measured render has real work to do.
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use metis_frontend::{ApplicationCommand, FrontendApp};
+use metis_frontend::{ApplicationCommand, FrontendApp, InfusionInputs};
 use metis_ipc::MemoryTransport;
 use metis_platform::DisplayScale;
 use std::hint::black_box;
@@ -42,7 +42,14 @@ fn repaint(c: &mut Criterion) {
                     "PT-9042-ALPHA"
                 };
                 black_box(&mut app)
-                    .set_inputs(black_box(patient), 72.5, 4.0, 0.5)
+                    .set_inputs(
+                        black_box(patient),
+                        InfusionInputs {
+                            weight_kg: 72.5,
+                            concentration_mg_ml: 4.0,
+                            target_dose_mcg_kg_min: 0.5,
+                        },
+                    )
                     .expect("invariant: the fixture input is valid");
                 app.framebuffer().get_pixel(1, 1)
             });

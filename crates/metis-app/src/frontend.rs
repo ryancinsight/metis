@@ -1,6 +1,6 @@
 //! One headless form submission over inherited pipes; stdout is wire bytes only.
 use crate::invocation::WebViewMode;
-use metis_frontend::{FormState, FrontendApp};
+use metis_frontend::{FormState, FrontendApp, InfusionInputs};
 use metis_ipc::{MemoryTransport, transport::StreamTransport};
 use metis_ui_lang::{SemanticAction, SemanticNode, SemanticRole, SemanticTree};
 use serde::Serialize;
@@ -51,6 +51,18 @@ pub(crate) fn run_webview(
     }
 }
 
+/// Names the role arguments `WEIGHT_KG CONCENTRATION_MG_ML DOSE_MCG_KG_MIN`.
+///
+/// This is the only place where position decides which number is which.
+fn infusion_inputs(arguments: [String; 3]) -> Result<InfusionInputs, std::num::ParseFloatError> {
+    let [weight, concentration, dose] = arguments.map(|value| value.parse());
+    Ok(InfusionInputs {
+        weight_kg: weight?,
+        concentration_mg_ml: concentration?,
+        target_dose_mcg_kg_min: dose?,
+    })
+}
+
 /// Writes the bounded host-neutral semantic projection for the authored form.
 ///
 /// The capture is a native executable artifact for accessibility consumers;
@@ -61,15 +73,9 @@ pub(crate) fn run_semantic_capture(
     output: &Path,
     inputs: [String; 3],
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let [weight, concentration, dose] = inputs;
     let (transport, _peer) = MemoryTransport::pair();
     let mut app = FrontendApp::new(transport, 800, 600)?;
-    app.set_inputs(
-        "demo",
-        weight.parse()?,
-        concentration.parse()?,
-        dose.parse()?,
-    )?;
+    app.set_inputs("demo", infusion_inputs(inputs)?)?;
     let tree = app.semantic_tree()?;
     let capture = SemanticCapture::try_from(&tree)?;
     let bytes = serde_json::to_vec_pretty(&capture)?;
@@ -194,19 +200,13 @@ fn semantic_action_name(action: SemanticAction) -> &'static str {
 
 pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
     // Binary error reporter is the non-hot type-erasure boundary.
-    let [weight, concentration, dose] = inputs;
     let transport = StreamTransport::new(stdin(), stdout());
     let mut app = FrontendApp::new(transport, 800, 600)?;
     let pid = std::process::id();
     let mut principal_id = [0; 16];
     principal_id[..4].copy_from_slice(&pid.to_be_bytes());
     app.init(pid, principal_id)?;
-    app.set_inputs(
-        "demo",
-        weight.parse()?,
-        concentration.parse()?,
-        dose.parse()?,
-    )?;
+    app.set_inputs("demo", infusion_inputs(inputs)?)?;
     app.submit_calculation()?;
     match app.state() {
         FormState::Success(response) => eprintln!(
@@ -223,4 +223,18 @@ pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>>
         state => return Err(format!("Submission completed without a result: {state:?}").into()),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::infusion_inputs;
+
+    #[test]
+    fn role_arguments_are_named_in_usage_order() {
+        let inputs = infusion_inputs(["70", "4", "0.5"].map(str::to_owned)).expect("numbers");
+        assert_eq!(inputs.weight_kg.to_bits(), 70.0_f64.to_bits());
+        assert_eq!(inputs.concentration_mg_ml.to_bits(), 4.0_f64.to_bits());
+        assert_eq!(inputs.target_dose_mcg_kg_min.to_bits(), 0.5_f64.to_bits());
+        infusion_inputs(["70", "4", "half"].map(str::to_owned)).expect_err("not a number");
+    }
 }
