@@ -374,8 +374,7 @@ fn accepted_small_inputs_keep_their_value_on_screen() {
         let mut small = weighing(60.0);
         small.concentration_mg_ml = 0.001;
         small.target_dose_mcg_kg_min = 0.0001;
-        app.set_inputs("demo", small)
-            .expect("small accepted inputs");
+        app.set_inputs("demo", small).expect("accepted inputs");
         assert_eq!(label(app, "label-conc"), "Drug Concentration: 0.001 mg/mL");
         assert_eq!(label(app, "label-dose"), "Target Dose: 0.0001 mcg/kg/min");
         assert_current_pixels(app);
