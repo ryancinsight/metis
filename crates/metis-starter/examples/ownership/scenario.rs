@@ -1,7 +1,7 @@
 //! Both hosts run these transitions against both production components.
 use crate::host::Host;
 use metis_frontend::{
-    FormInputs, FormState,
+    FormInputs, FormState, InfusionInputs,
     component::{ClinicalForm, Component, FormMessage, Keyed, MountError, Ticket},
     reactive::{MAX_SUBSCRIBERS, Store, Subscription, Writable},
 };
@@ -33,7 +33,14 @@ impl Case for ClinicalForm {
         name.to_owned()
     }
     fn input(name: &str) -> FormMessage {
-        FormMessage::Inputs(FormInputs::new(name, 80.0, 4.0, 0.5))
+        FormMessage::Inputs(FormInputs::new(
+            name,
+            InfusionInputs {
+                weight_kg: 80.0,
+                concentration_mg_ml: 4.0,
+                target_dose_mcg_kg_min: 0.5,
+            },
+        ))
     }
 
     fn label(view: Self::View<'_>) -> String {

@@ -306,13 +306,13 @@ fn assert_result(
     sequence: u64,
 ) {
     assert_eq!(app.inputs().patient_id, "demo");
-    assert_eq!(app.inputs().weight_kg.to_bits(), weight.to_bits());
+    assert_eq!(app.inputs().infusion.weight_kg.to_bits(), weight.to_bits());
     assert_eq!(
-        app.inputs().concentration_mg_ml.to_bits(),
+        app.inputs().infusion.concentration_mg_ml.to_bits(),
         2.0_f64.to_bits()
     );
     assert_eq!(
-        app.inputs().target_dose_mcg_kg_min.to_bits(),
+        app.inputs().infusion.target_dose_mcg_kg_min.to_bits(),
         0.2_f64.to_bits()
     );
     assert_label(app, "label-patient", "Patient ID: demo");

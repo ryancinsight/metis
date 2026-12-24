@@ -1,7 +1,7 @@
 //! Event-driven browser form state and bounded asynchronous requests.
 
 use crate::component::{ClinicalForm, Component, FormMessage};
-use crate::{FormInputs, FormState};
+use crate::{FormInputs, FormState, InfusionInputs};
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_core::protocol::{
     CapabilityCatalogPayload, FragmentAction, FragmentPatchSet, MessageType,
@@ -128,9 +128,11 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
     pub fn set_inputs(&mut self, patient_id: &str, weight: f64, concentration: f64, dose: f64) {
         self.form.update(FormMessage::Inputs(FormInputs::new(
             patient_id,
-            weight,
-            concentration,
-            dose,
+            InfusionInputs {
+                weight_kg: weight,
+                concentration_mg_ml: concentration,
+                target_dose_mcg_kg_min: dose,
+            },
         )));
     }
 
@@ -348,7 +350,10 @@ mod tests {
             .expect("positive timeout");
         app.set_inputs("patient", 60.0, 2.0, 0.2);
         assert_eq!(app.state(), &FormState::Idle);
-        assert_eq!(app.inputs().weight_kg.to_bits(), 60.0_f64.to_bits());
+        assert_eq!(
+            app.inputs().infusion.weight_kg.to_bits(),
+            60.0_f64.to_bits()
+        );
     }
 
     #[test]

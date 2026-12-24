@@ -4,8 +4,15 @@ use super::{
 };
 use metis_core::protocol::ClinicalCalcResponsePayload;
 use metis_frontend::{
-    FormInputs,
+    FormInputs, InfusionInputs,
     component::{ClinicalForm, FormMessage, Mounted},
+};
+
+/// Captured numbers shared by these tests.
+const INPUTS: InfusionInputs = InfusionInputs {
+    weight_kg: 70.0,
+    concentration_mg_ml: 4.0,
+    target_dose_mcg_kg_min: 0.5,
 };
 
 #[test]
@@ -156,25 +163,36 @@ fn view_control_updates_preserve_a_backend_result() {
 #[test]
 fn numeric_input_update_rejects_non_finite_values() {
     let mut state = Mounted::new(ClinicalForm::default(), ());
-    state.update(FormMessage::Inputs(FormInputs::new("PT-1", 70.0, 4.0, 0.5)));
+    state.update(FormMessage::Inputs(FormInputs::new("PT-1", INPUTS)));
     state.update(super::capture("PT-1".into(), "NaN", "4", "0.5"));
     assert!(matches!(state.view().state, FormState::Failed(_)));
-    assert_eq!(state.view().inputs.weight_kg.to_bits(), 70.0_f64.to_bits());
+    assert_eq!(
+        state.view().inputs.infusion.weight_kg.to_bits(),
+        70.0_f64.to_bits()
+    );
 }
 
 #[test]
 fn numeric_input_update_preserves_each_declared_field() {
     let mut state = Mounted::new(ClinicalForm::default(), ());
-    state.update(FormMessage::Inputs(FormInputs::new("PT-1", 70.0, 4.0, 0.5)));
+    state.update(FormMessage::Inputs(FormInputs::new("PT-1", INPUTS)));
     state.update(super::capture("PT-2".into(), "70", "5.0", "0.75"));
-    assert_eq!(state.view().inputs.weight_kg.to_bits(), 70.0_f64.to_bits());
+    assert_eq!(
+        state.view().inputs.infusion.weight_kg.to_bits(),
+        70.0_f64.to_bits()
+    );
     assert_eq!(state.view().inputs.patient_id, "PT-2");
     assert_eq!(
-        state.view().inputs.concentration_mg_ml.to_bits(),
+        state.view().inputs.infusion.concentration_mg_ml.to_bits(),
         5.0_f64.to_bits()
     );
     assert_eq!(
-        state.view().inputs.target_dose_mcg_kg_min.to_bits(),
+        state
+            .view()
+            .inputs
+            .infusion
+            .target_dose_mcg_kg_min
+            .to_bits(),
         0.75_f64.to_bits()
     );
 }

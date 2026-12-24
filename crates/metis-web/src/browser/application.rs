@@ -98,9 +98,9 @@ impl BrowserApplication {
                 let inputs = state.borrow().form.view().inputs.clone();
                 frontend.set_inputs(
                     &inputs.patient_id,
-                    inputs.weight_kg,
-                    inputs.concentration_mg_ml,
-                    inputs.target_dose_mcg_kg_min,
+                    inputs.infusion.weight_kg,
+                    inputs.infusion.concentration_mg_ml,
+                    inputs.infusion.target_dose_mcg_kg_min,
                 );
                 frontend.init(config.process_id, config.principal).await?;
                 Ok::<_, HandshakeError>(frontend)

@@ -107,14 +107,16 @@ For example, the form stays focused when another sibling moves before it.
 
 ```rust
 use metis_frontend::component::{ClinicalForm, FormMessage, Keyed};
-use metis_frontend::FormInputs;
+use metis_frontend::{FormInputs, InfusionInputs};
 
 let mut forms = Keyed::<_, ClinicalForm>::new();
 for key in ["left", "right"] {
     forms.mount(key, || Ok::<_, std::convert::Infallible>((ClinicalForm::default(), ())))
         .expect("unique key");
 }
-assert!(forms.update(&"left", FormMessage::Inputs(FormInputs::new("PT-A", 80.0, 4.0, 0.5))));
+let infusion =
+    InfusionInputs { weight_kg: 80.0, concentration_mg_ml: 4.0, target_dose_mcg_kg_min: 0.5 };
+assert!(forms.update(&"left", FormMessage::Inputs(FormInputs::new("PT-A", infusion))));
 assert!(forms.focus(&"left"));
 assert!(forms.reorder(&["right", "left"]));
 assert_eq!(forms.focused(), Some(&"left"));

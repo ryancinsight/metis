@@ -1,7 +1,7 @@
 use crate::Theme;
 use metis_core::error::{ErrorCode, MetisError};
 use metis_frontend::{
-    FormInputs, FormState,
+    FormInputs, FormState, InfusionInputs,
     component::{ClinicalForm, FormMessage, Mounted},
 };
 
@@ -206,16 +206,23 @@ pub(crate) fn capture(
     concentration: &str,
     dose: &str,
 ) -> FormMessage {
-    let Some(weight) = parse_finite(weight) else {
+    let Some(weight_kg) = parse_finite(weight) else {
         return FormMessage::Outcome(invalid_input("weight"));
     };
-    let Some(concentration) = parse_finite(concentration) else {
+    let Some(concentration_mg_ml) = parse_finite(concentration) else {
         return FormMessage::Outcome(invalid_input("concentration"));
     };
-    let Some(dose) = parse_finite(dose) else {
+    let Some(target_dose_mcg_kg_min) = parse_finite(dose) else {
         return FormMessage::Outcome(invalid_input("dose"));
     };
-    FormMessage::Inputs(FormInputs::new(patient, weight, concentration, dose))
+    FormMessage::Inputs(FormInputs::new(
+        patient,
+        InfusionInputs {
+            weight_kg,
+            concentration_mg_ml,
+            target_dose_mcg_kg_min,
+        },
+    ))
 }
 
 #[derive(Clone, Copy)]

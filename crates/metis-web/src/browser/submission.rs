@@ -68,9 +68,9 @@ pub(super) fn submit(
     let inputs = state.borrow().form.view().inputs.clone();
     app.set_inputs(
         &inputs.patient_id,
-        inputs.weight_kg,
-        inputs.concentration_mg_ml,
-        inputs.target_dose_mcg_kg_min,
+        inputs.infusion.weight_kg,
+        inputs.infusion.concentration_mg_ml,
+        inputs.infusion.target_dose_mcg_kg_min,
     );
     let ticket = {
         let mut state = state.borrow_mut();
