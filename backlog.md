@@ -10,7 +10,7 @@
 - [x] [patch] Verify the [0.5.1 maintenance archives](https://github.com/ryancinsight/metis/issues/700) for core and platform with fresh registry consumers. Record the [crates.io publisher fields](docs/manual/distribution.md#configure-trusted-publishers-without-keys) for [#755](https://github.com/ryancinsight/metis/issues/755).
 - [x] [patch] Verify [vertical bar coverage](https://github.com/ryancinsight/metis/issues/758) against integer intersections for both weights and adjacent representable coordinates.
 - [x] [minor] Rehearse the five 0.7.0 archives with the six [Moirai candidates](https://github.com/ryancinsight/Moirai/pull/978) and run the [locked API checks](https://github.com/ryancinsight/metis/issues/750).
-- [ ] [minor] Verify the [named uploads](https://github.com/ryancinsight/metis/issues/748) and the [fresh application](scripts/registry-consumer/README.md) after each dependency becomes available.
+- [x] [minor] Check each [named upload](https://github.com/ryancinsight/metis/issues/748) with a fresh consumer, then run the [full application](scripts/registry-consumer/README.md) once all five libraries are available.
 - [ ] [minor] Qualify custom Cargo runners and Cargo-provided DLL directories for branded Windows development launches.
 - [ ] [minor] Verify both Authenticode signatures on Windows with an authorized certificate. Keep trusted timestamps and public distribution separate.
 - [major] The [0.6.0 clipboard contract](docs/adr/0064-clipboard-write-frame.md) closes the frame-size mismatch in [#651](https://github.com/ryancinsight/metis/issues/651). Verify the installed Windows clipboard journey separately during host qualification.
@@ -34,7 +34,7 @@
 - [x] [patch] Verify the [Iris browser fixture](https://github.com/ryancinsight/metis/pull/660) with registry Iris 0.2.2 and the current native clipboard trace. Keep the [Safari control](https://github.com/ryancinsight/metis/issues/664) independent.
 - [x] [patch] Restore the standalone parser build with the workspace Moirai PAL revision.
 - [x] [patch] Verify the platform and markup candidate archives against [published Moirai PAL 0.12.1](https://crates.io/crates/moirai-pal/0.12.1).
-- [ ] [patch] Reconcile package versions before release. Public metis-platform 0.5.0 still lacks the Eunomia derive feature. Repeat the [registry consumer](gap_audit.md#presentation-and-packaging-regressions) after the coordinated release.
+- [x] [patch] Verify [the registry rectangle](gap_audit.md#presentation-and-packaging-regressions) with the published 0.7.0 platform and UI language after the 0.5.0 derive failure.
 - [ ] 0.5.1–0.5.9+: qualify current lifecycle and rejected-frame behavior, freeze evidence baselines, and reconcile provider/package status.
 - [x] [patch] Check [native-only Windows compilation](gap_audit.md#native-integration-review) with WebView2 disabled after combining the display-scale change with the desktop host.
 - [x] [patch] Pin [Hermes SIMD 0.11](gap_audit.md#native-controls) for clean native control consumers. Confirm its registry availability separately before release.
@@ -59,7 +59,7 @@
 - [ ] 0.8.0–0.8.9+: close content, scoped services, migrations and distribution with a packaged host replay.
 - [ ] 0.9.0–0.9.9+: qualify release metadata, provider identities, normalized packages, performance, board hygiene and proposed freeze scope.
 - [ ] 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0: approve the supported surface, verify the exact candidate, and promote authorized channels.
-- next: check the [0.7.0 consumer](scripts/registry-consumer/README.md) against the five published libraries and record the provider graph.
+- Next, verify [installed desktop behavior](https://github.com/ryancinsight/metis/issues/629) separately from the [0.7.0 registry results](docs/backlog/v1-release-checklist.md#registry-receipts).
 
 <a id="METIS-CURRENT-PROVIDERS-001"></a>
 ## METIS-CURRENT-PROVIDERS-001 — Admit current provider defaults [major]
@@ -107,8 +107,8 @@
 - Coeus0.13 remains with its owner and separately blocks the prepared RITK
   cases. Miri stays deferred. Incoming RITK requirements already admit Metis0.5.
 
-The 0.7.0 release branch includes the native controls. Verify their registry
-entry points independently of [installed hosts](gap_audit.md#native-integration-review).
+The published 0.7.0 platform passes its native control tests.
+[Installed hosts](gap_audit.md#native-integration-review) remain a separate gate.
 The 0.5.1 core and platform releases stay on the maintenance line.
 
 ## M-platform: restricted desktops on every host — needs: none

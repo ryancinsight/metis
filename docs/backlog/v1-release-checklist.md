@@ -18,7 +18,50 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Generate the [independent consumer](https://github.com/ryancinsight/metis/issues/761) from the five release declarations outside the checkout. Verify [package and feature identity](https://github.com/ryancinsight/metis/issues/759) and the lock ownership check.
 - [x] [patch] Verify [#758](https://github.com/ryancinsight/metis/issues/758) against integer areas and binary64 neighbors in both profiles.
 - [x] [minor] Rehearse the five normalized archives and run [the consumer](../../scripts/registry-consumer/README.md) with default, desktop-only and combined features. Check the 0.5 to 0.7 API migration against published locks.
-- [ ] [minor] Confirm the [six Moirai uploads](https://github.com/ryancinsight/Moirai/issues/976), then core, IPC, platform, UI language and frontend. Compare every public archive with its source revision and check fresh resolution for [#748](https://github.com/ryancinsight/metis/issues/748).
+- [x] [minor] Confirm the [six Moirai uploads](https://github.com/ryancinsight/Moirai/issues/976), then core, IPC, platform, UI language and frontend. Compare every public archive with its source revision and check fresh resolution for [#748](https://github.com/ryancinsight/metis/issues/748).
+- [x] [patch] Record the [locked comparison](https://github.com/ryancinsight/metis/issues/750) verdict, archive checksum and fresh resolution for all five named library releases.
+
+### Registry receipts
+
+On 2026-12-23 GitHub Actions published the five libraries from
+[the merge of #760](https://github.com/ryancinsight/metis/commit/768d6b637ddca80bf218f4fced5f7fa6cdac5033)
+after the [six Moirai releases](https://github.com/ryancinsight/Moirai/issues/976#issuecomment-8005620283).
+The [source checks](https://github.com/ryancinsight/metis/actions/runs/51415755182)
+ran on the same tree. Each crates.io download matched its non-yanked
+index checksum and Git revision. The 375 tracked files in those archives
+matched Git byte for byte, including manifests, fonts, source and tests.
+
+| Package | CI upload | SHA-256 |
+| --- | --- | --- |
+| [metis-core 0.7.0](https://crates.io/crates/metis-core/0.7.0) | [51421622169](https://github.com/ryancinsight/metis/actions/runs/51421622169) | `1dee448859f3d613485a6334775576d366c76f52f11f142530cfe0ecf51315fc` |
+| [metis-ipc 0.7.0](https://crates.io/crates/metis-ipc/0.7.0) | [51423367681](https://github.com/ryancinsight/metis/actions/runs/51423367681) | `5561602f47e4adcd72341282c4cb752df1cdae5242ed2fc11fb733eadb52425b` |
+| [metis-platform 0.7.0](https://crates.io/crates/metis-platform/0.7.0) | [51423367532](https://github.com/ryancinsight/metis/actions/runs/51423367532) | `34b6f747c01efeb8adbec634ed7fd446fb630cc8aa879dfe0cbf8f65b5db5a1c` |
+| [metis-ui-lang 0.7.0](https://crates.io/crates/metis-ui-lang/0.7.0) | [51426966509](https://github.com/ryancinsight/metis/actions/runs/51426966509) | `7883e28541d1f59cccdc69ac78f26668e53667acfb81926be6242d517c76923b` |
+| [metis-frontend 0.7.0](https://crates.io/crates/metis-frontend/0.7.0) | [51442130326](https://github.com/ryancinsight/metis/actions/runs/51442130326) | `7a6d05d302ad5687145152b89e43d0f79ab51ccd94d0727c540a8f07d016d10d` |
+
+The locked API checks compared core and platform with 0.5.1 and the
+other libraries with 0.5.0. Four libraries passed all 229 applicable
+checks under patch rules. Platform passed 228. The
+[remaining check](https://github.com/ryancinsight/metis/actions/runs/51423367532/job/158898815833)
+identified the old `Color` struct at two paths. The move to 0.7.0
+accounts for the [breaking Iris migration](../../CHANGELOG.md#breaking).
+No re-export exemption applied.
+
+With Rust 1.97 the downloaded archives passed 722 default tests and 56
+doctests. Platform also passed 236 desktop-only tests. Its optimized runs
+passed 232 default, 236 desktop-only and 236 combined tests. A fresh
+[application](../../scripts/registry-consumer/README.md) resolved 394
+registry packages with no local overrides. The lock and downloaded bytes
+matched all eleven receipts. The registry QUIC provider retains its own
+0.12 dependencies alongside the new providers.
+
+On macOS the application ran in debug and release with defaults, desktop
+alone and both together. Starting with 20,000 rows, each run compared 11
+frames against a linear traversal and verified 27 mounts and 243,696 RGBA
+pixels. No subscription remained after disposal. The two font weights
+accounted for 42,160 text pixel comparisons per run. Windows GNU, Linux and WebAssembly checks covered
+compilation. [Installed desktop qualification](https://github.com/ryancinsight/metis/issues/629)
+remains separate.
 
 ### CLI 0.6.1
 
@@ -33,7 +76,6 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Check both list representations against linear prefixes at extreme offsets, margins and viewport sizes ([#696](https://github.com/ryancinsight/metis/issues/696)).
 - [x] [patch] Batch Windows UI Automation reads by observation and distinguish discovery, edit, invoke and result time inside the existing process limit ([#701](https://github.com/ryancinsight/metis/issues/701)).
 - [x] [patch] Verify the [0.5 registry repair](https://github.com/ryancinsight/metis/issues/700) with fresh core, platform and combined consumers. Check both 0.5.1 [receipts](https://github.com/ryancinsight/metis/pull/756/files) and the [CI publisher configuration](../manual/distribution.md#configure-trusted-publishers-without-keys).
-- [ ] [patch] Record the [locked comparison](https://github.com/ryancinsight/metis/issues/750) verdict for every named release. Keep the archive checksum and downstream resolution evidence.
 - [x] [patch] Record the [Rune implementation audit](../adr/0003-framework-conformance/rune.md) and [remaining host work](../../gap_audit.md#rune-comparison-patch). Qualification remains open below.
 - [x] [minor] Verify the CLI 0.6.0 scaffold, Windows resource encoding and signing admission. See [local evidence](../../gap_audit.md#windows-application-identity-minor).
 - [x] [patch] Reject unreadable PNG data with valid CRCs and reject shortcut icon overrides.
@@ -82,7 +124,7 @@ each external hold with an owner and an observable re-open condition.
 - [x] [patch] Add the [Ubuntu package replay](../../scripts/linux_package.py) for both USTAR field limits, literal desktop arguments, relocation and uninstall. Require it on the Linux runner.
 - [x] [patch] Rehearse candidate metis-platform and metis-ui-lang archives with the Moirai PAL 0.12.1 archive in an isolated registry.
 - [x] [patch] Verify both candidate archives against the [released PAL window types](https://github.com/ryancinsight/Moirai/releases/tag/crate-moirai-pal-v0.12.1) at [a9f4f27a](https://github.com/ryancinsight/metis/commit/a9f4f27a37dcab2d7d7a640bd0a615fd18f9cd03).
-- [ ] [patch] Reconcile the publisher and versions below, run the installed-host lifecycle matrix and verify the new public archives without overrides.
+- [ ] [patch] Run the installed-host lifecycle matrix before advancing the remaining workspace packages. See the [five library receipts](#registry-receipts).
 
 ## Release baseline
 

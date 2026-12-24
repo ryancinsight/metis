@@ -1,11 +1,11 @@
 # Changelog
 
-## [0.7.0] - Library release candidate
+## [0.7.0] - 2026-12-23 (five libraries)
 
 [Release scope](https://github.com/ryancinsight/metis/issues/748) covers
 `metis-core`, `metis-ipc`, `metis-platform`, `metis-ui-lang` and `metis-frontend`.
 For migration from 0.5, apply the WebView2, clipboard and Eunomia changes
-under 0.6.0 below as well. The five libraries share one version. The CLI,
+under 0.6.0 below as well. See the [publication receipts](docs/backlog/v1-release-checklist.md#registry-receipts). The CLI,
 application and Python distribution have separate qualification.
 
 ### Breaking
