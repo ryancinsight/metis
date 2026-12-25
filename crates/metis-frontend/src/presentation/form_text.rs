@@ -123,18 +123,18 @@ impl<T: metis_ipc::IpcTransport> FrontendApp<T> {
             &bounded_accessible_value(&inputs.patient_id),
         )?;
         for (id, label, value, decimals, unit) in [
-            ("label-weight", "Weight", inputs.weight_kg, 2, "kg"),
+            ("label-weight", "Weight", inputs.infusion.weight_kg, 2, "kg"),
             (
                 "label-conc",
                 "Drug Concentration",
-                inputs.concentration_mg_ml,
+                inputs.infusion.concentration_mg_ml,
                 2,
                 "mg/mL",
             ),
             (
                 "label-dose",
                 "Target Dose",
-                inputs.target_dose_mcg_kg_min,
+                inputs.infusion.target_dose_mcg_kg_min,
                 3,
                 "mcg/kg/min",
             ),

@@ -38,12 +38,13 @@ pub enum FormState {
 /// Maximum UTF-8 bytes retained for one uncommitted text composition.
 pub const MAX_COMPOSITION_BYTES: usize = 128;
 
-/// Raw captured inputs; domain validation remains exclusively in the backend.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct FormInputs {
-    /// Exact patient reference sent on submission, including preview-omitted text.
-    pub patient_id: String,
+/// The three captured infusion numbers, each named with its unit.
+///
+/// They travel together because no pair may change places: with 70 kg, 4 mg/mL
+/// and 0.5 mcg/kg/min, swapping the last two turns 0.525 mL/h into 33.6 mL/h,
+/// which the backend accepts because both values stay inside its bounds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InfusionInputs {
     /// Captured mass, in kilograms.
     pub weight_kg: f64,
     /// Captured concentration, in milligrams per milliliter.
@@ -52,20 +53,23 @@ pub struct FormInputs {
     pub target_dose_mcg_kg_min: f64,
 }
 
+/// Raw captured inputs; domain validation remains exclusively in the backend.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FormInputs {
+    /// Exact patient reference sent on submission, including preview-omitted text.
+    pub patient_id: String,
+    /// Captured numbers, including values the backend may reject.
+    pub infusion: InfusionInputs,
+}
+
 impl FormInputs {
     /// Creates a captured input set owned by a frontend host.
     #[must_use]
-    pub fn new(
-        patient_id: impl Into<String>,
-        weight_kg: f64,
-        concentration_mg_ml: f64,
-        target_dose_mcg_kg_min: f64,
-    ) -> Self {
+    pub fn new(patient_id: impl Into<String>, infusion: InfusionInputs) -> Self {
         Self {
             patient_id: patient_id.into(),
-            weight_kg,
-            concentration_mg_ml,
-            target_dose_mcg_kg_min,
+            infusion,
         }
     }
 }
@@ -250,19 +254,9 @@ impl<T: IpcTransport> FrontendApp<T> {
     /// # Errors
     /// Reports presentation failure; new inputs and idle state remain owned.
     /// Numeric acceptance and calculation are backend operations.
-    pub fn set_inputs(
-        &mut self,
-        patient_id: &str,
-        weight: f64,
-        conc: f64,
-        dose: f64,
-    ) -> Result<()> {
-        self.form.update(FormMessage::Inputs(FormInputs {
-            patient_id: patient_id.into(),
-            weight_kg: weight,
-            concentration_mg_ml: conc,
-            target_dose_mcg_kg_min: dose,
-        }));
+    pub fn set_inputs(&mut self, patient_id: &str, infusion: InfusionInputs) -> Result<()> {
+        self.form
+            .update(FormMessage::Inputs(FormInputs::new(patient_id, infusion)));
         self.composition = None;
         self.render()
     }

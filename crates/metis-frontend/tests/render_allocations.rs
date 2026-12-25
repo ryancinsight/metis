@@ -5,11 +5,18 @@
 //! projection and the layout scratch it already holds; the only request left
 //! is the new display list's command storage.
 
-use metis_frontend::{FocusDirection, FrontendApp};
+use metis_frontend::{FocusDirection, FrontendApp, InfusionInputs};
 use metis_ipc::MemoryTransport;
 use metis_ui_lang::DisplayCommand;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
+
+/// Captured numbers shared by these tests.
+const INPUTS: InfusionInputs = InfusionInputs {
+    weight_kg: 72.5,
+    concentration_mg_ml: 4.0,
+    target_dose_mcg_kg_min: 0.5,
+};
 
 /// Most requests one test records; a render beyond it fails the test.
 const RECORDED: usize = 512;
@@ -157,13 +164,13 @@ fn an_edit_requests_memory_for_what_it_changed() {
     let mut app = form();
     // Settle: the first edit after construction pays for the document's own
     // first projection, which is not what this measures.
-    app.set_inputs("PT-9042-ALPHA", 72.5, 4.0, 0.5)
+    app.set_inputs("PT-9042-ALPHA", INPUTS)
         .expect("invariant: the authored form renders");
     app.render().expect("invariant: the authored form renders");
 
     COUNT.set(0);
     RECORDING.set(true);
-    app.set_inputs("PT-9042-ALPHAX", 72.5, 4.0, 0.5)
+    app.set_inputs("PT-9042-ALPHAX", INPUTS)
         .expect("invariant: the authored form renders");
     RECORDING.set(false);
     let edit = COUNT.get();

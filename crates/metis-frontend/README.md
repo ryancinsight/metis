@@ -56,10 +56,13 @@ yields at most `RESULT_PAGE_SIZE` borrowed group or row entries for a native
 or browser renderer without allocating a second result list.
 
 ```rust
-use metis_frontend::{FormState, FrontendApp};
+use metis_frontend::{FormState, FrontendApp, InfusionInputs};
 let (transport, peer) = metis_ipc::MemoryTransport::pair();
 let mut app = FrontendApp::new(transport, 800, 600)?;
-app.set_inputs("demo", 60.0, 2.0, 0.2)?;
+app.set_inputs(
+    "demo",
+    InfusionInputs { weight_kg: 60.0, concentration_mg_ml: 2.0, target_dose_mcg_kg_min: 0.2 },
+)?;
 assert_eq!(app.state(), &FormState::Idle);
 // A backend session must complete init before submission.
 assert_eq!(app.submit_calculation().expect_err("no session").code,
@@ -107,14 +110,16 @@ For example, the form stays focused when another sibling moves before it.
 
 ```rust
 use metis_frontend::component::{ClinicalForm, FormMessage, Keyed};
-use metis_frontend::FormInputs;
+use metis_frontend::{FormInputs, InfusionInputs};
 
 let mut forms = Keyed::<_, ClinicalForm>::new();
 for key in ["left", "right"] {
     forms.mount(key, || Ok::<_, std::convert::Infallible>((ClinicalForm::default(), ())))
         .expect("unique key");
 }
-assert!(forms.update(&"left", FormMessage::Inputs(FormInputs::new("PT-A", 80.0, 4.0, 0.5))));
+let infusion =
+    InfusionInputs { weight_kg: 80.0, concentration_mg_ml: 4.0, target_dose_mcg_kg_min: 0.5 };
+assert!(forms.update(&"left", FormMessage::Inputs(FormInputs::new("PT-A", infusion))));
 assert!(forms.focus(&"left"));
 assert!(forms.reorder(&["right", "left"]));
 assert_eq!(forms.focused(), Some(&"left"));

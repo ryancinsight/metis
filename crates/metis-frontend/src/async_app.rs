@@ -1,7 +1,7 @@
 //! Event-driven browser form state and bounded asynchronous requests.
 
 use crate::component::{ClinicalForm, Component, FormMessage};
-use crate::{FormInputs, FormState};
+use crate::{FormInputs, FormState, InfusionInputs};
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_core::protocol::{
     CapabilityCatalogPayload, FragmentAction, FragmentPatchSet, MessageType,
@@ -125,13 +125,9 @@ impl<T: AsyncIpcTransport> AsyncFrontendApp<T> {
     }
 
     /// Replaces browser inputs and invalidates any earlier result.
-    pub fn set_inputs(&mut self, patient_id: &str, weight: f64, concentration: f64, dose: f64) {
-        self.form.update(FormMessage::Inputs(FormInputs::new(
-            patient_id,
-            weight,
-            concentration,
-            dose,
-        )));
+    pub fn set_inputs(&mut self, patient_id: &str, infusion: InfusionInputs) {
+        self.form
+            .update(FormMessage::Inputs(FormInputs::new(patient_id, infusion)));
     }
 
     /// Cancels all requests left outstanding by a dropped browser task.
@@ -346,9 +342,19 @@ mod tests {
     fn input_edits_clear_a_prior_outcome() {
         let mut app = AsyncFrontendApp::new(ClosedTransport, Duration::from_secs(1))
             .expect("positive timeout");
-        app.set_inputs("patient", 60.0, 2.0, 0.2);
+        app.set_inputs(
+            "patient",
+            InfusionInputs {
+                weight_kg: 60.0,
+                concentration_mg_ml: 2.0,
+                target_dose_mcg_kg_min: 0.2,
+            },
+        );
         assert_eq!(app.state(), &FormState::Idle);
-        assert_eq!(app.inputs().weight_kg.to_bits(), 60.0_f64.to_bits());
+        assert_eq!(
+            app.inputs().infusion.weight_kg.to_bits(),
+            60.0_f64.to_bits()
+        );
     }
 
     #[test]

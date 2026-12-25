@@ -74,10 +74,8 @@ fn replace_patient_suffix<T: IpcTransport>(
     })?;
     updated.push_str(&patient_id[..start]);
     updated.push_str(text);
-    let weight = app.inputs().weight_kg;
-    let concentration = app.inputs().concentration_mg_ml;
-    let dose = app.inputs().target_dose_mcg_kg_min;
-    app.set_inputs(&updated, weight, concentration, dose)?;
+    let infusion = app.inputs().infusion;
+    app.set_inputs(&updated, infusion)?;
     *patient_id = updated;
     Ok(true)
 }

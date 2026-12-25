@@ -1,7 +1,7 @@
 //! Captures real form transitions through the backend and production framebuffer.
 use metis_backend::{BackendService, clinical::SafetyEnvelope};
 use metis_core::{ErrorCode, MetisError};
-use metis_frontend::{FormState, FrontendApp};
+use metis_frontend::{FormState, FrontendApp, InfusionInputs};
 use metis_ipc::{server::IpcServer, transport::MemoryTransport};
 #[path = "presentation/capture.rs"]
 mod capture;
@@ -266,7 +266,14 @@ fn set_inputs(
     actions: &mut Vec<String>,
 ) -> Result<(), MetisError> {
     actions.push(format!("set inputs: patient_id=\"demo\", weight_kg={weight}, concentration_mg_ml=2, target_dose_mcg_kg_min=0.2"));
-    app.set_inputs("demo", weight, 2.0, 0.2)
+    app.set_inputs(
+        "demo",
+        InfusionInputs {
+            weight_kg: weight,
+            concentration_mg_ml: 2.0,
+            target_dose_mcg_kg_min: 0.2,
+        },
+    )
 }
 
 fn submit(
@@ -306,13 +313,13 @@ fn assert_result(
     sequence: u64,
 ) {
     assert_eq!(app.inputs().patient_id, "demo");
-    assert_eq!(app.inputs().weight_kg.to_bits(), weight.to_bits());
+    assert_eq!(app.inputs().infusion.weight_kg.to_bits(), weight.to_bits());
     assert_eq!(
-        app.inputs().concentration_mg_ml.to_bits(),
+        app.inputs().infusion.concentration_mg_ml.to_bits(),
         2.0_f64.to_bits()
     );
     assert_eq!(
-        app.inputs().target_dose_mcg_kg_min.to_bits(),
+        app.inputs().infusion.target_dose_mcg_kg_min.to_bits(),
         0.2_f64.to_bits()
     );
     assert_label(app, "label-patient", "Patient ID: demo");

@@ -64,9 +64,12 @@ pub(super) fn capture(
     let inputs = app.inputs();
     row(&mut records, "input", "patient_id", &inputs.patient_id)?;
     for (key, value) in [
-        ("weight_kg", inputs.weight_kg),
-        ("concentration_mg_ml", inputs.concentration_mg_ml),
-        ("target_dose_mcg_kg_min", inputs.target_dose_mcg_kg_min),
+        ("weight_kg", inputs.infusion.weight_kg),
+        ("concentration_mg_ml", inputs.infusion.concentration_mg_ml),
+        (
+            "target_dose_mcg_kg_min",
+            inputs.infusion.target_dose_mcg_kg_min,
+        ),
     ] {
         row(&mut records, "input", key, &value.to_string())?;
     }

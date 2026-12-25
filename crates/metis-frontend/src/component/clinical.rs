@@ -1,7 +1,7 @@
 //! Clinical inputs and their associated outcome, shared by both hosts.
 mod exchange;
 use super::Component;
-use crate::{FormInputs, FormState};
+use crate::{FormInputs, FormState, InfusionInputs};
 
 /// One clinical form. Domain validation and calculations belong to the backend.
 pub struct ClinicalForm {
@@ -29,7 +29,14 @@ pub struct ClinicalView<'a> {
 impl Default for ClinicalForm {
     fn default() -> Self {
         Self {
-            inputs: FormInputs::new("PT-9042-ALPHA", 72.5, 4.0, 0.5),
+            inputs: FormInputs::new(
+                "PT-9042-ALPHA",
+                InfusionInputs {
+                    weight_kg: 72.5,
+                    concentration_mg_ml: 4.0,
+                    target_dose_mcg_kg_min: 0.5,
+                },
+            ),
             state: FormState::Idle,
         }
     }

@@ -14,12 +14,13 @@ impl ClinicalForm {
                 "Establish a session before submitting",
             )
         })?;
+        let infusion = self.inputs.infusion;
         ClinicalCalcRequestPayload {
             token,
             patient_id: self.inputs.patient_id.clone(),
-            weight_kg: self.inputs.weight_kg,
-            concentration_mg_ml: self.inputs.concentration_mg_ml,
-            target_dose_mcg_kg_min: self.inputs.target_dose_mcg_kg_min,
+            weight_kg: infusion.weight_kg,
+            concentration_mg_ml: infusion.concentration_mg_ml,
+            target_dose_mcg_kg_min: infusion.target_dose_mcg_kg_min,
         }
         .encode()
     }
