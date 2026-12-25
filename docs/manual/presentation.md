@@ -15,7 +15,10 @@ Use one root element, matching case-sensitive tags, quoted attributes and litera
 text. Self-closing elements, comments and boolean attributes are supported. Use
 the word “and” when needed: `&amp;` is preserved literally. Software text uses
 Atkinson Hyperlegible, then [M PLUS 1p](../../crates/metis-platform/fonts/mplus/README.md)
-for selected punctuation, kana, Han and width variants in the same weight.
+for unpointed Hebrew letters, selected punctuation, kana, Han and width variants
+in the same weight. The [gallery](../VERIFICATION.md#localized-control-gallery)
+orders single-direction lines before software painting and supplies logical
+accessible names. The renderer itself takes visual order.
 東京 and 大阪 render distinctly. Uncovered characters can still share the
 missing-glyph box. Verify the actual identifiers your application accepts.
 

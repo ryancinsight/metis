@@ -113,7 +113,9 @@ fn every_selected_fallback_fits_the_primary_metrics_and_decodes() {
                 assert_eq!(primary, GlyphId::NOTDEF);
                 assert_ne!(chosen.id, GlyphId::NOTDEF);
                 assert_eq!(chosen.face.units_per_em(), weight.face().units_per_em());
-                assert!(matches!(chosen.advance(), 500 | 1000));
+                if !('א'..='ת').contains(&ch) {
+                    assert!(matches!(chosen.advance(), 500 | 1000));
+                }
                 count += 1;
                 outline.clear();
                 chosen
@@ -141,12 +143,60 @@ fn every_selected_fallback_fits_the_primary_metrics_and_decodes() {
             count
         });
         info_span!("assert").in_scope(|| {
-            assert_eq!(count, 5497);
+            assert_eq!(count, 5497 + 27);
             let missing = run.resolve('😀');
             assert_eq!(missing.source, FaceId::Atkinson(weight));
             assert_eq!(missing.id, GlyphId::NOTDEF);
             let key = |source| GlyphKey::new(source, GlyphId(15), 0.016, 3., 16., 255);
             assert_ne!(key(FaceId::Atkinson(weight)), key(FaceId::MPlus(weight)));
         });
+    }
+}
+
+#[test]
+fn hebrew_letters_have_distinct_ink_and_their_own_horizontal_metrics() {
+    let _trace = trace();
+    // Independent Windows BMP cmap and hmtx readings, in Unicode order.
+    for (weight, widths) in [
+        (
+            GlyphWeight::Regular,
+            [
+                563, 553, 528, 533, 612, 362, 422, 612, 583, 352, 478, 507, 492, 612, 620, 362,
+                422, 632, 575, 557, 562, 533, 552, 632, 473, 635, 622,
+            ],
+        ),
+        (
+            GlyphWeight::Bold,
+            [
+                595, 575, 560, 555, 641, 391, 446, 641, 615, 381, 505, 541, 526, 641, 653, 391,
+                446, 651, 583, 581, 586, 565, 576, 651, 500, 663, 651,
+            ],
+        ),
+    ] {
+        let _span = info_span!("letters", ?weight).entered();
+        let style = info_span!("arrange").in_scope(|| {
+            TextStyle::new(Color::BLACK, TextSize::new(32.).expect("size")).with_weight(weight)
+        });
+        let paint = |ch: char| {
+            let mut fb = Framebuffer::new(48, 48).expect("frame");
+            fb.clear(Color::WHITE);
+            draw_text(&mut fb, 4, 4, ch.encode_utf8(&mut [0; 4]), style);
+            fb.pixels().to_vec()
+        };
+        let mut seen = std::collections::HashSet::from([paint('😀'), paint(' ')]);
+        for (i, (ch, width)) in ('א'..='ת').zip(widths).enumerate() {
+            let (pixels, advance) = info_span!("act", ?ch)
+                .in_scope(|| (paint(ch), style.advance(ch.encode_utf8(&mut [0; 4]))));
+            info_span!("assert", ?ch).in_scope(|| {
+                assert!(seen.insert(pixels), "{ch} repeats missing or earlier glyph");
+                assert_eq!(
+                    advance.to_bits(),
+                    (f64::from(width) * (32.0_f64 / 1000.)).to_bits()
+                );
+                let chosen = Cascade::new(weight).resolve(ch);
+                assert_eq!(chosen.source, FaceId::MPlus(weight));
+                assert_eq!(usize::from(chosen.id.index()), 1220 + i);
+            });
+        }
     }
 }

@@ -2644,6 +2644,52 @@ content and the cap at the available width, and fail when content sizing is
 removed. The submit label lands at x 337, centred in its 328-pixel content
 box.
 
+### Localized control gallery
+
+[#714](https://github.com/ryancinsight/metis/issues/714) exercises the same [Rust export panel](../crates/metis-starter/examples/localized_gallery/model.rs)
+in a software framebuffer and the browser DOM. With no items selected, activate
+Export to get a validation message. Switching language recomputes the message
+from a template and its named argument. Dismiss clears the error, disables
+itself and returns focus to Export. Contrast changes the palette and the
+label of the contrast button. Control IDs always stay `export`, `dismiss`,
+`language` and `contrast`.
+
+```sh
+cargo test --locked -p metis-platform --lib typeface::faces
+cargo test --locked -p metis-starter --example localized_gallery
+python scripts/browser_gallery.py --build
+python scripts/browser_gallery.py --engine chromium --headless --driver-url http://127.0.0.1:9515
+```
+
+Use the [starter prerequisites](../crates/metis-starter/README.md#run-it)
+and a running WebDriver for the last command. The browser matrix runs the
+[driver](../scripts/browser_gallery.py) with Chromium, Firefox and Safari.
+For manual inspection run
+`python -m http.server 8000 --bind 127.0.0.1 --directory output/browser/gallery`
+and open [the gallery](http://127.0.0.1:8000/). Add `?missing` and switch
+to Hebrew to exercise a missing Export translation. Only that row uses the
+English source and left-to-right direction. The view records the missing key
+in a tracing warning and exposes it to the driver as `data-missing`.
+
+- The [software tests](../crates/metis-starter/examples/localized_gallery/tests.rs)
+  compare all pixels against direct painting with independent strings, line
+  breaks and origins at 216 and 480 px. They also check semantic names, actions,
+  tab order and pointer hits. Across every integer width in that range, a run
+  of `u` font units fits on one line iff `16 × u ≤ 1000 × (width − 52)`.
+  Two 12 px paddings and a 2 px border on each side consume 52 px. The
+  English and Hebrew export labels first fit at 385 and 383 px respectively.
+- The browser probe reads visible text and WebDriver computed labels after
+  each transition. It checks every non-space character's visual progression,
+  text rectangles, line count, focus border, disabled state, original DOM
+  handles and the delivered command count and ID. Both fonts and their
+  licenses come from the [existing bundle](../crates/metis-platform/fonts/mplus/README.md).
+- At `29077d20`, aleph painted the same frame as an unsupported character.
+  The [font tests](../crates/metis-platform/src/typeface/faces/tests.rs)
+  now check distinct ink, glyph indices and advances from fontTools 4.69.1
+  for the 27 Hebrew letters in both weights. The software example wraps
+  before ordering each unpointed Hebrew line. Mixed runs, combining marks,
+  installed screen readers and OS contrast preferences require separate tests.
+
 ### Japanese identifier coverage — 2026-12-17
 
 For [#695](https://github.com/ryancinsight/metis/issues/695), the 800 × 600
@@ -2655,7 +2701,7 @@ and CD differed at 158 on both builds. Each Latin frame matched its baseline
 byte for byte. The test requires differences inside the field.
 
 The two weights use independently derived fontTools 4.69.1 glyph IDs, widths
-and quadratic areas. For each weight 5,497 selected mappings decode and fit
+and quadratic areas. The original 5,497 mappings per weight decode and fit
 the primary metrics. Check mixed runs, clipping and pointer midpoint ties
 at 96 and 144 DPI. A reversed contour in 赤 exercises the winding rule
 against independent point sampling. Flat coordinates in 乭 remain exact.

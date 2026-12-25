@@ -14,9 +14,9 @@ Distribute the copyright notice and license with the fonts.
 ## Coverage
 
 For a missing Atkinson glyph, the [software text renderer](../../src/typeface/faces/design.md)
-consults the same weight in this family within U+3000–30FF, U+31F0–31FF,
-U+3400–4DBF, U+4E00–9FFF, U+F900–FAFF and U+FF01–FFEF. Only 5,497 scalars
-per weight have a usable mapping across those ranges, including the blank
+consults the same weight in this family for the 27 Hebrew letters U+05D0–05EA
+and 5,497 scalars in U+3000–30FF, U+31F0–31FF, U+3400–4DBF, U+4E00–9FFF,
+U+F900–FAFF and U+FF01–FFEF. The 5,524 mappings per weight include the blank
 ideographic space. Unmapped characters still use the primary missing glyph.
 The renderer does not choose locale-specific Han variants, combine marks,
 shape runs or consult installed fonts.

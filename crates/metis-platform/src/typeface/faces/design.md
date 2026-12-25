@@ -6,8 +6,8 @@ and its portable TrueType and raster paths. Host font discovery would make
 the same input depend on installed fonts. Replacing the primary face would
 change existing layout and retained damage across the application.
 
-Use the Atkinson weight first. For a missing character in the admitted East
-Asian blocks, query the matching static M PLUS 1p weight. Leave any uncovered
+Use the Atkinson weight first. For a missing character in U+05D0–05EA
+or the admitted East Asian blocks, query the matching static M PLUS 1p weight. Leave any uncovered
 scalar on the primary missing glyph. This extends coverage of the scalar
 renderer. Joining, bidi and shaping need separate qualification under
 [#697](https://github.com/ryancinsight/metis/issues/697).
@@ -23,6 +23,15 @@ bounds checks before integration.
 Run the paired identifiers through the form driver. Compare IDs, widths and
 analytic areas with independent fontTools readings, test both weights and
 check pointer ties and clipped frames on mixed strings.
+
+For [#714](https://github.com/ryancinsight/metis/issues/714) the [gallery](../../../../../docs/VERIFICATION.md#localized-control-gallery)
+needs real ink for unpointed Hebrew. The existing M PLUS weights contain
+all 27 letters. Their advances vary, unlike the half and full em widths in
+the earlier ranges. Check each against the font's horizontal metrics and
+compare all rendered letters against one another, a blank and the missing
+glyph. Admit no combining marks. Only the gallery knows its lines consist
+of a single directional run, so visual ordering stays in its host adapter.
+Reversing an entire paragraph would put the last words on the first line.
 
 ## Coverage and work bounds
 

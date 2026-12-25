@@ -143,7 +143,9 @@ uses the same Rust application in a live window and the offscreen driver.
 
 Use a [keyed list](docs/manual/keyed-list.md) to scroll variable-height rows
 in a software framebuffer or browser while retaining selection and subscriptions
-for the visible keys.
+for the visible keys. The [localized control gallery](docs/VERIFICATION.md#localized-control-gallery)
+shows how to switch languages and contrast while retaining focus, command
+identity and a localized validation message in both hosts.
 
 ## Automate a native application
 
