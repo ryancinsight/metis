@@ -977,7 +977,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -1128,8 +1128,7 @@ dependencies = [
 [[package]]
 name = "gaia-cartesian"
 version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6877a71a4d4ca7de9a281249f8c33695aa6adb4102fc3b1c93ae8266857e880f"
+source = "git+https://github.com/ryancinsight/gaia#a94e5f54f29242dba457b4a732cb8ed39a7c5b1a"
 dependencies = [
  "aequitas 0.14.1",
  "eunomia",
@@ -1138,8 +1137,7 @@ dependencies = [
 [[package]]
 name = "gaia-mesh"
 version = "0.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "548906cc1aafd77bd9093c2ee666c9733aa3bca9fe45b2d56d4fa9b6ce3c2ad7"
+source = "git+https://github.com/ryancinsight/gaia#a94e5f54f29242dba457b4a732cb8ed39a7c5b1a"
 dependencies = [
  "aequitas 0.14.1",
  "consus-zip",
@@ -1308,8 +1306,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 [[package]]
 name = "hephaestus-core"
 version = "0.48.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41cb8fd8cc61eab1be46368ad4793ff4d3c07957b8439d70ab409e27fcab2305"
+source = "git+https://github.com/ryancinsight/hephaestus.git#03a66f777c13405305321c4739887caecea86868"
 dependencies = [
  "aequitas 0.12.0",
  "eunomia",
@@ -1321,8 +1318,7 @@ dependencies = [
 [[package]]
 name = "hephaestus-wgpu"
 version = "0.46.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3897aef6802976034f6ce5d80d015dfc00bede097e037238583055f2faec024b"
+source = "git+https://github.com/ryancinsight/hephaestus.git#03a66f777c13405305321c4739887caecea86868"
 dependencies = [
  "aequitas 0.12.0",
  "eunomia",
@@ -2597,7 +2593,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3551,7 +3547,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3815,7 +3811,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -4925,7 +4921,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
