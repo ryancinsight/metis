@@ -29,7 +29,7 @@
 
 use gaia::IndexedMesh;
 use gaia::application::render::{CullMode, OrbitCamera, RenderSettings, RenderStats, Renderer};
-use gaia::domain::core::scalar::{Point3r, Real};
+use gaia::domain::core::scalar::Point3r;
 use gaia::domain::geometry::Aabb;
 use metis_platform::Framebuffer;
 use std::error::Error;
@@ -95,7 +95,7 @@ struct Viewer {
     frame: Framebuffer,
     renderer: Renderer,
     camera: OrbitCamera,
-    mesh: IndexedMesh<Real>,
+    mesh: IndexedMesh<f64>,
     settings: RenderSettings,
     drag: Option<Drag>,
     cursor: (i32, i32),
@@ -127,7 +127,7 @@ impl Viewer {
 
     /// The mesh's axis-aligned bounds, read from the pool itself so the viewer
     /// keeps no second copy of the extents.
-    fn bounds(&self) -> Aabb<Real> {
+    fn bounds(&self) -> Aabb<f64> {
         Aabb::from_points(self.mesh.vertices.positions())
     }
 
@@ -239,7 +239,7 @@ fn initial_camera() -> OrbitCamera {
 
 /// A closed, smooth, non-convex surface: it shows silhouette, occlusion and
 /// shading without an asset file or a loader.
-fn torus(major_segments: u32, minor_segments: u32) -> IndexedMesh<Real> {
+fn torus(major_segments: u32, minor_segments: u32) -> IndexedMesh<f64> {
     const MAJOR_RADIUS: f64 = 1.0;
     const MINOR_RADIUS: f64 = 0.4;
 
