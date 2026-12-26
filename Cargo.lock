@@ -97,6 +97,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "aequitas"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b816f4e9612f82ea78f420116c8c1e2ab3c48b6eda8ba53a553c4f831ddd59d"
+dependencies = [
+ "eunomia",
+ "typenum",
+]
+
+[[package]]
 name = "aes"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -967,14 +977,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "eunomia"
-version = "0.13.8"
+version = "0.13.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "addb0f939616efdb018312f018e677fbd090718284a7a3dd68abbf98a8dbff96"
+checksum = "007182c12437180916156935d46aaa1dbc67aa6335a4e5f7545ccf62495108b4"
 dependencies = [
  "bytemuck",
  "eunomia-derive",
@@ -1117,26 +1127,28 @@ dependencies = [
 
 [[package]]
 name = "gaia-cartesian"
-version = "0.5.0"
-source = "git+https://github.com/ryancinsight/gaia#f094fe8e9b8f1cac676141fc5ac0a24e55b378d9"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6877a71a4d4ca7de9a281249f8c33695aa6adb4102fc3b1c93ae8266857e880f"
 dependencies = [
- "aequitas 0.12.0",
+ "aequitas 0.14.1",
  "eunomia",
 ]
 
 [[package]]
 name = "gaia-mesh"
-version = "0.12.0"
-source = "git+https://github.com/ryancinsight/gaia#f094fe8e9b8f1cac676141fc5ac0a24e55b378d9"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "548906cc1aafd77bd9093c2ee666c9733aa3bca9fe45b2d56d4fa9b6ce3c2ad7"
 dependencies = [
- "aequitas 0.12.0",
+ "aequitas 0.14.1",
  "consus-zip",
  "eunomia",
  "gaia-cartesian",
  "geometry-predicates",
  "hashbrown 0.17.2",
- "iris-viz",
- "leto",
+ "iris-viz 0.4.0",
+ "leto 0.56.1",
  "melinoe",
  "mnemosyne-memory 0.11.0",
  "moirai-runtime",
@@ -1295,25 +1307,27 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hephaestus-core"
-version = "0.39.0"
-source = "git+https://github.com/ryancinsight/hephaestus.git#2262c09b5ea4c6517d2967586522e931bf926559"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41cb8fd8cc61eab1be46368ad4793ff4d3c07957b8439d70ab409e27fcab2305"
 dependencies = [
  "aequitas 0.12.0",
  "eunomia",
- "leto",
+ "leto 0.55.0",
  "themis-topology",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "hephaestus-wgpu"
-version = "0.37.0"
-source = "git+https://github.com/ryancinsight/hephaestus.git#2262c09b5ea4c6517d2967586522e931bf926559"
+version = "0.46.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3897aef6802976034f6ce5d80d015dfc00bede097e037238583055f2faec024b"
 dependencies = [
  "aequitas 0.12.0",
  "eunomia",
  "hephaestus-core",
- "leto",
+ "leto 0.55.0",
  "leto-ops",
  "moirai-executor 0.12.1",
  "moirai-sync",
@@ -1463,6 +1477,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "iris-viz"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b2b460e31a8eb630e598ff2c13b4d5e028d1983d6162099408fe5a08dd3ac646"
+dependencies = [
+ "aequitas 0.14.1",
+ "eunomia",
+]
+
+[[package]]
 name = "itertools"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1581,6 +1605,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "leto"
+version = "0.56.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "351884bffb1f8b9cda90dd03d21780d15deba3f1d61ce8710e7fdf5fd577f731"
+dependencies = [
+ "aequitas 0.14.1",
+ "eunomia",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "leto-ops"
 version = "0.56.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1589,7 +1625,7 @@ dependencies = [
  "aequitas 0.12.0",
  "eunomia",
  "hermes-simd",
- "leto",
+ "leto 0.55.0",
  "serde",
  "themis-topology",
  "thiserror 2.0.21",
@@ -1786,7 +1822,7 @@ name = "metis-frontend"
 version = "0.5.0"
 dependencies = [
  "criterion",
- "iris-viz",
+ "iris-viz 0.2.7",
  "metis-core",
  "metis-ipc",
  "metis-platform",
@@ -1829,7 +1865,7 @@ dependencies = [
  "criterion",
  "eunomia",
  "hermes-simd",
- "iris-viz",
+ "iris-viz 0.2.7",
  "metis-core",
  "moirai-async 0.14.0",
  "moirai-executor 0.14.0",
@@ -1873,7 +1909,7 @@ version = "0.5.0"
 dependencies = [
  "consus-compression 0.5.0 (git+https://github.com/ryancinsight/consus.git)",
  "gaia-mesh",
- "iris-viz",
+ "iris-viz 0.2.7",
  "metis-backend",
  "metis-core",
  "metis-frontend",
@@ -1893,7 +1929,7 @@ dependencies = [
  "criterion",
  "eunomia",
  "flate2",
- "iris-viz",
+ "iris-viz 0.2.7",
  "jpeg-encoder",
  "metis-core",
  "metis-platform",
@@ -1908,7 +1944,7 @@ dependencies = [
 name = "metis-web"
 version = "0.5.0"
 dependencies = [
- "iris-viz",
+ "iris-viz 0.2.7",
  "metis-core",
  "metis-frontend",
  "metis-ipc",
@@ -2561,7 +2597,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3515,7 +3551,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3779,7 +3815,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4889,7 +4925,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
