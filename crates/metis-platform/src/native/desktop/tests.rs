@@ -203,3 +203,59 @@ fn startup_and_monitor_transition_use_physical_dimensions() {
         ]
     );
 }
+
+#[test]
+fn appkit_startup_preserves_real_loss_and_ignores_only_stale_initial_blur() {
+    let _trace = trace();
+    let _test = info_span!("appkit_initial_focus").entered();
+    for (observations, expected) in [
+        // Actual cold-launch order when the delegate becomes key synchronously.
+        (
+            vec![(true, true), (false, true)],
+            vec![WindowEvent::FocusGained],
+        ),
+        (
+            vec![(false, false), (true, true)],
+            vec![WindowEvent::FocusLost, WindowEvent::FocusGained],
+        ),
+        (vec![(false, false)], vec![WindowEvent::FocusLost]),
+        (
+            vec![(true, true), (false, false)],
+            vec![WindowEvent::FocusGained, WindowEvent::FocusLost],
+        ),
+        // Once initialized, a queued blur must cancel input even if the
+        // window regained key status before its callback ran.
+        (
+            vec![(true, true), (false, true), (false, true), (true, true)],
+            vec![
+                WindowEvent::FocusGained,
+                WindowEvent::FocusLost,
+                WindowEvent::FocusGained,
+            ],
+        ),
+    ] {
+        let mut input = info_span!("arrange").in_scope(Input::default);
+        info_span!("act", ?observations).in_scope(|| {
+            for &(focused, is_key) in &observations {
+                input.appkit_focus(focused, || is_key).expect("focus");
+            }
+            input
+                .key(
+                    &Key::Named(NamedKey::Enter),
+                    ElementState::Pressed,
+                    false,
+                    None,
+                )
+                .expect("Return");
+        });
+        let _assert = info_span!("assert").entered();
+        assert!(matches!(
+            input.events.pop(),
+            Some(WindowEvent::KeyDown {
+                virtual_key: 13,
+                ..
+            })
+        ));
+        assert_eq!(input.events, expected);
+    }
+}

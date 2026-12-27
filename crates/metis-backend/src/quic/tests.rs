@@ -7,9 +7,9 @@ use crate::service::SystemClock;
 use metis_core::host::{HostContext, HostOrigin, HostPolicy, HostSessionId, WindowId};
 use metis_core::protocol::{ClinicalCalcRequestPayload, ClinicalCalcResponsePayload, MessageType};
 use metis_ipc::{IpcClient, IpcTransport, QuicIpcTransport, quic_config};
-use moirai_core::executor::TaskSpawner;
-use moirai_executor::HybridExecutor;
 use moirai_quic::{Identity, QuicConnection, QuicEndpoint, rustls};
+use quic_core::executor::TaskSpawner;
+use quic_executor::HybridExecutor;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,7 +21,7 @@ const DEADLINE: Duration = Duration::from_secs(2);
 
 fn executor() -> Arc<HybridExecutor> {
     Arc::new(
-        moirai_executor::ExecutorBuilder::new()
+        quic_executor::ExecutorBuilder::new()
             .worker_threads(2)
             .async_threads(1)
             .build()
@@ -30,19 +30,17 @@ fn executor() -> Arc<HybridExecutor> {
 }
 
 fn endpoints(executor: &Arc<HybridExecutor>) -> (Arc<QuicEndpoint>, QuicEndpoint) {
-    let certificates = CertificateDer::pem_slice_iter(include_bytes!(
-        "../../../../tests/fixtures/localhost-cert.pem"
-    ))
-    .collect::<std::result::Result<Vec<_>, _>>()
-    .expect("published certificate fixture");
+    let certificates =
+        CertificateDer::pem_slice_iter(include_bytes!("../../tests/fixtures/localhost-cert.pem"))
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .expect("published certificate fixture");
     let mut roots = rustls::RootCertStore::empty();
     roots
         .add(certificates.last().expect("fixture root").clone())
         .expect("trusted root");
-    let key = PrivateKeyDer::from_pem_slice(include_bytes!(
-        "../../../../tests/fixtures/localhost-key.pem"
-    ))
-    .expect("published fixture key");
+    let key =
+        PrivateKeyDer::from_pem_slice(include_bytes!("../../tests/fixtures/localhost-key.pem"))
+            .expect("published fixture key");
     let config =
         quic_config(4, 2, 65_536, DEADLINE, Duration::from_secs(10)).expect("bounded Metis config");
     let server = QuicEndpoint::server(
@@ -79,7 +77,7 @@ fn connections(
                 .instrument(tracing::info_span!("act", role = "server_handshake")),
         )
         .expect("server admission task");
-    let client = moirai_executor::block_on(client.connect(address, "localhost"));
+    let client = quic_executor::block_on(client.connect(address, "localhost"));
     (
         server
             .join()

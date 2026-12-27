@@ -26,7 +26,7 @@ example policy is not clinical guidance. Native hosts can restore the bounded
 audit ledger with `FileAuditStore` and a host-held `AuditCheckpointKey`;
 invalid snapshots fail closed and the key never enters a record. See
 [architecture](../../docs/ARCHITECTURE.md), [durable audit ADR](../../docs/adr/0038-durable-audit-recovery.md) and
-[verification](../../docs/VERIFICATION.md). This package is unpublished.
+[verification](../../docs/VERIFICATION.md). For a native service use `metis-backend = "0.7"` and the corresponding 0.7 core and IPC crates.
 The native-only `BrowserHttpService` composes the first-party Moirai HTTP
 transport for a bounded loopback demonstration. It exposes only typed session,
 fragment and health routes, checks the exact browser origin before dispatch,

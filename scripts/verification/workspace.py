@@ -102,6 +102,16 @@ DEVELOPMENT_BOUNDARIES = {
 
 def registry_boundary(package, dependency, source, kind=None, *, target=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
+    # Registry QUIC endpoints use their own core and executor in native
+    # tests and examples. Runtime services retain the workspace providers.
+    if (package, dependency, kind) in {
+        ("metis-ipc", "moirai-quic", None),
+        ("metis-backend", "moirai-quic", None),
+        ("metis-backend", "moirai-core", "dev"),
+        ("metis-backend", "moirai-executor", "dev"),
+    }:
+        return (target == 'cfg(not(target_arch = "wasm32"))'
+                and source == "registry+https://github.com/rust-lang/crates.io-index")
     # Exact dyadic affine setup and integer scan conversion in the portable
     # image renderer. Keep the arithmetic out of unrelated dependency graphs.
     if dependency in ("num-bigint", "num-integer"):

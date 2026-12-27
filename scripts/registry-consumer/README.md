@@ -1,4 +1,4 @@
-# Registry consumer for Métis 0.7.0
+# Registry consumer for Métis 0.7 with platform 0.7.1
 
 From the repository root, run the following command after the five
 uploads with Python 3.11 or newer and the Rust 1.97.0 toolchain.

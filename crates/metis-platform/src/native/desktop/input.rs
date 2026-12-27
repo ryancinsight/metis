@@ -14,8 +14,19 @@ use winit::{
     platform::modifier_supplement::KeyEventExtModifierSupplement,
 };
 
+#[cfg(any(test, target_os = "macos"))]
+#[derive(Default)]
+enum AppKitStartup {
+    #[default]
+    AwaitingFocus,
+    BecameKey,
+    InitialBlurReceived,
+}
+
 #[derive(Default)]
 pub(super) struct Input {
+    #[cfg(any(test, target_os = "macos"))]
+    startup: AppKitStartup,
     pub(super) events: Vec<WindowEvent>,
     modifiers: ModifierState,
     position: Option<(i32, i32)>,
@@ -42,6 +53,29 @@ impl Input {
             self.last_dpi = Some(current);
         }
         Ok(())
+    }
+
+    // Winit queues one synthetic blur at delegate creation. AppKit can
+    // deliver become-key first. Ignore only the contradictory initial
+    // notification and never suppress later losses (which cancel IME).
+    #[cfg(any(test, target_os = "macos"))]
+    pub(super) fn appkit_focus(
+        &mut self,
+        focused: bool,
+        is_key: impl FnOnce() -> bool,
+    ) -> io::Result<()> {
+        if !matches!(self.startup, AppKitStartup::InitialBlurReceived) {
+            if focused {
+                self.startup = AppKitStartup::BecameKey;
+            } else {
+                let stale = matches!(self.startup, AppKitStartup::BecameKey) && is_key();
+                self.startup = AppKitStartup::InitialBlurReceived;
+                if stale {
+                    return Ok(());
+                }
+            }
+        }
+        self.event(Event::Focused(focused))
     }
 
     pub(super) fn event(&mut self, event: Event) -> io::Result<()> {

@@ -23,7 +23,7 @@ fn wrong_principal_and_replayed_request_retain_protocol_rejections() {
             .instrument(tracing::info_span!("act")),
         )
         .expect("backend");
-    moirai_executor::block_on(async {
+    quic_executor::block_on(async {
         let stream = client_connection
             .open_stream()
             .await
@@ -88,7 +88,7 @@ fn service_without_trusted_context_rejects_before_reading_application_bytes() {
     let executor = executor();
     let (server, client) = endpoints(&executor);
     let (server_connection, client_connection) = connections(&executor, &server, &client);
-    moirai_executor::block_on(async {
+    quic_executor::block_on(async {
         let mut stream = client_connection
             .open_stream()
             .await
@@ -152,8 +152,8 @@ fn actual_quic_frames_retain_truncation_checksum_size_and_trailing_byte_errors()
             )
             .expect("backend");
         let mut stream =
-            moirai_executor::block_on(client_connection.open_stream()).expect("client stream");
-        moirai_executor::block_on(stream.send_message(&wire))
+            quic_executor::block_on(client_connection.open_stream()).expect("client stream");
+        quic_executor::block_on(stream.send_message(&wire))
             .expect("deliver actual adversarial wire");
         let error = task
             .join()

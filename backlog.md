@@ -114,7 +114,9 @@ The 0.5.1 core and platform releases stay on the maintenance line.
 ## M-platform: restricted desktops on every host — needs: none
 - exit: Windows, macOS, and Linux hosts run the restricted desktop behind their OS boundaries; the mobile matrix is decided; the WebView page lifecycle is Rust-owned.
 - [Métis #629](https://github.com/ryancinsight/metis/issues/629) tracks standalone macOS and Linux hosts. The desktop feature adds framebuffer providers under the shared Windows close, destruction and tick policy.
-- [minor] Remaining for #629 includes installed input, redraw and shutdown evidence on all three systems, then AsterSlice load, picker cancellation and fusion checks on all supported desktop hosts.
+- [ ] [patch] Verify the [first Return on AppKit](https://github.com/ryancinsight/metis/issues/773) and the 0.7.1 platform consumer before the backend. Track [backend-only WebAssembly compilation](https://github.com/ryancinsight/metis/issues/774) separately.
+- [ ] [minor] Run [installed input and shutdown](https://github.com/ryancinsight/metis/issues/768) before [ordered publication](https://github.com/ryancinsight/metis/issues/769). Qualify [AsterSlice launch](https://github.com/ryancinsight/ritk/issues/1813), [picker cancellation](https://github.com/ryancinsight/ritk/issues/1814) and [fusion](https://github.com/ryancinsight/ritk/issues/1815) separately.
+- [x] [patch] Replay the backend tests from its normalized archive with packaged localhost fixtures and the [native transport dependency check](https://github.com/ryancinsight/metis/issues/772).
 ## M-input: controls, text, and view machinery — needs: none
 - exit: shared UI state, IME, accessible controls, localized strings, virtualized lists, and bounded transitions hold in both hosts.
 ## M-content: reads, assets, graphics, and files — needs: none

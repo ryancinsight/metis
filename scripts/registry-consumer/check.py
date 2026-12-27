@@ -10,8 +10,10 @@ import tomllib
 
 SOURCE = Path(__file__).resolve().parent
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
-RELEASE = "0.7.0"
-LIBRARIES = {"metis-core", "metis-ipc", "metis-platform", "metis-ui-lang", "metis-frontend"}
+LIBRARIES = {
+    "metis-core": "0.7.0", "metis-ipc": "0.7.0", "metis-platform": "0.7.1",
+    "metis-ui-lang": "0.7.0", "metis-frontend": "0.7.0",
+}
 PROVIDERS = {
     "moirai-async-macros": "0.13.0", "moirai-crypto": "0.13.0",
     "moirai-async": "0.14.0", "moirai-transport": "0.14.0",
@@ -43,9 +45,9 @@ def manifest():
         edge = workspace["dependencies"][name]
         path = root / edge["path"] / "Cargo.toml"
         package = tomllib.loads(path.read_text())["package"]
-        if (package["name"], package["version"], edge["version"]) != (name, RELEASE, RELEASE):
+        if (package["name"], package["version"], edge["version"]) != (name, LIBRARIES[name], LIBRARIES[name]):
             raise ValueError(f"inconsistent release identity for {name}")
-        version = f'"={RELEASE}"'
+        version = f'"={LIBRARIES[name]}"'
         if name == "metis-platform":
             lines.append(f"{name} = {{ version = {version}, default-features = false }}")
         else:
@@ -69,7 +71,7 @@ def verify_graph(meta, expected):
         if p["source"] != REGISTRY:
             raise ValueError(f"non-registry package {p['id']}")
         if name in LIBRARIES:
-            if version != RELEASE or p["id"] not in direct:
+            if version != LIBRARIES[name] or p["id"] not in direct:
                 raise ValueError(f"unexpected library {p['id']}")
             libraries.add(name)
         if name == "metis-platform":
@@ -79,7 +81,7 @@ def verify_graph(meta, expected):
         # The published QUIC provider has a separate 0.12 dependency tree.
         if PROVIDERS.get(name) == version and p["id"] in nodes:
             providers.add(name)
-    if libraries != LIBRARIES or providers != PROVIDERS.keys():
+    if libraries != LIBRARIES.keys() or providers != PROVIDERS.keys():
         raise ValueError(f"incomplete release graph {libraries}, {providers}")
 
 

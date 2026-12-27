@@ -1743,7 +1743,7 @@ version = "0.5.0"
 
 [[package]]
 name = "metis-app"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "metis-backend",
  "metis-core",
@@ -1762,17 +1762,19 @@ dependencies = [
 
 [[package]]
 name = "metis-backend"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "metis-core",
  "metis-ipc",
  "metis-platform",
  "moirai-async 0.14.0",
+ "moirai-core 0.12.1",
  "moirai-core 0.14.0",
  "moirai-crypto",
+ "moirai-executor 0.12.1",
  "moirai-executor 0.14.0",
  "moirai-http",
- "moirai-quic 0.12.0 (git+https://github.com/ryancinsight/Moirai.git)",
+ "moirai-quic",
  "moirai-transport 0.14.0",
  "tracing",
  "tracing-subscriber",
@@ -1845,12 +1847,12 @@ dependencies = [
  "moirai-executor 0.14.0",
  "moirai-http",
  "moirai-pal 0.14.0",
- "moirai-quic 0.12.0 (git+https://github.com/ryancinsight/Moirai.git)",
+ "moirai-quic",
 ]
 
 [[package]]
 name = "metis-platform"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "criterion",
  "eunomia",
@@ -2369,19 +2371,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "moirai-quic"
-version = "0.12.0"
-source = "git+https://github.com/ryancinsight/Moirai.git#c61c2f5eadc4c40d79949391af3e6c5bfec2c133"
-dependencies = [
- "moirai-async 0.14.0",
- "moirai-core 0.14.0",
- "moirai-pal 0.14.0",
- "quinn",
- "rustls",
- "tracing",
-]
-
-[[package]]
 name = "moirai-runtime"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2390,7 +2379,7 @@ dependencies = [
  "moirai-core 0.12.1",
  "moirai-executor 0.12.1",
  "moirai-parallel",
- "moirai-quic 0.12.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "moirai-quic",
  "moirai-scheduler 0.12.1",
  "moirai-sync",
  "moirai-transport 0.12.0",
