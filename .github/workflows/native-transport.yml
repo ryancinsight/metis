@@ -2,6 +2,10 @@ name: Native Metis transport
 
 on:
   workflow_call:
+    inputs:
+      registry_desktop:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,6 +61,9 @@ jobs:
     env:
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      DESKTOP_VERSION: '0.7.0'
+      REGISTRY_DESKTOP: ${{ inputs.registry_desktop }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -93,15 +100,37 @@ jobs:
       - name: Drive AppKit or Win32
         if: runner.os != 'Linux'
         run: cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
+      - name: Install a separate browser-free desktop
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/metis-install"
+          if [[ "$REGISTRY_DESKTOP" == true ]]; then
+            cd "$RUNNER_TEMP"
+            cargo install --locked --debug --root "$root" --no-default-features --version "=$DESKTOP_VERSION" metis-app
+          else
+            cargo install --locked --debug --root "$root" --no-default-features --target-dir target --path crates/metis-app
+          fi
       - name: Verify Win32 client resize, keyboard, pointer, pixels and orderly close
         if: runner.os == 'Windows'
         timeout-minutes: 2
-        run: python -S scripts/windows_native_input.py target/debug/metis-app.exe
+        run: python -S scripts/windows_native_input.py "$env:RUNNER_TEMP/metis-install/bin/metis-app.exe"
       - name: Install private Linux display servers
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth xdotool libxkbcommon-x11-0 weston
+          sudo apt-get install -y xvfb xauth xdotool libxkbcommon-x11-0 weston x11-utils openbox sway grim
+      - name: Verify the installed window, process identity, input and shutdown
+        shell: bash
+        run: |
+          cmd=(python3)
+          if [[ "$RUNNER_OS" == Windows ]]; then cmd=(python); fi
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            unset WAYLAND_DISPLAY WAYLAND_SOCKET
+            cmd=(xvfb-run -a python3)
+          fi
+          cmd+=(-S scripts/native_input/installed.py "$RUNNER_TEMP/metis-install" "$DESKTOP_VERSION")
+          if [[ "$REGISTRY_DESKTOP" == true ]]; then cmd+=(--registry); fi
+          "${cmd[@]}"
       - name: Drive X11 and deliver server resize, keyboard and pointer events
         if: runner.os == 'Linux'
         run: |
@@ -111,7 +140,7 @@ jobs:
           xvfb-run -a cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
           xvfb-run -a timeout 30 bash -eu <<'SH'
           log=$(mktemp)
-          target/debug/metis-app --metis-native-window 60 2 0.2 2>"$log" &
+          "$RUNNER_TEMP/metis-install/bin/metis-app" --metis-native-window 60 2 0.2 2>"$log" &
           app=$!
           trap 'cat "$log"; rm "$log"' EXIT
           window=$(xdotool search --sync --onlyvisible --name '^Metis native form$')
@@ -126,6 +155,10 @@ jobs:
           wait "$app"
           python3 scripts/native_input/submissions.py "$log"
           SH
+      - name: Deliver compositor input to an installed Wayland client
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a -s '-screen 0 2048x1600x24' timeout 75 bash scripts/native_input/wayland.sh "$RUNNER_TEMP/metis-install/bin/metis-app"
       - name: Drive Wayland without an X11 display
         if: runner.os == 'Linux'
         run: |
@@ -148,7 +181,7 @@ jobs:
           timeout 30 target/debug/examples/native_form --check-window
           cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
           plan='[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]'
-          target/debug/metis-app --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"
+          "$RUNNER_TEMP/metis-install/bin/metis-app" --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_window_presented=1600x1200' "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_submission=success.*frame=1600x1200' "$XDG_RUNTIME_DIR/session.log"
 
