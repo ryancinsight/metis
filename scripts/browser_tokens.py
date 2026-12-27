@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import math
 from pathlib import Path
 
 from control_tokens import MODES, catalog
@@ -50,7 +51,8 @@ return {
     normal: paint(a), submit: paint(submit), submitWidth: rect(submit).width,
     outline: [s.outlineStyle,s.outlineColor,s.outlineWidth,s.outlineOffset],
     focus: document.activeElement === a && a.matches(':focus-visible'),
-    gap: [toolbar.columnGap, rect(b).left - rect(a).right],
+    gap: [toolbar.columnGap, rect(a).left, rect(b).left],
+    aligned: rect(a).top === rect(b).top,
     box: [rect(a).width,rect(a).height,rect(b).height,rect(submit).height],
     sample: [(rect(a).left + rect(a).width/2 - rect(nav).left)/rect(nav).width,
              rect(a).top-rect(nav).top,rect(nav).width]
@@ -100,6 +102,19 @@ def require(condition: bool, message: str) -> None:
         raise BrowserRuntimeError(message)
 
 
+def gap_matches(expected: int, left: float, width: float, next_left: float) -> bool:
+    """Allow only the coordinate rounding of the three DOMRect operands.
+
+    Gecko can expose each layout coordinate rounded to binary32. At
+    |x| in [2**(e-1), 2**e), the 24-bit significand gives spacing 2**(e-24).
+    Each rounded coordinate is within half that spacing of its source.
+    The triangle inequality bounds the residual, including at powers of two.
+    """
+    terms = (next_left, -left, -width)
+    bound = sum(math.ldexp(1.0, math.frexp(x)[1] - 25) for x in terms if x)
+    return abs(math.fsum((*terms, -expected))) <= bound
+
+
 def contrast(a: list[int], b: list[int], minimum: float) -> float:
     """WCAG relative luminance of opaque sRGB, before any display rounding."""
     def luminance(pixel):
@@ -147,7 +162,11 @@ def verify_mode(client: WebDriverClient, tokens: tuple[dict, dict], mode: str, c
     require(rest["submit"] == [css("on-" + role), css(role), "1", not connected],
             f"{mode} {role} {rest['submit']}")
     gap = spaces["control-gap"]
-    require(rest["gap"] == [f"{gap}px", gap] and min(rest["box"]) >= spaces["hit-target"],
+    css_gap, left, next_left = rest["gap"]
+    button_width = rest["box"][0]
+    require(css_gap == f"{gap}px" and rest["aligned"]
+            and gap_matches(gap, left, button_width, next_left)
+            and min(rest["box"]) >= spaces["hit-target"],
             f"{mode} spacing or targets {rest}")
     normal = scan(client, "#command-menu-toggle", [0.5, 8, rest["box"][0]], rgba("text-strong"))
     require(normal["text"] == rgba("text-strong") and normal["line"][-1] == rgba("surface"),
@@ -155,7 +174,8 @@ def verify_mode(client: WebDriverClient, tokens: tuple[dict, dict], mode: str, c
     before = scan(client, "#application-navigation", rest["sample"])["line"]
     client.execute("document.getElementById('command-menu-toggle').focus()")
     focused = client.execute(MEASURE)
-    require(focused["focus"] and focused["box"] == rest["box"] and focused["gap"] == rest["gap"],
+    require(focused["focus"] and focused["aligned"] and focused["box"] == rest["box"]
+            and focused["gap"] == rest["gap"],
             f"{mode} focus changed geometry or missing {focused}")
     width, offset = spaces["browser-focus-width"], spaces["focus-gap"]
     require(focused["outline"] == ["solid", css("focus"), f"{width}px", f"{offset}px"],
@@ -175,7 +195,8 @@ def verify_mode(client: WebDriverClient, tokens: tuple[dict, dict], mode: str, c
     submit = scan(client, "#submit-calculation", [0.5, 8, rest["submitWidth"]], rgba("on-" + role))
     require(submit["line"][-1] == rgba(role) and submit["text"] == rgba("on-" + role),
             f"{mode} {role} fill or label ink {submit}")
-    return {"mode": mode, "gap": gap, "ring": len(rows),
+    return {"mode": mode, "gap": math.fsum((next_left, -left, -button_width)),
+            "computed_gap": css_gap, "ring": len(rows),
             "focus_contrast": contrast(after[rows[0]], before[rows[0]], 3),
             "text_contrast": contrast(normal["text"], normal["line"][-1], 4.5),
             role + "_contrast": contrast(submit["text"], submit["line"][-1], 4.5)}

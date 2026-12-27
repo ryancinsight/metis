@@ -2679,6 +2679,14 @@ on port 8765. The CI matrix requests those extra samples on Chromium and Firefox
 | [Software form](../crates/metis-frontend/src/presentation/theme_tests.rs) | 8 px between 44 px tall toolbar controls | Two pixels outside a two-pixel gap, preserving shadow underneath | Session loss disables Copy and restores its focus to Commands |
 | Browser at 16 px root | 8 px between toolbar controls, minimum 44 px height | Three outline pixels, two pixels of surface, then border | Unbound Submit is disabled and opaque |
 
+Require the exact computed CSS gap and a shared toolbar row. Measure the
+distance independently from both left coordinates and the first width.
+Firefox can round those three values separately to binary32. Bound the
+difference by the sum of their half-ULPs, then report the raw distance.
+The [Firefox regression](https://github.com/ryancinsight/metis/actions/runs/52039569644/job/160915913301)
+measures 8 minus 2⁻¹⁶ px at a button width of 120 + 49/60 px. The test
+rejects a displacement of 1/60 px in either direction.
+
 Decode opaque sRGB samples to linear light. With relative luminance
 `L = 0.2126 R + 0.7152 G + 0.0722 B`, compare
 `(max(L1,L2) + 0.05) / (min(L1,L2) + 0.05)` before rounding. Require

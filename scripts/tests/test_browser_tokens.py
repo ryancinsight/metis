@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import struct
 from pathlib import Path
 import sys
 import unittest
@@ -9,7 +10,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import control_tokens as tokens
-from browser_tokens import BrowserRuntimeError, contrast
+from browser_tokens import BrowserRuntimeError, contrast, gap_matches
 
 
 class ControlTokenTests(unittest.TestCase):
@@ -68,6 +69,21 @@ class ControlTokenTests(unittest.TestCase):
                 data[group][key] = value
                 with self.assertRaises((ValueError, KeyError)):
                     tokens.resolve(data)
+
+    def test_spacing_accepts_coordinate_rounding_but_rejects_layout_changes(self):
+        def rounded(x):
+            return struct.unpack("f", struct.pack("f", x))[0]
+
+        # Firefox at the Linux button width. Moving the centered toolbar
+        # across binades reverses the sign of the subtraction error.
+        width = 120 + 49 / 60
+        self.assertEqual(rounded(545 + width + 8) - 545 - rounded(width), 8 - 2**-16)
+        for left in (65, 225, 545):
+            with self.subTest(left=left):
+                start = left + width + 8
+                self.assertTrue(gap_matches(8, left, rounded(width), rounded(start)))
+                for change in (-1 / 60, 1 / 60):
+                    self.assertFalse(gap_matches(8, left, rounded(width), rounded(start + change)))
 
     def test_contrast_uses_actual_opaque_bytes_without_rounding(self):
         white = [255] * 4
