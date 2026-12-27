@@ -409,7 +409,7 @@ freestanding ring headers). These checks do not link or run an OS window.
 The [display jobs](.github/workflows/native-transport.yml) exercise AppKit,
 Win32, Xvfb and headless Weston. They include Linux display denial, X11
 server input and a Win32 focus, resize, SendInput and GDI readback test.
-The [release checks](https://github.com/ryancinsight/metis/actions/runs/52037586303) and [installed probes](scripts/native_input/design.md#installed-desktop-07) cover resize, ordered keyboard and pointer submissions and shutdown. AppKit's first Return and click at 1800 × 1400 produce records 2 and 3.
+The [initial main job](https://github.com/ryancinsight/metis/actions/runs/52048633840/job/160934126183) stopped in Wayland setup. The failed log command obscured the precise stage. Discover the sole managed X11 client before requesting focus and report each setup phase. The [release checks](https://github.com/ryancinsight/metis/actions/runs/52037586303) and [installed probes](scripts/native_input/design.md#installed-desktop-07) cover resize, ordered keyboard and pointer submissions and shutdown. AppKit's first Return and click at 1800 × 1400 produce records 2 and 3.
 IME and physical monitor transitions remain separate from the [AsterSlice qualification](https://github.com/ryancinsight/metis/issues/629).
 The macOS and Linux adapters retain accessibility projections locally.
 System accessibility, WebView parity and sandbox qualification remain open.
