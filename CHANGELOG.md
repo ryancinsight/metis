@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.0] - Unreleased
+### Added
+- [minor] Share [control colors and spacing](scripts/design/README.md) across native panels, the software form, localized gallery and browser CSS ([#713](https://github.com/ryancinsight/metis/issues/713)). Hosts can select `ControlTheme::high_contrast()` and `FrontendApp::set_theme(ApplicationTheme::HighContrast)` and query command availability. Focused primary buttons gain a contrasting inset separator. A closed session disables Copy and returns its focus to Commands.
+
 ## [0.7.0] - Unreleased
 ### Breaking
 - [major] `metis_platform::Color` is now Iris's shared 8-bit color, `iris::color::Rgba8` (iris-viz 0.2.6), so Metis pixels and other Atlas raster hosts share one type and Iris's byte laws (source-over, premultiplication, the packed `0xAARRGGBB` word, hex parsing). Constructors, `BLACK`/`WHITE`/`TRANSPARENT`, `from_hex`, `is_opaque` and `Display` are unchanged; the theme constants `Color::RED`, `GREEN`, `BLUE`, `GRAY`, `LIGHT_GRAY` and `DARK_BLUE` move to `metis_platform::palette` (re-exported as `metis_ui_lang::palette`). Pixel output is unchanged.

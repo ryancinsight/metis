@@ -52,7 +52,7 @@ impl ApplicationCommand {
 
 impl<T: IpcTransport> FrontendApp<T> {
     /// Activates the command bound to `accelerator`, returning whether one
-    /// was bound. Unbound accelerators leave the surface untouched so the host
+    /// was enabled and bound. Other accelerators leave the surface untouched so the host
     /// can apply its own default.
     ///
     /// # Errors
@@ -61,6 +61,9 @@ impl<T: IpcTransport> FrontendApp<T> {
         let Some(command) = ApplicationCommand::from_accelerator(accelerator) else {
             return Ok(false);
         };
+        if !self.command_enabled(command) {
+            return Ok(false);
+        }
         self.activate_command(command)?;
         Ok(true)
     }

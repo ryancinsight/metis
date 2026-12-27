@@ -21,7 +21,7 @@ pub(super) fn switch(
         fb,
         Rect::new(b.x + inset + offset, b.y + inset, diameter, diameter),
         diameter / 2,
-        Color::WHITE,
+        palette.surface,
     );
 }
 
@@ -43,7 +43,7 @@ pub(super) fn checkbox(
             StrokeWidth::new(width).map_err(io::Error::other)?,
             LineCap::Round,
             LineJoin::Round,
-            Color::WHITE,
+            palette.surface,
         );
     } else {
         outline(fb, b, side / 4, side / 12, palette.dim);
@@ -75,6 +75,6 @@ pub(super) fn slider(
     );
     let r = track.height / 4;
     let thumb = Rect::new(x - r, y - r, 2 * r, 2 * r);
-    fill(fb, thumb, r, Color::WHITE);
+    fill(fb, thumb, r, palette.surface);
     outline(fb, thumb, r, r / 2, tint);
 }

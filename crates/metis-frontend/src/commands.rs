@@ -7,7 +7,7 @@ use crate::focus::INITIAL_FOCUS;
 use metis_core::Result;
 use metis_ipc::IpcTransport;
 
-/// Presentation theme selected by an application command.
+/// Presentation theme selected by a host or application command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ApplicationTheme {
@@ -15,6 +15,8 @@ pub enum ApplicationTheme {
     System,
     /// Use the bounded dark presentation palette.
     Dark,
+    /// Black panels and high-contrast labels and focus indicators.
+    HighContrast,
 }
 
 impl ApplicationTheme {
@@ -27,6 +29,7 @@ impl ApplicationTheme {
         match self {
             Self::System => "system theme",
             Self::Dark => "dark theme",
+            Self::HighContrast => "high contrast",
         }
     }
 }
@@ -103,6 +106,7 @@ impl ApplicationCommand {
         match self.theme() {
             Some(ApplicationTheme::Dark) => Some("dark"),
             Some(ApplicationTheme::System) => Some("system"),
+            Some(ApplicationTheme::HighContrast) => Some("high-contrast"),
             None => None,
         }
     }
@@ -155,6 +159,19 @@ impl<T: IpcTransport> FrontendApp<T> {
         self.theme
     }
 
+    /// Selects a presentation theme without executing an application command.
+    ///
+    /// # Errors
+    /// Restores the previous selection if the form cannot render.
+    pub fn set_theme(&mut self, theme: ApplicationTheme) -> Result<()> {
+        let previous = std::mem::replace(&mut self.theme, theme);
+        if let Err(error) = self.render() {
+            self.theme = previous;
+            return Err(error);
+        }
+        Ok(())
+    }
+
     /// Toggles the local command menu and repaints the authored surface.
     ///
     /// # Errors
@@ -197,11 +214,22 @@ impl<T: IpcTransport> FrontendApp<T> {
         Ok(true)
     }
 
-    /// Applies one local command and repaints the authored surface.
+    /// Whether the command can run, independently of menu visibility.
+    /// Copy can report an empty result until the transport permanently closes.
+    #[must_use]
+    pub const fn command_enabled(&self, command: ApplicationCommand) -> bool {
+        !matches!(command, ApplicationCommand::CopyResult) || self.client.is_some()
+    }
+
+    /// Applies an enabled command and repaints the authored surface.
+    /// A disabled command leaves the menu, focus and status unchanged.
     ///
     /// # Errors
     /// Preserves the prior command state when the authored surface cannot render.
     pub fn activate_command(&mut self, command: ApplicationCommand) -> Result<()> {
+        if !self.command_enabled(command) {
+            return Ok(());
+        }
         let previous_menu = self.command_menu;
         let previous_status = self.command_status.clone();
         let previous_theme = self.theme;

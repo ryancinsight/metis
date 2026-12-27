@@ -241,7 +241,9 @@ impl<T: IpcTransport> NativeForm<T> {
         for target in targets {
             if painted_rect(&self.app, target)?.contains(x, y) {
                 // A press focuses what it hits without a ring, then acts.
-                self.app.focus_control(target, FocusOrigin::Pointer)?;
+                if !self.app.focus_control(target, FocusOrigin::Pointer)? {
+                    return Ok(false);
+                }
                 return self.activate_control(target, FocusOrigin::Pointer);
             }
         }

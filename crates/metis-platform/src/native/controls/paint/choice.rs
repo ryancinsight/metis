@@ -130,7 +130,7 @@ impl Choice {
                         fill(fb, cell, unit, tint);
                     }
                     let ink = if selected {
-                        style(Color::WHITE, 2 * unit).with_weight(GlyphWeight::Bold)
+                        style(palette.surface, 2 * unit).with_weight(GlyphWeight::Bold)
                     } else {
                         font
                     };

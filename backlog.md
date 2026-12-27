@@ -457,12 +457,13 @@ for the unreleased native controls.
 
 <a id="METIS-WORKBENCH-DESIGN-001"></a>
 ## METIS-WORKBENCH-DESIGN-001 — Refine browser visual hierarchy
-- Status: todo; priority: verification; last-update: 2026-09-23.
+- Status: todo; priority: verification; last-update: 2026-12-27.
 - milestone: M-content.
 - Outcome: distinguish primary actions, diagnostics and content through typography, palette and spacing.
-- Scope: browser CSS, responsive capture evidence and browser manual; native renderer and IME work excluded.
+- Scope: browser CSS, responsive captures, browser manual and shared control styles for the software form and native panels. IME work remains separate.
 - Acceptance: inspected desktop/mobile and theme states; no horizontal overflow; 44px option targets; browser asset and capture gates pass.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-workbench-design-001).
+- [minor] [#713](https://github.com/ryancinsight/metis/issues/713) shares [semantic colors and spacing](scripts/design/README.md) across native controls, the form, gallery and CSS. [Rendered measurements](docs/VERIFICATION.md#semantic-control-tokens) cover disabled controls and keyboard focus in three palettes. Resource counts and repeated DOM writes remain open for 0.7.8.
 - [patch] [#714](https://github.com/ryancinsight/metis/issues/714) shares color and spacing tokens for a [localized panel](docs/VERIFICATION.md#localized-control-gallery) across the software and DOM hosts. Workbench-wide responsive captures and update measurements remain under 0.7.8.
 - basis: 7ddca83.
 - Increment (2026-09-24): color tokens are declared once through `light-dark()` and themes choose only the color scheme; the status line leads with a state indicator, diagnostics read as a monospace log, cards are elevated on a darker page, section headings carry an accent rule, the primary action is taller and the command menu shows each item's shortcut from `aria-keyshortcuts`. The layout manifest and 360/800/1440 captures were re-recorded in Chromium 141 through Playwright 1.56.1 with classic scrollbars; 44px option targets hold and no viewport overflows. Firefox/WebKit captures and scale-2 evidence remain open.

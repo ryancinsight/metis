@@ -1,19 +1,12 @@
 //! Keyboard focus ring painted over the laid-out form.
 
-use super::theme::ThemePalette;
+use super::theme::{FormTokens, RING_GAP, RING_WIDTH};
 use crate::app::FrontendApp;
 use metis_core::{ErrorCode, MetisError, Result};
 use metis_ipc::IpcTransport;
 use metis_platform::Rect;
 use metis_platform::rasterizer::CornerRadius;
 use metis_ui_lang::DisplayList;
-
-/// Ring stroke width in authored pixels; display scaling never rounds a
-/// positive extent to zero, so the ring stays visible at every scale.
-const RING_WIDTH: i32 = 2;
-/// Authored gap between the control's border box and the ring, so the ring
-/// stays distinct from the control's own fill and border.
-const RING_GAP: i32 = 2;
 
 impl<T: IpcTransport> FrontendApp<T> {
     /// Appends the focus ring around the focused control when focus is
@@ -47,7 +40,7 @@ impl<T: IpcTransport> FrontendApp<T> {
             ring,
             width,
             CornerRadius::clamped(radius, ring),
-            ThemePalette::focus_color(self.theme),
+            FormTokens::for_theme(self.theme).focus,
         )
     }
 }

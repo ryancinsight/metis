@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "examples/browser/styles.css",
-  "source_sha256": "828dc2f7c1501844cbf3ae39830ea9eeda281a7c073db450cee20ea5315dc065",
-  "engine": "Chromium (Playwright 1.56.1)",
+  "source_sha256": "97ad860114888487e09c199d0d36380d6374fe39db9eb53eb04cb5ccb10e3b55",
+  "engine": "Chromium (Playwright 1.56.0)",
   "engine_version": "141.0.7390.37",
   "captures": {
     "360x640": {
@@ -10,8 +10,8 @@
         {
           "class": "metis-header",
           "rect": {
-            "bottom": 679.3,
-            "height": 595.3,
+            "bottom": 572.1,
+            "height": 488.1,
             "right": 329,
             "width": 313,
             "x": 16,
@@ -22,84 +22,84 @@
         {
           "class": "metis-form",
           "rect": {
-            "bottom": 1202.6,
-            "height": 499.3,
+            "bottom": 1075.7,
+            "height": 479.6,
             "right": 329,
             "width": 313,
             "x": 16,
-            "y": 703.3
+            "y": 596.1
           },
           "tag": "form"
         },
         {
           "class": "metis-options",
           "rect": {
-            "bottom": 1878,
-            "height": 651.3,
+            "bottom": 1727,
+            "height": 627.3,
             "right": 329,
             "width": 313,
             "x": 16,
-            "y": 1226.6
+            "y": 1099.7
           },
           "tag": "fieldset"
         },
         {
           "class": "metis-pointer",
           "rect": {
-            "bottom": 2282.3,
-            "height": 380.3,
+            "bottom": 2107.3,
+            "height": 356.3,
             "right": 329,
             "width": 313,
             "x": 16,
-            "y": 1902
+            "y": 1751
           },
           "tag": "section"
         },
         {
           "class": "metis-drop",
           "rect": {
-            "bottom": 2717.3,
-            "height": 411.1,
+            "bottom": 2518.4,
+            "height": 387.1,
             "right": 329,
             "width": 313,
             "x": 16,
-            "y": 2306.3
+            "y": 2131.3
           },
           "tag": "section"
         },
         {
           "class": "metis-text",
           "rect": {
-            "bottom": 3416.6,
-            "height": 675.3,
+            "bottom": 3192.7,
+            "height": 650.3,
             "right": 329,
             "width": 313,
             "x": 16,
-            "y": 2741.3
+            "y": 2542.4
           },
           "tag": "section"
         },
         {
           "class": "metis-result",
           "rect": {
-            "bottom": 3853.3,
-            "height": 412.7,
+            "bottom": 3605.4,
+            "height": 388.7,
             "right": 329,
             "width": 313,
             "x": 16,
-            "y": 3440.6
+            "y": 3216.7
           },
           "tag": "section"
         },
         {
           "class": "metis-explorer",
           "rect": {
-            "bottom": 4486.5,
-            "height": 609.2,
+            "bottom": 4217.5,
+            "height": 588.2,
             "right": 329,
             "width": 313,
             "x": 16,
-            "y": 3877.3
+            "y": 3629.4
           },
           "tag": "section"
         }
@@ -107,7 +107,7 @@
       "document": {
         "maxRight": 345,
         "overflowX": "visible",
-        "scrollHeight": 4503,
+        "scrollHeight": 4234,
         "scrollWidth": 345
       },
       "grid": {
@@ -120,8 +120,8 @@
           "rect": {
             "bottom": 68,
             "height": 44,
-            "right": 129.3,
-            "width": 113.3,
+            "right": 117.1,
+            "width": 101.1,
             "x": 16,
             "y": 24
           },
@@ -134,9 +134,9 @@
           "rect": {
             "bottom": 68,
             "height": 44,
-            "right": 249.6,
-            "width": 109.9,
-            "x": 139.7,
+            "right": 226.4,
+            "width": 99,
+            "x": 127.5,
             "y": 24
           },
           "tag": "button",
@@ -146,12 +146,12 @@
           "disabled": false,
           "id": "command-menu-toggle",
           "rect": {
-            "bottom": 571.1,
+            "bottom": 518.3,
             "height": 44,
-            "right": 157.8,
-            "width": 120.8,
+            "right": 147.5,
+            "width": 110.5,
             "x": 37,
-            "y": 527.1
+            "y": 474.3
           },
           "tag": "button",
           "type": "button"
@@ -160,12 +160,12 @@
           "disabled": false,
           "id": "open-session-dialog",
           "rect": {
-            "bottom": 625.5,
+            "bottom": 518.3,
             "height": 44,
-            "right": 190.1,
-            "width": 153.1,
-            "x": 37,
-            "y": 581.5
+            "right": 291.1,
+            "width": 135.6,
+            "x": 155.5,
+            "y": 474.3
           },
           "tag": "button",
           "type": "button"
@@ -174,12 +174,12 @@
           "disabled": false,
           "id": "patient-id",
           "rect": {
-            "bottom": 800.7,
+            "bottom": 693.5,
             "height": 46.8,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 753.9
+            "y": 646.7
           },
           "tag": "input"
         },
@@ -187,12 +187,12 @@
           "disabled": false,
           "id": "weight-kg",
           "rect": {
-            "bottom": 897.1,
+            "bottom": 789.9,
             "height": 46.8,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 850.3
+            "y": 743.1
           },
           "tag": "input",
           "type": "number"
@@ -201,12 +201,12 @@
           "disabled": false,
           "id": "concentration-mg-ml",
           "rect": {
-            "bottom": 993.5,
+            "bottom": 886.3,
             "height": 46.8,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 946.7
+            "y": 839.5
           },
           "tag": "input",
           "type": "number"
@@ -215,12 +215,12 @@
           "disabled": false,
           "id": "target-dose",
           "rect": {
-            "bottom": 1089.8,
+            "bottom": 982.7,
             "height": 46.8,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 1043.1
+            "y": 935.9
           },
           "tag": "input",
           "type": "number"
@@ -229,12 +229,12 @@
           "disabled": true,
           "id": "submit-calculation",
           "rect": {
-            "bottom": 1181.6,
-            "height": 67.8,
+            "bottom": 1054.7,
+            "height": 48,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 1113.8
+            "y": 1006.7
           },
           "tag": "button",
           "type": "submit"
@@ -243,12 +243,12 @@
           "disabled": false,
           "id": "",
           "rect": {
-            "bottom": 1314.6,
+            "bottom": 1187.7,
             "height": 44,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 1270.6
+            "y": 1143.7
           },
           "tag": "label"
         },
@@ -256,12 +256,12 @@
           "disabled": false,
           "id": "show-events",
           "rect": {
-            "bottom": 1300.6,
+            "bottom": 1173.7,
             "height": 16,
             "right": 53,
             "width": 16,
             "x": 37,
-            "y": 1284.6
+            "y": 1157.7
           },
           "tag": "input",
           "type": "checkbox"
@@ -270,12 +270,12 @@
           "disabled": false,
           "id": "",
           "rect": {
-            "bottom": 1401,
+            "bottom": 1274,
             "height": 44,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 1357
+            "y": 1230
           },
           "tag": "label"
         },
@@ -283,12 +283,12 @@
           "disabled": false,
           "id": "dose-volume",
           "rect": {
-            "bottom": 1387,
+            "bottom": 1260,
             "height": 16,
             "right": 53,
             "width": 16,
             "x": 37,
-            "y": 1371
+            "y": 1244
           },
           "tag": "input",
           "type": "radio"
@@ -297,12 +297,12 @@
           "disabled": false,
           "id": "",
           "rect": {
-            "bottom": 1455.4,
+            "bottom": 1328.4,
             "height": 44,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 1411.4
+            "y": 1284.4
           },
           "tag": "label"
         },
@@ -310,12 +310,12 @@
           "disabled": false,
           "id": "dose-mass",
           "rect": {
-            "bottom": 1441.4,
+            "bottom": 1314.4,
             "height": 16,
             "right": 53,
             "width": 16,
             "x": 37,
-            "y": 1425.4
+            "y": 1298.4
           },
           "tag": "input",
           "type": "radio"
@@ -324,12 +324,12 @@
           "disabled": false,
           "id": "result-scale",
           "rect": {
-            "bottom": 1543.8,
+            "bottom": 1416.8,
             "height": 44,
             "right": 310,
             "width": 271,
             "x": 39,
-            "y": 1499.8
+            "y": 1372.8
           },
           "tag": "input",
           "type": "range"
@@ -338,12 +338,12 @@
           "disabled": false,
           "id": "result-detail-select",
           "rect": {
-            "bottom": 1632.2,
+            "bottom": 1505.2,
             "height": 44,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 1588.2
+            "y": 1461.2
           },
           "tag": "select"
         },
@@ -351,12 +351,12 @@
           "disabled": false,
           "id": "theme-mode",
           "rect": {
-            "bottom": 1718.6,
+            "bottom": 1591.6,
             "height": 44,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 1674.6
+            "y": 1547.6
           },
           "tag": "select"
         },
@@ -364,12 +364,12 @@
           "disabled": false,
           "id": "pointer-surface",
           "rect": {
-            "bottom": 2261.3,
-            "height": 154,
+            "bottom": 2086.3,
+            "height": 130,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 2107.3
+            "y": 1956.3
           },
           "tag": "div"
         },
@@ -377,12 +377,12 @@
           "disabled": false,
           "id": "drop-zone",
           "rect": {
-            "bottom": 2625.6,
+            "bottom": 2426.6,
             "height": 130,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 2495.6
+            "y": 2296.6
           },
           "tag": "div"
         },
@@ -390,12 +390,12 @@
           "disabled": false,
           "id": "file-input",
           "rect": {
-            "bottom": 2696.3,
+            "bottom": 2497.4,
             "height": 46.8,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 2649.6
+            "y": 2450.6
           },
           "tag": "input",
           "type": "file"
@@ -404,12 +404,12 @@
           "disabled": false,
           "id": "text-specimen",
           "rect": {
-            "bottom": 3012.6,
+            "bottom": 2813.7,
             "height": 122,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 2890.6
+            "y": 2691.7
           },
           "tag": "textarea"
         },
@@ -417,12 +417,12 @@
           "disabled": false,
           "id": "clipboard-read",
           "rect": {
-            "bottom": 3071.6,
+            "bottom": 2871.7,
             "height": 44,
-            "right": 258.6,
-            "width": 221.6,
+            "right": 230.7,
+            "width": 193.7,
             "x": 37,
-            "y": 3027.6
+            "y": 2827.7
           },
           "tag": "button",
           "type": "button"
@@ -431,12 +431,12 @@
           "disabled": false,
           "id": "clipboard-write",
           "rect": {
-            "bottom": 3123.6,
+            "bottom": 2923.7,
             "height": 44,
-            "right": 250.7,
-            "width": 213.7,
+            "right": 224.1,
+            "width": 187.1,
             "x": 37,
-            "y": 3079.6
+            "y": 2879.7
           },
           "tag": "button",
           "type": "button"
@@ -445,12 +445,12 @@
           "disabled": false,
           "id": "explorer-filter",
           "rect": {
-            "bottom": 4055.8,
+            "bottom": 3807.8,
             "height": 46.8,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 4009
+            "y": 3761.1
           },
           "tag": "input",
           "type": "search"
@@ -459,12 +459,12 @@
           "disabled": false,
           "id": "explorer-sort",
           "rect": {
-            "bottom": 4139,
+            "bottom": 3891,
             "height": 44,
             "right": 308,
             "width": 271,
             "x": 37,
-            "y": 4095
+            "y": 3847
           },
           "tag": "select"
         },
@@ -472,12 +472,12 @@
           "disabled": true,
           "id": "explorer-previous",
           "rect": {
-            "bottom": 4455,
+            "bottom": 4196.5,
             "height": 64.8,
-            "right": 140.2,
-            "width": 103.2,
+            "right": 138.7,
+            "width": 101.7,
             "x": 37,
-            "y": 4390.2
+            "y": 4131.8
           },
           "tag": "button",
           "type": "button"
@@ -486,12 +486,12 @@
           "disabled": true,
           "id": "explorer-next",
           "rect": {
-            "bottom": 4465.5,
-            "height": 85.8,
+            "bottom": 4196.5,
+            "height": 64.8,
             "right": 308,
-            "width": 86.1,
-            "x": 221.9,
-            "y": 4379.7
+            "width": 84.8,
+            "x": 223.2,
+            "y": 4131.8
           },
           "tag": "button",
           "type": "button"
@@ -568,8 +568,8 @@
         {
           "class": "metis-text",
           "rect": {
-            "bottom": 2397.8,
-            "height": 511.3,
+            "bottom": 2396.8,
+            "height": 510.3,
             "right": 753,
             "width": 721,
             "x": 32,
@@ -580,24 +580,24 @@
         {
           "class": "metis-result",
           "rect": {
-            "bottom": 2818.4,
+            "bottom": 2817.4,
             "height": 396.7,
             "right": 380.5,
             "width": 348.5,
             "x": 32,
-            "y": 2421.8
+            "y": 2420.8
           },
           "tag": "section"
         },
         {
           "class": "metis-explorer",
           "rect": {
-            "bottom": 3309,
+            "bottom": 3308,
             "height": 466.6,
             "right": 753,
             "width": 721,
             "x": 32,
-            "y": 2842.4
+            "y": 2841.4
           },
           "tag": "section"
         }
@@ -605,7 +605,7 @@
       "document": {
         "maxRight": 785,
         "overflowX": "visible",
-        "scrollHeight": 3341,
+        "scrollHeight": 3340,
         "scrollWidth": 785
       },
       "grid": {
@@ -618,8 +618,8 @@
           "rect": {
             "bottom": 68,
             "height": 44,
-            "right": 145.3,
-            "width": 113.3,
+            "right": 133.1,
+            "width": 101.1,
             "x": 32,
             "y": 24
           },
@@ -632,9 +632,9 @@
           "rect": {
             "bottom": 68,
             "height": 44,
-            "right": 265.6,
-            "width": 109.9,
-            "x": 155.7,
+            "right": 242.4,
+            "width": 99,
+            "x": 143.5,
             "y": 24
           },
           "tag": "button",
@@ -646,8 +646,8 @@
           "rect": {
             "bottom": 409.9,
             "height": 44,
-            "right": 177.8,
-            "width": 120.8,
+            "right": 167.5,
+            "width": 110.5,
             "x": 57,
             "y": 365.9
           },
@@ -660,9 +660,9 @@
           "rect": {
             "bottom": 409.9,
             "height": 44,
-            "right": 341.3,
-            "width": 153.1,
-            "x": 188.2,
+            "right": 311.1,
+            "width": 135.6,
+            "x": 175.5,
             "y": 365.9
           },
           "tag": "button",
@@ -915,12 +915,12 @@
           "disabled": false,
           "id": "clipboard-read",
           "rect": {
-            "bottom": 2196.8,
+            "bottom": 2195.8,
             "height": 44,
-            "right": 278.6,
-            "width": 221.6,
+            "right": 250.7,
+            "width": 193.7,
             "x": 57,
-            "y": 2152.8
+            "y": 2151.8
           },
           "tag": "button",
           "type": "button"
@@ -929,12 +929,12 @@
           "disabled": false,
           "id": "clipboard-write",
           "rect": {
-            "bottom": 2196.8,
+            "bottom": 2195.8,
             "height": 44,
-            "right": 497.4,
-            "width": 213.7,
-            "x": 283.7,
-            "y": 2152.8
+            "right": 442,
+            "width": 187.1,
+            "x": 254.8,
+            "y": 2151.8
           },
           "tag": "button",
           "type": "button"
@@ -943,12 +943,12 @@
           "disabled": false,
           "id": "explorer-filter",
           "rect": {
-            "bottom": 2994.5,
+            "bottom": 2993.5,
             "height": 46.8,
             "right": 728,
             "width": 427.8,
             "x": 300.2,
-            "y": 2947.7
+            "y": 2946.7
           },
           "tag": "input",
           "type": "search"
@@ -957,12 +957,12 @@
           "disabled": false,
           "id": "explorer-sort",
           "rect": {
-            "bottom": 3047.3,
+            "bottom": 3046.3,
             "height": 44,
             "right": 728,
             "width": 427.8,
             "x": 300.2,
-            "y": 3003.3
+            "y": 3002.3
           },
           "tag": "select"
         },
@@ -970,12 +970,12 @@
           "disabled": true,
           "id": "explorer-previous",
           "rect": {
-            "bottom": 3284,
+            "bottom": 3283,
             "height": 44,
-            "right": 218.9,
-            "width": 161.9,
+            "right": 199.3,
+            "width": 142.3,
             "x": 57,
-            "y": 3240
+            "y": 3239
           },
           "tag": "button",
           "type": "button"
@@ -984,12 +984,12 @@
           "disabled": true,
           "id": "explorer-next",
           "rect": {
-            "bottom": 3284,
+            "bottom": 3283,
             "height": 44,
             "right": 728,
-            "width": 130.3,
-            "x": 597.6,
-            "y": 3240
+            "width": 115.3,
+            "x": 612.7,
+            "y": 3239
           },
           "tag": "button",
           "type": "button"
@@ -1042,8 +1042,8 @@
         {
           "class": "metis-pointer",
           "rect": {
-            "bottom": 1549,
-            "height": 356.3,
+            "bottom": 1525,
+            "height": 332.3,
             "right": 700.5,
             "width": 436,
             "x": 264.5,
@@ -1054,48 +1054,48 @@
         {
           "class": "metis-drop",
           "rect": {
-            "bottom": 1912,
+            "bottom": 1888,
             "height": 339.1,
             "right": 1160.5,
             "width": 896,
             "x": 264.5,
-            "y": 1573
+            "y": 1549
           },
           "tag": "section"
         },
         {
           "class": "metis-text",
           "rect": {
-            "bottom": 2463.3,
-            "height": 527.3,
+            "bottom": 2438.3,
+            "height": 526.3,
             "right": 1160.5,
             "width": 896,
             "x": 264.5,
-            "y": 1936
+            "y": 1912
           },
           "tag": "section"
         },
         {
           "class": "metis-result",
           "rect": {
-            "bottom": 2876,
+            "bottom": 2851,
             "height": 388.7,
             "right": 700.5,
             "width": 436,
             "x": 264.5,
-            "y": 2487.3
+            "y": 2462.3
           },
           "tag": "section"
         },
         {
           "class": "metis-explorer",
           "rect": {
-            "bottom": 3382.6,
+            "bottom": 3357.6,
             "height": 482.6,
             "right": 1160.5,
             "width": 896,
             "x": 264.5,
-            "y": 2900
+            "y": 2875
           },
           "tag": "section"
         }
@@ -1103,7 +1103,7 @@
       "document": {
         "maxRight": 1192.5,
         "overflowX": "visible",
-        "scrollHeight": 3415,
+        "scrollHeight": 3390,
         "scrollWidth": 1425
       },
       "grid": {
@@ -1116,8 +1116,8 @@
           "rect": {
             "bottom": 68,
             "height": 44,
-            "right": 377.8,
-            "width": 113.3,
+            "right": 365.6,
+            "width": 101.1,
             "x": 264.5,
             "y": 24
           },
@@ -1130,9 +1130,9 @@
           "rect": {
             "bottom": 68,
             "height": 44,
-            "right": 498.1,
-            "width": 109.9,
-            "x": 388.2,
+            "right": 474.9,
+            "width": 99,
+            "x": 376,
             "y": 24
           },
           "tag": "button",
@@ -1144,8 +1144,8 @@
           "rect": {
             "bottom": 427.5,
             "height": 44,
-            "right": 418.3,
-            "width": 120.8,
+            "right": 408,
+            "width": 110.5,
             "x": 297.5,
             "y": 383.5
           },
@@ -1158,9 +1158,9 @@
           "rect": {
             "bottom": 427.5,
             "height": 44,
-            "right": 581.8,
-            "width": 153.1,
-            "x": 428.7,
+            "right": 551.6,
+            "width": 135.6,
+            "x": 416,
             "y": 383.5
           },
           "tag": "button",
@@ -1360,12 +1360,12 @@
           "disabled": false,
           "id": "pointer-surface",
           "rect": {
-            "bottom": 1516,
+            "bottom": 1492,
             "height": 106,
             "right": 667.5,
             "width": 370,
             "x": 297.5,
-            "y": 1410
+            "y": 1386
           },
           "tag": "div"
         },
@@ -1373,12 +1373,12 @@
           "disabled": false,
           "id": "drop-zone",
           "rect": {
-            "bottom": 1808.3,
+            "bottom": 1784.3,
             "height": 82,
             "right": 1127.5,
             "width": 830,
             "x": 297.5,
-            "y": 1726.3
+            "y": 1702.3
           },
           "tag": "div"
         },
@@ -1386,12 +1386,12 @@
           "disabled": false,
           "id": "file-input",
           "rect": {
-            "bottom": 1879,
+            "bottom": 1855,
             "height": 46.8,
             "right": 1127.5,
             "width": 830,
             "x": 297.5,
-            "y": 1832.3
+            "y": 1808.3
           },
           "tag": "input",
           "type": "file"
@@ -1400,12 +1400,12 @@
           "disabled": false,
           "id": "text-specimen",
           "rect": {
-            "bottom": 2195.3,
+            "bottom": 2171.3,
             "height": 122,
             "right": 1127.5,
             "width": 830,
             "x": 297.5,
-            "y": 2073.3
+            "y": 2049.3
           },
           "tag": "textarea"
         },
@@ -1413,12 +1413,12 @@
           "disabled": false,
           "id": "clipboard-read",
           "rect": {
-            "bottom": 2254.3,
+            "bottom": 2229.3,
             "height": 44,
-            "right": 519.1,
-            "width": 221.6,
+            "right": 491.2,
+            "width": 193.7,
             "x": 297.5,
-            "y": 2210.3
+            "y": 2185.3
           },
           "tag": "button",
           "type": "button"
@@ -1427,12 +1427,12 @@
           "disabled": false,
           "id": "clipboard-write",
           "rect": {
-            "bottom": 2254.3,
+            "bottom": 2229.3,
             "height": 44,
-            "right": 737.9,
-            "width": 213.7,
-            "x": 524.2,
-            "y": 2210.3
+            "right": 682.5,
+            "width": 187.1,
+            "x": 495.3,
+            "y": 2185.3
           },
           "tag": "button",
           "type": "button"
@@ -1441,12 +1441,12 @@
           "disabled": false,
           "id": "explorer-filter",
           "rect": {
-            "bottom": 3060.1,
+            "bottom": 3035.1,
             "height": 46.8,
             "right": 1127.5,
             "width": 531.2,
             "x": 596.3,
-            "y": 3013.3
+            "y": 2988.3
           },
           "tag": "input",
           "type": "search"
@@ -1455,12 +1455,12 @@
           "disabled": false,
           "id": "explorer-sort",
           "rect": {
-            "bottom": 3112.9,
+            "bottom": 3087.9,
             "height": 44,
             "right": 1127.5,
             "width": 531.2,
             "x": 596.3,
-            "y": 3068.9
+            "y": 3043.9
           },
           "tag": "select"
         },
@@ -1468,12 +1468,12 @@
           "disabled": true,
           "id": "explorer-previous",
           "rect": {
-            "bottom": 3349.6,
+            "bottom": 3324.6,
             "height": 44,
-            "right": 459.4,
-            "width": 161.9,
+            "right": 439.8,
+            "width": 142.3,
             "x": 297.5,
-            "y": 3305.6
+            "y": 3280.6
           },
           "tag": "button",
           "type": "button"
@@ -1482,12 +1482,12 @@
           "disabled": true,
           "id": "explorer-next",
           "rect": {
-            "bottom": 3349.6,
+            "bottom": 3324.6,
             "height": 44,
             "right": 1127.5,
-            "width": 130.3,
-            "x": 997.1,
-            "y": 3305.6
+            "width": 115.3,
+            "x": 1012.2,
+            "y": 3280.6
           },
           "tag": "button",
           "type": "button"

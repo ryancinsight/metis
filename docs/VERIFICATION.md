@@ -2644,6 +2644,52 @@ content and the cap at the available width, and fail when content sizing is
 removed. The submit label lands at x 337, centred in its 328-pixel content
 box.
 
+### Semantic control tokens
+
+[#713](https://github.com/ryancinsight/metis/issues/713) maps one
+[catalog](../scripts/design/README.md) to preset native panels, the authored
+form, the localized gallery and the external workbench stylesheet. After a
+catalog edit run `python scripts/control_tokens.py --write` and update the
+[responsive captures](manual/browser/responsive.md) if the CSS changed.
+
+```sh
+python scripts/control_tokens.py
+python -m unittest scripts.tests.test_browser_tokens
+cargo test --locked -p metis-frontend --test control_tokens
+cargo test --locked -p metis-frontend --lib presentation::theme
+cargo test --locked -p metis-app disabled_copy
+python scripts/browser.py build
+cargo build --locked -p metis-app
+python scripts/browser_tokens.py --engine chromium --headless --driver-url http://127.0.0.1:9515 --app target/debug/metis-app
+```
+
+The final command needs a running WebDriver. Use Firefox with geckodriver
+on port 4444 or `--engine webkit` with safaridriver on that port. Omit
+`--headless` and `--app` for Safari. The [browser measurement](../scripts/browser_tokens.py)
+opens the actual WASM workbench. Light, dark, high contrast, then light
+exercise the same document. Compare computed values to the source and sample
+element PNGs before and after keyboard focus. Check the normal Commands
+label and disabled Submit label against their painted backgrounds. The
+optional service adds enabled Submit in all three palettes with a real session
+on port 8765. The CI matrix requests those extra samples on Chromium and Firefox.
+
+| Surface | Measured spacing at unit scale | Visible focus | Disabled transition |
+| --- | --- | --- | --- |
+| [Native panel](../crates/metis-frontend/tests/control_tokens.rs) | 8 px between buttons, 6 px in compact dark | Two inset pixels with paper on both sides | Tab skips disabled Apply |
+| [Software form](../crates/metis-frontend/src/presentation/theme_tests.rs) | 8 px between 44 px tall toolbar controls | Two pixels outside a two-pixel gap, preserving shadow underneath | Session loss disables Copy and restores its focus to Commands |
+| Browser at 16 px root | 8 px between toolbar controls, minimum 44 px height | Three outline pixels, two pixels of surface, then border | Unbound Submit is disabled and opaque |
+
+Decode opaque sRGB samples to linear light. With relative luminance
+`L = 0.2126 R + 0.7152 G + 0.0722 B`, compare
+`(max(L1,L2) + 0.05) / (min(L1,L2) + 0.05)` before rounding. Require
+at least 4.5 for text including the disabled labels and 3 for focus against
+the adjacent surface. The browser reference ratios in light, dark and high
+contrast are 5.42, 7.54 and 19.56 for focus, and 4.54, 6.58 and 11.54 for
+disabled text. A correct outline declaration alone cannot detect a covered
+ring. The physical scan must change the expected rows and preserve both
+neighbors. These checks cover application palettes. Installed forced colors,
+screen readers and custom palette overrides need their own measurements.
+
 ### Localized control gallery
 
 [#714](https://github.com/ryancinsight/metis/issues/714) exercises the same [Rust export panel](../crates/metis-starter/examples/localized_gallery/model.rs)
