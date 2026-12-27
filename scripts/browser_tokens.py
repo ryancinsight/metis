@@ -2,18 +2,16 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Iterator
-from contextlib import contextmanager
 import json
 import math
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from control_tokens import MODES, catalog
 from browser_component_exchange import service
 from browser_runtime import _wait_for_text
 from browser_protocol import BrowserRuntimeError, StaticServer, WebDriverClient
 from browser_trace import BrowserEngine
+from native_capture.images.png import decode_png
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "output/browser"
@@ -61,44 +59,6 @@ return {
 };
 """
 
-# Read the driver's actual PNG. The navigation has padding above the toolbar,
-# so the sample crosses panel, outline, gap, border and button interior.
-# Derive physical scale from the capture itself (some drivers return CSS pixels).
-SCAN = """
-const [path, xFraction, top, cssWidth, ink, done] = arguments;
-const image = new Image();
-image.src = new URL(path, document.baseURI).href;
-image.decode().then(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext("2d");
-    context.drawImage(image,0,0);
-    // Cropping can round each edge outwards by strictly less than a CSS pixel.
-    const scale = Math.round(canvas.width/cssWidth);
-    if (scale < 1 || Math.abs(canvas.width - cssWidth*scale) >= 2*scale)
-        throw new Error("non-integral screenshot scale "+ canvas.width+" for "+cssWidth);
-    const x = Math.floor(canvas.width*xFraction);
-    const sample = dy => Array.from(context.getImageData(x,Math.floor((top+dy)*scale),1,1).data);
-    let text = null;
-    if (ink) {
-        // Ignore borders and curved corners. An opaque glyph pixel must
-        // exist in the text area, independently of the authored CSS color.
-        const inset = 8 * scale;
-        const pixels = context.getImageData(inset, inset,
-            canvas.width-2*inset, canvas.height-2*inset).data;
-        for (let i=0; i<pixels.length; i+=4) {
-            if (ink.every((channel,k) => pixels[i+k] === channel)) {
-                text = Array.from(pixels.slice(i,i+4));
-                break;
-            }
-        }
-    }
-    done({line: Array.from({length: 12}, (_,i) => sample(i-7.5)), text});
-}).catch(e => done({error:String(e)}));
-"""
-
-
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise BrowserRuntimeError(message)
@@ -129,18 +89,39 @@ def contrast(a: list[int], b: list[int], minimum: float) -> float:
     return high / low
 
 
-@contextmanager
-def capture_url(png: bytes) -> Iterator[str]:
-    """Serve one driver's PNG under the workbench's existing img-src 'self'.
+def sample_png(png: bytes, sample: list, ink=None) -> dict:
+    """Sample the driver's element PNG independently of page JavaScript.
 
-    A fresh path for each sample prevents a cached unfocused frame from
-    substituting for its focused successor. Close the file before the local
-    server reads it and remove the directory on every exit.
+    Element captures can be CSS-sized or device-sized. Rounding two crop
+    edges outwards adds strictly less than two CSS pixels. Sample each
+    logical row at its center and reject any point outside the PNG.
     """
-    with TemporaryDirectory(dir=OUTPUT) as directory:
-        path = Path(directory) / "control.png"
-        path.write_bytes(png)
-        yield path.relative_to(OUTPUT).as_posix()
+    frame = decode_png(png, screenshot=True)
+    width, height = frame.width, frame.height
+    fraction, top, css_width = sample
+    require(css_width > 0, "empty element")
+    scale = round(width / css_width)
+    require(scale >= 1 and abs(width - css_width * scale) < 2 * scale,
+            f"non-integral screenshot scale {width} for {css_width}")
+    x = math.floor(width * fraction)
+    line = []
+    for row in range(-8, 4):
+        y = math.floor((top + row + 0.5) * scale)
+        require(0 <= x < width and 0 <= y < height, f"clipped sample {(x, y)} in {width}x{height}")
+        start = 4 * (y * width + x)
+        line.append(list(frame.rgba[start:start + 4]))
+
+    text = None
+    if ink is not None:
+        # Search the text area away from borders and corners. Compare only
+        # aligned RGBA pixels, never adjacent bytes from different pixels.
+        inset = 8 * scale
+        expected = bytes(ink)
+        offsets = (4 * (y * width + x) for y in range(inset, height - inset)
+                   for x in range(inset, width - inset))
+        pixels = (frame.rgba[i:i + 4] for i in offsets)
+        text = next((list(pixel) for pixel in pixels if pixel == expected), None)
+    return {"line": line, "text": text}
 
 
 def scan(client: WebDriverClient, selector: str, sample: list, ink=None) -> dict:
@@ -153,10 +134,10 @@ def scan(client: WebDriverClient, selector: str, sample: list, ink=None) -> dict
         if (rect.top < 0 || rect.bottom > innerHeight) throw new Error("capture clipped");
     """, [selector])
     png = client.element_screenshot(client.find(selector))
-    with capture_url(png) as path:
-        result = client.execute_async(SCAN, [path, *sample, ink])
-    require("line" in result, f"{selector} capture failed {result}")
-    return result
+    try:
+        return sample_png(png, sample, ink)
+    except (ValueError, BrowserRuntimeError) as error:
+        raise BrowserRuntimeError(f"{selector} capture failed: {error}") from error
 
 
 def verify_mode(client: WebDriverClient, tokens: tuple[dict, dict], mode: str, connected: bool = False) -> dict:

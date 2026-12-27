@@ -160,6 +160,7 @@ class RequiredGateTests(unittest.TestCase):
             ((b"scripts/browser_canvas_input.py",), True),
             ((b"scripts/design/control_tokens.json",), True),
             ((b"scripts/control_tokens.py",), True),
+            ((b"scripts/native_capture/images/png.py",), True),
             ((b"examples/browser/styles.css",), True),
             ((b"scripts/tests/test_browser_canvas_input.py",), True),
             ((b".github/workflows/ci.yml",), True),

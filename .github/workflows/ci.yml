@@ -109,7 +109,8 @@ jobs:
           browser_prefixes = (b"crates/metis-web/", b"crates/metis-starter/",
                               b"crates/metis-webview-page/", b"scripts/browser",
                               b"scripts/tests/test_browser", b"examples/browser/",
-                              b"scripts/design/", b"scripts/control_tokens.py")
+                              b"scripts/design/", b"scripts/control_tokens.py",
+                              b"scripts/native_capture/images/png.py")
           has_browser_changes = any(
               not cannot_affect_build(path)
               and (path.startswith(browser_prefixes)

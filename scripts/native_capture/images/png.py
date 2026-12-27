@@ -70,11 +70,24 @@ def read_png(path: pathlib.Path) -> model.Frame:
     if size > limits.MAX_INPUT_BYTES:
         raise ValueError("frame PNG exceeds the bounded input size")
     content = path.read_bytes()
-    if len(content) != size or len(content) < len(PNG_SIGNATURE) or content[:8] != PNG_SIGNATURE:
+    if len(content) != size:
+        raise ValueError("frame is not a complete PNG")
+    return decode_png(content)
+
+
+def decode_png(content: bytes, *, screenshot: bool = False) -> model.Frame:
+    """Decode one bounded PNG, preserving all native alpha bytes.
+
+    Native interchange requires RGBA. WebDriver also sends truecolor RGB
+    for opaque elements. Only those screenshots may acquire an opaque alpha
+    channel, after reversing the filters at the encoded byte stride.
+    """
+    if len(content) > limits.MAX_INPUT_BYTES or not content.startswith(PNG_SIGNATURE):
         raise ValueError("frame is not a complete PNG")
 
     offset = len(PNG_SIGNATURE)
     width = height = None
+    channels = 4
     compressed = bytearray()
     saw_idat = False
     saw_iend = False
@@ -97,15 +110,23 @@ def read_png(path: pathlib.Path) -> model.Frame:
             width, height, depth, color_type, compression, filtering, interlace = struct.unpack(
                 ">IIBBBBB", payload
             )
+            if screenshot and color_type == 2:
+                channels = 3
+            elif color_type != 6:
+                raise ValueError("unexpected PNG color type for frame")
             if (
                 width == 0
                 or height == 0
                 or width > limits.MAX_FRAME_DIMENSION
                 or height > limits.MAX_FRAME_DIMENSION
                 or width * height > limits.MAX_FRAME_PIXELS
-                or (depth, color_type, compression, filtering, interlace) != (8, 6, 0, 0, 0)
+                or (depth, compression, filtering, interlace) != (8, 0, 0, 0)
             ):
-                raise ValueError("frame PNG must be a bounded non-interlaced RGBA image")
+                raise ValueError("frame PNG must be a bounded non-interlaced 8-bit image")
+        elif screenshot and kind in (b"tRNS", b"iCCP", b"cICP"):
+            # An implicit transparency key or a different color space cannot
+            # be compared as raw opaque CSS sRGB bytes.
+            raise ValueError(f"unsupported screenshot PNG metadata {kind!r}")
         elif kind == b"IDAT":
             if width is None:
                 raise ValueError("frame PNG data appears before its image header")
@@ -121,7 +142,7 @@ def read_png(path: pathlib.Path) -> model.Frame:
 
     if width is None or height is None or not saw_iend or offset != len(content):
         raise ValueError("frame PNG is missing its terminal chunk")
-    row_bytes = width * 4
+    row_bytes = width * channels
     raw_size = height * (row_bytes + 1)
     decoder = zlib.decompressobj()
     raw = decoder.decompress(bytes(compressed), raw_size + 1)
@@ -145,25 +166,31 @@ def read_png(path: pathlib.Path) -> model.Frame:
             reconstructed[:] = scanline
         elif filter_type == 1:
             for index, value in enumerate(scanline):
-                left = reconstructed[index - 4] if index >= 4 else 0
+                left = reconstructed[index - channels] if index >= channels else 0
                 reconstructed[index] = (value + left) & 0xFF
         elif filter_type == 2:
             for index, value in enumerate(scanline):
                 reconstructed[index] = (value + previous[index]) & 0xFF
         elif filter_type == 3:
             for index, value in enumerate(scanline):
-                left = reconstructed[index - 4] if index >= 4 else 0
+                left = reconstructed[index - channels] if index >= channels else 0
                 reconstructed[index] = (value + ((left + previous[index]) // 2)) & 0xFF
         elif filter_type == 4:
             for index, value in enumerate(scanline):
-                left = reconstructed[index - 4] if index >= 4 else 0
+                left = reconstructed[index - channels] if index >= channels else 0
                 above = previous[index]
-                upper_left = previous[index - 4] if index >= 4 else 0
+                upper_left = previous[index - channels] if index >= channels else 0
                 reconstructed[index] = (value + paeth(left, above, upper_left)) & 0xFF
         else:
             raise ValueError("frame PNG uses an unsupported scanline filter")
-        pixels[output_offset : output_offset + row_bytes] = reconstructed
+        if channels == 4:
+            pixels[output_offset : output_offset + row_bytes] = reconstructed
+        else:
+            end = output_offset + width * 4
+            for channel in range(channels):
+                pixels[output_offset + channel:end:4] = reconstructed[channel::channels]
+            pixels[output_offset + 3:end:4] = bytes([255]) * width
         previous = reconstructed
         raw_offset += row_bytes + 1
-        output_offset += row_bytes
+        output_offset += width * 4
     return model.Frame(width, height, bytes(pixels), hashlib.sha256(content).hexdigest())
