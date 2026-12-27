@@ -406,7 +406,7 @@ paths remain untested. Both displays are virtual.
 0.14.1 C compiler) and `x86_64-pc-windows-msvc` (Clang CL, LLVM librarian,
 freestanding ring headers). These checks do not link or run an OS window.
 **Installed hosts [#629](https://github.com/ryancinsight/metis/issues/629).** The registry 0.5.0 app rejects the window driver. A source-installed 0.7.0 form on macOS presents 1600 × 1200 at 192 DPI and verifies records 2 and 3 after keyboard and pointer commands.
-The [display jobs](.github/workflows/native-transport.yml) check Cargo installation, presentation and shutdown. Record OS input separately from application events. AsterSlice, IME and monitor transitions require independent evidence.
+Cold AppKit launch can deliver a stale blur while the window is key. The [startup test](crates/metis-platform/src/native/desktop/tests.rs) reproduces the lost first key and preserves real focus loss. The [display jobs](.github/workflows/native-transport.yml) check Cargo installation, presentation and shutdown. Record OS input separately from application events. AsterSlice, IME and monitor transitions require independent evidence.
 **Backend archive.** The normalized tests lacked two localhost files and used a different executor trait from published QUIC. Packaging the public fixtures and constructing endpoints on the transport's executor restores 50 tests and two doctests. The [verifier](scripts/verification/workspace.py) admits only those native registry edges.
 The [desktop checklist](docs/backlog/v1-release-checklist.md#installed-desktop) tracks CI publication and fresh consumers.
 The macOS and Linux adapters retain accessibility projections locally.

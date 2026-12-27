@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1] - Platform
+
+### Fixed
+- [patch] Deliver the first keyboard event on an already focused AppKit window even when the initial focus notifications arrive out of order. Later focus losses still cancel composition. See [#773](https://github.com/ryancinsight/metis/issues/773).
+
 ## [0.7.0] - Desktop application and backend
 
 ### Added
