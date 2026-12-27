@@ -3,7 +3,7 @@
 ## [0.7.1] - 2026-12-27 (platform)
 
 ### Verification
-- [patch] Verify the sole managed Sway output before assigning focus. Preserve the failing setup phase and all compositor logs. This updates the external probe only.
+- [patch] Verify the sole managed Sway output before assigning focus. Report the failing setup phase and the last 20 lines of each log. This updates the external probe only.
 
 ### Fixed
 - [patch] Deliver the first keyboard event on an already focused AppKit window even when the initial focus notifications arrive out of order. Later focus losses still cancel composition. See [#773](https://github.com/ryancinsight/metis/issues/773).

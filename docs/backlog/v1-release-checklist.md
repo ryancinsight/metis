@@ -15,7 +15,7 @@ each external hold with an owner and an observable re-open condition.
 ### Installed desktop
 
 - [x] [patch] Verify all 50 backend tests from source and from the normalized archive. Admit the four native QUIC edges by owning package, dependency kind, target and registry.
-- [x] [minor] Run [the installed form](https://github.com/ryancinsight/metis/actions/runs/52037586303) on AppKit, Win32, X11 and Wayland. Check independent OS input separately from the application driver. Verify [focus acquisition](https://github.com/ryancinsight/metis/actions/runs/52050452040/job/160940013429) and retain the startup logs on failure.
+- [x] [minor] Run [the installed form](https://github.com/ryancinsight/metis/actions/runs/52037586303) on AppKit, Win32, X11 and Wayland. Check independent OS input separately from the application driver. Verify [focus acquisition](https://github.com/ryancinsight/metis/actions/runs/52050452040/job/160940013429) and show the last 20 lines of each startup log on failure.
 - [x] [minor] Publish platform, backend and application in that order, verify each download with a fresh consumer and dispatch [the registry replay](https://github.com/ryancinsight/metis/actions/runs/52057552164) with `registry_desktop` enabled for [#769](https://github.com/ryancinsight/metis/issues/769).
 
 #### Desktop receipts
@@ -34,9 +34,9 @@ manifests. Normalized manifests and locks use only registry dependencies.
 Both libraries passed 229 applicable API checks each, with 31 skipped.
 The application has no library API. The downloads passed 237 platform
 tests, 50 backend tests, two backend doctests and 66 application tests.
-New consumer locks resolved the five libraries with default, desktop-only
-and combined features. Debug and release consumers checked both the
-library graph and the backend calculations and invalid inputs.
+One fresh lock covered the five libraries with default, desktop-only
+and combined features. A separate lock covered backend calculations
+and invalid inputs. Both consumers passed in debug and release.
 
 Outside the repository, locked release and unlocked debug installations
 of the browser-free application completed seven supervised steps. Return
