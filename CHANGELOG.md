@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0] - Desktop application and backend
+
+### Added
+- [minor] Install the supervised native form with `cargo install --locked --no-default-features --version "=0.7.0" metis-app`. Use `--metis-native-window` for interactive sessions and `--metis-native-window-drive` for bounded checks on AppKit, Win32, Wayland and X11. See [the executable contract](crates/metis-app/README.md).
+
+### Fixed
+- [patch] Include public localhost test fixtures in the backend archive. Build QUIC endpoints with the executor required by the published transport. See [#770](https://github.com/ryancinsight/metis/issues/770) and [#771](https://github.com/ryancinsight/metis/issues/771).
+
+### Changed
+- [minor] When upgrading the backend from 0.5, update the matching core, IPC and platform crates together to 0.7 and follow the library migration below. Use the registry transport and its 0.12 executor when constructing QUIC endpoints. Application services use Moirai 0.14.
+
 ## [0.7.0] - 2026-12-23 (five libraries)
 
 [Release scope](https://github.com/ryancinsight/metis/issues/748) covers

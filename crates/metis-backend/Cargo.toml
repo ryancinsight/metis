@@ -1,6 +1,6 @@
 [package]
 name = "metis-backend"
-version.workspace = true
+version = "0.7.0"
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
@@ -28,6 +28,12 @@ default = []
 moirai-async.workspace = true
 moirai-http.workspace = true
 moirai-quic.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+# Only the QUIC example and tests construct endpoints. Their TaskSpawner
+# must be the one in the registry transport's 0.12 dependency graph.
+quic-core = { package = "moirai-core", version = "0.12", default-features = false, features = ["std"] }
+quic-executor = { package = "moirai-executor", version = "0.12", default-features = false }
 
 [dev-dependencies]
 tracing.workspace = true

@@ -61,7 +61,7 @@ fn principal(certificate: &CertificateDer<'_>) -> [u8; 16] {
 }
 
 struct EndpointParameters<'a> {
-    executor: Arc<moirai_executor::HybridExecutor>,
+    executor: Arc<quic_executor::HybridExecutor>,
     address: std::net::SocketAddr,
     name: &'a str,
     identity: Identity,
@@ -94,7 +94,7 @@ fn run_server(
         parameters.config,
     )?;
     tracing::info!(address = %endpoint.local_addr()?, udp_receive_bytes = endpoint.udp_buffer_sizes().receive, udp_send_bytes = endpoint.udp_buffer_sizes().send, "QUIC listener bound");
-    let connection = moirai_executor::block_on(endpoint.accept())?;
+    let connection = quic_executor::block_on(endpoint.accept())?;
     let peer = connection.peer_certificates().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::PermissionDenied,
@@ -124,7 +124,7 @@ fn run_server(
         HostPolicy::new(origin, window),
         context,
     )?;
-    let result: ExampleResult<()> = moirai_executor::block_on(async {
+    let result: ExampleResult<()> = quic_executor::block_on(async {
         let stream = connection.accept_stream().await?;
         serve_quic_session(stream, service).await?;
         Ok(())
@@ -156,8 +156,8 @@ fn run_client(
         "QUIC client bound"
     );
     let connection =
-        moirai_executor::block_on(endpoint.connect(parameters.address, parameters.name))?;
-    let stream = moirai_executor::block_on(connection.open_stream())?;
+        quic_executor::block_on(endpoint.connect(parameters.address, parameters.name))?;
+    let stream = quic_executor::block_on(connection.open_stream())?;
     let mut client = IpcClient::new(QuicIpcTransport::new(stream)?);
     let token = client.handshake(std::process::id(), own_principal)?;
     let targets = client.discover_target_capabilities()?;
@@ -218,7 +218,7 @@ fn main() -> ExampleResult<()> {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, USAGE).into());
     }
     let executor = Arc::new(
-        moirai_executor::ExecutorBuilder::new()
+        quic_executor::ExecutorBuilder::new()
             .worker_threads(2)
             .async_threads(1)
             .build()?,
@@ -257,6 +257,6 @@ fn main() -> ExampleResult<()> {
         run_client(parameters, own_principal, &arguments[6..])?
     };
     endpoint.close();
-    moirai_executor::block_on(endpoint.wait_idle())?;
+    quic_executor::block_on(endpoint.wait_idle())?;
     Ok(())
 }

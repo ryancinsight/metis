@@ -20,7 +20,7 @@ fn native_client_runs_real_handshake_clinical_results_capabilities_and_events() 
             .instrument(tracing::info_span!("act", role = "backend")),
         )
         .expect("backend task");
-    let stream = moirai_executor::block_on(client_connection.open_stream()).expect("client stream");
+    let stream = quic_executor::block_on(client_connection.open_stream()).expect("client stream");
     let mut client = IpcClient::new(QuicIpcTransport::new(stream).expect("Metis transport"));
     drop(arrange);
     let token = client
@@ -89,7 +89,7 @@ fn two_sessions_share_udp_connection_with_independent_tokens_and_sequences() {
         )
         .expect("first backend");
     let stream =
-        moirai_executor::block_on(client_connection.open_stream()).expect("first client stream");
+        quic_executor::block_on(client_connection.open_stream()).expect("first client stream");
     let mut first_client = IpcClient::new(QuicIpcTransport::new(stream).expect("first transport"));
     let first_token = first_client
         .handshake(23, PRINCIPAL)
@@ -109,7 +109,7 @@ fn two_sessions_share_udp_connection_with_independent_tokens_and_sequences() {
         )
         .expect("second backend");
     let stream =
-        moirai_executor::block_on(client_connection.open_stream()).expect("second client stream");
+        quic_executor::block_on(client_connection.open_stream()).expect("second client stream");
     let mut second_client =
         IpcClient::new(QuicIpcTransport::new(stream).expect("second transport"));
     let second_token = second_client

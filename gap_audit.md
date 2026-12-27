@@ -405,11 +405,10 @@ paths remain untested. Both displays are virtual.
 `metis-app` with `desktop-tests` passes on `x86_64-unknown-linux-gnu` (Zig
 0.14.1 C compiler) and `x86_64-pc-windows-msvc` (Clang CL, LLVM librarian,
 freestanding ring headers). These checks do not link or run an OS window.
-The [display jobs](.github/workflows/native-transport.yml) exercise AppKit,
-Win32, Xvfb and headless Weston. They include Linux display denial, X11
-server input and a Win32 focus, resize, SendInput and GDI readback test. Collect additional installed-host IME, monitor, redraw and
-shutdown evidence, then
-qualify the downstream AsterSlice workflow for [#629](https://github.com/ryancinsight/metis/issues/629).
+**Installed hosts [#629](https://github.com/ryancinsight/metis/issues/629).** The registry 0.5.0 app rejects the window driver. A source-installed 0.7.0 form on macOS presents 1600 × 1200 at 192 DPI and verifies records 2 and 3 after keyboard and pointer commands.
+The [display jobs](.github/workflows/native-transport.yml) check Cargo installation, presentation and shutdown. Record OS input separately from application events. AsterSlice, IME and monitor transitions require independent evidence.
+**Backend archive.** The normalized tests lacked two localhost files and used a different executor trait from published QUIC. Packaging the public fixtures and constructing endpoints on the transport's executor restores 50 tests and two doctests. The [verifier](scripts/verification/workspace.py) admits only those native registry edges.
+The [desktop checklist](docs/backlog/v1-release-checklist.md#installed-desktop) tracks CI publication and fresh consumers.
 The macOS and Linux adapters retain accessibility projections locally.
 System accessibility, WebView parity and sandbox qualification remain open.
 

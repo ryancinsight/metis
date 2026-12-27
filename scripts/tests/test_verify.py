@@ -76,6 +76,26 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "DICOM belongs in RITK"):
             self.verify["workspace"].format_neutral_workspace(metadata)
 
+    def test_native_quic_registry_edges_are_scoped_to_the_transport(self):
+        admits = self.verify["workspace"].registry_boundary
+        crates_io = "registry+https://github.com/rust-lang/crates.io-index"
+        native = 'cfg(not(target_arch = "wasm32"))'
+        for owner, name, kind in [
+            ("metis-ipc", "moirai-quic", None),
+            ("metis-backend", "moirai-quic", None),
+            ("metis-backend", "moirai-core", "dev"),
+            ("metis-backend", "moirai-executor", "dev"),
+        ]:
+            with self.subTest(owner=owner, name=name):
+                self.assertTrue(admits(owner, name, crates_io, kind, target=native))
+                self.assertFalse(admits("metis-app", name, crates_io, kind, target=native))
+                for other in {None, "dev", "build"} - {kind}:
+                    self.assertFalse(admits(owner, name, crates_io, other, target=native))
+                for other in [None, 'cfg(target_arch = "wasm32")']:
+                    self.assertFalse(admits(owner, name, crates_io, kind, target=other))
+                self.assertFalse(admits(owner, name, "registry+https://example.invalid", kind, target=native))
+        self.assertFalse(admits("metis-ipc", "moirai-core", crates_io, "dev", target=native))
+
     def test_registry_boundary_allows_only_the_owned_grapheme_policy_dependency(self):
         boundaries = self.verify["workspace"].REGISTRY_BOUNDARIES
         self.assertIn(("metis-web", "unicode-segmentation"), boundaries)

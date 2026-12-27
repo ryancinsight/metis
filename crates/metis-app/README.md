@@ -1,5 +1,17 @@
 # metis-app
 
+For a standalone native installation from crates.io, run these commands in a desktop session.
+
+```sh
+cargo install --locked --no-default-features --version "=0.7.0" metis-app
+metis-app --metis-native-window 60 2 0.2
+```
+
+Use Return or click Submit. Escape closes the form and the parent verifies the audit.
+On Linux start from a Wayland or X11 session with a working display socket.
+A missing display is an error. The three numeric arguments alone select the console demo.
+The synthetic example checks software behavior only.
+
 One application executable composes the backend and presentation libraries.
 The parent owns session keys, authorization and audit state; it relaunches its
 own executable through Moirai with a presentation role and private pipes.

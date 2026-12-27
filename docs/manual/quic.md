@@ -1,19 +1,13 @@
 # Native remote sessions over QUIC
 
-Metis 0.5.0 includes QUIC in every native `metis-ipc` and `metis-backend` build,
-including with default features disabled. No QUIC feature flag is needed.
-It consumes Moirai 0.12.0 and `moirai-quic` 0.12.0 from the exact published provider
-revision recorded in Cargo.toml and Cargo.lock. Canonical native verification
-uses that Git source without development path patches. Both hosted Linux and
-Windows pass the default and minimal native session suites at consumer revision
-`ed72092`. Required review/checks and default-branch promotion remain release gates.
-
-Current-main reconciliation pins provider `ed039a6ed5fcc454a572fd7ab840b4c1919a2c9d` in both
-canonical locks and retains the previous QUIC/UDP implementation. Source,
-audit identifiers and unrelated provider revisions remain unchanged. Local
-macOS integration passes; final hosted Windows/Linux runtime evidence and
-protected promotion remain release gates. Provider ADR 0078 owns the applied
-UDP queue contract.
+Metis 0.7.0 includes QUIC in every native `metis-ipc` and `metis-backend`
+build, including with default features disabled. Both use the published
+`moirai-quic` 0.12 transport. Its endpoint constructor takes a 0.12 executor.
+The [session example](../../crates/metis-backend/examples/quic_session.rs)
+uses that provider's core and executor as native development dependencies.
+The service's regular executor stays on the 0.14 line. A Git package and
+a crates.io package with the same name and version have different Rust
+type identities. Check both source and unpacked tests before promotion.
 
 One TLS-authenticated UDP connection supports bounded independent bidirectional
 streams. Each stream carries one ordered Metis session, with its own handler,

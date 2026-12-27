@@ -12,6 +12,12 @@ each external hold with an owner and an observable re-open condition.
 
 ## Active target 0.7.0
 
+### Installed desktop
+
+- [x] [patch] Verify all 50 backend tests from source and from the normalized archive. Admit the four native QUIC edges by owning package, dependency kind, target and registry.
+- [ ] [minor] Run [the installed form](../../scripts/native_input/installed.py) on AppKit, Win32, X11 and Wayland. Check independent OS events separately from application-driven input.
+- [ ] [minor] After integration, publish `metis-backend` then `metis-app` through the named CI releases. Check each public archive, run a fresh consumer and dispatch verification with `registry_desktop` enabled. See [#769](https://github.com/ryancinsight/metis/issues/769).
+
 ### Registry libraries
 
 - [x] [patch] Preserve the [structured coverage report](https://github.com/ryancinsight/metis/issues/762) for all consumer modes and the existing debt baseline.
@@ -128,7 +134,7 @@ remains separate.
 
 ## Release baseline
 
-- The [workspace manifest](../../Cargo.toml) retains the `0.5.0` workspace default. Only the five named libraries declare `0.7.0` on this release branch.
+- The [workspace manifest](../../Cargo.toml) retains the `0.5.0` workspace default. The five published libraries, backend and application declare `0.7.0` on this release branch.
   The unpublished `metis-cli` targets `0.6.1` independently.
   The root integration package is [published at 0.5.0](https://crates.io/crates/metis-ui/0.5.0)
   and retains the `metis` import. The [manifest history](https://github.com/ryancinsight/metis/commits/main/Cargo.toml)
