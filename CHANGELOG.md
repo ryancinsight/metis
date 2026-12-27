@@ -8,7 +8,7 @@
 ### Fixed
 - [patch] Deliver the first keyboard event on an already focused AppKit window even when the initial focus notifications arrive out of order. Later focus losses still cancel composition. See [#773](https://github.com/ryancinsight/metis/issues/773).
 
-## [0.7.0] - Desktop application and backend
+## [0.7.0] - 2026-12-27 (desktop application and backend)
 
 ### Added
 - [minor] Install the supervised native form with `cargo install --locked --no-default-features --version "=0.7.0" metis-app`. Use `--metis-native-window` for interactive sessions and `--metis-native-window-drive` for bounded checks on AppKit, Win32, Wayland and X11. See [the executable contract](crates/metis-app/README.md).
