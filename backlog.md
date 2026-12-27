@@ -112,7 +112,7 @@ for the unreleased native controls.
 ## M-platform: restricted desktops on every host — needs: none
 - exit: Windows, macOS, and Linux hosts run the restricted desktop behind their OS boundaries; the mobile matrix is decided; the WebView page lifecycle is Rust-owned.
 - [Métis #629](https://github.com/ryancinsight/metis/issues/629) tracks standalone macOS and Linux hosts. The desktop feature adds framebuffer providers under the shared Windows close, destruction and tick policy.
-- [minor] Remaining for #629 includes installed input, redraw and shutdown evidence on all three systems, then AsterSlice load, picker cancellation and fusion checks on all supported desktop hosts.
+- [patch] Keep the [installed checks](scripts/native_input/design.md#installed-desktop-07) on development and the [0.7 release line](https://github.com/ryancinsight/metis/pull/775). Require independent AsterSlice load, picker cancellation and oriented fusion evidence for [#629](https://github.com/ryancinsight/metis/issues/629).
 ## M-input: controls, text, and view machinery — needs: none
 - exit: shared UI state, IME, accessible controls, localized strings, virtualized lists, and bounded transitions hold in both hosts.
 ## M-content: reads, assets, graphics, and files — needs: none
