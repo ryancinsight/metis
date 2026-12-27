@@ -96,6 +96,10 @@ impl ApplicationHandler for Host {
                 self.display = None;
                 self.input.push(WindowEvent::Destroyed)
             }
+            #[cfg(target_os = "macos")]
+            Event::Focused(focused) => self
+                .input
+                .appkit_focus(focused, || display.window.has_focus()),
             event => self.input.event(event),
         }
         .err();

@@ -59,3 +59,16 @@ The two runs use the same input values and verify the same computed rates.
   Limit input by the shared event and IME budgets. Keep the desktop test
   separate from headless builds. Run the same real process test on AppKit,
   Win32, X11 and Wayland, plus negative and conversion tests and web gates.
+
+## Initial AppKit key window
+
+Winit 0.30.13 queues one synthetic focus loss at delegate creation.
+AppKit can deliver the actual key-window notification first. For this
+order alone, check the same window's current key state when the first
+loss arrives. If still key, retain the gained state. If inactive or the
+loss arrived first, deliver loss. After that notification all focus
+events remain ordered, including a real blur followed by immediate
+refocus. Filtering every loss by current focus could discard composition
+cancellation. Forcing focus would steal it from an inactive window.
+The platform test replays both startup orders and subsequent losses.
+The installed test must submit the first Return without a focus cycle.

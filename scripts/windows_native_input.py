@@ -117,6 +117,7 @@ def main(executable: pathlib.Path) -> None:
                     "2",
                     "0.2",
                 ],
+                cwd=temporary,
                 stdin=subprocess.DEVNULL,
                 stderr=stderr,
             )
