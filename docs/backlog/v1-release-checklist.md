@@ -15,8 +15,42 @@ each external hold with an owner and an observable re-open condition.
 ### Installed desktop
 
 - [x] [patch] Verify all 50 backend tests from source and from the normalized archive. Admit the four native QUIC edges by owning package, dependency kind, target and registry.
-- [ ] [minor] Run [the installed form](../../scripts/native_input/installed.py) on AppKit, Win32, X11 and Wayland. Check independent OS events separately from application-driven input.
-- [ ] [minor] After integration, publish `metis-platform` 0.7.1, `metis-backend` then `metis-app` through the named CI releases. Check each public archive, run a fresh consumer and dispatch verification with `registry_desktop` enabled. See [#769](https://github.com/ryancinsight/metis/issues/769).
+- [x] [minor] Run [the installed form](https://github.com/ryancinsight/metis/actions/runs/52037586303) on AppKit, Win32, X11 and Wayland. Check independent OS input separately from the application driver. Verify [focus acquisition](https://github.com/ryancinsight/metis/actions/runs/52050452040/job/160940013429) and show the last 20 lines of each startup log on failure.
+- [x] [minor] Publish platform, backend and application in that order, verify each download with a fresh consumer and dispatch [the registry replay](https://github.com/ryancinsight/metis/actions/runs/52057552164) with `registry_desktop` enabled for [#769](https://github.com/ryancinsight/metis/issues/769).
+
+#### Desktop receipts
+
+On 2026-12-27 the three named CI releases used [the merge of #775](https://github.com/ryancinsight/metis/commit/6f979b24ed99703073d7610e1c1e0e9051a1eab7).
+Each download matched the non-yanked index checksum and Git revision.
+All 221 source files matched Git byte for byte, including the original
+manifests. Normalized manifests and locks use only registry dependencies.
+
+| Package | CI upload | Files | SHA-256 |
+|---|---|---:|---|
+| [metis-platform 0.7.1](https://crates.io/crates/metis-platform/0.7.1) | [Upload](https://github.com/ryancinsight/metis/actions/runs/52039703977) | 151 | `ac5d6841071f59f7c854d5e60f3bbf49a2aa93446601d09ddb35037208a61494` |
+| [metis-backend 0.7.0](https://crates.io/crates/metis-backend/0.7.0) | [Upload](https://github.com/ryancinsight/metis/actions/runs/52046778337) | 37 | `41aa200407e79f6c1bdb2624a4d74130f97b0d14863d5d198f135bdc5f433f3e` |
+| [metis-app 0.7.0](https://crates.io/crates/metis-app/0.7.0) | [Upload](https://github.com/ryancinsight/metis/actions/runs/52053146282) | 33 | `bbb857e6370881a94da028539501fbcf51a8f7942f4581d1777ea7dc7131ee10` |
+
+Both libraries passed 229 applicable API checks each, with 31 skipped.
+The application has no library API. The downloads passed 237 platform
+tests, 50 backend tests, two backend doctests and 66 application tests.
+One fresh lock covered the five libraries with default, desktop-only
+and combined features. A separate lock covered backend calculations
+and invalid inputs. Both consumers passed in debug and release.
+
+Outside the repository, locked release and unlocked debug installations
+of the browser-free application completed seven supervised steps. Return
+and click produced audit records 2 and 3. The local [AppKit probe](../../scripts/native_input/appkit.swift)
+also targeted the release installation with OS events and read four
+frames through ScreenCaptureKit, including 1800 × 1400 after resize at
+2×. It closed the window through Accessibility and verified process exit.
+
+The [hosted matrix](../../.github/workflows/native-transport.yml) checks
+application-directed input on all three systems. It also drives Win32
+and X11 windows at 900 × 700, a native Wayland client under nested Sway
+at 1800 × 1400 and the window driver under headless Weston at 1600 × 1200.
+Hosted macOS uses the driver. The virtual displays and synthesized input
+do not establish physical keyboard, monitor or device compatibility.
 
 ### Registry libraries
 
@@ -99,9 +133,9 @@ remains separate.
 - [x] [patch] Verify [native-only builds on three platforms and the default Windows WebView2 calculation](../../gap_audit.md#desktop-window-sessions) at `0b88f89d`.
 - [x] [patch] Verify a resized X11 form with keyboard and pointer input, two ordered calculations and three audit records. Recheck Wayland at 2× and Chromium at both scales after integrating main.
 - [x] [patch] Execute [Win32 input verification](../../scripts/windows_native_input.py) on [eadf9218](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162) and confirm active window ownership, changed pixels and the same ordered results.
-- [ ] [minor] Run the [desktop matrix](../../.github/workflows/native-transport.yml) and record interactive captures on unlocked desktops for [#629](https://github.com/ryancinsight/metis/issues/629).
+- [x] [minor] Run the [desktop matrix](../../.github/workflows/native-transport.yml) and record interactive captures on unlocked desktops for [#629](https://github.com/ryancinsight/metis/issues/629). See [host and capture boundaries](#desktop-receipts).
 - [x] [patch] Verify the [native integration](../../gap_audit.md#native-integration-review) keeps main's package versions and the Windows build passes strict Clippy with and without WebView2.
-- [ ] [minor] Qualify installed hosts and obtain release authorization before changing workspace versions. The pending publisher can select all eligible workspace crates.
+- [x] [minor] Qualify installed hosts and scope release authorization to the [three named uploads](#desktop-receipts). Keep the workspace default unchanged. Any wider version change needs its own review of the pending publisher.
 - [x] [minor] Check the [automatic canvas](https://github.com/ryancinsight/metis/pull/661) for idle stability, coalescing, reset and cancellation in Chrome at device scales 1 and 2.
 - [x] [minor] Preserve raster phase across clipping and expose the original endpoints for layout. Verify exact pixels, collision and placement counts against [#647](https://github.com/ryancinsight/metis/issues/647).
 - [x] [minor] Check fractional markers against independent chord samples, translated clipping, opacity, integer disks and rejected geometry in [#668](https://github.com/ryancinsight/metis/pull/668).
@@ -130,11 +164,11 @@ remains separate.
 - [x] [patch] Add the [Ubuntu package replay](../../scripts/linux_package.py) for both USTAR field limits, literal desktop arguments, relocation and uninstall. Require it on the Linux runner.
 - [x] [patch] Rehearse candidate metis-platform and metis-ui-lang archives with the Moirai PAL 0.12.1 archive in an isolated registry.
 - [x] [patch] Verify both candidate archives against the [released PAL window types](https://github.com/ryancinsight/Moirai/releases/tag/crate-moirai-pal-v0.12.1) at [a9f4f27a](https://github.com/ryancinsight/metis/commit/a9f4f27a37dcab2d7d7a640bd0a615fd18f9cd03).
-- [ ] [patch] Run the installed-host lifecycle matrix before advancing the remaining workspace packages. See the [five library receipts](#registry-receipts).
+- [x] [patch] Run the [installed-host lifecycle matrix](#desktop-receipts) after the [five library receipts](#registry-receipts).
 
 ## Release baseline
 
-- The [workspace manifest](../../Cargo.toml) retains the `0.5.0` workspace default. The platform targets `0.7.1`. The other four published libraries, backend and application declare `0.7.0` on this release branch.
+- The [workspace manifest](../../Cargo.toml) retains the `0.5.0` workspace default. The published platform is `0.7.1`. The other four published libraries, backend and application declare `0.7.0` on this release branch.
   The unpublished `metis-cli` targets `0.6.1` independently.
   The root integration package is [published at 0.5.0](https://crates.io/crates/metis-ui/0.5.0)
   and retains the `metis` import. The [manifest history](https://github.com/ryancinsight/metis/commits/main/Cargo.toml)
@@ -222,7 +256,7 @@ manual wheel build establishes package validation only.
 | Native IPC and audit | [IPC frame reader](../../crates/metis-ipc/src/frame.rs) owns framing/checksum and typed I/O errors. [QUIC adapter](../../crates/metis-ipc/src/quic.rs) consumes Moirai QUIC and maps provider errors. [Backend audit](../../crates/metis-backend/src/audit.rs) owns persisted audit behavior. | 0.5.7 binds Moirai crypto, transport and native QUIC to aligned root/fuzz identities and drain. 0.9.6 verifies wire/authority compatibility and audit restart, with fixture inputs and first failing phase recorded independently. |
 | Layout, decoding and rendering providers | [Platform exports](../../crates/metis-platform/src/lib.rs) and [UI image conversion](../../crates/metis-ui-lang/src/image.rs) cross Eunomia layout and platform `Color` boundaries. `metis-ui-lang` resolves native Consus raster and Iris. Hermes supplies CPU dispatch and Gaia is a root example dependency. | 0.8.4 owns decode and asset behavior. 0.9.1 requires both Cargo source identities and external type compatibility for the exposed layout/error contract. Keep example dependencies out of new public signatures unless the freeze explicitly admits them. |
 | Rust publication versus installed tooling | The ten named Rust candidates and separate pending publisher are defined in the [Rust workflow](../../.github/workflows/rust-release.yml). Starter and WebView-page are artifacts in the installed path. CLI and installed host use `publish = false`. | 0.5.8 maps the actual registry and install paths. 0.9.4 verifies normalized package ordering and self-contained install inputs. Complete version-trigger review before merging a version bump, since the main/scheduled publisher can act independently of a tagged release. |
-| Downstream application | RITK's [workspace requirements](https://github.com/ryancinsight/ritk/blob/main/Cargo.toml) select Metis core, platform, web and UI language. Its checked viewer path consumes native events/framebuffer, `ScrollbarGeometry`, and `metis_start` → `take_file_drop` → `metis_stop`. | 0.8.9 and 0.9.8 require a Metis-owned proof of the host boundary using a pinned representative consumer. Verify affected leaf crates at 0.9.1. Keep RITK's clinical geometry/decoding and consumer release decision on its own board under M-ecosystem. |
+| Downstream application | RITK's [workspace requirements](https://github.com/ryancinsight/ritk/blob/main/Cargo.toml) select Metis core, platform, web and UI language. The [desktop qualification](https://github.com/ryancinsight/ritk/pull/1830) uses platform 0.7.1. Its checked viewer path consumes native events/framebuffer, `ScrollbarGeometry`, and `metis_start` → `take_file_drop` → `metis_stop`. | 0.8.9 and 0.9.8 require a Metis-owned proof of the host boundary using a pinned representative consumer. Verify affected leaf crates at 0.9.1. Keep RITK's clinical geometry/decoding and consumer release decision on its own board under M-ecosystem. |
 
 Record blocked work on the consuming sprint and link the provider issue or
 delivery revision. The critical sequence is **0.5.3 → 0.6.1–0.6.3**, **0.6.0

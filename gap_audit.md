@@ -406,9 +406,9 @@ paths remain untested. Both displays are virtual.
 0.14.1 C compiler) and `x86_64-pc-windows-msvc` (Clang CL, LLVM librarian,
 freestanding ring headers). These checks do not link or run an OS window.
 **Installed hosts [#629](https://github.com/ryancinsight/metis/issues/629).** The registry 0.5.0 app rejects the window driver. A source-installed 0.7.0 form on macOS presents 1600 × 1200 at 192 DPI and verifies records 2 and 3 after keyboard and pointer commands.
-Cold AppKit launch can deliver a stale blur while the window is key. The [startup test](crates/metis-platform/src/native/desktop/tests.rs) reproduces the lost first key and preserves real focus loss. The [display jobs](.github/workflows/native-transport.yml) check Cargo installation, presentation and shutdown. Record OS input separately from application events. AsterSlice, IME and monitor transitions require independent evidence.
+Cold AppKit launch can deliver a stale blur while the window is key. The [startup test](crates/metis-platform/src/native/desktop/tests.rs) reproduces the lost first key and preserves real focus loss. [The original Ubuntu setup](https://github.com/ryancinsight/metis/actions/runs/52048633840/job/160934126183) timed out before the application started. GNU tail rejected its multiple log paths, so the precise stage is unknown. [The revised probe](https://github.com/ryancinsight/metis/actions/runs/52050452040/job/160940013429) assigns focus to the only mapped compositor output once, rechecks ownership during readback and records the failing phase. It passed X11 at 900 × 700 and Wayland at 1800 × 1400.
 **Backend archive.** The normalized tests lacked two localhost files and used a different executor trait from published QUIC. Packaging the public fixtures and constructing endpoints on the transport's executor restores 50 tests and two doctests. The [verifier](scripts/verification/workspace.py) admits only those native registry edges.
-The [targeted Mac probe](scripts/native_input/appkit.swift) passed three launches from a source install and three staged archive launches at 2× with 1800 × 1400 after resize, fresh output pixels on Return and click, and verified shutdown. The [desktop checklist](docs/backlog/v1-release-checklist.md#installed-desktop) tracks CI publication and fresh consumers.
+The [targeted Mac probe](scripts/native_input/appkit.swift) passed three launches from a source install and three staged archive launches at 2× with 1800 × 1400 after resize, fresh output pixels on Return and click, and verified shutdown. The [three CI releases](docs/backlog/v1-release-checklist.md#desktop-receipts) match 221 source files. Locked release and unlocked debug installs pass the supervised session outside the checkout. The published release also passes the live AppKit probe.
 The macOS and Linux adapters retain accessibility projections locally.
 System accessibility, WebView parity and sandbox qualification remain open.
 
@@ -439,7 +439,7 @@ Clippy passes. `cargo semver-checks -p metis-platform --baseline-rev a003307c --
 passes 196 checks with 57 skipped. With Python 3.13 and
 `scripts/requirements-release.txt`, all 485 script tests pass. The native
 capture script now validates portable arguments before requiring Windows.
-Actual Windows input still needs an installed desktop.
+[Win32 input](https://github.com/ryancinsight/metis/actions/runs/52037586303/job/160898695246) passed on a hosted desktop. Physical monitor changes and IME remain separate.
 
 Run `python3 scripts/browser.py build` and the separate Chromium
 workbench and canvas commands in the [browser workflow](.github/workflows/ci.yml).

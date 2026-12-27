@@ -51,7 +51,7 @@
 - [x] [patch] Run [native-only and embedded form checks](gap_audit.md#desktop-window-sessions) on the same revision. Compare the backend calculation and verify native operation without browser bindings.
 - [x] [patch] Verify the [Win32 input run](https://github.com/ryancinsight/metis/actions/runs/48997625836/job/150706509162) on a Windows desktop.
 - [x] [patch] Correct [manual and scheduled browser job conditions](gap_audit.md#browser-dispatch) while keeping the required matrix and aggregate gate intact.
-- [ ] [minor] Compare the same form journey with installed window input under [#629](https://github.com/ryancinsight/metis/issues/629). Keep browser qualification independent.
+- [x] [minor] Check [the installed form](https://github.com/ryancinsight/metis/actions/runs/52037586303) separately from browser qualification. Preserve focus and compositor diagnostics on [nested Wayland](https://github.com/ryancinsight/metis/pull/780).
 - [x] [minor] Qualify fractional disk coverage for scientific markers in 0.6.0. See the [raster audit](gap_audit.md#fractional-disks).
 - [x] [minor] Qualify 0.6.0 clipped path geometry, label exclusion and original endpoints against [the raster audit](gap_audit.md#clipped-raster-paths).
 - [ ] 0.6.0–0.6.9+: qualify installed Windows, macOS and Linux host boundaries and record the mobile support decision.
@@ -59,7 +59,7 @@
 - [ ] 0.8.0–0.8.9+: close content, scoped services, migrations and distribution with a packaged host replay.
 - [ ] 0.9.0–0.9.9+: qualify release metadata, provider identities, normalized packages, performance, board hygiene and proposed freeze scope.
 - [ ] 1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0: approve the supported surface, verify the exact candidate, and promote authorized channels.
-- Next, verify [installed desktop behavior](https://github.com/ryancinsight/metis/issues/629) separately from the [0.7.0 registry results](docs/backlog/v1-release-checklist.md#registry-receipts).
+- [x] [minor] Verify [installed desktop behavior](https://github.com/ryancinsight/metis/issues/629) and record [the three desktop receipts](docs/backlog/v1-release-checklist.md#desktop-receipts) separately from the [five library receipts](docs/backlog/v1-release-checklist.md#registry-receipts).
 
 <a id="METIS-CURRENT-PROVIDERS-001"></a>
 ## METIS-CURRENT-PROVIDERS-001 — Admit current provider defaults [major]
@@ -114,8 +114,8 @@ The 0.5.1 core and platform releases stay on the maintenance line.
 ## M-platform: restricted desktops on every host — needs: none
 - exit: Windows, macOS, and Linux hosts run the restricted desktop behind their OS boundaries; the mobile matrix is decided; the WebView page lifecycle is Rust-owned.
 - [Métis #629](https://github.com/ryancinsight/metis/issues/629) tracks standalone macOS and Linux hosts. The desktop feature adds framebuffer providers under the shared Windows close, destruction and tick policy.
-- [ ] [patch] Verify the [first Return on AppKit](https://github.com/ryancinsight/metis/issues/773) and the 0.7.1 platform consumer before the backend. Track [backend-only WebAssembly compilation](https://github.com/ryancinsight/metis/issues/774) separately.
-- [ ] [minor] Run [installed input and shutdown](https://github.com/ryancinsight/metis/issues/768) before [ordered publication](https://github.com/ryancinsight/metis/issues/769). Qualify [AsterSlice launch](https://github.com/ryancinsight/ritk/issues/1813), [picker cancellation](https://github.com/ryancinsight/ritk/issues/1814) and [fusion](https://github.com/ryancinsight/ritk/issues/1815) separately.
+- [x] [patch] Verify the [first Return on AppKit](https://github.com/ryancinsight/metis/issues/773) and the [platform 0.7.1 consumer](docs/backlog/v1-release-checklist.md#installed-desktop) before the backend. Track [backend-only WebAssembly compilation](https://github.com/ryancinsight/metis/issues/774) separately.
+- [x] [minor] Run [installed input and shutdown](https://github.com/ryancinsight/metis/issues/768) before [ordered publication](https://github.com/ryancinsight/metis/issues/769). [AsterSlice](https://github.com/ryancinsight/ritk/pull/1830) owns separate launch, picker cancellation and oriented fusion checks.
 - [x] [patch] Replay the backend tests from its normalized archive with packaged localhost fixtures and the [native transport dependency check](https://github.com/ryancinsight/metis/issues/772).
 ## M-input: controls, text, and view machinery — needs: none
 - exit: shared UI state, IME, accessible controls, localized strings, virtualized lists, and bounded transitions hold in both hosts.
