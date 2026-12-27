@@ -11,6 +11,7 @@ unset WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK WINIT_UNIX_BACKEND
 runtime=$(mktemp -d)
 export XDG_RUNTIME_DIR=$runtime XDG_CONFIG_HOME=$runtime/config XDG_CACHE_HOME=$runtime/cache
 export GSETTINGS_BACKEND=memory
+stage="runtime creation"
 cleanup() {
     local status=$? pid
     for pid in "${compositor:-}" "${manager:-}"; do
@@ -19,7 +20,8 @@ cleanup() {
         wait "$pid" || true
     done
     if (( status != 0 )); then
-        tail -20 "$runtime"/*.log >&2 || true
+        echo "Nested desktop failed during $stage (exit $status)" >&2
+        tail -n 20 -- "$runtime"/*.log >&2 || true
     fi
     rm -rf "$runtime"
 }
@@ -33,24 +35,25 @@ CONF
 
 # wlroots' X11 backend reads EWMH atoms at startup. Give the private
 # display a window manager before Sway identifies its top-level window.
+stage="Openbox initialization"
 openbox >"$runtime/openbox.log" 2>&1 &
 manager=$!
 deadline=$((SECONDS + 10))
-until xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id'; do
+until xprop -root _NET_SUPPORTING_WM_CHECK | grep -Eq '0x0*[1-9a-fA-F]'; do
     kill -0 "$manager" && (( SECONDS < deadline )) || exit 1
     sleep .1
 done
+stage="Sway socket discovery"
 WLR_BACKENDS=x11 WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
     sway -c "$runtime/sway.conf" >"$runtime/sway.log" 2>&1 &
 compositor=$!
 deadline=$((SECONDS + 10))
 until WAYLAND_DISPLAY=$(find "$runtime" -maxdepth 1 -type s -name 'wayland-*' -print -quit) &&
       SWAYSOCK=$(find "$runtime" -maxdepth 1 -type s -name 'sway-ipc*' -print -quit) &&
-      [[ -S $WAYLAND_DISPLAY && -S $SWAYSOCK ]] &&
-      handle=$(xdotool getactivewindow 2>/dev/null) && [[ $handle -gt 0 ]]; do
+      [[ -S $WAYLAND_DISPLAY && -S $SWAYSOCK ]]; do
     kill -0 "$compositor" && (( SECONDS < deadline )) || exit 1
     sleep .1
 done
 export WAYLAND_DISPLAY SWAYSOCK
-xdotool windowfocus "$handle"
-python3 -B -S "$(dirname "$0")/wayland.py" "$1" "$handle" "$compositor"
+stage="output focus and installed window exercise"
+python3 -B -S "$(dirname "$0")/wayland.py" "$1" "$compositor"
