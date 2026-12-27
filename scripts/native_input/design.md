@@ -109,7 +109,11 @@ shutdown. Linux also rejects a graphical request without a display.
 
 The Win32, X11 and nested Wayland probes use OS events on hosted desktops.
 Sway runs inside a private Xvfb, with XWayland off and no X11 connection
-for the application. A separate Weston run covers initial 2× presentation.
+for the application. Verify the kernel-reported Sway IPC peer and wait for a
+single managed X11 client. Request focus once, independently of the window
+manager's automatic activation policy. On every readback reject any change
+in peer, output identity or focus. A separate Weston run covers initial 2×
+presentation.
 For local macOS 14 or newer, run
 `swift scripts/native_input/appkit.swift PREFIX/bin/metis-app` only where
 Accessibility, event posting and capture are already authorized. It checks
