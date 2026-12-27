@@ -2668,10 +2668,15 @@ on port 4444 or `--engine webkit` with safaridriver on that port. Omit
 `--headless` and `--app` for Safari. The [browser measurement](../scripts/browser_tokens.py)
 opens the actual WASM workbench. Light, dark, high contrast, then light
 exercise the same document. Compare computed values to the source and sample
-element PNGs before and after keyboard focus. Check the normal Commands
-label and disabled Submit label against their painted backgrounds. The
-optional service adds enabled Submit in all three palettes with a real session
-on port 8765. The CI matrix requests those extra samples on Chromium and Firefox.
+element PNGs before and after keyboard focus. The [Safari job](https://github.com/ryancinsight/metis/actions/runs/52049061725/job/160939907521)
+reported `InvalidStateError` during the Blob bitmap scan. Use a fresh
+same-origin URL for each WebDriver PNG and call `image.decode()`.
+The loopback server returns the original bytes under the existing image
+policy. The test removes each temporary capture even on a decode error.
+Check the normal Commands label and disabled Submit label against their
+painted backgrounds. The optional service adds enabled Submit in all three
+palettes with a real session on port 8765. The CI matrix requests those
+extra samples on Chromium and Firefox.
 
 | Surface | Measured spacing at unit scale | Visible focus | Disabled transition |
 | --- | --- | --- | --- |

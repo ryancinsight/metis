@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import argparse
-import base64
+from collections.abc import Iterator
+from contextlib import contextmanager
 import json
 import math
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from control_tokens import MODES, catalog
 from browser_component_exchange import service
@@ -63,19 +65,20 @@ return {
 # so the sample crosses panel, outline, gap, border and button interior.
 # Derive physical scale from the capture itself (some drivers return CSS pixels).
 SCAN = """
-const [encoded, xFraction, top, cssWidth, ink, done] = arguments;
-const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
-createImageBitmap(new Blob([bytes], {type: 'image/png'})).then(bitmap => {
+const [path, xFraction, top, cssWidth, ink, done] = arguments;
+const image = new Image();
+image.src = new URL(path, document.baseURI).href;
+image.decode().then(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
     const context = canvas.getContext("2d");
-    context.drawImage(bitmap,0,0);
+    context.drawImage(image,0,0);
     // Cropping can round each edge outwards by strictly less than a CSS pixel.
-    const scale = Math.round(bitmap.width/cssWidth);
-    if (scale < 1 || Math.abs(bitmap.width - cssWidth*scale) >= 2*scale)
-        throw new Error("non-integral screenshot scale "+ bitmap.width+" for "+cssWidth);
-    const x = Math.floor(bitmap.width*xFraction);
+    const scale = Math.round(canvas.width/cssWidth);
+    if (scale < 1 || Math.abs(canvas.width - cssWidth*scale) >= 2*scale)
+        throw new Error("non-integral screenshot scale "+ canvas.width+" for "+cssWidth);
+    const x = Math.floor(canvas.width*xFraction);
     const sample = dy => Array.from(context.getImageData(x,Math.floor((top+dy)*scale),1,1).data);
     let text = null;
     if (ink) {
@@ -83,7 +86,7 @@ createImageBitmap(new Blob([bytes], {type: 'image/png'})).then(bitmap => {
         // exist in the text area, independently of the authored CSS color.
         const inset = 8 * scale;
         const pixels = context.getImageData(inset, inset,
-            bitmap.width-2*inset, bitmap.height-2*inset).data;
+            canvas.width-2*inset, canvas.height-2*inset).data;
         for (let i=0; i<pixels.length; i+=4) {
             if (ink.every((channel,k) => pixels[i+k] === channel)) {
                 text = Array.from(pixels.slice(i,i+4));
@@ -92,7 +95,6 @@ createImageBitmap(new Blob([bytes], {type: 'image/png'})).then(bitmap => {
         }
     }
     done({line: Array.from({length: 12}, (_,i) => sample(i-7.5)), text});
-    bitmap.close();
 }).catch(e => done({error:String(e)}));
 """
 
@@ -127,6 +129,20 @@ def contrast(a: list[int], b: list[int], minimum: float) -> float:
     return high / low
 
 
+@contextmanager
+def capture_url(png: bytes) -> Iterator[str]:
+    """Serve one driver's PNG under the workbench's existing img-src 'self'.
+
+    A fresh path for each sample prevents a cached unfocused frame from
+    substituting for its focused successor. Close the file before the local
+    server reads it and remove the directory on every exit.
+    """
+    with TemporaryDirectory(dir=OUTPUT) as directory:
+        path = Path(directory) / "control.png"
+        path.write_bytes(png)
+        yield path.relative_to(OUTPUT).as_posix()
+
+
 def scan(client: WebDriverClient, selector: str, sample: list, ink=None) -> dict:
     # WebDriver clips element captures to the viewport even when the
     # focused descendant is visible. Center the entire sampling area.
@@ -137,7 +153,8 @@ def scan(client: WebDriverClient, selector: str, sample: list, ink=None) -> dict
         if (rect.top < 0 || rect.bottom > innerHeight) throw new Error("capture clipped");
     """, [selector])
     png = client.element_screenshot(client.find(selector))
-    result = client.execute_async(SCAN, [base64.b64encode(png).decode("ascii"), *sample, ink])
+    with capture_url(png) as path:
+        result = client.execute_async(SCAN, [path, *sample, ink])
     require("line" in result, f"{selector} capture failed {result}")
     return result
 

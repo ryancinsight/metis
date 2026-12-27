@@ -6,14 +6,35 @@ import struct
 from pathlib import Path
 import sys
 import unittest
+from urllib.request import urlopen
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import browser_tokens
 import control_tokens as tokens
+import visual
+from browser_protocol import StaticServer
 from browser_tokens import BrowserRuntimeError, contrast, gap_matches
 
 
 class ControlTokenTests(unittest.TestCase):
+    def test_capture_urls_preserve_bytes_and_expire_even_on_decode_failure(self):
+        root = browser_tokens.OUTPUT
+        root.mkdir(parents=True, exist_ok=True)
+        first = visual.encode_png((1, 1, bytes([5, 39, 144, 255])))
+        second = first[:-1] + bytes([first[-1] ^ 1])
+        with StaticServer(root) as origin, self.assertRaisesRegex(visual.VisualError, "CRC"):
+            with browser_tokens.capture_url(first) as a, browser_tokens.capture_url(second) as b:
+                self.assertNotEqual(a, b)
+                for path, image in ((a, first), (b, second)):
+                    with urlopen(origin + path, timeout=5) as response:
+                        self.assertEqual(response.headers.get_content_type(), "image/png")
+                        data = response.read()
+                        self.assertEqual(data, image)
+                        visual.decode_png(data)
+        for path in (a, b):
+            self.assertFalse((root / path).exists())
+
     def test_checked_in_projections_match_the_catalog(self):
         for path, expected in tokens.projections().items():
             with self.subTest(path=path.relative_to(tokens.ROOT)):
