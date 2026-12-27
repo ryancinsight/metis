@@ -20,9 +20,9 @@ pub(super) const HEBREW: &[(&str, &str)] = &[
     (ITEM, "פריט"),
 ];
 
-pub(super) const SPACE: i32 = 12;
-pub(super) const STROKE: i32 = 2;
-pub(super) const GAP: i32 = 8;
+#[path = "model/tokens.rs"]
+mod tokens;
+pub(super) use tokens::{GAP, SPACE, STROKE};
 pub(super) const EM: u32 = 16;
 
 #[derive(Clone, Copy)]
@@ -34,23 +34,6 @@ pub(super) struct Theme {
     muted: &'static str,
     error: &'static str,
 }
-
-const LIGHT: Theme = Theme {
-    paper: "#ffffff",
-    border: "#94a6bb",
-    focus: "#0054b4",
-    text: "#182d42",
-    muted: "#586373",
-    error: "#9e1f2d",
-};
-const CONTRAST: Theme = Theme {
-    paper: "#000000",
-    border: "#ffffff",
-    focus: "#ffff00",
-    text: "#ffffff",
-    muted: "#c0c0c0",
-    error: "#ffbc80",
-};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Command {
@@ -163,7 +146,11 @@ impl Component for Gallery {
     }
 
     fn view(&self) -> Panel {
-        let theme = if self.high { CONTRAST } else { LIGHT };
+        let theme = if self.high {
+            tokens::HIGH_CONTRAST
+        } else {
+            tokens::LIGHT
+        };
         let catalog = self.catalog();
         let mut missing = None;
         let mut lookup = |key: &'static str| match catalog.resolve(key) {

@@ -283,6 +283,7 @@ for that contract.
 
 - [ ] [patch] For 0.7.2 and 0.7.3, rerun the [paired editing and glyph cases](../adr/0003-framework-conformance/rune.md#reproduced-gaps) in debug and release. Verify visible text and selection alongside semantic state. Retain installed IME checks.
 - [x] [patch] Check overscan at integer limits and compare the [mixed-height jump](../adr/0003-framework-conformance/rune.md#what-the-hosts-still-need) with prefix sums in the [host journeys](../manual/keyed-list.md).
+- [x] [minor] For 0.7.8, verify [#713](https://github.com/ryancinsight/metis/issues/713) against the [shared roles](../../scripts/design/README.md). Check normal and disabled ink, visible focus, control gaps and contrast in [native frames and browser captures](../VERIFICATION.md#semantic-control-tokens).
 - [x] [patch] Check [joint frame observations](../../crates/metis-frontend/tests/timed_frame.rs) at equal and increasing times. Verify no pending tick after completion, interruption and reduced motion.
 
 | Sprint | Backlog and packages | Acceptance | Implementation and verification |

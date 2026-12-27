@@ -108,7 +108,9 @@ jobs:
           # fixture, harness and workflow changes. Documentation remains cheap.
           browser_prefixes = (b"crates/metis-web/", b"crates/metis-starter/",
                               b"crates/metis-webview-page/", b"scripts/browser",
-                              b"scripts/tests/test_browser")
+                              b"scripts/tests/test_browser", b"examples/browser/",
+                              b"scripts/design/", b"scripts/control_tokens.py",
+                              b"scripts/native_capture/images/png.py")
           has_browser_changes = any(
               not cannot_affect_build(path)
               and (path.startswith(browser_prefixes)
@@ -395,6 +397,7 @@ jobs:
       - name: Build browser assets
         shell: bash
         run: |
+          python scripts/control_tokens.py
           python scripts/browser.py build
           python scripts/browser_components.py --build
           python scripts/browser_list.py --build
@@ -544,6 +547,16 @@ jobs:
         if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' }}
         timeout-minutes: 2
         run: python scripts/browser_list.py --engine "${{ matrix.engine }}" --driver-url "${{ matrix.driver_url }}"
+      - name: Verify computed control tokens and painted focus contrast
+        if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          # WebKit's WebSocket upgrade exceeds the existing header bound.
+          # Every engine measures Commands, keyboard focus and disabled Submit.
+          args=()
+          if [[ "${{ matrix.engine }}" != webkit ]]; then args+=(--app target/debug/metis-app); fi
+          python scripts/browser_tokens.py --engine "${{ matrix.engine }}" --driver-url "${{ matrix.driver_url }}" "${args[@]}"
       - name: Verify localized controls and accessible names
         if: ${{ !cancelled() && steps.webdriver-ready.outcome == 'success' }}
         timeout-minutes: 2

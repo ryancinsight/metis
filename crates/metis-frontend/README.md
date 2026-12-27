@@ -19,6 +19,11 @@ the final UTF-8 value through the same bounded `set_inputs(...)` transition used
 by ordinary text input. Composition values are capped at 128 UTF-8 bytes and
 are cleared when inputs change or focus leaves the native surface.
 
+Hosts can call `app.set_theme(ApplicationTheme::HighContrast)?` to select
+black panels, white text and a yellow focus ring. The menu retains its dark
+and system commands. Once the session closes, `command_enabled` reports Copy
+as disabled and focus moves from that item to the menu toggle.
+
 The authored surface also carries a host-neutral local command menu. `FrontendApp`
 owns its `CommandMenuState`, `ApplicationCommand` transitions and bounded
 `ApplicationTheme`; native and browser hosts can expose the same focus-patient

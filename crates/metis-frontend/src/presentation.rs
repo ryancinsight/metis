@@ -34,11 +34,11 @@ pub(crate) use transition::Transitions;
 
 /// Status badge color while a backend session is open.
 ///
-/// Legible at 4.5:1 or better over either theme's header gradient (WCAG 2.2
+/// Legible at 4.5:1 or better over each theme's header gradient (WCAG 2.2
 /// criterion 1.4.3), as the theme contrast tests assert.
 pub const BADGE_READY: Color = Color::rgb(154, 230, 180);
 /// Status badge color once the backend session has closed, legible over
-/// either theme's header like [`BADGE_READY`].
+/// each theme's header like [`BADGE_READY`].
 pub const BADGE_CLOSED: Color = Color::rgb(254, 178, 178);
 
 impl<T: IpcTransport> FrontendApp<T> {

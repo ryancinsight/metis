@@ -151,6 +151,11 @@ impl Control {
         let section = button && self.button_style == ButtonStyle::Section;
         if focused {
             let color = if button && !section {
+                // An inset ring touches the changing button fill. Put paper
+                // behind one additional grid-scaled stroke so both edges of
+                // the ring meet the same surround, even on hover or press.
+                let width = (u / 3).max(1);
+                outline(fb, self.bounds, radius, 2 * width, palette.paper);
                 palette.button_focus
             } else {
                 palette.accent

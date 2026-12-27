@@ -3,6 +3,8 @@ use super::collection::invalid;
 use crate::Color;
 use std::io;
 
+mod tokens;
+
 const MAX_METRIC_UNITS: i32 = 64;
 
 /// Colors, borders, and button weight used to paint native [`Controls`](super::Controls).
@@ -64,65 +66,13 @@ impl ControlPalette {
     /// Default light control palette.
     #[must_use]
     pub const fn light() -> Self {
-        Self {
-            paper: Color::rgb(240, 244, 249),
-            ink: Color::rgb(25, 38, 61),
-            dim: Color::rgb(106, 119, 139),
-            accent: Color::rgb(29, 84, 203),
-            edge: Color::rgb(210, 220, 233),
-            surface: Color::WHITE,
-            surface_hovered: Color::rgb(246, 250, 255),
-            surface_pressed: Color::rgb(222, 234, 255),
-            surface_disabled: Color::rgb(232, 237, 243),
-            button: Color::rgb(29, 84, 203),
-            button_hovered: Color::rgb(22, 69, 179),
-            button_pressed: Color::rgb(19, 52, 134),
-            button_disabled: Color::rgb(106, 119, 139),
-            button_ink: Color::WHITE,
-            button_ink_disabled: Color::WHITE,
-            button_focus: Color::rgb(7, 25, 66),
-            section: Color::WHITE,
-            section_hovered: Color::rgb(246, 250, 255),
-            section_pressed: Color::rgb(222, 234, 255),
-            section_disabled: Color::rgb(232, 237, 243),
-            choice_preview: Color::rgb(222, 234, 255),
-            field_selection: Color::rgb(198, 219, 255),
-            outline_buttons: false,
-            outline_disabled: true,
-            button_bold: true,
-        }
+        tokens::LIGHT
     }
 
     /// Dark control palette tuned for high-contrast desktop sidebars and inspectors.
     #[must_use]
     pub const fn dark() -> Self {
-        Self {
-            paper: Color::rgb(30, 30, 32),
-            ink: Color::rgb(236, 239, 241),
-            dim: Color::rgb(165, 178, 195),
-            accent: Color::rgb(38, 156, 246),
-            edge: Color::rgb(62, 78, 111),
-            surface: Color::rgb(36, 39, 46),
-            surface_hovered: Color::rgb(46, 50, 59),
-            surface_pressed: Color::rgb(47, 61, 80),
-            surface_disabled: Color::rgb(34, 34, 34),
-            button: Color::rgb(58, 63, 75),
-            button_hovered: Color::rgb(61, 85, 113),
-            button_pressed: Color::rgb(22, 100, 165),
-            button_disabled: Color::rgb(40, 43, 50),
-            button_ink: Color::rgb(236, 239, 241),
-            button_ink_disabled: Color::rgb(165, 178, 195),
-            button_focus: Color::rgb(38, 156, 246),
-            section: Color::rgb(34, 39, 50),
-            section_hovered: Color::rgb(61, 85, 113),
-            section_pressed: Color::rgb(22, 100, 165),
-            section_disabled: Color::rgb(40, 43, 50),
-            choice_preview: Color::rgb(46, 69, 95),
-            field_selection: Color::rgb(36, 100, 168),
-            outline_buttons: true,
-            outline_disabled: false,
-            button_bold: false,
-        }
+        tokens::DARK
     }
 }
 
@@ -162,7 +112,7 @@ impl ControlMetrics {
     #[must_use]
     pub const fn standard() -> Self {
         Self {
-            base_unit: 8,
+            base_unit: tokens::GAP,
             margin_units: 3,
             content_top_units: 9,
             content_bottom_units: 2,
@@ -179,7 +129,7 @@ impl ControlMetrics {
     #[must_use]
     pub const fn compact() -> Self {
         Self {
-            base_unit: 6,
+            base_unit: tokens::COMPACT_GAP,
             margin_units: 2,
             content_top_units: 10,
             content_bottom_units: 6,
@@ -247,6 +197,15 @@ impl ControlTheme {
     pub const fn light() -> Self {
         Self {
             palette: ControlPalette::light(),
+            metrics: ControlMetrics::standard(),
+        }
+    }
+
+    /// Black surfaces, white labels and yellow primary focus with standard spacing.
+    #[must_use]
+    pub const fn high_contrast() -> Self {
+        Self {
+            palette: tokens::HIGH_CONTRAST,
             metrics: ControlMetrics::standard(),
         }
     }

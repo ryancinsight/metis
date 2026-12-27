@@ -1,7 +1,6 @@
 //! Copy-result menu-item accessibility for the native form.
 //!
-//! A closed menu refuses the activation, matching the theme items; an open
-//! menu activates the shared copy command through the same menu contract.
+//! The menu must be open and the session must still permit Copy.
 
 use super::NativeForm;
 use metis_core::error::Result;
@@ -14,7 +13,7 @@ pub(super) fn apply<T: IpcTransport>(
     form: &mut NativeForm<T>,
     request: &AccessibilityActionRequest,
 ) -> Result<bool> {
-    if !form.app.command_menu_open() {
+    if !form.app.command_menu_open() || !form.app.command_enabled(ApplicationCommand::CopyResult) {
         return Ok(false);
     }
     match request.action {

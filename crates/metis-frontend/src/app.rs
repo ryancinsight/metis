@@ -85,9 +85,9 @@ pub struct FrontendApp<T> {
     pub(crate) command_menu: CommandMenuState,
     pub(crate) command_status: String,
     pub(crate) theme: ApplicationTheme,
-    /// The theme whose palette the document's styles hold, so a render that
-    /// keeps the theme does not restyle; `None` before the first render.
-    pub(crate) applied_theme: Option<ApplicationTheme>,
+    /// Applied palette and disabled state of Copy. Unchanged frames skip
+    /// both style projection and semantic edits.
+    pub(crate) applied_theme: Option<(ApplicationTheme, bool)>,
     pub(crate) focus: Focus,
     /// Moves whenever focus changes, so a host can tell whether the
     /// accessibility projection it last pushed is still current.
@@ -372,13 +372,15 @@ impl<T: IpcTransport> FrontendApp<T> {
     ///
     /// # Errors
     /// Returns transport, event-envelope, sequence, or typed protocol errors.
+    /// A failed repaint after disconnect returns the presentation error.
     pub fn recv_event(&mut self) -> Result<RemoteEventPayload> {
         let result = match self.client.as_mut() {
             Some(client) => client.recv_event(),
             None => Err(Self::closed()),
         };
-        if result.is_err() {
-            self.client = None;
+        if result.is_err() && self.client.take().is_some() {
+            // The session badge and Copy availability change together.
+            self.render()?;
         }
         result
     }

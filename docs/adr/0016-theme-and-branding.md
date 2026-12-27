@@ -49,6 +49,23 @@ the ICO's entry table, dimensions and ranges. The existing
 before linking, including exact zlib completion even when all PNG chunk
 CRCs match. No browser or installer asset comes from a remote origin.
 
+### Shared control roles
+
+[#713](https://github.com/ryancinsight/metis/issues/713) extends this decision to software controls. The [catalog and host mappings](../../scripts/design/README.md)
+produce package-local Rust constants and a block in the workbench stylesheet.
+The packaged WebView2 selector retains its independent stylesheet. A runtime
+theme file would add a packaging dependency and failure path to first paint.
+One literal palette would lose the form gradient, compact panel grid and
+browser accent. Keep those mappings explicit and share equivalent roles,
+including disabled foreground and background. System selects the existing
+light form preset and follows the platform in browser CSS.
+
+The host may select high contrast independently of the application command
+set. Keyboard focus uses a separator wherever the primary fill could obscure
+the stroke. The closed session removes Copy from navigation and activation.
+[Verification](../VERIFICATION.md#semantic-control-tokens) detects stale
+projections, covered rings, incorrect spacing and opacity after compositing.
+
 ### Default desktop artwork
 
 The desktop CLI embeds the starter artwork so omission needs no project

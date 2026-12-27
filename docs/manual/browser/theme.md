@@ -22,6 +22,14 @@ the selector and replace those variables in a same-origin stylesheet to apply
 its own palette. Theme state changes presentation only; it does not change
 backend authority, IPC messages or application data.
 
+The [shared control catalog](../../../scripts/design/README.md) supplies
+the default toolbar gap, minimum target, focus outline and button colors.
+With no backend, Submit uses a solid disabled background and foreground.
+Tab to Commands to see a three-pixel outline separated by two pixels from
+the border. High contrast uses yellow against black. System forced colors
+still take precedence. [Check the computed styles and pixels](../../VERIFICATION.md#semantic-control-tokens)
+after changing a theme.
+
 The page loads the starter [Métis vector mark](../../../examples/browser/assets/metis-mark.svg)
 from the same-origin `assets/` directory and uses it as the favicon and header
 image. A PNG alternate and the multi-resolution

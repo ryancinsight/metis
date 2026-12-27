@@ -208,3 +208,36 @@ fn copy_result_accessibility_activation_respects_the_menu_contract() {
     assert_eq!(form.app.command_status(), "No result to copy");
     assert!(!form.app.command_menu_open());
 }
+
+#[test]
+fn disabled_copy_rejects_pointer_and_accessibility_activation() {
+    use tracing::info_span;
+    let _trace = super::super::tests::trace_patient_edits();
+    let mut form = info_span!("arrange").in_scope(|| {
+        let mut form = form();
+        form.app.init(1, [1; 16]).expect_err("closed peer");
+        form.app.toggle_command_menu().expect("open");
+        form
+    });
+    let (pointer, activation) = info_span!("act").in_scope(|| {
+        let rect = painted_rect(&form.app, ApplicationCommand::CopyResult.id()).expect("copy");
+        let pointer = form
+            .handle_pointer_up(rect.x + rect.width / 2, rect.y + rect.height / 2)
+            .expect("pointer");
+        let activation = form
+            .apply_accessibility_action(&AccessibilityActionRequest {
+                target_node: native_accessibility::copy_result_identity(),
+                action: AccessibilityAction::Activate,
+                value: None,
+                delta: None,
+            })
+            .expect("activation");
+        (pointer, activation)
+    });
+    info_span!("assert").in_scope(|| {
+        assert!(!pointer);
+        assert!(!activation);
+        assert!(form.app.command_menu_open());
+        assert_eq!(form.app.command_status(), "Commands opened");
+    });
+}
