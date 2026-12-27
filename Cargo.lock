@@ -211,8 +211,8 @@ checksum = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7"
 
 [[package]]
 name = "apollo-dctdst-core"
-version = "0.18.0"
-source = "git+https://github.com/ryancinsight/apollo#5aeec510e39e2638354e030488763a30c1ac113a"
+version = "0.18.1"
+source = "git+https://github.com/ryancinsight/apollo#27410c9690cc9f165e0e0d3ec6b80684eecf0be4"
 dependencies = [
  "eunomia",
 ]
@@ -590,17 +590,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "456f9fa3aa759881ca9fa96f6baf4d48b92a11e496e9f949618577e31ecd4139"
 dependencies = [
  "byteorder",
- "consus-core 0.5.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "consus-core 0.5.0",
  "flate2",
 ]
 
 [[package]]
 name = "consus-compression"
-version = "0.5.0"
-source = "git+https://github.com/ryancinsight/consus.git#4a8489c6f111bebb5ab8634ce003e401769abe07"
+version = "0.6.0"
+source = "git+https://github.com/ryancinsight/consus.git#61f12acc236b0b8be418cc0a35f64a26fe8f188d"
 dependencies = [
  "byteorder",
- "consus-core 0.5.0 (git+https://github.com/ryancinsight/consus.git)",
+ "consus-core 0.5.1",
  "flate2",
 ]
 
@@ -617,8 +617,8 @@ dependencies = [
 
 [[package]]
 name = "consus-core"
-version = "0.5.0"
-source = "git+https://github.com/ryancinsight/consus.git#4a8489c6f111bebb5ab8634ce003e401769abe07"
+version = "0.5.1"
+source = "git+https://github.com/ryancinsight/consus.git#61f12acc236b0b8be418cc0a35f64a26fe8f188d"
 dependencies = [
  "byteorder",
  "smallvec",
@@ -627,11 +627,12 @@ dependencies = [
 
 [[package]]
 name = "consus-raster"
-version = "0.6.0"
-source = "git+https://github.com/ryancinsight/consus.git#4a8489c6f111bebb5ab8634ce003e401769abe07"
+version = "0.6.1"
+source = "git+https://github.com/ryancinsight/consus.git#61f12acc236b0b8be418cc0a35f64a26fe8f188d"
 dependencies = [
- "aequitas 0.11.0",
+ "aequitas 0.12.0",
  "apollo-dctdst-core",
+ "consus-compression 0.6.0",
  "jpeg-encoder",
 ]
 
@@ -641,8 +642,8 @@ version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a7ade12110ae8f9960b04fe9c9ab3c4b16773e5434f39cf4dace88d7c3aaac07"
 dependencies = [
- "consus-compression 0.5.0 (registry+https://github.com/rust-lang/crates.io-index)",
- "consus-core 0.5.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "consus-compression 0.5.0",
+ "consus-core 0.5.0",
  "thiserror 2.0.21",
 ]
 
@@ -1127,8 +1128,8 @@ dependencies = [
 
 [[package]]
 name = "gaia-cartesian"
-version = "0.6.0"
-source = "git+https://github.com/ryancinsight/gaia#a94e5f54f29242dba457b4a732cb8ed39a7c5b1a"
+version = "0.6.1"
+source = "git+https://github.com/ryancinsight/gaia#4e54df63bb7359a9aad07d3fae89324f445580d7"
 dependencies = [
  "aequitas 0.14.1",
  "eunomia",
@@ -1136,8 +1137,8 @@ dependencies = [
 
 [[package]]
 name = "gaia-mesh"
-version = "0.13.0"
-source = "git+https://github.com/ryancinsight/gaia#a94e5f54f29242dba457b4a732cb8ed39a7c5b1a"
+version = "0.14.0"
+source = "git+https://github.com/ryancinsight/gaia#4e54df63bb7359a9aad07d3fae89324f445580d7"
 dependencies = [
  "aequitas 0.14.1",
  "consus-zip",
@@ -1305,8 +1306,8 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hephaestus-core"
-version = "0.48.0"
-source = "git+https://github.com/ryancinsight/hephaestus.git#03a66f777c13405305321c4739887caecea86868"
+version = "0.50.0"
+source = "git+https://github.com/ryancinsight/hephaestus.git#89173199ff2794d2bbf32bb39afdc6c39e2d59c9"
 dependencies = [
  "aequitas 0.12.0",
  "eunomia",
@@ -1317,8 +1318,8 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-wgpu"
-version = "0.46.0"
-source = "git+https://github.com/ryancinsight/hephaestus.git#03a66f777c13405305321c4739887caecea86868"
+version = "0.48.0"
+source = "git+https://github.com/ryancinsight/hephaestus.git#89173199ff2794d2bbf32bb39afdc6c39e2d59c9"
 dependencies = [
  "aequitas 0.12.0",
  "eunomia",
@@ -1903,7 +1904,8 @@ dependencies = [
 name = "metis-ui"
 version = "0.5.0"
 dependencies = [
- "consus-compression 0.5.0 (git+https://github.com/ryancinsight/consus.git)",
+ "aequitas 0.14.1",
+ "consus-compression 0.6.0",
  "gaia-mesh",
  "iris-viz 0.2.7",
  "metis-backend",

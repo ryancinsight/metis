@@ -27,10 +27,10 @@
 //! render statistics and exit, which is the form a non-interactive gate can use.
 #![cfg_attr(not(windows), expect(dead_code, reason = "Windows host input"))]
 
+use aequitas::systems::si::quantities::Angle;
 use gaia::IndexedMesh;
 use gaia::application::render::{CullMode, OrbitCamera, RenderSettings, RenderStats, Renderer};
-use gaia::domain::core::scalar::Point3r;
-use gaia::domain::geometry::Aabb;
+use gaia::domain::{core::scalar::Point3r, geometry::Aabb};
 use metis_platform::Framebuffer;
 use std::error::Error;
 
@@ -47,18 +47,18 @@ const FRAME_WIDTH: u32 = 960;
 const FRAME_HEIGHT: u32 = 640;
 
 /// Radians of orbit per pixel of drag.
-const ORBIT_PER_PIXEL: f64 = 0.008;
+const ORBIT_PER_PIXEL: Angle<f64> = Angle::from_base(0.008);
 /// Radians of orbit per arrow-key press.
-const ORBIT_PER_KEY: f64 = 0.08;
+const ORBIT_PER_KEY: Angle<f64> = Angle::from_base(0.08);
 /// Win32 `WHEEL_DELTA`: one scroll notch is this many wheel units.
 const WHEEL_DELTA: f64 = 120.0;
 
 /// Distance the camera starts at, before the first framing pass replaces it.
 const INITIAL_DISTANCE: f64 = 4.0;
 /// Starting yaw in radians, chosen so the first frame is a three-quarter view.
-const INITIAL_YAW: f64 = 0.6;
+const INITIAL_YAW: Angle<f64> = Angle::from_base(0.6);
 /// Starting pitch in radians.
-const INITIAL_PITCH: f64 = 0.35;
+const INITIAL_PITCH: Angle<f64> = Angle::from_base(0.35);
 
 /// Which pointer drag is in progress.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,10 +81,10 @@ enum Shortcut {
     ToggleCull,
     /// Orbit by a fixed step.
     OrbitBy {
-        /// Radians of yaw.
-        yaw: f64,
-        /// Radians of pitch.
-        pitch: f64,
+        /// Yaw step.
+        yaw: Angle<f64>,
+        /// Pitch step.
+        pitch: Angle<f64>,
     },
     /// Dolly by whole scroll notches.
     ZoomBy(f64),
@@ -192,7 +192,7 @@ impl Viewer {
             // horizontal drag and with the vertical one.
             Some(Drag::Orbit) => self
                 .camera
-                .orbit(-dx * ORBIT_PER_PIXEL, dy * ORBIT_PER_PIXEL),
+                .orbit_by(ORBIT_PER_PIXEL * -dx, ORBIT_PER_PIXEL * dy),
             Some(Drag::Pan) => self.camera.pan_pixels(dx, dy, self.frame.height()),
             None => return false,
         }
@@ -223,7 +223,7 @@ impl Viewer {
                     CullMode::None => CullMode::Back,
                 };
             }
-            Shortcut::OrbitBy { yaw, pitch } => self.camera.orbit(yaw, pitch),
+            Shortcut::OrbitBy { yaw, pitch } => self.camera.orbit_by(yaw, pitch),
             Shortcut::ZoomBy(steps) => self.camera.zoom_steps(steps),
         }
         true
@@ -233,7 +233,7 @@ impl Viewer {
 /// The camera every session starts from.
 fn initial_camera() -> OrbitCamera {
     let mut camera = OrbitCamera::new(Point3r::new(0.0, 0.0, 0.0), INITIAL_DISTANCE);
-    camera.orbit(INITIAL_YAW, INITIAL_PITCH);
+    camera.orbit_by(INITIAL_YAW, INITIAL_PITCH);
     camera
 }
 
@@ -348,25 +348,25 @@ mod host {
     ///
     /// `Esc` is handled before this is reached, so it has no action here.
     fn shortcut(virtual_key: u32) -> Option<Shortcut> {
-        let orbit = super::ORBIT_PER_KEY;
+        let (orbit, zero) = (super::ORBIT_PER_KEY, super::Angle::from_base(0.0));
         match virtual_key {
             KEY_FRAME => Some(Shortcut::Frame),
             KEY_RESET => Some(Shortcut::Reset),
             KEY_CULL => Some(Shortcut::ToggleCull),
             KEY_LEFT => Some(Shortcut::OrbitBy {
                 yaw: -orbit,
-                pitch: 0.0,
+                pitch: zero,
             }),
             KEY_RIGHT => Some(Shortcut::OrbitBy {
                 yaw: orbit,
-                pitch: 0.0,
+                pitch: zero,
             }),
             KEY_UP => Some(Shortcut::OrbitBy {
-                yaw: 0.0,
+                yaw: zero,
                 pitch: orbit,
             }),
             KEY_DOWN => Some(Shortcut::OrbitBy {
-                yaw: 0.0,
+                yaw: zero,
                 pitch: -orbit,
             }),
             key if KEYS_ZOOM_IN.contains(&key) => Some(Shortcut::ZoomBy(1.0)),
