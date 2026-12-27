@@ -36,7 +36,17 @@ def tree(node):
         yield from tree(child)
 
 
-def require_compositor(handle: str, compositor: int) -> None:
+def mapped_output(clients: bytes) -> str | None:
+    """Read the window manager's client list even before it assigns focus."""
+    ids = [int(value, 16) for value in re.findall(rb"0x[0-9a-fA-F]+", clients)]
+    if not ids:
+        return None
+    if len(ids) != 1 or not ids[0]:
+        raise RuntimeError(f"unexpected clients on the private display: {clients!r}")
+    return str(ids[0])
+
+
+def require_peer(compositor: int) -> None:
     # wlroots need not advertise _NET_WM_PID. The kernel identifies the
     # Sway IPC peer, and only its one output may be mapped in this Xvfb.
     credentials = struct.Struct("iII")  # Linux ucred: pid_t, uid_t, gid_t
@@ -48,10 +58,26 @@ def require_compositor(handle: str, compositor: int) -> None:
         )
     if (owner, uid) != (compositor, os.getuid()):
         raise RuntimeError("unexpected Sway IPC peer")
-    clients = command("xprop", "-root", "_NET_CLIENT_LIST")
-    ids = [int(value, 16) for value in re.findall(rb"0x[0-9a-fA-F]+", clients)]
-    if ids != [int(handle)] or command("xdotool", "getwindowfocus", "-f").decode().strip() != handle:
-        raise RuntimeError("expected one focused compositor window in the private X server")
+
+
+def mapped_client() -> str | None:
+    return mapped_output(command("xprop", "-root", "_NET_CLIENT_LIST"))
+
+
+def focused_client(handle: str) -> str | None:
+    if mapped_client() != handle:
+        raise RuntimeError("Sway output changed during activation")
+    actual = command("xdotool", "getwindowfocus", "-f").decode().strip()
+    return handle if actual == handle else None
+
+
+def focus_compositor(compositor: int) -> str:
+    require_peer(compositor)
+    handle = observe("mapped Sway output", mapped_client)
+    # Openbox may map the output without activating it. Request focus
+    # once at startup. Later checks must detect any focus loss.
+    command("xdotool", "windowfocus", handle)
+    return observe("Sway output focus", lambda: focused_client(handle))
 
 
 def resize(handle: str, width: int, height: int) -> str:
@@ -100,12 +126,12 @@ def pixels(output: str, width: int, height: int) -> bytes | None:
     return image[offset(0, 475):offset(0, min(height, 610))]
 
 
-def exercise(executable: Path, handle: str, compositor: int) -> None:
+def exercise(executable: Path, compositor: int) -> None:
     if sys.platform != "linux" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         raise RuntimeError("requires scripts/native_input/wayland.sh on a private hosted display")
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     log = runtime / "session.log"
-    require_compositor(handle, compositor)
+    handle = focus_compositor(compositor)
     screen = resize(handle, 800, 600)
     environment = os.environ.copy()
     for key in ("DISPLAY", "XAUTHORITY", "SWAYSOCK"):
@@ -137,7 +163,9 @@ def exercise(executable: Path, handle: str, compositor: int) -> None:
                 or f"PPid:\t{process.pid}" not in (pid_dir / "status").read_text().splitlines()
             ):
                 raise RuntimeError("frontend no longer belongs to the installed supervisor")
-            require_compositor(handle, compositor)
+            require_peer(compositor)
+            if focused_client(handle) is None:
+                raise RuntimeError("Sway output lost input focus")
             views = [n for n in tree(json.loads(command("swaymsg", "-r", "-t", "get_tree")))
                      if n.get("pid") is not None]
             if not views:
@@ -205,4 +233,4 @@ def exercise(executable: Path, handle: str, compositor: int) -> None:
 
 
 if __name__ == "__main__":
-    exercise(Path(sys.argv[1]).resolve(strict=True), sys.argv[2], int(sys.argv[3]))
+    exercise(Path(sys.argv[1]).resolve(strict=True), int(sys.argv[2]))

@@ -15,7 +15,7 @@ each external hold with an owner and an observable re-open condition.
 ### Installed desktop
 
 - [x] [patch] Verify all 50 backend tests from source and from the normalized archive. Admit the four native QUIC edges by owning package, dependency kind, target and registry.
-- [ ] [minor] Run [the installed form](../../scripts/native_input/installed.py) on AppKit, Win32, X11 and Wayland. Check independent OS events separately from application-driven input.
+- [x] [minor] Run [the installed form](https://github.com/ryancinsight/metis/actions/runs/52037586303) on AppKit, Win32, X11 and Wayland. Check independent OS input separately from the application driver. Verify [focus acquisition](https://github.com/ryancinsight/metis/actions/runs/52050452040/job/160940013429) and retain the startup logs on failure.
 - [ ] [minor] After integration, publish `metis-platform` 0.7.1, `metis-backend` then `metis-app` through the named CI releases. Check each public archive, run a fresh consumer and dispatch verification with `registry_desktop` enabled. See [#769](https://github.com/ryancinsight/metis/issues/769).
 
 ### Registry libraries
