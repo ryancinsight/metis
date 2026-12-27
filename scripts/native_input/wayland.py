@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import signal
+import socket
+import struct
 import subprocess
 import sys
 import time
@@ -31,6 +34,24 @@ def tree(node):
     yield node
     for child in node["nodes"] + node["floating_nodes"]:
         yield from tree(child)
+
+
+def require_compositor(handle: str, compositor: int) -> None:
+    # wlroots need not advertise _NET_WM_PID. The kernel identifies the
+    # Sway IPC peer, and only its one output may be mapped in this Xvfb.
+    credentials = struct.Struct("iII")  # Linux ucred: pid_t, uid_t, gid_t
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as peer:
+        peer.settimeout(2)
+        peer.connect(os.environ["SWAYSOCK"])
+        owner, uid, _ = credentials.unpack(
+            peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, credentials.size)
+        )
+    if (owner, uid) != (compositor, os.getuid()):
+        raise RuntimeError("unexpected Sway IPC peer")
+    clients = command("xprop", "-root", "_NET_CLIENT_LIST")
+    ids = [int(value, 16) for value in re.findall(rb"0x[0-9a-fA-F]+", clients)]
+    if ids != [int(handle)] or command("xdotool", "getwindowfocus", "-f").decode().strip() != handle:
+        raise RuntimeError("expected one focused compositor window in the private X server")
 
 
 def resize(handle: str, width: int, height: int) -> str:
@@ -79,8 +100,12 @@ def pixels(output: str, width: int, height: int) -> bytes | None:
     return image[offset(0, 475):offset(0, min(height, 610))]
 
 
-def exercise(executable: Path, handle: str, compositor: str) -> None:
-    log = Path(os.environ["XDG_RUNTIME_DIR"]) / "session.log"
+def exercise(executable: Path, handle: str, compositor: int) -> None:
+    if sys.platform != "linux" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        raise RuntimeError("requires scripts/native_input/wayland.sh on a private hosted display")
+    runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+    log = runtime / "session.log"
+    require_compositor(handle, compositor)
     screen = resize(handle, 800, 600)
     environment = os.environ.copy()
     for key in ("DISPLAY", "XAUTHORITY", "SWAYSOCK"):
@@ -88,7 +113,8 @@ def exercise(executable: Path, handle: str, compositor: str) -> None:
     with log.open("xb") as stream:
         process = subprocess.Popen(
             [executable, "--metis-native-window", "60", "2", "0.2"],
-            env=environment, stdin=subprocess.DEVNULL, stderr=stream, start_new_session=True,
+            cwd=runtime / "work", env=environment, stdin=subprocess.DEVNULL,
+            stderr=stream, start_new_session=True,
         )
 
     def marker(token: str):
@@ -111,11 +137,7 @@ def exercise(executable: Path, handle: str, compositor: str) -> None:
                 or f"PPid:\t{process.pid}" not in (pid_dir / "status").read_text().splitlines()
             ):
                 raise RuntimeError("frontend no longer belongs to the installed supervisor")
-            if (
-                command("xdotool", "getwindowfocus", "-f").decode().strip() != handle
-                or command("xdotool", "getwindowpid", handle).decode().strip() != compositor
-            ):
-                raise RuntimeError("nested compositor lost focus or changed owner")
+            require_compositor(handle, compositor)
             views = [n for n in tree(json.loads(command("swaymsg", "-r", "-t", "get_tree")))
                      if n.get("pid") is not None]
             if not views:
@@ -183,4 +205,4 @@ def exercise(executable: Path, handle: str, compositor: str) -> None:
 
 
 if __name__ == "__main__":
-    exercise(Path(sys.argv[1]).resolve(strict=True), sys.argv[2], sys.argv[3])
+    exercise(Path(sys.argv[1]).resolve(strict=True), sys.argv[2], int(sys.argv[3]))

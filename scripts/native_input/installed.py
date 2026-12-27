@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 PLAN = [
@@ -33,6 +34,20 @@ def verify(report: str, supervisor: int) -> tuple[int, int, int]:
     owner = re.fullmatch(rf"frontend_pid=([1-9][0-9]*) native_steps={len(PLAN)}", lines[4])
     if not frame or not owner or int(owner[1]) == supervisor:
         raise ValueError(f"missing presentation or independent child: {lines!r}")
+    # This fixed-display scenario never moves between monitors. AppKit
+    # and X11 report the scale. Win32 at 96 DPI need not report a change.
+    dpi = [line for line in report.splitlines() if line.startswith("native_dpi=")]
+    if not dpi and (sys.platform != "win32" or frame[0] != "native_window_presented=800x600"):
+        raise ValueError("initial display scale missing")
+    for line in dpi:
+        match = re.fullmatch(r"native_dpi=([1-9][0-9]*) display_scale=(\d+\.\d{3})x", line)
+        if not match:
+            raise ValueError(f"invalid DPI notification: {line}")
+        scale = int(match[1])
+        milli = (scale * 1000 + 48) // 96
+        if (match[2] != f"{milli // 1000}.{milli % 1000:03d}" or
+                (int(frame[1]), int(frame[2])) != tuple((d * scale + 48) // 96 for d in (800, 600))):
+            raise ValueError(f"inconsistent extent: {line}, {frame[0]}")
     # 60 * 0.2 * 60 / 1000 = 0.72 mg/hr, divided by 2 mg/mL.
     for index in (2, 3):
         expected = (
@@ -71,6 +86,19 @@ def main() -> None:
     args = parser.parse_args()
     binary = executable(args.root.resolve(strict=True), args.version, args.registry)
     with tempfile.TemporaryDirectory() as work:
+        if sys.platform == "linux":
+            env = os.environ.copy()
+            for key in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XDG_RUNTIME_DIR"):
+                env.pop(key, None)
+            denied = subprocess.run(
+                [binary, "--metis-native-window", "60", "2", "0.2"],
+                cwd=work, env=env, capture_output=True, encoding="utf-8", timeout=30,
+            )
+            if (denied.returncode == 0 or denied.stdout
+                    or "cannot open native desktop" not in denied.stderr
+                    or any(token in denied.stderr for token in
+                           ("native_window_presented=", "native_submission=", "session completed"))):
+                raise ValueError(f"unexpected display denial: {denied}")
         with subprocess.Popen(
             [binary, "--metis-native-window-drive", json.dumps(PLAN), "60", "2", "0.2"],
             cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8",

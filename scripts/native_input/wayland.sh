@@ -2,7 +2,7 @@
 # Run under xvfb-run -a -s '-screen 0 2048x1600x24'. Only the private
 # compositor uses X11. Its children cannot connect through XWayland.
 set -euo pipefail
-if [[ $# != 1 || ! -x $1 || ${RUNNER_ENVIRONMENT:-} != github-hosted ||
+if [[ $# != 1 || ! -x $1 || $OSTYPE != linux* || ${RUNNER_ENVIRONMENT:-} != github-hosted ||
       ! ${DISPLAY:-} =~ ^:[0-9]+$ || ${XAUTHORITY:-} != */xvfb-run.*/Xauthority ]]; then
     echo "Requires an installed executable and a private xvfb-run on a hosted runner" >&2
     exit 2
@@ -24,7 +24,7 @@ cleanup() {
     rm -rf "$runtime"
 }
 trap cleanup EXIT
-mkdir "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+mkdir "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$runtime/work"
 cat >"$runtime/sway.conf" <<'CONF'
 xwayland disable
 default_border none
@@ -47,10 +47,10 @@ deadline=$((SECONDS + 10))
 until WAYLAND_DISPLAY=$(find "$runtime" -maxdepth 1 -type s -name 'wayland-*' -print -quit) &&
       SWAYSOCK=$(find "$runtime" -maxdepth 1 -type s -name 'sway-ipc*' -print -quit) &&
       [[ -S $WAYLAND_DISPLAY && -S $SWAYSOCK ]] &&
-      handle=$(xdotool getactivewindow 2>/dev/null) &&
-      [[ $(xdotool getwindowpid "$handle") == "$compositor" ]]; do
+      handle=$(xdotool getactivewindow 2>/dev/null) && [[ $handle -gt 0 ]]; do
     kill -0 "$compositor" && (( SECONDS < deadline )) || exit 1
     sleep .1
 done
 export WAYLAND_DISPLAY SWAYSOCK
+xdotool windowfocus "$handle"
 python3 -B -S "$(dirname "$0")/wayland.py" "$1" "$handle" "$compositor"

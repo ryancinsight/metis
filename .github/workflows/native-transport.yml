@@ -139,6 +139,7 @@ jobs:
           xvfb-run -a timeout 30 target/debug/examples/native_form --check-window
           xvfb-run -a cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
           xvfb-run -a timeout 30 bash -eu <<'SH'
+          cd "$RUNNER_TEMP"
           log=$(mktemp)
           "$RUNNER_TEMP/metis-install/bin/metis-app" --metis-native-window 60 2 0.2 2>"$log" &
           app=$!
@@ -153,7 +154,7 @@ jobs:
           timeout 10 bash -c 'until grep -q "audit_sequence=3 frame=900x700" "$1"; do sleep 0.1; done' bash "$log"
           xdotool key Escape
           wait "$app"
-          python3 scripts/native_input/submissions.py "$log"
+          python3 "$GITHUB_WORKSPACE/scripts/native_input/submissions.py" "$log"
           SH
       - name: Deliver compositor input to an installed Wayland client
         if: runner.os == 'Linux'
@@ -180,6 +181,7 @@ jobs:
           timeout 30 target/debug/examples/native_controls --check-window
           timeout 30 target/debug/examples/native_form --check-window
           cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
+          cd "$RUNNER_TEMP"
           plan='[{"op":"click","id":"btn-calc"},{"op":"expect_name","id":"output-rate","name":"Rate: 0.360 mL/hr (0.72 mg/hr)"}]'
           "$RUNNER_TEMP/metis-install/bin/metis-app" --metis-native-window-drive "$plan" 60 2 0.2 2>&1 | tee "$XDG_RUNTIME_DIR/session.log"
           grep -q 'native_window_presented=1600x1200' "$XDG_RUNTIME_DIR/session.log"
