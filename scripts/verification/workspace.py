@@ -97,6 +97,9 @@ DEVELOPMENT_BOUNDARIES = {
     ("metis-platform", "tracing"),
     ("metis-platform", "tracing-subscriber"),
     ("metis-web", "iris-viz"),
+    # The mesh viewer example passes Gaia's camera angles as Aequitas
+    # quantities, the same registry Aequitas that Gaia links.
+    ("metis-ui", "aequitas"),
 }
 
 

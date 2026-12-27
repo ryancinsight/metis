@@ -27,6 +27,7 @@
 //! render statistics and exit, which is the form a non-interactive gate can use.
 #![cfg_attr(not(windows), expect(dead_code, reason = "Windows host input"))]
 
+use aequitas::systems::si::quantities::Angle;
 use gaia::IndexedMesh;
 use gaia::application::render::{CullMode, OrbitCamera, RenderSettings, RenderStats, Renderer};
 use gaia::domain::core::scalar::Point3r;
@@ -190,9 +191,10 @@ impl Viewer {
         match self.drag {
             // The model follows the cursor, so the eye moves opposite the
             // horizontal drag and with the vertical one.
-            Some(Drag::Orbit) => self
-                .camera
-                .orbit(-dx * ORBIT_PER_PIXEL, dy * ORBIT_PER_PIXEL),
+            Some(Drag::Orbit) => self.camera.orbit_by(
+                Angle::from_base(-dx * ORBIT_PER_PIXEL),
+                Angle::from_base(dy * ORBIT_PER_PIXEL),
+            ),
             Some(Drag::Pan) => self.camera.pan_pixels(dx, dy, self.frame.height()),
             None => return false,
         }
@@ -223,7 +225,10 @@ impl Viewer {
                     CullMode::None => CullMode::Back,
                 };
             }
-            Shortcut::OrbitBy { yaw, pitch } => self.camera.orbit(yaw, pitch),
+            Shortcut::OrbitBy { yaw, pitch } => {
+                self.camera
+                    .orbit_by(Angle::from_base(yaw), Angle::from_base(pitch));
+            }
             Shortcut::ZoomBy(steps) => self.camera.zoom_steps(steps),
         }
         true
@@ -233,7 +238,10 @@ impl Viewer {
 /// The camera every session starts from.
 fn initial_camera() -> OrbitCamera {
     let mut camera = OrbitCamera::new(Point3r::new(0.0, 0.0, 0.0), INITIAL_DISTANCE);
-    camera.orbit(INITIAL_YAW, INITIAL_PITCH);
+    camera.orbit_by(
+        Angle::from_base(INITIAL_YAW),
+        Angle::from_base(INITIAL_PITCH),
+    );
     camera
 }
 
