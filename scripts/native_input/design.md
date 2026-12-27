@@ -95,3 +95,24 @@ Sources: [Windows data types](https://learn.microsoft.com/en-us/windows/win32/wi
 [RECT](https://learn.microsoft.com/en-us/windows/win32/api/windef/ns-windef-rect),
 [aggregate alignment](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions),
 [message signature](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendmessagetimeoutw).
+
+## Installed desktop (0.7)
+
+Install the browser-free app into a fresh prefix, then run
+`python3 -S scripts/native_input/installed.py PREFIX VERSION`. For a source
+install, use the version from `cargo pkgid --locked -p metis-app`. For the
+0.7.0 registry build, use `0.7.0 --registry`. The receipt checks version, source, binary and
+feature selection. The separate public archive check verifies provenance.
+The driver runs in an empty directory and requires a physically scaled
+800 × 600 client, two submissions from one child and a verified parent
+shutdown. Linux also rejects a graphical request without a display.
+
+The Win32, X11 and nested Wayland probes use OS events on hosted desktops.
+Sway runs inside a private Xvfb, with XWayland off and no X11 connection
+for the application. A separate Weston run covers initial 2× presentation.
+For local macOS 14 or newer, run
+`swift scripts/native_input/appkit.swift PREFIX/bin/metis-app` only where
+Accessibility, event posting and capture are already authorized. It checks
+the child process, reads that window alone and sends events only to the
+owned PID. It fails if Cocoa event targeting cannot be verified. Hosted
+macOS runs the window driver without requiring those permissions.
