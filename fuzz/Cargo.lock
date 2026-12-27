@@ -116,8 +116,8 @@ dependencies = [
 
 [[package]]
 name = "apollo-dctdst-core"
-version = "0.18.0"
-source = "git+https://github.com/ryancinsight/apollo#5aeec510e39e2638354e030488763a30c1ac113a"
+version = "0.18.1"
+source = "git+https://github.com/ryancinsight/apollo#27410c9690cc9f165e0e0d3ec6b80684eecf0be4"
 dependencies = [
  "eunomia",
 ]
@@ -213,6 +213,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
 
 [[package]]
+name = "byteorder"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816"
+
+[[package]]
 name = "bytes"
 version = "1.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -301,12 +307,33 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
-name = "consus-raster"
+name = "consus-compression"
 version = "0.6.0"
-source = "git+https://github.com/ryancinsight/consus.git#4a8489c6f111bebb5ab8634ce003e401769abe07"
+source = "git+https://github.com/ryancinsight/consus.git#61f12acc236b0b8be418cc0a35f64a26fe8f188d"
 dependencies = [
- "aequitas 0.11.0",
+ "byteorder",
+ "consus-core",
+ "flate2",
+]
+
+[[package]]
+name = "consus-core"
+version = "0.5.1"
+source = "git+https://github.com/ryancinsight/consus.git#61f12acc236b0b8be418cc0a35f64a26fe8f188d"
+dependencies = [
+ "byteorder",
+ "smallvec",
+ "zerocopy",
+]
+
+[[package]]
+name = "consus-raster"
+version = "0.6.1"
+source = "git+https://github.com/ryancinsight/consus.git#61f12acc236b0b8be418cc0a35f64a26fe8f188d"
+dependencies = [
+ "aequitas 0.12.0",
  "apollo-dctdst-core",
+ "consus-compression",
  "jpeg-encoder",
 ]
 
@@ -472,9 +499,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.8"
+version = "0.13.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "addb0f939616efdb018312f018e677fbd090718284a7a3dd68abbf98a8dbff96"
+checksum = "007182c12437180916156935d46aaa1dbc67aa6335a4e5f7545ccf62495108b4"
 dependencies = [
  "bytemuck",
  "eunomia-derive",
@@ -2392,6 +2419,26 @@ dependencies = [
  "group",
  "hybrid-array",
  "primefield",
+]
+
+[[package]]
+name = "zerocopy"
+version = "0.8.66"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a"
+dependencies = [
+ "zerocopy-derive",
+]
+
+[[package]]
+name = "zerocopy-derive"
+version = "0.8.66"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
