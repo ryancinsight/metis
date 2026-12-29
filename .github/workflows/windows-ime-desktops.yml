@@ -1,6 +1,16 @@
 name: Japanese IME desktop comparison
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Desktop comparison
+        type: choice
+        required: true
+        options:
+          - windows-11-vs2026-arm
+          - windows-11-arm
+          - windows-2022
+          - windows-2022-previous
   push:
     branches: [verify/windows-ime-desktops]
     paths:
@@ -11,12 +21,8 @@ permissions:
   actions: read
 jobs:
   replay:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["windows-2022"]' || '["windows-2022","windows-11-arm"]') }}
-    name: ${{ matrix.os }} / ${{ github.event_name == 'workflow_dispatch' && 'previous IME requested' || 'default IME' }}
-    runs-on: ${{ matrix.os }}
+    name: ${{ inputs.target || 'windows-11-vs2026-arm' }}
+    runs-on: ${{ startsWith(inputs.target, 'windows-2022') && 'windows-2022' || inputs.target == 'windows-11-arm' && 'windows-11-arm' || 'windows-11-vs2026-arm' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -28,7 +34,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.13'
-          architecture: x64
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
       - name: Verify the Server 2025 x64 kit without changing the driver
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,15 +69,25 @@ jobs:
       - name: Identify the desktop after servicing
         shell: powershell
         run: ./scripts/native_input/windows/desktop.ps1
+      - name: Measure language lookup from native Python before activating Japanese
+        shell: powershell
+        timeout-minutes: 1
+        run: |
+          Push-Location output/ime/package
+          try {
+              python -I -B -S -c 'import platform,sys,time; sys.path.insert(0,sys.argv[1]); import python_native_ime_host as host; start=time.monotonic(); tips=host.installed_input_methods(); print(platform.machine(),len(tips),time.monotonic()-start)' scripts
+              if ($LASTEXITCODE) { throw 'Profile inventory unavailable before activation' }
+          } finally { Pop-Location }
       - name: Check the system EDIT and foreground ownership
+        if: "!cancelled() && steps.typing.outcome == 'success'"
         shell: powershell
         timeout-minutes: 5
-        run: ./scripts/native_input/windows/${{ github.event_name == 'workflow_dispatch' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control reference
+        run: ./scripts/native_input/windows/${{ inputs.target == 'windows-2022-previous' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control reference
       - name: Run the same x64 package
         if: "!cancelled() && steps.typing.outcome == 'success'"
         shell: powershell
         timeout-minutes: 4
-        run: ./scripts/native_input/windows/${{ github.event_name == 'workflow_dispatch' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control package
+        run: ./scripts/native_input/windows/${{ inputs.target == 'windows-2022-previous' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control package
       - name: Check text services after input
         if: "!cancelled()"
         shell: powershell
@@ -80,7 +96,7 @@ jobs:
         if: "!cancelled() && steps.typing.outcome == 'success'"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: desktop-native-ime-${{ matrix.os }}
+          name: desktop-native-ime-${{ inputs.target || 'windows-11-vs2026-arm' }}
           path: output/ime/package/capture-*
           if-no-files-found: warn
           retention-days: 7
