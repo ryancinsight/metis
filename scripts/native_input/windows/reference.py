@@ -12,14 +12,17 @@ def exercise(root: int, edit: int, layout: int) -> None:
         raise RuntimeError("Requires a disposable Windows desktop")
     current, active, target = focus.focus_window(root)
     if not active or target != edit or current != layout:
-        raise RuntimeError("Expected the focused system edit with the Japanese layout")
+        raise RuntimeError(
+            f"System edit activation failed: foreground={active}, focus={target == edit}, "
+            f"Japanese layout={current == layout}"
+        )
     fixture = IME_LAYOUTS["japanese"]
     print("System edit before input", ime_state(edit))
     send_physical_keys(ascii_keys(fixture["keys"]), layout)
     # Allow the text service to process the keys in a separate event
     # batch, as in the form's preedit UI Automation observation.
     time.sleep(0.5)
-    focus.require_foreground(root)
+    focus.require_foreground(root, reactivate=False)
     print("System edit before Return", ime_state(edit))
     send_physical_keys(fixture["commit_keys"], layout)
 

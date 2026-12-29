@@ -375,3 +375,12 @@ typing resources in that session does not prove the state after a fresh
 sign-in. First test the system edit in a new process, then run the kit.
 Both must pass. A reference failure makes the subsequent trace diagnostic
 only. Do not record the surrounding desktop or take action on other windows.
+
+On the [first replay](https://github.com/ryancinsight/metis/actions/runs/52426369445)
+both Server controls returned an empty string in the system edit and
+`demokonnichiha` in the application at the first preview. Both passed
+all four direct Unicode cases. The client could not confirm edit focus
+and timed out during profile inventory. To distinguish an idle message
+pump from IME handling, observe message counts in the system edit under
+a continuous WinForms loop. Request U.S. input before starting the kit
+and check the actual initial and active layouts in its trace.

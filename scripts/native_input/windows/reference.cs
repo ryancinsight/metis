@@ -1,0 +1,104 @@
+// This is the system's own EDIT control. Observe only counts on this
+// field and pass every message to the normal WinForms implementation.
+using System;
+using System.Diagnostics;
+using System.Windows.Forms;
+
+public sealed class ObservedEdit : TextBox
+{
+    private int keys, processed, characters, starts, previews, results, ends;
+
+    protected override void WndProc(ref Message message)
+    {
+        const int keyDown = 0x100, character = 0x102, processKey = 0xE5;
+        const int start = 0x10D, end = 0x10E, composition = 0x10F;
+        const long compositionString = 8, resultString = 0x800;
+        switch (message.Msg)
+        {
+            case keyDown:
+                keys++;
+                if (message.WParam.ToInt64() == processKey) processed++;
+                break;
+            case character: characters++; break;
+            case start: starts++; break;
+            case end: ends++; break;
+            case composition:
+                long flags = message.LParam.ToInt64();
+                if ((flags & compositionString) != 0) previews++;
+                if ((flags & resultString) != 0) results++;
+                break;
+        }
+        base.WndProc(ref message);
+    }
+
+    public string Counts()
+    {
+        return String.Format("keys={0} processed={1} chars={2} starts={3} previews={4} results={5} ends={6}",
+            keys, processed, characters, starts, previews, results, ends);
+    }
+
+    // A single Application.Run loop owns focus and translation throughout
+    // the transaction, including while the driver process starts and exits.
+    public string Exercise(Form form, string python, InputLanguage japanese)
+    {
+        var clock = Stopwatch.StartNew();
+        Process driver = null;
+        Exception failure = null;
+        bool finished = false;
+        string value = null;
+        using (var timer = new Timer { Interval = 25 })
+        {
+            timer.Tick += delegate
+            {
+                try
+                {
+                    if (driver == null)
+                    {
+                        form.Activate();
+                        if (!Focus()) throw new InvalidOperationException("System edit did not get focus");
+                        InputLanguage.CurrentInputLanguage = japanese;
+                        ImeMode = ImeMode.Hiragana;
+                        var layout = InputLanguage.CurrentInputLanguage.Handle.ToInt64();
+                        Console.WriteLine("System edit language {0}, mode {1}", layout & 0xffff, ImeMode);
+                        if (!Focused) throw new InvalidOperationException("System edit lost focus");
+                        var args = String.Format("-S scripts/native_input/windows/reference.py {0} {1} {2}",
+                            form.Handle.ToInt64(), Handle.ToInt64(), layout);
+                        driver = Process.Start(new ProcessStartInfo(python, args) { UseShellExecute = false });
+                        clock.Restart();
+                        return;
+                    }
+                    if (!driver.HasExited)
+                    {
+                        if (clock.ElapsedMilliseconds < 10000) return;
+                        driver.Kill();
+                        throw new TimeoutException("Reference key input timed out");
+                    }
+                    if (driver.ExitCode != 0) throw new InvalidOperationException("Reference key input failed");
+                    if (!finished)
+                    {
+                        clock.Restart();
+                        finished = true;
+                    }
+                    if (clock.ElapsedMilliseconds < 4000 && (TextLength < 5 || starts > ends)) return;
+                    value = Text;
+                }
+                catch (Exception error) { failure = error; }
+                timer.Stop();
+                Application.ExitThread();
+            };
+            timer.Start();
+            try { Application.Run(form); }
+            finally
+            {
+                if (driver != null)
+                {
+                    if (!driver.HasExited) driver.Kill();
+                    driver.Dispose();
+                }
+            }
+        }
+        if (failure != null) throw new InvalidOperationException("System edit failed", failure);
+        if (value == null) throw new InvalidOperationException("System edit closed before completion");
+        return value;
+    }
+}
