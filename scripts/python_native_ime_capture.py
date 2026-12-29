@@ -13,7 +13,7 @@ from typing import Any
 
 from native_capture import limits, model
 from native_capture.windows import processes, window
-from native_input.windows import abi, focus, keyboard, pointer, queue
+from native_input.windows import abi, focus, keyboard, pointer
 from python_native_ime_host import (
     ENGLISH_KLID,
     IME_LAYOUTS,
@@ -205,12 +205,10 @@ def _capture_ime_journey(
         toggle = ()
         if not ime_before["open"] or layout_name != "japanese":
             mode_key(VK_IME_ON)
-            queue.flush_window(bounds.handle)
             ime_after_on = wait_for_ime(bounds.handle)
             toggle = ("VK_IME_ON",)
         if not ime_after_on["open"]:
             mode_key(VK_KANJI)
-            queue.flush_window(bounds.handle)
             ime_after_on = wait_for_ime(bounds.handle)
             toggle = ("VK_IME_ON", "VK_KANJI")
         if not ime_after_on["context"] or not ime_after_on["open"]:
@@ -227,7 +225,6 @@ def _capture_ime_journey(
                 send_physical_keys((0x14,), int(activated["active_hkl"], 16))  # VK_CAPITAL
             finally:
                 keyboard.send_virtual_key(abi.VK_CONTROL, key_up=True)
-            queue.flush_window(bounds.handle)
             ime_after_on = wait_for_ime(bounds.handle)
             toggle += ("Ctrl+CapsLock",)
         before = capture_state(bounds.handle, "before", journey_dir)

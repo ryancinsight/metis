@@ -1,6 +1,7 @@
 """Bounded synchronous flush of a Win32 window message queue."""
 from __future__ import annotations
 import ctypes
+import time
 from native_input.windows import abi
 
 
@@ -14,6 +15,25 @@ def probe_budget(remaining_ns: int) -> int:
 
 def flush_window(handle: int, *, timeout_ms: int = INPUT_FLUSH_TIMEOUT_MILLISECONDS) -> None:
     request(handle, abi.WM_NULL, 0, 0, timeout_ms=timeout_ms)
+
+
+def wait_for_window(handle: int, deadline_ns: int, phase: str) -> int:
+    """Repeat only WM_NULL, never input. Return the number of timed-out probes."""
+    timeouts = 0
+    while budget := probe_budget(deadline_ns - time.monotonic_ns()):
+        try:
+            flush_window(handle, timeout_ms=budget)
+        except OSError as error:
+            if error.winerror != 1460:  # ERROR_TIMEOUT
+                raise
+            timeouts += 1
+            # SMTO_ABORTIFHUNG can return before the requested interval.
+            time.sleep(min(0.05, probe_budget(deadline_ns - time.monotonic_ns()) / 1000))
+            continue
+        if time.monotonic_ns() <= deadline_ns:
+            return timeouts
+        break
+    raise TimeoutError(f"{phase}: window not ready after {timeouts} probe timeouts")
 
 
 def request(handle: int, message: int, word: int, parameter: int, *,

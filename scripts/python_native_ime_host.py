@@ -177,7 +177,7 @@ $list | ConvertTo-Json -Compress -Depth 3
     ]
 
 
-def ime_state(handle: int) -> dict[str, Any]:
+def ime_state(handle: int, *, deadline_ns: int | None = None) -> dict[str, Any]:
     # A helper process cannot borrow another process's HIMC. Query
     # the target thread's default IME window using scalar messages.
     imm32 = ctypes.WinDLL("imm32", use_last_error=True)
@@ -186,21 +186,40 @@ def ime_state(handle: int) -> dict[str, Any]:
     target = imm32.ImmGetDefaultIMEWnd(handle)
     if not target:
         return {"context": False, "open": False, "conversion": None, "sentence": None}
+
+    def query(command: int) -> int:
+        budget = (queue.INPUT_FLUSH_TIMEOUT_MILLISECONDS if deadline_ns is None else
+                  queue.probe_budget(deadline_ns - time.monotonic_ns()))
+        if not budget:
+            raise TimeoutError(f"IME mode deadline expired before command {command:#x}")
+        return queue.request(target, WM_IME_CONTROL, command, 0, timeout_ms=budget)
+
     return {
         "context": True,
-        "open": bool(queue.request(target, WM_IME_CONTROL, IMC_GETOPENSTATUS, 0)),
-        "conversion": queue.request(target, WM_IME_CONTROL, IMC_GETCONVERSIONMODE, 0),
-        "sentence": queue.request(target, WM_IME_CONTROL, IMC_GETSENTENCEMODE, 0),
+        "open": bool(query(IMC_GETOPENSTATUS)),
+        "conversion": query(IMC_GETCONVERSIONMODE),
+        "sentence": query(IMC_GETSENTENCEMODE),
     }
 
 
 def wait_for_ime(handle: int, *, opened: bool = True) -> dict[str, Any]:
-    deadline = time.monotonic() + UIA_TIMEOUT_SECONDS
+    # On first use the installed input processor can still be starting
+    # after the target HKL is active. Probe the owner and observe the IME
+    # within one deadline instead of failing before the mode wait starts.
+    deadline = time.monotonic_ns() + UIA_TIMEOUT_SECONDS * 1_000_000_000
+    timeouts = 0
     while True:
-        state = ime_state(handle)
-        if state["open"] == opened or time.monotonic() >= deadline:
+        timeouts += queue.wait_for_window(handle, deadline, "IME mode")
+        state = ime_state(handle, deadline_ns=deadline)
+        state["readiness_timeouts"] = timeouts
+        remaining = deadline - time.monotonic_ns()
+        if remaining < 0:
+            raise TimeoutError(f"IME mode response arrived after deadline: {state}")
+        if state["open"] == opened:
             return state
-        time.sleep(0.05)
+        time.sleep(min(0.05, remaining / 1_000_000_000))
+        if not queue.probe_budget(deadline - time.monotonic_ns()):
+            return state
 
 
 def release_japanese_input(root: int, editor: int) -> dict[str, Any]:
@@ -220,7 +239,6 @@ def release_japanese_input(root: int, editor: int) -> dict[str, Any]:
             method = "VK_IME_OFF"
             keyboard.send_virtual_key(VK_IME_OFF, key_up=False)
             keyboard.send_virtual_key(VK_IME_OFF, key_up=True)
-        queue.flush_window(editor)
     state = wait_for_ime(editor, opened=False)
     state.update(keyboard_type=keyboard_type, method=method)
     if not state["context"] or state["open"]:
@@ -306,15 +324,7 @@ def activate_layout(handle: int, klid: str) -> dict[str, Any]:
         if not layout_confirmed(language, layout, active_layout):
             time.sleep(min(0.05, budget / 1000))
             continue
-        try:
-            queue.flush_window(handle, timeout_ms=budget)
-        except OSError as error:
-            if error.winerror != 1460:  # ERROR_TIMEOUT
-                raise
-            timeouts += 1
-            # SMTO_ABORTIFHUNG may return before the requested interval.
-            time.sleep(min(0.05, queue.probe_budget(deadline - time.monotonic_ns()) / 1000))
-            continue
+        timeouts += queue.wait_for_window(handle, deadline, f"keyboard layout {klid}")
         active_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
         if time.monotonic_ns() <= deadline and layout_confirmed(language, layout, active_layout):
             break

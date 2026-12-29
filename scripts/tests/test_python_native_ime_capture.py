@@ -13,6 +13,13 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_expired_readiness_deadline_cannot_start_another_probe(self) -> None:
+        import time
+        from native_input.windows import queue
+
+        with self.assertRaisesRegex(TimeoutError, "IME mode"):
+            queue.wait_for_window(1, time.monotonic_ns(), "IME mode")
+
     def test_english_keyboard_ime_toggle_is_a_balanced_physical_chord(self) -> None:
         records = keyboard.english_ime_toggle()
         self.assertEqual(
