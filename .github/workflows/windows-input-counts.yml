@@ -1,0 +1,85 @@
+name: Windows input message counts
+on:
+  push:
+    branches: [verify/windows-ime-messages]
+    paths:
+      - .github/workflows/windows-input-counts.yml
+      - crates/metis-app/**
+      - crates/metis-backend/**
+      - scripts/native_input/windows/measure.*
+      - scripts/python_native_ime_capture.py
+      - Cargo.toml
+      - Cargo.lock
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: windows-2025
+    timeout-minutes: 33
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+          components: clippy
+      - name: Build with the PAL metrics subscriber
+        run: cargo build --locked -p metis-app --no-default-features --features desktop-tests
+      - name: Install Japanese typing on the disposable desktop
+        id: typing
+        shell: powershell
+        timeout-minutes: 12
+        run: ./scripts/native_input/windows/typing.ps1
+      - name: Verify the independent Windows edit
+        shell: powershell
+        timeout-minutes: 4
+        run: ./scripts/native_input/windows/package/capture.ps1 -Control reference
+      - name: Compare actual IME dispatch with bounded runtime paths
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        shell: powershell
+        timeout-minutes: 8
+        run: |
+          $failed = @()
+          foreach ($case in 'isolated','runtime','root','windows','profile','data','complete') {
+              powershell.exe -NoProfile -File ./scripts/native_input/windows/measure.ps1 $case
+              if ($LASTEXITCODE -ne 0) { $failed += $case; continue }
+              $record = Get-Content -Encoding UTF8 -Raw "output/ime/$case/trace.json" | ConvertFrom-Json
+              if ($record.profile -ne $case -or
+                  ($case -eq 'isolated' -and $record.journey.status -ne 'blocked') -or
+                  ($case -eq 'complete' -and $record.journey.status -ne 'passed')) { $failed += $case }
+          }
+          if ($failed.Count) { throw "Inconclusive or failed profiles $failed" }
+      - name: Retain counters and form frames
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-message-counts
+          path: output/ime
+          if-no-files-found: error
+          retention-days: 7
+      - name: Check the diagnostic build
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        run: cargo clippy --locked -p metis-app --no-default-features --features desktop-tests --all-targets -- -D warnings
+  pal:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ryancinsight/Moirai
+          ref: 9d97a8779c54381e8c3117cff536b03c656e87d1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+      - name: Exercise real window dispatch and counter ownership
+        run: cargo test --locked -p moirai-pal --features metrics --lib -- input_counts:: dispatch::dedicated_dispatch --test-threads=1

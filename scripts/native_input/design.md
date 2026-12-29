@@ -459,3 +459,9 @@ Require the independent EDIT control to commit こんにちは. The original
 must reproduce the eleven committed Latin keys before Return. Accept
 the candidate only after both previews, the exact single commit, identical
 cancellation frame and value, and all four direct Unicode checks.
+
+The diagnostic branch enables PAL metrics only for the desktop test build.
+Every experiment launches the same binary, changes the subset of runtime
+paths available to the parent and runs the same Japanese journey. Compare
+the counts to the independent EDIT control, then rerun the uninstrumented
+application before accepting a change. Discard any non-metric stderr.

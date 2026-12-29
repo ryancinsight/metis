@@ -112,13 +112,17 @@ def _launch(
     executable: pathlib.Path,
     command_arguments: list[str],
     cwd: pathlib.Path | None,
+    *,
+    child_environment: dict[str, str] | None = None,
+    diagnostic_fd: int = subprocess.DEVNULL,
 ) -> tuple[subprocess.Popen[bytes], model.WindowBounds]:
     process = subprocess.Popen(
         [str(executable), *command_arguments],
         cwd=cwd,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=diagnostic_fd,
+        env=child_environment,
     )
     try:
         return process, processes.wait_for_process_window(process)
@@ -143,11 +147,17 @@ def _capture_ime_journey(
     cwd: pathlib.Path | None,
     layout_name: str,
     output_dir: pathlib.Path,
+    *,
+    child_environment: dict[str, str] | None = None,
+    diagnostic_fd: int = subprocess.DEVNULL,
 ) -> dict[str, Any]:
     layout_spec = IME_LAYOUTS[layout_name]
     journey_dir = output_dir / "cjk"
     journey_dir.mkdir(parents=True, exist_ok=True)
-    process, bounds = _launch(executable, command_arguments, cwd)
+    process, bounds = _launch(
+        executable, command_arguments, cwd,
+        child_environment=child_environment, diagnostic_fd=diagnostic_fd,
+    )
     try:
         layout, foreground_set = _initial_focus(bounds.handle)
         if layout_name == "japanese" and layout & 0xffff == 0x0411:

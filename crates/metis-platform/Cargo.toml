@@ -51,6 +51,7 @@ clipboard = []
 
 default = ["webview2"]
 webview2 = ["moirai-pal/webview2"]
+input-metrics = ["moirai-pal/metrics"]
 desktop = ["dep:winit", "dep:softbuffer", "dep:accesskit", "dep:accesskit_winit", "moirai-pal/desktop-accessibility"]
 
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]

@@ -45,7 +45,8 @@ const RUNTIME_ENVIRONMENT_KEYS: [&str; 4] = [
 ];
 
 #[cfg(not(target_os = "linux"))]
-const RUNTIME_ENVIRONMENT_KEYS: [&str; 9] = [
+const RUNTIME_ENVIRONMENT_KEYS: [&str; 10] = [
+    "windir",
     "APPDATA",
     "LOCALAPPDATA",
     "PROGRAMDATA",

@@ -72,6 +72,20 @@ fn window_config() -> std::io::Result<metis_platform::native::WindowConfig> {
 pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
     // Binary reporter boundary for OS, host and application errors.
     use metis_platform::native::run_native_application;
+    #[cfg(all(windows, feature = "desktop-tests"))]
+    let _input_metrics = {
+        use tracing_subscriber::{filter::Targets, prelude::*};
+        let subscriber = tracing_subscriber::registry().with(
+            tracing_subscriber::fmt::layer()
+                .without_time()
+                .with_ansi(false)
+                .with_writer(std::io::stderr)
+                .with_filter(
+                    Targets::new().with_target("moirai_pal::windows::input", tracing::Level::DEBUG),
+                ),
+        );
+        tracing::subscriber::set_default(subscriber)
+    };
     let mut application = connect(inputs)?;
     // Subscribe on the main thread. The callback never touches the UI or
     // holds a reference to a torn-down window. The host samples it on wake.
