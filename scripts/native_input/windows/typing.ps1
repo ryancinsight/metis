@@ -1,3 +1,4 @@
+param([switch]$BasicOnly)
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Requires a disposable desktop' }
 # FOD cabinets are tied to the servicing build. Never mix releases.
@@ -28,7 +29,12 @@ function Get-LanguageCabinet([string]$file, [long]$block, [long]$length, [string
     return $package
 }
 $pack = 'Microsoft-Windows-Server-Language-Pack_x64_ja-jp.cab'
-if (!(Test-Path 'HKLM:\SYSTEM\CurrentControlSet\Control\MUI\UILanguages\ja-JP')) {
+if ($BasicOnly) {
+    if (Test-Path 'HKLM:\SYSTEM\CurrentControlSet\Control\MUI\UILanguages\ja-JP') {
+        throw 'Cannot isolate Basic Typing on an image with Japanese display resources'
+    }
+    Write-Host 'Installing only Basic Typing, retaining the image display language'
+} elseif (!(Test-Path 'HKLM:\SYSTEM\CurrentControlSet\Control\MUI\UILanguages\ja-JP')) {
     $cab = Get-LanguageCabinet $pack @languageCab
     Add-WindowsPackage -Online -NoRestart -PackagePath $cab -ErrorAction Stop | Format-Table Online,RestartNeeded
 }

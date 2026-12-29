@@ -12,43 +12,16 @@ Write-Host "Japanese input component present: $(Test-Path $ja)"
 Write-Host "Chinese input component present: $(Test-Path $dll)"
 $original = Get-WinUserLanguageList
 $previous = Get-WinDefaultInputMethodOverride
-$trial = Get-WinUserLanguageList
-$configured = [bool]($trial | Where-Object LanguageTag -in 'ja-JP','ja')
-if (!$configured) { $trial.Add('ja-JP') }
+$configured = [bool]($original | Where-Object LanguageTag -in 'ja-JP','ja')
 try {
-    if (!$configured) { Set-WinUserLanguageList -LanguageList $trial -Force }
-    $methods = Get-WinUserLanguageList
-    $methods | Format-Table LanguageTag,InputMethodTips
-    # Ask text services to start new windows with the registered TSF
-    # profile. A bare Japanese keyboard has the same Win32 language ID.
-    $tip = @(foreach ($language in $methods) {
-        foreach ($method in $language.InputMethodTips) {
-            if ($method -like '0411:{*') { $method }
-        }
-    })[0]
-    if (!$tip) { throw 'No registered Japanese input processor' }
-    Set-WinDefaultInputMethodOverride -InputTip $tip
-    # The monitor must be on the test desktop. A system process in a
-    # different session cannot service this form.
-    $inputServices = Get-Service -Name TextInputManagementService,TabletInputService -ErrorAction SilentlyContinue
-    $inputServices | Format-Table Name,Status,StartType
-    foreach ($service in $inputServices) {
-        if ($service.StartType -ne 'Disabled' -and $service.Status -ne 'Running') {
-            Start-Service -InputObject $service
-        }
+    if ($env:METIS_INPUT_SETUP -eq 'separate') {
+        # End the TSF client's COM apartment before testing other clients.
+        powershell.exe -NoProfile -STA -File "$PSScriptRoot/configure.ps1"
+        if ($LASTEXITCODE) { throw "Input setup exited with $LASTEXITCODE" }
+        Write-Host 'The setup process exited before keyboard delivery'
+    } else {
+        & "$PSScriptRoot/configure.ps1"
     }
-    function Get-DesktopMonitor {
-        Get-Process -Name ctfmon -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session
-    }
-    if (!(Get-DesktopMonitor)) {
-        Start-Process (Join-Path $env:WINDIR 'System32/ctfmon.exe')
-    }
-    $deadline = [DateTime]::UtcNow.AddSeconds(5)
-    while (!(Get-DesktopMonitor) -and [DateTime]::UtcNow -lt $deadline) {
-        Start-Sleep -Milliseconds 100
-    }
-    Write-Host "Test session $session, local text service monitor: $([bool](Get-DesktopMonitor))"
-    & "$PSScriptRoot/profile.ps1" -Tip $tip
     & $Exercise
 } finally {
     if ($previous.InputMethodTip) {
