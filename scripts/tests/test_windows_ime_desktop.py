@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -10,6 +11,22 @@ from native_input.windows import desktop
 
 
 class DesktopTests(unittest.TestCase):
+    def test_redirected_console_preserves_the_utf8_report_on_a_legacy_codepage(self):
+        report = "demoこんにちは\n東京 e\u0301 👩‍🔬 ABC אבג 123\n".encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "trace.txt")
+            path.write_bytes(report)
+            process = subprocess.run(
+                [sys.executable, "-B", "-S", "-c",
+                 "from pathlib import Path; import sys, desktop; desktop.emit_report(Path(sys.argv[1]))",
+                 str(path)],
+                cwd=Path(desktop.__file__).parent,
+                env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+                capture_output=True, timeout=10,
+            )
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertEqual(process.stdout, report)
+
     def test_require_active_unlocked_session_on_the_expected_input_desktop(self):
         ready = ("WinSta0", "Default", "Default", 2, 0, 1)
         desktop.require_session("Default", *ready)

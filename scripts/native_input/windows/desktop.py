@@ -15,6 +15,12 @@ import tempfile
 import uuid
 
 
+def emit_report(report: Path) -> None:
+    """Forward the child's bytes without a lossy console code-page round trip."""
+    sys.stdout.buffer.write(report.read_bytes())
+    sys.stdout.buffer.flush()
+
+
 def require_runner():
     required = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
                 "GITHUB_REPOSITORY": "ryancinsight/metis", "GITHUB_EVENT_NAME": "workflow_dispatch",
@@ -155,7 +161,7 @@ class Desktop:
                             return self.exercise(name, control, report)
                         finally:
                             if report.exists():
-                                print(report.read_text(encoding="utf-8", errors="replace"), flush=True)
+                                emit_report(report)
                 finally:
                     checked(self.switch(original))
                     self.verify("Default")

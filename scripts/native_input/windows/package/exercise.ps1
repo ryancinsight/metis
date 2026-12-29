@@ -3,11 +3,17 @@ param([Parameter(Mandatory)][ValidateSet('reference','package')][string]$Control
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_ACTIONS -ne 'true' -or
     $env:RUNNER_OS -ne 'Windows') { throw 'Disposable Windows desktop required' }
+$env:PYTHONIOENCODING = 'utf-8'
 if ($Control -eq 'reference') {
-    $env:PYTHONPATH = (Resolve-Path scripts).Path
-    powershell.exe -NoProfile -STA -File ./scripts/native_input/windows/reference.ps1 -RequireJapanese
-    $result = $LASTEXITCODE
-    Write-Host "Independent Japanese edit exit $result"
+    Push-Location control-source
+    try {
+        $env:PYTHONPATH = (Resolve-Path scripts).Path
+        powershell.exe -NoProfile -STA -File ./scripts/native_input/windows/reference.ps1 -RequireJapanese
+        $result = $LASTEXITCODE
+        Write-Host "Independent Japanese edit exit $result"
+    } finally {
+        Pop-Location
+    }
 } else {
     Push-Location output/ime/package
     try {
