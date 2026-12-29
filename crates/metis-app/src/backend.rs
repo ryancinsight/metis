@@ -139,7 +139,7 @@ fn run_with_mode(
     eprintln!("backend_pid={}", std::process::id());
     let environment = match mode {
         FrontendMode::WebView(_) => ProcessEnvironment::Runtime,
-        #[cfg(target_os = "linux")]
+        #[cfg(any(windows, target_os = "linux"))]
         FrontendMode::NativeWindow | FrontendMode::Drive(Target::Window, _) => {
             ProcessEnvironment::Runtime
         }

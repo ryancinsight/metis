@@ -450,3 +450,12 @@ messages. Trace the owning thread's WM_IME_STARTCOMPOSITION,
 WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION and WM_CHAR counts against
 the reference before changing the provider. Keep the complete preview,
 commit and cancellation checks as the acceptance test.
+
+#### Windows native process environment
+
+Compare the browser-free executable from `78080707` and the candidate on
+the same disposable Windows desktop. Restore the profile between checks.
+Require the independent EDIT control to commit こんにちは. The original
+must reproduce the eleven committed Latin keys before Return. Accept
+the candidate only after both previews, the exact single commit, identical
+cancellation frame and value, and all four direct Unicode checks.
