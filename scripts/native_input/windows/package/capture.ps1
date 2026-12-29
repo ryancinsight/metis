@@ -1,30 +1,22 @@
-# The reference and packaged form are independent. A diagnostic capture
-# after a failed reference cannot turn the combined result green.
+# Each step runs in a fresh interpreter. Restore the desktop's language
+# list and input override before another control can claim the keyboard.
+param([Parameter(Mandatory)][ValidateSet('reference','package')][string]$Control)
 $ErrorActionPreference = 'Stop'
-$env:PYTHONPATH = (Resolve-Path scripts).Path
 & './scripts/native_input/windows/session.ps1' -Exercise {
-    # Observe the original input on the same desktop, before testing the
-    # corrected sequence. This observation cannot qualify the new fixture.
-    $env:METIS_REFERENCE_ORIGINAL = '1'
-    try {
-        powershell.exe -NoProfile -STA -File ./scripts/native_input/windows/reference.ps1
-        if ($LASTEXITCODE) { throw 'Original reference input could not be observed' }
-    } finally {
-        Remove-Item Env:METIS_REFERENCE_ORIGINAL
-    }
-    powershell.exe -NoProfile -STA -File ./scripts/native_input/windows/reference.ps1 -RequireJapanese
-    $referenceExit = $LASTEXITCODE
-    Write-Host "Independent Japanese edit exit $referenceExit"
-    Remove-Item Env:PYTHONPATH
-    Push-Location output/ime/package
-    try {
-        python -I -B -S verify.py --capture
-        $captureExit = $LASTEXITCODE
-        Write-Host "Packaged capture exit $captureExit"
-        if ($captureExit -ne 0 -or $referenceExit -ne 0) {
-            throw "Japanese input unverified (reference=$referenceExit, capture=$captureExit)"
+    if ($Control -eq 'reference') {
+        $env:PYTHONPATH = (Resolve-Path scripts).Path
+        powershell.exe -NoProfile -STA -File ./scripts/native_input/windows/reference.ps1 -RequireJapanese
+        $result = $LASTEXITCODE
+        Write-Host "Independent Japanese edit exit $result"
+    } else {
+        Push-Location output/ime/package
+        try {
+            python -I -B -S verify.py --capture
+            $result = $LASTEXITCODE
+            Write-Host "Packaged capture exit $result"
+        } finally {
+            Pop-Location
         }
-    } finally {
-        Pop-Location
     }
+    if ($result -ne 0) { throw "Japanese input unverified in $Control (exit $result)" }
 }

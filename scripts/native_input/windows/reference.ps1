@@ -26,7 +26,7 @@ try {
     $exact = [string]::Equals($value, $expected, [StringComparison]::Ordinal)
     $short = -join [char[]](0x3053,0x3093,0x3044,0x3061,0x306F)
     $missingN = [string]::Equals($value, $short, [StringComparison]::Ordinal)
-    $literal = $value -cin 'konnichiha','konnnichiha'
+    $literal = $value.TrimEnd([char[]](10,13)) -ceq 'konnnichiha'
     Write-Host "System edit exact Japanese commit: $exact, missing n: $missingN, literal keys: $literal, length $($value.Length)"
     # Report only Japanese IME module names from this reference process.
     $ime = (Get-Process -Id $PID).Modules | Where-Object ModuleName -Match '^imjp|^imejp'

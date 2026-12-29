@@ -18,13 +18,12 @@ def exercise(root: int, edit: int, layout: int) -> None:
         )
     fixture = IME_LAYOUTS["japanese"]
     print("System edit before input", ime_state(edit))
-    keys = "konnichiha" if os.environ.get("METIS_REFERENCE_ORIGINAL") == "1" else fixture["keys"]
-    send_physical_keys(ascii_keys(keys), layout)
+    send_physical_keys(ascii_keys(fixture["keys"]), layout)
     # Allow the text service to process the keys in a separate event
     # batch, as in the form's preedit UI Automation observation.
     time.sleep(0.5)
     focus.require_foreground(root, reactivate=False)
-    print("System edit before Return", ime_state(edit))
+    # A synchronous mode query during preedit can block delivery of Return.
     send_physical_keys(fixture["commit_keys"], layout)
 
 
