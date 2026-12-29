@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "examples/browser/styles.css",
-  "source_sha256": "97ad860114888487e09c199d0d36380d6374fe39db9eb53eb04cb5ccb10e3b55",
+  "source_sha256": "2676594e28788e83065b937f8c1b5572c7593adb1192a4f8fd53d8d64f92d103",
   "engine": "Chromium (Playwright 1.56.0)",
   "engine_version": "141.0.7390.37",
   "captures": {

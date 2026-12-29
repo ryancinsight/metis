@@ -291,8 +291,10 @@ Windows native and WebView2 initial/submit journeys plus a 1024×768
 permission-denial capture from runtime `153.0.4234.32` using `CapturePreview`;
 the artifact is 6,561 bytes with SHA-256
 `a9df158ff6a167ed3c708e9621a44446cae93b3c0d87e646c818601606a33b8f`. The
-[native accessibility item](backlog.md#METIS-A11Y-001) tracks remaining
-screen-reader and host-preference evidence. The [desktop item](backlog.md#METIS-DESKTOP-001)
+[installed Orca runs](docs/manual/browser/installed-readers.md) cover
+keyboard traversal, session tabs, validation and focus return in the Linux
+browser workbench. The [accessibility item](backlog.md#METIS-A11Y-001)
+tracks native readers and host preferences. The [desktop item](backlog.md#METIS-DESKTOP-001)
 tracks physical display-scale transitions, installed IME, broader OS-enforced
 restrictions and non-Windows hosts.
 

@@ -1,7 +1,7 @@
 use crate::Theme;
 use metis_core::error::{ErrorCode, MetisError};
 use metis_frontend::{
-    FormInputs, FormState, InfusionInputs,
+    FormState,
     component::{ClinicalForm, FormMessage, Mounted},
 };
 
@@ -15,10 +15,10 @@ pub(crate) const BROWSER_MARKUP: &str = r#"
     </picture>
     <div>
       <p class="metis-kicker">METIS / BROWSER WORKBENCH</p>
-      <h1>Authorized clinical form boundary</h1>
+      <h1 id="form-heading">Authorized clinical form boundary</h1>
     </div>
   </div>
-  <p id="metis-status" role="status" aria-live="polite" aria-atomic="true" aria-busy="false">Browser controls are active.</p>
+  <div id="metis-status" aria-live="polite" aria-atomic="true" aria-busy="false">Browser controls are active.</div>
   <p id="metis-capabilities">Host capabilities: unavailable</p>
   <p id="metis-plugins">Registered frontend extensions: unavailable</p>
   <p id="metis-events" role="status">Remote events: none</p>
@@ -36,22 +36,31 @@ pub(crate) const BROWSER_MARKUP: &str = r#"
     </div>
     <p id="command-status" role="status" aria-live="polite">Commands ready</p>
   </nav>
+  <dialog id="session-dialog" aria-labelledby="session-dialog-heading" aria-describedby="session-instructions">
+    <h2 id="session-dialog-heading">Authorized session details</h2>
+    <button id="session-dialog-close" type="button">Close</button>
+    <p id="session-instructions">Use Left and Right to change tabs.</p>
+    <div id="session-tabs" role="tablist" aria-label="Session information">
+      <button id="session-status-tab" type="button" role="tab" aria-controls="session-status-panel" aria-selected="true" tabindex="0">Connection</button>
+      <button id="session-capabilities-tab" type="button" role="tab" aria-controls="session-capabilities-panel" aria-selected="false" tabindex="-1">Capabilities</button>
+    </div>
+    <div id="session-status-panel" role="tabpanel" aria-labelledby="session-status-tab" tabindex="0" aria-hidden="false">
+      <p id="session-dialog-status" role="status">Controls active; no authorized backend bridge configured</p>
+    </div>
+    <div id="session-capabilities-panel" role="tabpanel" aria-labelledby="session-capabilities-tab" tabindex="0" aria-hidden="true">
+      <p id="session-dialog-capabilities">Host capabilities: unavailable</p>
+    </div>
+  </dialog>
 </header>
-<dialog id="session-dialog" aria-labelledby="session-dialog-heading">
-  <h2 id="session-dialog-heading">Authorized session details</h2>
-  <p id="session-dialog-status" role="status">Controls active; no authorized backend bridge configured</p>
-  <p id="session-dialog-capabilities">Host capabilities: unavailable</p>
-  <button id="session-dialog-close" type="button">Close</button>
-</dialog>
-<form id="metis-form" class="metis-form" aria-describedby="metis-status" aria-busy="false">
+<form id="metis-form" class="metis-form" aria-labelledby="form-heading" aria-busy="false">
   <label for="patient-id">Patient reference</label>
   <input id="patient-id" name="patient-id" value="PT-9042-ALPHA" autocomplete="off">
   <label for="weight-kg">Weight (kg)</label>
-  <input id="weight-kg" name="weight-kg" type="number" step="any" value="72.5">
+  <input id="weight-kg" name="weight-kg" type="number" step="any" aria-errormessage="metis-status" value="72.5">
   <label for="concentration-mg-ml">Drug concentration (mg/mL)</label>
-  <input id="concentration-mg-ml" name="concentration-mg-ml" type="number" step="any" value="4">
+  <input id="concentration-mg-ml" name="concentration-mg-ml" type="number" step="any" aria-errormessage="metis-status" value="4">
   <label for="target-dose">Target dose (mcg/kg/min)</label>
-  <input id="target-dose" name="target-dose" type="number" step="any" value="0.5">
+  <input id="target-dose" name="target-dose" type="number" step="any" aria-errormessage="metis-status" value="0.5">
   <button id="submit-calculation" type="submit">Submit to authorized backend</button>
 </form>
 <fieldset id="view-options" class="metis-options">
@@ -120,7 +129,7 @@ pub(crate) const BROWSER_MARKUP: &str = r#"
 </section>
 <section class="metis-result" aria-labelledby="result-heading">
   <h2 id="result-heading">Backend result</h2>
-  <p id="result-state" role="status" aria-live="polite" aria-atomic="true" aria-busy="false">No backend bridge configured.</p>
+  <p id="result-state" aria-busy="false">No backend bridge configured.</p>
   <p id="result-metrics">Volume rate: unavailable</p>
   <p id="result-detail">Clinical summary awaiting backend response</p>
   <dl>
@@ -198,32 +207,8 @@ pub(crate) fn input_field(id: &str) -> Option<InputField> {
         .find(|field| field.id() == id)
 }
 
-/// Commit only a complete capture. Reading every field prevents a successful
-/// edit elsewhere from admitting an old value for a blank numeric control.
-pub(crate) fn capture(
-    patient: String,
-    weight: &str,
-    concentration: &str,
-    dose: &str,
-) -> FormMessage {
-    let Some(weight_kg) = parse_finite(weight) else {
-        return FormMessage::Outcome(invalid_input("weight"));
-    };
-    let Some(concentration_mg_ml) = parse_finite(concentration) else {
-        return FormMessage::Outcome(invalid_input("concentration"));
-    };
-    let Some(target_dose_mcg_kg_min) = parse_finite(dose) else {
-        return FormMessage::Outcome(invalid_input("dose"));
-    };
-    FormMessage::Inputs(FormInputs::new(
-        patient,
-        InfusionInputs {
-            weight_kg,
-            concentration_mg_ml,
-            target_dose_mcg_kg_min,
-        },
-    ))
-}
+mod capture;
+pub(crate) use capture::{CaptureError, capture};
 
 #[derive(Clone, Copy)]
 pub(crate) enum ControlField {
@@ -438,17 +423,6 @@ pub(crate) fn update_control(
     if !controls.apply(field, checked, value) {
         form.update(FormMessage::Outcome(invalid_control(field.name())));
     }
-}
-
-fn parse_finite(value: &str) -> Option<f64> {
-    value.parse::<f64>().ok().filter(|value| value.is_finite())
-}
-
-fn invalid_input(field: &str) -> FormState {
-    FormState::Failed(MetisError::clinical(
-        ErrorCode::NumericInstability,
-        format!("Browser field {field} must contain a finite number"),
-    ))
 }
 
 pub(crate) fn invalid_control(field: &str) -> FormState {

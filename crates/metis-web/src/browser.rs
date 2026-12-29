@@ -58,7 +58,7 @@ pub use shell::{metis_browser_start, metis_browser_stop};
 
 struct BrowserState {
     form: Mounted<ClinicalForm>,
-    capture_valid: bool,
+    capture: Result<(), controls::CaptureError>,
     bridge: BridgeStatus,
     capabilities: String,
     plugins: String,
@@ -78,7 +78,7 @@ impl Default for BrowserState {
     fn default() -> Self {
         Self {
             form: Mounted::new(ClinicalForm::default(), ()),
-            capture_valid: true,
+            capture: Ok(()),
             bridge: BridgeStatus::Disabled,
             capabilities: "Host capabilities: unavailable".to_owned(),
             plugins: view::plugin_summary(),

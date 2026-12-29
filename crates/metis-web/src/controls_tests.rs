@@ -164,7 +164,11 @@ fn view_control_updates_preserve_a_backend_result() {
 fn numeric_input_update_rejects_non_finite_values() {
     let mut state = Mounted::new(ClinicalForm::default(), ());
     state.update(FormMessage::Inputs(FormInputs::new("PT-1", INPUTS)));
-    state.update(super::capture("PT-1".into(), "NaN", "4", "0.5"));
+    state.update(
+        super::capture("PT-1".into(), "NaN", "4", "0.5")
+            .expect_err("invalid number")
+            .outcome(),
+    );
     assert!(matches!(state.view().state, FormState::Failed(_)));
     assert_eq!(
         state.view().inputs.infusion.weight_kg.to_bits(),
@@ -176,7 +180,9 @@ fn numeric_input_update_rejects_non_finite_values() {
 fn numeric_input_update_preserves_each_declared_field() {
     let mut state = Mounted::new(ClinicalForm::default(), ());
     state.update(FormMessage::Inputs(FormInputs::new("PT-1", INPUTS)));
-    state.update(super::capture("PT-2".into(), "70", "5.0", "0.75"));
+    state.update(FormMessage::Inputs(
+        super::capture("PT-2".into(), "70", "5.0", "0.75").expect("valid numbers"),
+    ));
     assert_eq!(
         state.view().inputs.infusion.weight_kg.to_bits(),
         70.0_f64.to_bits()
@@ -208,4 +214,46 @@ fn scale_parser_accepts_the_declared_range_only() {
     assert!(ScalePercent::parse("51").is_none());
     assert!(ScalePercent::parse("151").is_none());
     assert!(ScalePercent::parse("not-a-number").is_none());
+}
+
+#[test]
+fn capture_reports_only_the_first_invalid_field_and_clears_on_repair() {
+    use super::CaptureError;
+    let _trace = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let cases = tracing::info_span!("arrange").in_scope(|| {
+        [
+            (["", "NaN", "1e309"], "weight-kg", "Weight (kg)"),
+            (
+                ["72", "NaN", "1e309"],
+                "concentration-mg-ml",
+                "Drug concentration (mg/mL)",
+            ),
+            (
+                ["72", "4", "1e309"],
+                "target-dose",
+                "Target dose (mcg/kg/min)",
+            ),
+        ]
+    });
+    for ([weight, concentration, dose], id, label) in cases {
+        let error = tracing::info_span!("act", id).in_scope(|| {
+            super::capture("private".into(), weight, concentration, dose)
+                .expect_err("invalid number")
+        });
+        tracing::info_span!("assert").in_scope(|| {
+            assert_eq!(error.field(), Some(id));
+            assert_eq!(error.guidance(), format!("Enter a number for {label}."));
+            assert!(matches!(
+                error.outcome(),
+                FormMessage::Outcome(FormState::Failed(_))
+            ));
+        });
+    }
+    assert_eq!(CaptureError::Unreadable.field(), None);
+    assert!(super::capture("private".into(), "72", "4", "0.5").is_ok());
 }

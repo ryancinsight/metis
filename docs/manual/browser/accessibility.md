@@ -5,21 +5,25 @@
 
 ## Exercise the accessibility presentation
 
-The workbench keeps the normal keyboard path in document order. From the
-header, press **Tab** through **Session details**, the patient and numeric form
-fields, **Submit to authorized backend** when the authorized bridge enables it,
-the **View options** controls, the named **Pointer capture surface**, the named
-**File drop zone**, and **Clinical note**. A disabled submit control is
-skipped by the browser, and a radio group has one tab stop; use its arrow keys
-to choose the other unit. The closed session dialog is not in the active tab
-order.
-Opening **Session details** uses the browser dialog semantics; **Close** is the
-dialog action and focus returns to the opener after dismissal. Status and
-composition regions use polite, atomic live announcements, while labels and
-headings provide names for each control group. The form and result status set
-`aria-busy="true"` during an in-flight backend request and return it to
-`"false"` when the result settles; the explorer table follows the same state
-for a loading result page.
+From **Start host**, press **Tab** through **Stop host**, **Commands**,
+**Session details**, the patient and numeric fields and **Submit to
+authorized backend** when enabled. Continue through **View options**,
+**Pointer capture surface**, **File drop zone**, **Choose files** and
+**Clinical note**. Disabled Submit and the closed dialog are skipped.
+Use the arrow keys within the display unit radio group.
+
+Open **Session details** with Enter. Focus starts on **Close**. Tab to the
+active page tab. Left and Right cycle between **Connection** and
+**Capabilities**. Home and End go to the first and last tab. Tab again
+to read the visible panel. Escape or activating Close returns focus to
+**Session details**.
+
+Clear **Weight (kg)**. The workbench marks the first invalid field and
+announces the correction in a polite, atomic region. The visible result
+mirrors that text without a second live announcement. The form and result
+carry `aria-busy="true"` only during an outstanding request. The explorer
+table reports the same state while loading a page. See the [installed
+reader results](installed-readers.md) for spoken names and selection.
 
 The stylesheet responds to the user's presentation preferences. With
 `prefers-reduced-motion: reduce`, scrolling is immediate and transitions or

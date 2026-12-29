@@ -159,24 +159,31 @@ def verify_invalid_fields(client: WebDriverClient, last_event: str) -> None:
         raise BrowserRuntimeError("invalid edit did not interrupt a request")
     # The prior result must remain in the explorer as the second edit drains.
     _wait_quiet(client, 4 * DELAY_MS)
-    for weight in ("", "60"):
+    for weight, field, label in (
+        ("", "weight-kg", "Weight (kg)"),
+        ("60", "concentration-mg-ml", "Drug concentration (mg/mL)"),
+    ):
         observed = client.execute("""
             const el = id => document.getElementById(id);
             changeField("weight-kg", arguments[0]);
             el("metis-form").dispatchEvent(new Event("submit", {bubbles:true, cancelable:true}));
             return [el("submit-calculation").disabled, el("result-state").textContent,
                     el("result-metrics").textContent, el("metis-events").textContent,
-                    el("explorer-status").textContent];
+                    el("explorer-status").textContent, el("metis-status").textContent,
+                    Array.from(el("metis-form").querySelectorAll('[aria-invalid="true"]'), n => n.id)];
         """, [weight])
-        if (not observed[0] or "Input rejected" not in observed[1]
-                or observed[2:] != ["Volume rate: unavailable", last_event, "Explorer: 2 results retained"]):
-            raise BrowserRuntimeError(f"invalid form admitted stale numbers: {observed!r}")
+        message = f"Input rejected. Enter a number for {label}. [ERR_NUMERIC_INSTABILITY]"
+        if observed != [True, message, "Volume rate: unavailable", last_event,
+                        "Explorer: 2 results retained", message, [field]]:
+            raise BrowserRuntimeError(f"incorrect invalid form feedback or state: {observed!r}")
     client.execute('changeField("concentration-mg-ml", "3");')
     _wait_for_text(client, "result-state", "Authorized backend session ready",
                    include=True, timeout_ms=TIMEOUT_MS)
     client.click(client.find("#submit-calculation"))
     _wait_for_text(client, "result-state", "Backend result received", include=True,
                    timeout_ms=TIMEOUT_MS)
+    if client.execute("""return !!document.querySelector('#metis-form [aria-invalid="true"]');"""):
+        raise BrowserRuntimeError("form still marks a repaired field invalid")
     # 60 kg * 0.75 mcg/(kg min) * 60 min/hr / (1000 mcg/mg * 3 mg/mL).
     repaired = client.execute("""
         return ["result-metrics", "metis-events", "explorer-status"]

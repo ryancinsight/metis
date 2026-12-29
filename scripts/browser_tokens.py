@@ -200,10 +200,45 @@ def verify_mode(client: WebDriverClient, tokens: tuple[dict, dict], mode: str, c
             role + "_contrast": contrast(submit["text"], submit["line"][-1], 4.5)}
 
 
+def verify_dialog(client: WebDriverClient) -> None:
+    """Both exits return focus and resume the same background status regions."""
+    for key in ("Escape", "Enter"):
+        client.execute("document.getElementById('open-session-dialog').focus()")
+        client.key_press("Enter")
+        require(client.execute("""
+            const modal = document.querySelector('#session-dialog[open]');
+            const background = document.querySelectorAll('#metis-app [role=status]:not(dialog *)');
+            return modal && modal.querySelector('#session-dialog-close:focus') !== null &&
+                background.length > 0 && Array.from(background).every(
+                    node => node.getAttribute('aria-live') === 'off') &&
+                document.getElementById('metis-status').getAttribute('aria-live') === 'polite';
+        """), f"{key} setup did not isolate background speech")
+        client.key_press(key)
+        require(client.execute_async("""
+            const done = arguments[arguments.length - 1];
+            const deadline = performance.now() + 5000;
+            function restored() {
+                const regions = document.querySelectorAll('#metis-app [role=status]:not(dialog *)');
+                if (document.querySelector('#session-dialog:not([open])') &&
+                    document.querySelector('#open-session-dialog:focus') &&
+                    regions.length > 0 && Array.from(regions).every(
+                        node => node.getAttribute('aria-live') === 'polite')) {
+                    done(true);
+                } else if (performance.now() >= deadline) {
+                    done(false);
+                } else {
+                    requestAnimationFrame(restored);
+                }
+            }
+            restored();
+        """, []), f"{key} did not restore focus and announcements")
+
+
 def verify(client: WebDriverClient, origin: str, app: Path | None = None) -> list[dict]:
     tokens = catalog()
     client.navigate(origin)
     results = [verify_mode(client, tokens, mode) for mode in (*MODES, "light")]
+    verify_dialog(client)
     if app:
         with service(app, origin) as url:
             client.navigate(url)

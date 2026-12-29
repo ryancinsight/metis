@@ -83,7 +83,7 @@ body[data-metis-theme="high-contrast"] {
 .metis-header, .metis-form, .metis-options, .metis-drop, .metis-text, .metis-result, .metis-explorer, .metis-pointer { min-width: 0; border: 1px solid var(--metis-border); border-radius: var(--metis-radius); background: var(--metis-surface); padding: var(--metis-panel-padding); overflow-wrap: anywhere; box-shadow: var(--metis-shadow); }
 .metis-header { grid-column: 1 / -1; border-top: 3px solid var(--metis-accent); }
 .metis-header > p { margin: 0.3rem 0; padding-left: 0.65rem; border-left: 2px solid var(--metis-border); color: var(--metis-muted); font-family: var(--metis-font-mono); font-size: 0.75rem; line-height: 1.6; }
-.metis-header #metis-status { display: flex; align-items: center; gap: 0.55rem; margin: 1.25rem 0 0.75rem; padding-left: 0; border-left: 0; color: var(--metis-text); font-family: inherit; font-size: 0.9375rem; font-weight: 600; }
+.metis-header #metis-status { display: flex; align-items: center; gap: 0.55rem; margin: 1.25rem 0 0.75rem; padding-left: 0; border-left: 0; color: var(--metis-text); font-family: inherit; font-size: 0.9375rem; font-weight: 600; line-height: 1.6; }
 .metis-header #metis-status::before { content: ""; flex: 0 0 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--metis-success-border); box-shadow: 0 0 0 3px var(--metis-success); }
 .metis-header #metis-status[aria-busy="true"]::before { background: var(--metis-focus); box-shadow: 0 0 0 3px var(--metis-warning); }
 .metis-header > button { margin-top: 1rem; }
@@ -108,6 +108,10 @@ section > h2::before { content: ""; display: inline-block; width: 0.25rem; heigh
 dialog { max-width: min(32rem, calc(100vw - 3rem)); border: 1px solid var(--metis-accent); border-radius: 0.75rem; background: var(--metis-surface); color: var(--metis-text); padding: 1.25rem; }
 dialog::backdrop { background: var(--metis-backdrop); }
 dialog p { color: var(--metis-copy); }
+dialog [role="tablist"] { display: flex; flex-wrap: wrap; gap: var(--metis-control-gap); }
+dialog [aria-selected="true"] { text-decoration: underline; text-underline-offset: 0.2em; }
+dialog [role="tabpanel"][aria-hidden="true"] { display: none; }
+dialog [role="tabpanel"]:focus-visible { outline: var(--metis-focus-width) solid var(--metis-focus); outline-offset: var(--metis-focus-gap); }
 .metis-form { display: grid; gap: var(--metis-control-gap); }
 .metis-form label:not(:first-child) { margin-top: 0.75rem; }
 .metis-form button { margin-top: 1rem; }
