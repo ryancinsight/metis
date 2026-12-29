@@ -3,10 +3,10 @@
 This diagnostic samples the first preview and Return only. A new session
 and the complete package contract are required for qualification.
 """
+import argparse
 import ctypes
 import os
 import pathlib
-import sys
 
 import python_native_ime_capture as capture
 from native_input.windows import abi, focus, keyboard, queue
@@ -80,4 +80,8 @@ def compare(method: str, switch: bool) -> None:
 
 
 if __name__ == "__main__":
-    compare(sys.argv[1], sys.argv[2] == "switch")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("activation", choices=("open", "hiragana", "grave", "kanji"))
+    parser.add_argument("layout", choices=("default", "switch"))
+    args = parser.parse_args()
+    compare(args.activation, args.layout == "switch")
