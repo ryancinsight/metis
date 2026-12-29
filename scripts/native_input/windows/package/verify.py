@@ -19,7 +19,8 @@ for name, expected in receipt["sha256"].items():
 sys.path.insert(0, str(ROOT / "scripts"))
 import python_native_ime_capture as capture
 
-print("Verified", len(receipt["sha256"]), "files at", receipt["revision"])
+print("Verified", len(receipt["sha256"]), "files for application", receipt["revision"],
+      "with capture version", receipt["capture_version"])
 if not args.capture:
     raise SystemExit(0)
 if sys.platform != "win32":

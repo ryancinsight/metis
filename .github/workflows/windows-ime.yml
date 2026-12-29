@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.13'
           architecture: x64
-      - name: Restore and verify all files of the 699ccb1e package
+      - name: Verify capture v2 with the original 699ccb1e distribution
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -64,7 +64,7 @@ jobs:
         if: always() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ime-699ccb1e-${{ matrix.os }}
+          name: ime-699ccb1e-v2-${{ matrix.os }}
           path: output/ime/package/capture-*/
           if-no-files-found: warn
           retention-days: 3

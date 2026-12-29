@@ -8,7 +8,7 @@ import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-RECEIPT = "ed74838207e339caa5f50140037de5388a7a2153ecda2fc131e41b3492154db6"
+RECEIPT = "4156aa85d9f7681349cbe63646c36d8e22787b97f9c39e9d199b73cf3cdb5fee"
 
 
 def restore(artifact: pathlib.Path, destination: pathlib.Path) -> None:

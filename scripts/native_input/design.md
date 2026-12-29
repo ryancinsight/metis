@@ -384,3 +384,17 @@ and timed out during profile inventory. To distinguish an idle message
 pump from IME handling, observe message counts in the system edit under
 a continuous WinForms loop. Request U.S. input before starting the kit
 and check the actual initial and active layouts in its trace.
+
+The [continuous loop on Server 2025](https://github.com/ryancinsight/metis/actions/runs/52427774969/job/162179438714)
+observed 11 processed keys, 11 preview messages, one result and five
+characters. They did not equal こんにちは. The application started with
+Japanese active despite the parent process requesting English.
+
+Capture version 2 retains the original distribution and its file digests.
+It separates [the two n keys for ん from the initial n of に](https://github.com/microsoft/vscode/issues/110443).
+Observe the original and corrected sequences in separate reference edits
+on the same desktop. Require ordinal equality with こんにちは. Select
+Japanese on the focused native thread after an English layout and avoid
+repeating mode commands when Hiragana is already active. Check both
+previews, the committed text, the canceled frame and the four direct
+Unicode journeys with the same assertions as version 1.

@@ -18,7 +18,8 @@ def exercise(root: int, edit: int, layout: int) -> None:
         )
     fixture = IME_LAYOUTS["japanese"]
     print("System edit before input", ime_state(edit))
-    send_physical_keys(ascii_keys(fixture["keys"]), layout)
+    keys = "konnichiha" if os.environ.get("METIS_REFERENCE_ORIGINAL") == "1" else fixture["keys"]
+    send_physical_keys(ascii_keys(keys), layout)
     # Allow the text service to process the keys in a separate event
     # batch, as in the form's preedit UI Automation observation.
     time.sleep(0.5)

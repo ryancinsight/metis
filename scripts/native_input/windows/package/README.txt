@@ -12,10 +12,11 @@ Extract the archive to a writable directory. From that directory, run
     python -I -B -S verify.py
 
 This checks file digests and loads the capture modules without launching
-the app. The receipt gives the source revision and upstream CI run.
+the app. The receipt gives the application revision, upstream CI run
+and capture version. Version 2 uses a separate n to start the syllable ni.
 The checksums detect changes and do not constitute a publisher signature.
 
-On the dedicated Windows desktop, confirm that typing konnichiha in
+On the dedicated Windows desktop, confirm that typing konnnichiha in
 Hiragana mode and pressing Return in an ordinary text box produces こんにちは.
 Close the text box. The following command takes keyboard focus, changes
 the active layout for input and uses the synthetic demo ID. Do not type,

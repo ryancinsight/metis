@@ -12,6 +12,14 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_japanese_uses_a_complete_syllabic_n_before_ni(self) -> None:
+        fixture = capture.IME_LAYOUTS["japanese"]
+        # Microsoft IME consumes both letters for ん. The next に needs
+        # an independent leading n, even without automatic correction.
+        self.assertEqual(fixture["keys"], "".join(("ko", "nn", "ni", "chi", "ha")))
+        self.assertEqual(fixture["expected_commit"], "こんにちは")
+        self.assertEqual(fixture["commit_keys"], (0x0D,))
+
     def test_caption_hit_test_uses_two_signed_screen_coordinates(self) -> None:
         for x in (-32768, -1, 0, 1, 32767):
             for y in (-32768, -1, 0, 1, 32767):

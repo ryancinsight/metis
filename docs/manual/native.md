@@ -594,7 +594,7 @@ use fresh production hosts and are recorded separately.
 
 Use a dedicated Windows desktop with Japanese Microsoft IME and English
 already installed. Sign in after language setup. First confirm that typing
-`konnichiha` in Hiragana mode and pressing Return produces こんにちは in an
+`konnnichiha` (ko + nn + ni + chi + ha) in Hiragana mode and pressing Return produces こんにちは in an
 ordinary Windows text box.
 The capture takes keyboard focus and switches input layouts. Run it from
 the repository root in PowerShell.

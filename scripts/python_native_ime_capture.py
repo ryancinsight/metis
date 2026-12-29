@@ -150,6 +150,10 @@ def _capture_ime_journey(
     process, bounds = _launch(executable, command_arguments, cwd)
     try:
         layout, foreground_set = _initial_focus(bounds.handle)
+        if layout_name == "japanese" and layout & 0xffff == 0x0411:
+            # A session default can predate the window's text service.
+            # Switch on the owning thread after the edit has focus.
+            activate_layout(bounds.handle, ENGLISH_KLID)
         activated = activate_layout(bounds.handle, layout_spec["klid"])
         ime_before = ime_state(bounds.handle)
 
@@ -159,10 +163,13 @@ def _capture_ime_journey(
             keyboard.send_virtual_key(code, key_up=False)
             keyboard.send_virtual_key(code, key_up=True)
 
-        mode_key(VK_IME_ON)
-        queue.flush_window(bounds.handle)
-        ime_after_on = wait_for_ime(bounds.handle)
-        toggle = ("VK_IME_ON",)
+        ime_after_on = ime_before
+        toggle = ()
+        if not ime_before["open"] or layout_name != "japanese":
+            mode_key(VK_IME_ON)
+            queue.flush_window(bounds.handle)
+            ime_after_on = wait_for_ime(bounds.handle)
+            toggle = ("VK_IME_ON",)
         if not ime_after_on["open"]:
             mode_key(VK_KANJI)
             queue.flush_window(bounds.handle)
@@ -174,10 +181,8 @@ def _capture_ime_journey(
                 f"(before={ime_before}, after={ime_after_on})"
             )
 
-        if layout_name == "japanese":
-            # The legacy IME window can report native mode while the
-            # active text service still accepts Latin keys. Request
-            # Hiragana explicitly in the focused form.
+        # IME_CMODE_NATIVE set without IME_CMODE_KATAKANA means Hiragana.
+        if layout_name == "japanese" and (ime_after_on["conversion"] & 3) != 1:
             focus.require_foreground(bounds.handle)
             keyboard.send_virtual_key(abi.VK_CONTROL, key_up=False)
             try:
@@ -188,6 +193,7 @@ def _capture_ime_journey(
             ime_after_on = wait_for_ime(bounds.handle)
             toggle += ("Ctrl+CapsLock",)
         before = capture_state(bounds.handle, "before", journey_dir)
+        ready = ime_state(bounds.handle)
         expected = before["value"]["text"] + layout_spec["expected_commit"]
         checks: dict[str, bool] = {}
 
@@ -208,7 +214,8 @@ def _capture_ime_journey(
             checks.update(observations)
             if not all(observations.values()):
                 raise RuntimeError(
-                    f"IME contract failed: {checks}, layout={activated}, mode={ime_after_on}, "
+                    f"IME contract failed: {checks}, layout={activated}, initial={ime_before}, "
+                    f"mode={ime_after_on}, ready={ready}, keys={toggle}, "
                     f"preview_bytes={preedit['value']['utf8_bytes']}, "
                     f"literal_keys={preedit['value']['text'] == before['value']['text'] + layout_spec['keys']}"
                 )
@@ -234,6 +241,7 @@ def _capture_ime_journey(
             "ime": {
                 "before": ime_before,
                 "after_on": ime_after_on,
+                "at_delivery": ready,
                 "toggle": toggle,
             },
             "keys": layout_spec["keys"],

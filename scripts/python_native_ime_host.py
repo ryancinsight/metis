@@ -37,7 +37,8 @@ UIA_TIMEOUT_SECONDS = 5
 IME_LAYOUTS: dict[str, dict[str, Any]] = {
     "japanese": {
         "klid": "00000411",
-        "keys": "konnichiha",
+        # こ + ん + に + ち + は. The syllabic ん consumes both n keys.
+        "keys": "konnnichiha",
         "commit_keys": (VK_RETURN,),
         "expected_commit": "こんにちは",
     },

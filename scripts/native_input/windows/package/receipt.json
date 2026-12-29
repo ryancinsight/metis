@@ -1,11 +1,12 @@
 {
+  "capture_version": 2,
   "cargo_lock_sha256": "2294c91d36d37ef20f5ed705a42114acc9b1d15cd3832988a622f3c7e3ece45f",
   "revision": "699ccb1e627cee50feeffbb924a1110eb4910a53",
   "run": "https://github.com/ryancinsight/metis/actions/runs/51409926097",
   "sha256": {
     "LICENSE-APACHE": "316d59eddb08d3570ce0f23b78c8c4b6f67a90d24260d9f8f352f1b371c41206",
     "LICENSE-MIT": "1489d3dadc43207377fed9131230bb4fec9ea51d15075865b871df1cc0aef897",
-    "README.txt": "ea941925f9df0aa2c4b764b3dcbc97a0fbd80a3160ca7a8c62bfd2988863ef84",
+    "README.txt": "2696c4f204d2f0173adc440ace41e123290ec0e7b827c5361b78b220a8458d4d",
     "app/assets/applications.md": "ded97956f74f75db5a0a5756254281d9e5ec2cc65d15f977f2759f8376a74eec",
     "app/assets/metis-mark.ico": "3a868223b2ccd64a2694c30fd9b71307ad65d06c0c08134002999ac8d94e78b4",
     "app/assets/metis-mark.png": "b7a600b921ad4324dcc7fdd8ee822abe33ca900f8b13400d5b93314f366ba82f",
@@ -34,9 +35,9 @@
     "scripts/native_input/windows/keyboard.py": "ea798a5cbb933c7061ab5883e2b7ccc70ce92b7f347d6d0c773e352554fe778f",
     "scripts/native_input/windows/pointer.py": "b165ea95960ff200284cc41a37c7439a9bbfe18a4f950e5c72a8cd655e05fea1",
     "scripts/native_input/windows/queue.py": "21dab84cf99fc76cac327b472104ac20cdf76acc41537be0c3b993fc31c5d97f",
-    "scripts/python_native_ime_capture.py": "7f2f747081dead3f1d9b9f0a437b6aee96116d24b68156ebe48939cca3c04200",
-    "scripts/python_native_ime_host.py": "a56496487376d452928b2d56d32019a4fda5984b32f294597ae259adbbd353a9",
-    "verify.py": "f8aac6ce564487a705160c3de93270dc2691ed775a841a7ee6465c98547e654a"
+    "scripts/python_native_ime_capture.py": "e0fa1d9634cb2e6c065c31dad43a514b7ec6af97fbae135f905cd812b7da92cf",
+    "scripts/python_native_ime_host.py": "310926e470f5880b46cb954cf5298ff44058e7deb7bab507f3a0caaaad46d39a",
+    "verify.py": "f8437eccaa95b740bcefadaee82cdf0b549addb1b9bb65bef215d10aa339ac6a"
   },
   "source_artifact_sha256": "7c49dbbaa7928337270b07152ef710769b5bc6641ead8ae5e695e3c398f7461f"
 }
