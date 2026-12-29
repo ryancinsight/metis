@@ -481,6 +481,7 @@ Preserve input and exit failures, then reap the supervisor. [Server 2025](https:
 
 [Post the layout request to the focused window](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-inputlangchangerequest).
 Count one posted request at the EDIT and reject synchronous delivery.
+After checking the restored HKL, acknowledge a single exit marker on the EDIT thread. Measure through return from the form loop in monotonic ticks. Its own timer cannot enforce the deadline while Windows is closing the form. Require the exact text and the shared ten-second budget independently.
 Confirm the full keyboard layout handle (HKL) before and after a response because profiles can share a language ID.
 The [v7 trace](https://github.com/ryancinsight/metis/actions/runs/52470062109) locates the first-use timeout at a window probe.
 In v9 include readiness in each five-second mode or layout deadline.

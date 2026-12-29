@@ -20,6 +20,7 @@
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 
 ### Fixed
+- [patch] Require the independent Windows EDIT to return from its form loop within the same ten-second budget as the application. Keep the text and shutdown observations separate.
 - [patch] The v10 Windows kit replaces stale traces before launch, retains the Japanese result during later direct edits and checks for exactly one Patient ID field starting at `demo` in each fresh window.
 - [patch] Pass `SystemRoot` alone to the Windows native frontend and verify physical Japanese input against the system edit.
 - [patch] Capture both Escape transitions when Japanese prediction keeps the preview active. The browser-free v9 kit uses Alt+Backquote on English keyboards, posts layout changes to the focused control and verifies responsiveness within each mode or layout deadline. Check the final text and report input and exit failures separately.

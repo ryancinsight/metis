@@ -1,5 +1,5 @@
-// This is the system's own EDIT control. Observe only counts on this
-// field and pass every message to the normal WinForms implementation.
+// The system EDIT owns input. Only the driver's two private observation
+// messages are handled here instead of by WinForms.
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -9,6 +9,8 @@ public sealed class ObservedEdit : TextBox
 {
     private int keys, processed, characters, starts, previews, results, ends;
     private int posted, sent;
+    private readonly Stopwatch shutdown = new Stopwatch();
+    private long exitBudgetTicks;
 
     [DllImport("user32.dll")]
     private static extern uint InSendMessageEx(IntPtr reserved);
@@ -35,6 +37,21 @@ public sealed class ObservedEdit : TextBox
                 bool balanced = starts == ends || starts == ends + 1;
                 message.Result = new IntPtr(balanced ? starts + ends : -1);
                 return;
+            case 0x8002:
+                // The control must see the restored layout before timing
+                // shutdown. A repeated marker cannot extend the deadline.
+                long seconds = message.WParam.ToInt64();
+                if (exitBudgetTicks != 0 || seconds <= 0 || seconds > long.MaxValue / Stopwatch.Frequency ||
+                    starts != 2 || results != 1 || ends != 2 || posted != 1 || sent != 0 ||
+                    (InputLanguage.CurrentInputLanguage.Handle.ToInt64() & 0xffff) != 0x0409)
+                {
+                    message.Result = IntPtr.Zero;
+                    return;
+                }
+                exitBudgetTicks = seconds * Stopwatch.Frequency;
+                shutdown.Start();
+                message.Result = new IntPtr(1);
+                return;
             case keyDown:
                 keys++;
                 if (message.WParam.ToInt64() == processKey) processed++;
@@ -55,6 +72,18 @@ public sealed class ObservedEdit : TextBox
     {
         return String.Format("keys={0} processed={1} chars={2} starts={3} previews={4} results={5} ends={6} posted={7} sent={8}",
             keys, processed, characters, starts, previews, results, ends, posted, sent);
+    }
+
+    public void RequireTimelyExit()
+    {
+        // Compare integer counter ticks. Truncating to milliseconds would
+        // accept an exit up to one millisecond past the deadline.
+        if (exitBudgetTicks == 0 || shutdown.IsRunning)
+            throw new InvalidOperationException("Missing system edit shutdown measurement");
+        Console.WriteLine("System edit shutdown ticks={0} limit={1} frequency={2}",
+            shutdown.ElapsedTicks, exitBudgetTicks, Stopwatch.Frequency);
+        if (shutdown.ElapsedTicks > exitBudgetTicks)
+            throw new TimeoutException("System edit exceeded the native exit deadline");
     }
 
     // A single Application.Run loop owns focus and translation throughout
@@ -114,6 +143,8 @@ public sealed class ObservedEdit : TextBox
             try { Application.Run(form); }
             finally
             {
+                // Timer ticks cannot run while ExitThread is blocked.
+                shutdown.Stop();
                 if (driver != null)
                 {
                     if (!driver.HasExited) driver.Kill();

@@ -3,6 +3,7 @@ import os
 import sys
 import time
 
+from native_capture.limits import PROCESS_EXIT_TIMEOUT_SECONDS
 from native_input.windows import focus, queue
 from python_native_ime_host import (
     ENGLISH_KLID, IME_LAYOUTS, VK_ESCAPE, activate_layout, ascii_keys, ime_state,
@@ -64,6 +65,10 @@ def exercise(root: int, edit: int, layout: int) -> None:
     focus.require_foreground(root, reactivate=False)
     restored = activate_layout(edit, ENGLISH_KLID)
     print("System edit restored layout", restored["active_hkl"], flush=True)
+    # Start the control's exit clock only after verifying the US HKL and
+    # responsiveness. The driver must then exit for the form loop to stop.
+    if queue.request(edit, 0x8002, PROCESS_EXIT_TIMEOUT_SECONDS, 0) != 1:
+        raise RuntimeError("System edit did not acknowledge the exit deadline")
 
 
 if __name__ == "__main__":

@@ -34,6 +34,7 @@ try {
     if ($RequireJapanese -and !$exact) {
         throw 'The system edit did not commit the exact Hiragana fixture'
     }
+    $field.RequireTimelyExit()
 } finally {
     $form.Dispose()
 }
