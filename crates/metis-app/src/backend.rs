@@ -70,6 +70,22 @@ enum FrontendMode {
     WebView(WebViewMode),
 }
 
+impl FrontendMode {
+    fn environment(&self) -> ProcessEnvironment {
+        match self {
+            Self::WebView(_) => ProcessEnvironment::Runtime,
+            // Windows text services need runtime paths to process physical
+            // keys. Linux windows need the display connection settings.
+            Self::NativeWindow | Self::Drive(Target::Window, _)
+                if cfg!(any(windows, target_os = "linux")) =>
+            {
+                ProcessEnvironment::Runtime
+            }
+            _ => ProcessEnvironment::Isolated,
+        }
+    }
+}
+
 fn run_with_mode(
     inputs: [String; 3],
     mode: &FrontendMode,
@@ -137,20 +153,12 @@ fn run_with_mode(
     }
     arguments.extend([weight, concentration, dose]);
     eprintln!("backend_pid={}", std::process::id());
-    let environment = match mode {
-        FrontendMode::WebView(_) => ProcessEnvironment::Runtime,
-        #[cfg(any(windows, target_os = "linux"))]
-        FrontendMode::NativeWindow | FrontendMode::Drive(Target::Window, _) => {
-            ProcessEnvironment::Runtime
-        }
-        _ => ProcessEnvironment::Isolated,
-    };
     run_session_with_deadline_and_environment(
         &executable,
         &arguments,
         &mut service,
         deadline,
-        environment,
+        mode.environment(),
     )?;
     service.ledger().verify_chain()?;
     eprintln!(

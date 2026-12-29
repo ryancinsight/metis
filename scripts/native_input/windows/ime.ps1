@@ -22,8 +22,10 @@ python -S scripts/python_native_ime_capture.py @launch @mode `
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if ($mode[0] -eq '--unicode-only') {
+    # Release the EDIT and restore the hosted profile before the real app.
+    powershell.exe -NoProfile -File "$PSScriptRoot/package/capture.ps1" -Control reference
+    if ($LASTEXITCODE -ne 0) { throw 'Independent Japanese edit failed' }
     & "$PSScriptRoot/session.ps1" -Exercise {
-        & "$PSScriptRoot/reference.ps1"
         Get-Process -Name ctfmon,TextInputHost,Microsoft.IME.JP*,imjp* -ErrorAction SilentlyContinue |
             Where-Object SessionId -eq $session | Format-Table ProcessName,SessionId
         $probe = Join-Path $folder 'cjk-probe'

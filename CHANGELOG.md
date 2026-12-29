@@ -20,6 +20,7 @@
 
 ### Fixed
 - [patch] Give the Windows native frontend the supervised desktop runtime paths and verify physical Japanese input against the system edit.
+- [patch] Capture both Escape transitions when Japanese prediction keeps the preview active. Build the browser-free v3 verification kit from the tested executable. Keep v2 replay pinned to its original scripts.
 - [patch] Compare Japanese input on disposable Windows desktops with the same native form and system text box. Limit the client installation to Basic Typing and isolate the Server compatibility preference.
 - [patch] Regenerate WebView2 assets with isolated target identities and consistent producer metadata. Compare both files byte for byte in browser CI and retain the pair on mismatch.
 - [patch] Verify native keyboard ownership before Windows input and validate the caption hit before a hosted activation click. Stop on focus loss during composition. Wait for the VoiceOver phrase for the focused control and distinguish tab names from longer labels.

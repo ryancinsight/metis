@@ -12,6 +12,25 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_only_an_intact_japanese_preview_can_receive_a_second_escape(self) -> None:
+        from hashlib import sha256
+        from python_native_ime_host import value_record
+
+        value = value_record("demoこんにちは")
+        frame = sha256("demoこんにちは [こんにちは]".encode()).hexdigest()
+        preview = {"value": value, "sha256": frame}
+        self.assertTrue(capture._preview_remains("japanese", preview, preview))
+        self.assertFalse(capture._preview_remains("chinese-simplified", preview, preview))
+        for text in ("demo", "demoこんにちはこんにちは", "demoこんにちは!"):
+            self.assertFalse(capture._preview_remains(
+                "japanese", preview, dict(preview, value=value_record(text))
+            ))
+        for text in ("demoこんにちは", "demoこんにちは [こ]", "demoこんにちは []"):
+            changed = sha256(text.encode()).hexdigest()
+            self.assertFalse(capture._preview_remains(
+                "japanese", preview, dict(preview, sha256=changed)
+            ))
+
     def test_japanese_uses_a_complete_syllabic_n_before_ni(self) -> None:
         fixture = capture.IME_LAYOUTS["japanese"]
         # Microsoft IME consumes both letters for ん. The next に needs

@@ -9,6 +9,35 @@ const ORIGIN: &str = "http://127.0.0.1:8080";
 const LAUNCHER_PRINCIPAL: [u8; 16] = [0x5a; 16];
 const OTHER_PRINCIPAL: [u8; 16] = [0x11; 16];
 
+#[test]
+fn only_desktop_roles_use_the_runtime_allowlist() {
+    use tracing::info_span;
+    let _guard = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    let modes = info_span!("arrange").in_scope(|| {
+        [
+            FrontendMode::Headless,
+            FrontendMode::Drive(Target::Offscreen, "submit".into()),
+            FrontendMode::NativeWindow,
+            FrontendMode::Drive(Target::Window, "submit".into()),
+            FrontendMode::WebView(WebViewMode::Form),
+        ]
+    });
+    let actual = info_span!("act").in_scope(|| modes.each_ref().map(FrontendMode::environment));
+    info_span!("assert", ?actual).in_scope(|| {
+        use ProcessEnvironment::{Isolated, Runtime};
+        #[cfg(any(windows, target_os = "linux"))]
+        let expected = [Isolated, Isolated, Runtime, Runtime, Runtime];
+        #[cfg(not(any(windows, target_os = "linux")))]
+        let expected = [Isolated, Isolated, Isolated, Isolated, Runtime];
+        assert_eq!(actual, expected);
+    });
+}
+
 async fn post_handshake(address: std::net::SocketAddr, principal: [u8; 16]) -> io::Result<Vec<u8>> {
     let body = HandshakeRequestPayload {
         client_version: PROTOCOL_VERSION,

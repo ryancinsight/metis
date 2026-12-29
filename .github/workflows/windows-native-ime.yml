@@ -1,5 +1,6 @@
 name: Windows native composition
 on:
+  workflow_dispatch:
   push:
     branches: [fix/windows-native-ime]
     paths:
@@ -15,8 +16,12 @@ permissions:
 
 jobs:
   input:
-    name: Installed Japanese input
-    runs-on: windows-2025
+    name: Installed Japanese input on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 32
     env:
       CARGO_INCREMENTAL: '0'
@@ -39,6 +44,7 @@ jobs:
           toolchain: 1.97.0
           components: clippy
       - name: Build two browser-free native executables
+        id: build
         shell: pwsh
         run: |
           foreach ($source in 'original','.') {
@@ -49,6 +55,26 @@ jobs:
               Get-FileHash target/debug/metis-app.exe
               Pop-Location
           }
+      - name: Verify the browser-free dependency tree
+        shell: bash
+        run: |
+          cargo tree --locked -p metis-app --no-default-features -e normal --prefix none > native-dependencies.txt
+          grep -q '^metis-platform ' native-dependencies.txt
+          if grep -E '^(webview2-com|moirai-webview|webkit2gtk|wry|metis-webview-page) ' native-dependencies.txt; then
+            exit 1
+          fi
+      - name: Assemble the exact executable and capture tools
+        run: |
+          python -I -B -S scripts/native_input/windows/package/build.py
+          if ($LASTEXITCODE) { throw 'Cannot package the native build' }
+          python -I -B -S output/ime/package/verify.py
+      - name: Preserve the clean verification kit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: japanese-kit-${{ matrix.os }}
+          path: output/ime/package
+          if-no-files-found: error
+          retention-days: 7
       - name: Install Japanese typing on the disposable desktop
         id: typing
         timeout-minutes: 12
@@ -68,12 +94,20 @@ jobs:
         shell: powershell
         timeout-minutes: 4
         run: ./scripts/native_input/windows/compare.ps1 -Source candidate
+      - name: Verify the same journey in the standalone package
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        shell: powershell
+        timeout-minutes: 4
+        run: ./scripts/native_input/windows/package/capture.ps1 -Control package
       - name: Keep application frames and UI Automation traces
         if: "!cancelled() && steps.typing.outcome == 'success'"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: windows-native-ime
-          path: output/ime
+          name: windows-native-ime-${{ matrix.os }}
+          path: |
+            output/ime/original
+            output/ime/candidate
+            output/ime/package/capture-*
           if-no-files-found: error
           retention-days: 7
       - name: Check the Windows build and process boundary
@@ -82,4 +116,37 @@ jobs:
         run: |
           cargo clippy --locked -p metis-app --no-default-features --all-targets -- -D warnings
           if ($LASTEXITCODE) { throw 'Diagnostics failed' }
+          cargo test --locked -p metis-app --no-default-features --bin metis-app -- only_desktop_roles_use_the_runtime_allowlist
+          if ($LASTEXITCODE) { throw 'Frontend policy failed' }
           cargo test --locked -p metis-backend --lib supervisor::tests::runtime_environment_excludes_application_values
+      - name: Exercise real supervised and driven native windows
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
+      - name: Verify Win32 keyboard, pointer, resize and shutdown
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        timeout-minutes: 2
+        run: python -S scripts/windows_native_input.py target/debug/metis-app.exe
+      - name: Check native numerical edits and calculation
+        id: native
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        timeout-minutes: 2
+        run: ./scripts/native_capture/windows/verify_numbers.ps1 -Surface native
+      - name: Build default app with its WebView2 page
+        id: default_build
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: cargo build --locked -p metis-app
+      - name: Check WebView2 numerical edits and calculation
+        id: webview
+        if: "!cancelled() && steps.default_build.outcome == 'success'"
+        timeout-minutes: 2
+        run: ./scripts/native_capture/windows/verify_numbers.ps1 -Surface webview2
+      - name: Preserve the paired numerical captures
+        if: "!cancelled() && steps.native.outcome == 'success' && steps.webview.outcome == 'success'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: numerical-edits-${{ matrix.os }}
+          path: |
+            output/native-numbers
+            output/webview2-numbers
+          if-no-files-found: error
+          retention-days: 7

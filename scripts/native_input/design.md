@@ -459,3 +459,15 @@ Require the independent EDIT control to commit こんにちは. The original
 must reproduce the eleven committed Latin keys before Return. Accept
 the candidate only after both previews, the exact single commit, identical
 cancellation frame and value, and all four direct Unicode checks.
+
+The [first comparison](https://github.com/ryancinsight/metis/actions/runs/52439053741)
+recorded the correct commit and then the identical second preview after
+Escape. The [Japanese IME prediction behavior](https://learn.microsoft.com/ja-jp/answers/questions/3285352/microsoft-ime-windows10)
+allows one Escape to close predictions while keeping composition active.
+In the reference EDIT compare start and end counts after the first Escape.
+In the application require the *entire* second preview image and committed
+value to be unchanged before sending a second Escape. Retain the first
+observation, check keyboard ownership again and never send a third Escape.
+Require the original committed frame and value at the end in both cases.
+The browser-free v3 kit and the repository command use this same driver.
+The legacy v2 workflow checks out `78080707` for its scripts and receipt.
