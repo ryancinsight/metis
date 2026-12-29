@@ -11,18 +11,16 @@ on:
           - windows-11-arm
           - windows-2022
           - windows-2022-previous
-  push:
-    branches: [verify/windows-ime-desktops]
-    paths:
-      - .github/workflows/windows-ime-desktops.yml
-      - scripts/native_input/windows/**
+          - windows-11-arm-desktop
+          - windows-11-vs2026-arm-desktop
+          - windows-2022-desktop
 permissions:
   contents: read
   actions: read
 jobs:
   replay:
     name: ${{ inputs.target || 'windows-11-vs2026-arm' }}
-    runs-on: ${{ startsWith(inputs.target, 'windows-2022') && 'windows-2022' || inputs.target == 'windows-11-arm' && 'windows-11-arm' || 'windows-11-vs2026-arm' }}
+    runs-on: ${{ startsWith(inputs.target, 'windows-2022') && 'windows-2022' || startsWith(inputs.target, 'windows-11-arm') && 'windows-11-arm' || 'windows-11-vs2026-arm' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -82,12 +80,22 @@ jobs:
         if: "!cancelled() && steps.typing.outcome == 'success'"
         shell: powershell
         timeout-minutes: 5
-        run: ./scripts/native_input/windows/${{ inputs.target == 'windows-2022-previous' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control reference
+        run: |
+          if ('${{ endsWith(inputs.target, '-desktop') }}' -eq 'true') {
+              python -I -B -S scripts/native_input/windows/desktop.py reference
+          } else {
+              ./scripts/native_input/windows/${{ inputs.target == 'windows-2022-previous' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control reference
+          }
       - name: Run the same x64 package
         if: "!cancelled() && steps.typing.outcome == 'success'"
         shell: powershell
-        timeout-minutes: 4
-        run: ./scripts/native_input/windows/${{ inputs.target == 'windows-2022-previous' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control package
+        timeout-minutes: 5
+        run: |
+          if ('${{ endsWith(inputs.target, '-desktop') }}' -eq 'true') {
+              python -I -B -S scripts/native_input/windows/desktop.py package
+          } else {
+              ./scripts/native_input/windows/${{ inputs.target == 'windows-2022-previous' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control package
+          }
       - name: Check text services after input
         if: "!cancelled()"
         shell: powershell
