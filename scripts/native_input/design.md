@@ -471,3 +471,17 @@ observation, check keyboard ownership again and never send a third Escape.
 Require the original committed frame and value at the end in both cases.
 The browser-free v3 kit and the repository command use this same driver.
 The legacy v2 workflow checks out `78080707` for its scripts and receipt.
+
+The [eight-profile experiment](https://github.com/ryancinsight/metis/actions/runs/52440997699/job/162223744114)
+used one instrumented executable on Server 2025. Both an empty environment
+and all eight runtime paths except `SystemRoot` produced eleven WM_CHARs
+without a composition start. `SystemRoot` alone and all five tested
+supersets produced two starts, one result and two ends, with zero WM_CHARs.
+The system EDIT also needed two Escapes. Both controls committed こんにちは.
+
+Use a dedicated native supervisor entry point so no WebView2 profile
+or temporary directory is inherited. Adding a variant to the public
+`ProcessEnvironment` enum would break exhaustive matches. The same
+watchdog handles all modes. Fail before launch on a missing Windows root.
+Test this policy in the contained child, then repeat both app entry points
+with the uninstrumented provider and paired native and WebView2 UIA edits.

@@ -25,8 +25,8 @@ pub use http::{
 pub use plugins::PluginExecutor;
 pub use service::BackendService;
 pub use supervisor::{
-    INTERACTIVE_SESSION_DEADLINE, ProcessEnvironment, SESSION_DEADLINE, run_session,
-    run_session_with_deadline, run_session_with_deadline_and_environment,
+    INTERACTIVE_SESSION_DEADLINE, ProcessEnvironment, SESSION_DEADLINE, run_native_window_session,
+    run_session, run_session_with_deadline, run_session_with_deadline_and_environment,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use websocket::{serve_browser_websocket, serve_browser_websocket_with_response_delay};

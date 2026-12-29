@@ -35,7 +35,12 @@ The window handles resize, DPI, focus and close events. The interactive session 
 finite five-minute supervisor budget; it does not grant file, network or device
 permissions.
 
-Use a graphical login. On Linux, run in a session with `WAYLAND_DISPLAY`
+Use a graphical login. On Windows the native window and window driver
+inherit only `SystemRoot` for installed text services. The WebView2 role
+uses the existing runtime paths. Headless and offscreen processes start
+with an empty environment.
+
+On Linux, run in a session with `WAYLAND_DISPLAY`
 and `XDG_RUNTIME_DIR` or with `DISPLAY` and X11 authorization. The child
 receives those display settings and the X authority path. When X11 uses
 the default location, the parent derives the path without passing `HOME`.

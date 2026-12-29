@@ -11,7 +11,8 @@ use crate::{
 use metis_backend::service::SystemClock;
 use metis_backend::{
     BackendService, INTERACTIVE_SESSION_DEADLINE, ProcessEnvironment, SESSION_DEADLINE,
-    clinical::SafetyEnvelope, supervisor::run_session_with_deadline_and_environment,
+    clinical::SafetyEnvelope, run_native_window_session, run_session_with_deadline,
+    run_session_with_deadline_and_environment,
 };
 use metis_backend::{
     BrowserHttpService, MAX_HTTP_REQUESTS, serve_browser_http_with_response_delay,
@@ -70,18 +71,21 @@ enum FrontendMode {
     WebView(WebViewMode),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FrontendEnvironment {
+    Isolated,
+    NativeWindow,
+    WebView,
+}
+
 impl FrontendMode {
-    fn environment(&self) -> ProcessEnvironment {
+    fn environment(&self) -> FrontendEnvironment {
         match self {
-            Self::WebView(_) => ProcessEnvironment::Runtime,
-            // Windows text services need runtime paths to process physical
-            // keys. Linux windows need the display connection settings.
-            Self::NativeWindow | Self::Drive(Target::Window, _)
-                if cfg!(any(windows, target_os = "linux")) =>
-            {
-                ProcessEnvironment::Runtime
+            Self::WebView(_) => FrontendEnvironment::WebView,
+            Self::NativeWindow | Self::Drive(Target::Window, _) => {
+                FrontendEnvironment::NativeWindow
             }
-            _ => ProcessEnvironment::Isolated,
+            Self::Headless | Self::Drive(Target::Offscreen, _) => FrontendEnvironment::Isolated,
         }
     }
 }
@@ -153,13 +157,21 @@ fn run_with_mode(
     }
     arguments.extend([weight, concentration, dose]);
     eprintln!("backend_pid={}", std::process::id());
-    run_session_with_deadline_and_environment(
-        &executable,
-        &arguments,
-        &mut service,
-        deadline,
-        mode.environment(),
-    )?;
+    match mode.environment() {
+        FrontendEnvironment::Isolated => {
+            run_session_with_deadline(&executable, &arguments, &mut service, deadline)
+        }
+        FrontendEnvironment::NativeWindow => {
+            run_native_window_session(&executable, &arguments, &mut service, deadline)
+        }
+        FrontendEnvironment::WebView => run_session_with_deadline_and_environment(
+            &executable,
+            &arguments,
+            &mut service,
+            deadline,
+            ProcessEnvironment::Runtime,
+        ),
+    }?;
     service.ledger().verify_chain()?;
     eprintln!(
         "Metis session completed; {} audit records verified",

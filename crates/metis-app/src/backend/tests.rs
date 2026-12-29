@@ -10,7 +10,7 @@ const LAUNCHER_PRINCIPAL: [u8; 16] = [0x5a; 16];
 const OTHER_PRINCIPAL: [u8; 16] = [0x11; 16];
 
 #[test]
-fn only_desktop_roles_use_the_runtime_allowlist() {
+fn supervised_frontends_select_their_own_environment() {
     use tracing::info_span;
     let _guard = tracing::subscriber::set_default(
         tracing_subscriber::fmt()
@@ -29,11 +29,8 @@ fn only_desktop_roles_use_the_runtime_allowlist() {
     });
     let actual = info_span!("act").in_scope(|| modes.each_ref().map(FrontendMode::environment));
     info_span!("assert", ?actual).in_scope(|| {
-        use ProcessEnvironment::{Isolated, Runtime};
-        #[cfg(any(windows, target_os = "linux"))]
-        let expected = [Isolated, Isolated, Runtime, Runtime, Runtime];
-        #[cfg(not(any(windows, target_os = "linux")))]
-        let expected = [Isolated, Isolated, Isolated, Isolated, Runtime];
+        use FrontendEnvironment::{Isolated, NativeWindow, WebView};
+        let expected = [Isolated, Isolated, NativeWindow, NativeWindow, WebView];
         assert_eq!(actual, expected);
     });
 }

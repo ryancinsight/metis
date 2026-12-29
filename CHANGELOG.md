@@ -5,6 +5,7 @@
 - [major] `metis_platform::Color` is now Iris's shared 8-bit color, `iris::color::Rgba8` (iris-viz 0.2.6), so Metis pixels and other Atlas raster hosts share one type and Iris's byte laws (source-over, premultiplication, the packed `0xAARRGGBB` word, hex parsing). Constructors, `BLACK`/`WHITE`/`TRANSPARENT`, `from_hex`, `is_opaque` and `Display` are unchanged; the theme constants `Color::RED`, `GREEN`, `BLUE`, `GRAY`, `LIGHT_GRAY` and `DARK_BLUE` move to `metis_platform::palette` (re-exported as `metis_ui_lang::palette`). Pixel output is unchanged.
 
 ### Added
+- [minor] `metis_backend::run_native_window_session` starts a contained desktop process with only the platform inputs required by a native window. The existing isolated and WebView policies retain their contracts.
 - [patch] Replay the verified Windows package on hosted desktops and require the independent system edit and the native Japanese composition checks to pass together.
 - [patch] Separate the syllabic n from ni in the Windows Japanese input fixture. Select the IME on the focused form and observe the system edit under a continuous Windows Forms event loop.
 - [patch] Check reader speech alongside keyboard focus and checkbox state. Verify installed IME previews, commits and cancellation on disposable desktops. Bind the input method to the foreground form and require fresh reader output.
@@ -19,7 +20,7 @@
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 
 ### Fixed
-- [patch] Give the Windows native frontend the supervised desktop runtime paths and verify physical Japanese input against the system edit.
+- [patch] Pass `SystemRoot` alone to the Windows native frontend and verify physical Japanese input against the system edit.
 - [patch] Capture both Escape transitions when Japanese prediction keeps the preview active. Build the browser-free v3 verification kit from the tested executable. Keep v2 replay pinned to its original scripts.
 - [patch] Compare Japanese input on disposable Windows desktops with the same native form and system text box. Limit the client installation to Basic Typing and isolate the Server compatibility preference.
 - [patch] Regenerate WebView2 assets with isolated target identities and consistent producer metadata. Compare both files byte for byte in browser CI and retain the pair on mismatch.

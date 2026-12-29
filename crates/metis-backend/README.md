@@ -4,6 +4,11 @@ Backend session authority, validated demonstration arithmetic, bounded in-memory
 audit records and supervised frontend processes. Moirai owns worker execution and
 process lifecycle; this crate owns the session deadline and protocol policy.
 
+`run_native_window_session` uses the same watchdog and child containment as
+other sessions. It allows only `SystemRoot` on Windows and fails before
+launch if the path is absent or empty. Linux native windows receive the
+display connection settings. Other native windows inherit no variables.
+
 ```rust
 use metis_backend::clinical::PatientWeightKg;
 use metis_core::ErrorCode;

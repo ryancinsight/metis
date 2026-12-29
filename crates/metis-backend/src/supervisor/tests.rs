@@ -17,6 +17,55 @@ fn fixture(mode: &str, policy: ProcessDropPolicy) -> ManagedProcess {
 }
 
 #[test]
+fn native_environment_contains_only_the_system_root() {
+    use tracing::info_span;
+    let _guard = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_test_writer()
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::FULL)
+            .finish(),
+    );
+    // Use the real child test harness instead of cmd.exe, which can add
+    // environment variables of its own. Supply the expected root on stdin.
+    let spec = info_span!("arrange").in_scope(|| {
+        let executable = std::env::current_exe().expect("test executable");
+        let args = ["--exact", "supervisor::tests::child_entry", "--nocapture"].map(String::from);
+        native_window_spec(&executable, &args)
+            .expect("native input policy")
+            .env("METIS_SUPERVISOR_FIXTURE", "native")
+    });
+    let mut child = info_span!("act").in_scope(|| {
+        let mut child = ProcessSupervisor::new()
+            .spawn(spec, ProcessDropPolicy::TerminateOnDrop)
+            .expect("contained native process");
+        child
+            .take_stdin()
+            .expect("input")
+            .write_all(
+                std::env::var_os("SystemRoot")
+                    .expect("parent root")
+                    .as_encoded_bytes(),
+            )
+            .expect("send parent path");
+        child
+    });
+    info_span!("assert").in_scope(|| {
+        let status = child
+            .wait_timeout(Duration::from_secs(5))
+            .expect("wait")
+            .expect("exit");
+        assert_eq!(status.code, Some(0));
+        let mut output = String::new();
+        child
+            .take_stdout()
+            .expect("output")
+            .read_to_string(&mut output)
+            .expect("receipt");
+        assert!(output.contains("NATIVE_ENVIRONMENT_VERIFIED"));
+    });
+}
+
+#[test]
 fn runtime_environment_excludes_application_values() {
     let arguments = [
         "/d".to_owned(),
@@ -57,6 +106,27 @@ fn child_entry() {
         return;
     };
     match mode.as_str() {
+        "native" => {
+            let mut parent = Vec::new();
+            std::io::stdin()
+                .read_to_end(&mut parent)
+                .expect("parent path");
+            assert!(!parent.is_empty());
+            assert_eq!(
+                std::env::var_os("SystemRoot")
+                    .expect("child root")
+                    .as_encoded_bytes(),
+                parent
+            );
+            assert_eq!(
+                std::env::vars_os().count(),
+                2,
+                "system root and fixture selector only"
+            );
+            std::io::stdout()
+                .write_all(b"NATIVE_ENVIRONMENT_VERIFIED")
+                .expect("receipt");
+        }
         "wait" => {
             println!("DESCENDANT_READY");
             std::io::stdout().flush().expect("ready signal");

@@ -106,6 +106,43 @@ pub fn run_session_with_deadline<H: IpcHandler>(
     )
 }
 
+/// Launch a native window with the same containment and finite deadline as
+/// [`run_session_with_deadline`]. Pass only the Windows system directory root
+/// for installed text services, the Linux display settings, or no parent
+/// variables on other platforms.
+///
+/// # Errors
+/// Returns an error for a missing Windows system root or a session failure.
+pub fn run_native_window_session<H: IpcHandler>(
+    binary: &Path,
+    args: &[String],
+    handler: &mut H,
+    deadline: Duration,
+) -> Result<ExitStatus> {
+    supervise(native_window_spec(binary, args)?, handler, deadline)
+}
+
+fn native_window_spec(binary: &Path, args: &[String]) -> Result<ProcessSpec> {
+    let environment = if cfg!(target_os = "linux") {
+        ProcessEnvironment::Runtime
+    } else {
+        ProcessEnvironment::Isolated
+    };
+    let spec = process_spec(binary, args, environment);
+    if cfg!(windows) {
+        let root = std::env::var_os("SystemRoot")
+            .filter(|path| !path.is_empty())
+            .ok_or_else(|| {
+                MetisError::transport(
+                    ErrorCode::TransportBroken,
+                    "Windows native input requires SystemRoot",
+                )
+            })?;
+        return Ok(spec.env("SystemRoot", root));
+    }
+    Ok(spec)
+}
+
 /// Starts a contained presentation process with an explicit deadline and
 /// bounded environment policy.
 ///
@@ -122,13 +159,20 @@ pub fn run_session_with_deadline_and_environment<H: IpcHandler>(
     deadline: Duration,
     environment: ProcessEnvironment,
 ) -> Result<ExitStatus> {
+    supervise(process_spec(binary, args, environment), handler, deadline)
+}
+
+fn supervise<H: IpcHandler>(
+    spec: ProcessSpec,
+    handler: &mut H,
+    deadline: Duration,
+) -> Result<ExitStatus> {
     let mut executor = ExecutorBuilder::new()
         .worker_threads(1)
         .async_threads(1)
         .build()
         .map_err(|error| task_error(&error))?;
     let session = (|| {
-        let spec = process_spec(binary, args, environment);
         let mut child = ProcessSupervisor::new()
             .spawn(spec, ProcessDropPolicy::TerminateOnDrop)
             .map_err(process_error)?;

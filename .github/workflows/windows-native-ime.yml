@@ -116,9 +116,12 @@ jobs:
         run: |
           cargo clippy --locked -p metis-app --no-default-features --all-targets -- -D warnings
           if ($LASTEXITCODE) { throw 'Diagnostics failed' }
-          cargo test --locked -p metis-app --no-default-features --bin metis-app -- only_desktop_roles_use_the_runtime_allowlist
+          cargo test --locked -p metis-app --no-default-features --bin metis-app -- supervised_frontends_select_their_own_environment
           if ($LASTEXITCODE) { throw 'Frontend policy failed' }
-          cargo test --locked -p metis-backend --lib supervisor::tests::runtime_environment_excludes_application_values
+          cargo test --locked -p metis-backend --lib -- supervisor::tests::runtime_environment_excludes_application_values supervisor::tests::native_environment_contains_only_the_system_root | Tee-Object -Variable policy
+          if ($LASTEXITCODE -ne 0 -or !($policy -match 'test result: ok. 2 passed')) {
+              throw 'Check both native and WebView2 environment policies'
+          }
       - name: Exercise real supervised and driven native windows
         if: "!cancelled() && steps.build.outcome == 'success'"
         run: cargo test --locked -p metis-app --no-default-features --features desktop-tests --test window -- --test-threads=1
