@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -13,6 +15,55 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_failed_cli_launch_cannot_reuse_an_older_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            trace = root / "trace.json"
+            trace.write_text('{"status":"passed","source_revision":"abcd123"}')
+            result = subprocess.run(
+                [sys.executable, "-B", "-S", capture.__file__,
+                 "--command", str(root / "missing.exe"), "--source-revision", "fba1456",
+                 "--output-dir", folder, "--manifest", str(trace)],
+                timeout=10, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            current = json.loads(trace.read_bytes())
+            self.assertEqual(current["status"], "blocked")
+            self.assertEqual(current["stage"], "launch_checks")
+            self.assertEqual(current["source_revision"], "fba1456")
+            self.assertIn("missing.exe", current["reason"])
+            self.assertEqual(current["ime_journey"]["status"], "not_started")
+            self.assertEqual(current["unicode_fixtures"], {})
+            self.assertEqual(list(root.iterdir()), [trace])
+
+    def test_incomplete_unicode_only_capture_never_qualifies(self) -> None:
+        from native_input.windows.evidence import CaptureTrace
+
+        with tempfile.TemporaryDirectory() as folder:
+            trace = pathlib.Path(folder) / "trace.json"
+            run = CaptureTrace(trace, "fba1456", [sys.executable], None)
+            with self.assertRaisesRegex(RuntimeError, "incomplete"):
+                run.finish()
+            with self.assertRaises(FileNotFoundError):
+                with run.stage("unicode/combining"):
+                    pending = json.loads(trace.read_bytes())
+                    self.assertEqual(pending["status"], "in_progress")
+                    self.assertEqual(pending["stage"], "unicode/combining")
+                    (trace.parent / "absent.png").read_bytes()
+            failed = json.loads(trace.read_bytes())
+            self.assertEqual(failed["status"], "blocked")
+            self.assertEqual(failed["stage"], "unicode/combining")
+            self.assertIn("absent.png", failed["reason"])
+            self.assertEqual(failed["ime_journey"]["status"], "not_requested")
+
+    def test_all_demo_observations_start_at_the_actual_patient_id(self) -> None:
+        from python_native_ime_host import value_record
+
+        capture.require_demo_baseline(value_record("demo"))
+        for invalid in ("", "DEMO", "demo ", "demoこんにちは", "demokonnnichiha"):
+            with self.assertRaisesRegex(RuntimeError, "Patient ID baseline"):
+                capture.require_demo_baseline(value_record(invalid))
+
     def test_expired_readiness_deadline_cannot_start_another_probe(self) -> None:
         import time
         from native_input.windows import queue

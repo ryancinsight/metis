@@ -13,7 +13,7 @@ Extract the archive to a writable directory. From that directory, run
 
 This checks file digests and loads the capture modules without launching
 the app. The receipt gives the application revision, upstream CI run
-and capture version. Version 9 records the first Escape separately.
+and capture version. Version 10 records the first Escape separately.
 After checking cancellation it closes Japanese input mode (Alt+Backquote
 on a 101/102-key keyboard), posts the layout change to the focused
 control and verifies that the target thread has the selected U.S. keyboard
@@ -37,6 +37,8 @@ Return must yield demoこんにちは once. If the first Escape leaves the compl
 preview frame and value intact, the driver sends one more Escape. The
 final frame and text must match the commit exactly. The form must then
 close within ten seconds. Direct Unicode, combining, emoji and mixed-direction
-fixtures are separate checks. A blocked result or missing trace is
-inconclusive. Review the report locally before sharing it, since it can
+fixtures are separate checks. The trace records each stage before it starts.
+An in_progress trace indicates an unfinished run. A failed direct edit
+retains the IME result, completed edits, failing stage and reason. Missing
+or blocked traces cannot qualify a desktop. Review the report locally before sharing it, since it can
 contain local paths and the list of keyboard profiles. Nothing is uploaded.

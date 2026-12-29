@@ -470,12 +470,11 @@ without a composition start. `SystemRoot` alone and all five tested
 supersets produced two starts, one result and two ends, with zero WM_CHARs.
 The system EDIT also needed two Escapes. Both controls committed こんにちは.
 
-Use a dedicated native supervisor entry point so no WebView2 profile
-or temporary directory is inherited. Adding a variant to the public
-`ProcessEnvironment` enum would break exhaustive matches. The same
-watchdog handles all modes. Fail before launch on a missing Windows root.
-Test this policy in the contained child, then repeat both app entry points
-with the uninstrumented provider and paired native and WebView2 UIA edits.
+Use a dedicated native supervisor to exclude WebView2 profiles and temporary directories without breaking exhaustive matches on `ProcessEnvironment`. Share the watchdog. Reject a missing Windows root before launch. Test the contained child and paired UIA edits.
+
+A final-only write loses the Japanese result when a later fixture fails. After validating the destination and revision, atomically replace the trace before each stage.
+A hard stop leaves `in_progress`. A caught error records the stage, reason and completed observations before propagating. Only the complete set of four direct edits can finalize the requested journey. Unicode alone never qualifies an IME.
+Verify with a reused output path, a failed fixture, a fresh demo baseline at every launch and real Windows captures.
 
 The [v3 control](https://github.com/ryancinsight/metis/actions/runs/52441349333/job/162224940627) raced the end event. Wait for two alternating start/end pairs and one result.
 Preserve input and exit failures, then reap the supervisor. [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339368895) passes both first use and replay at `cc8596bd`.

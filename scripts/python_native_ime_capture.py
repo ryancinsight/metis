@@ -14,11 +14,11 @@ from typing import Any
 from native_capture import limits, model
 from native_capture.windows import processes, window
 from native_input.windows import abi, focus, keyboard, pointer
+from native_input.windows.evidence import CaptureTrace, UNICODE_FIXTURES
 from python_native_ime_host import (
     ENGLISH_KLID,
     IME_LAYOUTS,
     MAX_KEYS,
-    UNICODE_FIXTURES,
     VK_ESCAPE,
     VK_IME_ON,
     VK_KANJI,
@@ -167,6 +167,11 @@ def _cleanup(process: subprocess.Popen[bytes], handle: int) -> None:
         raise RuntimeError(f"{primary} / native cleanup: {error}") from error
 
 
+def require_demo_baseline(value: dict[str, Any]) -> None:
+    if value != value_record("demo"):
+        raise RuntimeError("Unexpected Patient ID baseline in the fresh demo window")
+
+
 def _preview_remains(
     layout: str, preview: dict[str, Any], after_escape: dict[str, Any]
 ) -> bool:
@@ -228,8 +233,9 @@ def _capture_ime_journey(
             ime_after_on = wait_for_ime(bounds.handle)
             toggle += ("Ctrl+CapsLock",)
         before = capture_state(bounds.handle, "before", journey_dir)
+        require_demo_baseline(before["value"])
         ready = ime_state(bounds.handle)
-        expected = before["value"]["text"] + layout_spec["expected_commit"]
+        expected = "demo" + layout_spec["expected_commit"]
         checks: dict[str, bool] = {}
 
         def deliver(keys: tuple[int, ...], phase: str) -> dict[str, Any]:
@@ -337,12 +343,13 @@ def _capture_unicode_fixture(
         layout, foreground_set = _initial_focus(bounds.handle)
         fixture_layout = activate_layout(bounds.handle, ENGLISH_KLID)
         before = capture_state(bounds.handle, "before", fixture_dir)
+        require_demo_baseline(before["value"])
         _, foreground_set, target = focus.focus_window(bounds.handle)
         _require_native_focus(bounds.handle, foreground_set, target)
         keyboard.send_unicode_text(units)
         after = capture_state(bounds.handle, "after", fixture_dir)
         checks = {
-            "value_exact": after["value"]["text"] == before["value"]["text"] + text,
+            "value_exact": after["value"]["text"] == "demo" + text,
             "pixels_changed": after["sha256"] != before["sha256"],
         }
         if not all(checks.values()):
@@ -372,59 +379,43 @@ def _capture(
     manifest: pathlib.Path,
     source_revision: str,
 ) -> dict[str, Any]:
-    if sys.platform != "win32":
-        raise RuntimeError("native IME capture requires Windows")
-    executable = _validate_command(command, cwd)
     output_dir, manifest = _validate_outputs(output_dir, manifest)
     source_revision = _validate_source_revision(source_revision)
+    if command.resolve() == manifest:
+        raise ValueError("The capture trace cannot overwrite the application")
     output_dir.mkdir(parents=True, exist_ok=True)
-    host_input_methods = installed_input_methods()
-    # Exercise the selected input service before the direct Unicode
-    # fixtures deliberately switch the foreground thread to English.
-    if layout_name is None:
-        ime = {"status": "not_requested"}
-        status = "unicode_only"
-    else:
-        try:
-            ime = _capture_ime_journey(executable, command_arguments, cwd, layout_name, output_dir)
-            status = ime["status"]
-        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
-            ime = {
-                "status": "blocked",
-                "requested_layout": layout_name,
-                "reason": str(error),
-            }
-            status = "blocked"
-    fixtures = {
-        name: _capture_unicode_fixture(
-            executable,
-            command_arguments,
-            cwd,
-            name,
-            text,
-            output_dir,
-        )
-        for name, text in UNICODE_FIXTURES.items()
-    }
-    result = {
-        "schema": 1,
-        "status": status,
-        "source_revision": source_revision,
-        "command": [str(executable), *command_arguments],
-        "host_input_methods": host_input_methods,
-        "ime_journey": ime,
-        "unicode_fixtures": fixtures,
-    }
-    manifest.write_text(
-        json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    return result
+    run = CaptureTrace(manifest, source_revision, [str(command), *command_arguments], layout_name)
+    with run.stage("launch_checks"):
+        executable = _validate_command(command, cwd)
+        if sys.platform != "win32":
+            raise RuntimeError("native IME capture requires Windows")
+        run.command[0] = str(executable)
+    with run.stage("input_methods"):
+        run.methods = installed_input_methods()
+
+    # The direct fixtures deliberately switch the foreground thread to
+    # English. Save the selected IME journey before launching any of them.
+    if layout_name is not None:
+        with run.stage("ime"):
+            try:
+                run.journey = _capture_ime_journey(
+                    executable, command_arguments, cwd, layout_name, output_dir
+                )
+            except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                run.journey = {
+                    "status": "blocked",
+                    "requested_layout": layout_name,
+                    "reason": str(error),
+                }
+    for name, text in UNICODE_FIXTURES.items():
+        with run.stage(f"unicode/{name}"):
+            run.fixtures[name] = _capture_unicode_fixture(
+                executable, command_arguments, cwd, name, text, output_dir
+            )
+    return run.finish()
 
 
 def main() -> None:
-    if sys.platform != "win32":
-        raise SystemExit("python_native_ime_capture.py requires a Windows desktop")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     arguments = _parser().parse_args()

@@ -27,6 +27,7 @@ SOURCES = (
     "scripts/native_input/__init__.py",
     "scripts/native_input/windows/__init__.py",
     "scripts/native_input/windows/abi.py",
+    "scripts/native_input/windows/evidence.py",
     "scripts/native_input/windows/focus.py",
     "scripts/native_input/windows/geometry.py",
     "scripts/native_input/windows/keyboard.py",
@@ -61,7 +62,7 @@ def assemble() -> None:
         hashes[name] = hashlib.sha256(data).hexdigest()
     run = os.environ["GITHUB_RUN_ID"]
     receipt = {
-        "capture_version": 9,
+        "capture_version": 10,
         "cargo_lock_sha256": digest(ROOT / "Cargo.lock"),
         "revision": revision,
         "run": f"https://github.com/ryancinsight/metis/actions/runs/{run}",

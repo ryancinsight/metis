@@ -51,13 +51,6 @@ IME_LAYOUTS: dict[str, dict[str, Any]] = {
     },
 }
 
-UNICODE_FIXTURES = {
-    "cjk-direct": "東京",
-    "combining": "e\u0301",
-    "emoji": "👩‍🔬",
-    "mixed-direction": "ABC אבג 123",
-}
-
 
 def _powershell_script(handle: int) -> str:
     return f"""
@@ -72,8 +65,8 @@ if ($null -eq $root) {{ throw 'UI Automation root is unavailable' }}
 $patient = @($root.FindAll($scope, $trueCondition) | Where-Object {{
     $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Edit' -and
     $_.Current.Name -eq 'Patient ID'
-}} | Select-Object -First 1)
-if ($patient.Count -ne 1) {{ throw 'Patient ID UI Automation edit is unavailable' }}
+}})
+if ($patient.Count -ne 1) {{ throw "Expected one Patient ID UI Automation edit, found $($patient.Count)" }}
 $valuePattern = $patient[0].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
 $value = $valuePattern.Current.Value
 if ($null -eq $value) {{ throw 'Patient ID UI Automation value is null' }}
