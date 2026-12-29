@@ -54,8 +54,10 @@ def process_tree(root_process_id: int) -> set[int]:
     return process_ids
 
 
-def wait_for_process_window(process: subprocess.Popen[bytes]) -> model.WindowBounds:
-    """Wait for one visible process window using bounded Win32 readiness."""
+def wait_for_process_window(
+    process: subprocess.Popen[bytes], *, required_class: str | None = None
+) -> model.WindowBounds:
+    """Wait for an owned, visible window of the requested class within one deadline."""
     if sys.platform != "win32":
         raise RuntimeError("visible native capture requires Windows")
 
@@ -90,9 +92,10 @@ def wait_for_process_window(process: subprocess.Popen[bytes]) -> model.WindowBou
 
     while time.monotonic() < deadline:
         try:
-            return window.window_for_processes(process_tree(process.pid))
+            return window.window_for_processes(process_tree(process.pid), required_class=required_class)
         except RuntimeError:
             if process.poll() is not None:
                 raise RuntimeError("native process exited before creating a visible window")
             time.sleep(limits.EVENT_WAIT_MILLISECONDS / 1000)
-    raise TimeoutError("native process window was not discoverable before the capture deadline")
+    target = required_class or "visible process window"
+    raise TimeoutError(f"{target} was not discoverable before the capture deadline")

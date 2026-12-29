@@ -11,6 +11,7 @@ import subprocess
 import time
 from typing import Any
 
+from native_capture import limits
 from native_capture.images import files
 from native_capture.windows import gdi, window
 from native_input.windows import focus, keyboard, queue
@@ -55,28 +56,44 @@ IME_LAYOUTS: dict[str, dict[str, Any]] = {
 def _powershell_script(handle: int) -> str:
     return f"""
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $handle = [IntPtr]{handle}
 $scope = [System.Windows.Automation.TreeScope]::Descendants
 $trueCondition = [System.Windows.Automation.Condition]::TrueCondition
-$root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
-if ($null -eq $root) {{ throw 'UI Automation root is unavailable' }}
-$patient = @($root.FindAll($scope, $trueCondition) | Where-Object {{
-    $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Edit' -and
-    $_.Current.Name -eq 'Patient ID'
-}})
-if ($patient.Count -ne 1) {{ throw "Expected one Patient ID UI Automation edit, found $($patient.Count)" }}
+# A visible form may precede publication of its first accessibility tree.
+# Reacquire the root on an empty result. Never retry an ambiguous target,
+# an actual value or any keyboard action.
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$budget = {UIA_TIMEOUT_SECONDS} * [Diagnostics.Stopwatch]::Frequency
+$probes = 0
+while ($clock.ElapsedTicks -lt $budget) {{
+    $probes++
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+    if ($null -eq $root) {{ throw 'UI Automation root is unavailable' }}
+    $patient = @($root.FindAll($scope, $trueCondition) | Where-Object {{
+        $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Edit' -and
+        $_.Current.Name -ceq 'Patient ID'
+    }})
+    if ($patient.Count -gt 1) {{ throw "Ambiguous Patient ID edits: $($patient.Count)" }}
+    if ($patient.Count -eq 1) {{ break }}
+    $left = [Math]::Floor(($budget - $clock.ElapsedTicks) * 1000 / [Diagnostics.Stopwatch]::Frequency)
+    if ($left -lt 1) {{ break }}
+    Start-Sleep -Milliseconds ([Math]::Min($left, [double]{limits.EVENT_WAIT_MILLISECONDS}))
+}}
+if ($patient.Count -ne 1) {{ throw "Patient ID edit unavailable after $probes probes" }}
 $valuePattern = $patient[0].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
 $value = $valuePattern.Current.Value
+if ($clock.ElapsedTicks -gt $budget) {{ throw 'Patient ID read exceeded the UI Automation deadline' }}
 if ($null -eq $value) {{ throw 'Patient ID UI Automation value is null' }}
 $valueBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$value))
-[pscustomobject]@{{ schema = 1; value_base64 = $valueBase64 }} |
+[pscustomobject]@{{ schema = 1; value_base64 = $valueBase64; probes = $probes }} |
     ConvertTo-Json -Compress -Depth 3
 """
 
 
-def read_patient_value(handle: int) -> str:
+def read_patient_value(handle: int) -> tuple[str, int]:
     encoded = base64.b64encode(_powershell_script(handle).encode("utf-16-le")).decode("ascii")
     completed = subprocess.run(
         [
@@ -100,6 +117,10 @@ def read_patient_value(handle: int) -> str:
     if completed.returncode != 0:
         detail = stderr or stdout or f"PowerShell exited with {completed.returncode}"
         raise RuntimeError(f"UI Automation value read failed: {detail}")
+    return decode_patient_read(stdout)
+
+
+def decode_patient_read(stdout: str) -> tuple[str, int]:
     if not stdout or len(stdout.encode("utf-8")) > MAX_UIA_OUTPUT_BYTES:
         raise RuntimeError("UI Automation value read returned empty or oversized output")
     try:
@@ -108,11 +129,14 @@ def read_patient_value(handle: int) -> str:
         raise RuntimeError("UI Automation value read returned malformed JSON") from error
     if not isinstance(result, dict) or result.get("schema") != 1:
         raise RuntimeError("UI Automation value read returned an unsupported schema")
+    probes = result.get("probes")
+    if type(probes) is not int or probes < 1:
+        raise RuntimeError("UI Automation value read returned an invalid probe count")
     value_base64 = result.get("value_base64")
     if not isinstance(value_base64, str):
         raise RuntimeError("UI Automation value read returned no base64 value")
     try:
-        return base64.b64decode(value_base64, validate=True).decode("utf-8")
+        return base64.b64decode(value_base64, validate=True).decode("utf-8"), probes
     except (ValueError, UnicodeDecodeError) as error:
         raise RuntimeError("UI Automation value read returned invalid UTF-8") from error
 
@@ -366,7 +390,7 @@ def capture_state(handle: int, name: str, output_dir: pathlib.Path) -> dict[str,
     queue.flush_window(handle)
     # SendInput may still be in the application pump when WM_NULL returns.
     # Read the UIA state before capturing its corresponding painted frame.
-    value = read_patient_value(handle)
+    value, probes = read_patient_value(handle)
     queue.flush_window(handle)
     observation = window.window_observation(handle)
     pixels = gdi.capture_window(observation.bounds)
@@ -376,6 +400,8 @@ def capture_state(handle: int, name: str, output_dir: pathlib.Path) -> dict[str,
         "image": image.as_posix(),
         "sha256": digest,
         "window": {
+            "class": focus.window_class(handle),
+            "uia_probes": probes,
             "outer": [observation.bounds.width, observation.bounds.height],
             "client": [observation.client_width, observation.client_height],
             "dpi": observation.dpi,

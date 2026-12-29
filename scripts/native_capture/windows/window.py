@@ -3,12 +3,14 @@ from __future__ import annotations
 import ctypes
 import sys
 from native_capture import limits, model
-from native_input.windows import abi
+from native_input.windows import abi, focus
 from native_display import physical_coordinates
 
 
 @physical_coordinates()
-def window_for_processes(process_ids: set[int]) -> model.WindowBounds:
+def window_for_processes(
+    process_ids: set[int], *, required_class: str | None = None
+) -> model.WindowBounds:
     if sys.platform != "win32":
         raise RuntimeError("visible native capture requires Windows")
 
@@ -34,6 +36,8 @@ def window_for_processes(process_ids: set[int]) -> model.WindowBounds:
         owner = ctypes.c_uint32()
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
         if owner.value not in process_ids or not user32.IsWindowVisible(hwnd):
+            return True
+        if required_class is not None and focus.window_class(hwnd) != required_class:
             return True
         rectangle = abi.Rect()
         if not user32.GetWindowRect(hwnd, ctypes.byref(rectangle)):

@@ -20,6 +20,7 @@
 - [patch] Eased color transitions interpolate through Iris 0.2.7's `Rgba8::interpolate_premultiplied_f64`, which is bit-identical to the local CSS Color 4 effective-weight law it replaces; Métis keeps no transition color interpolation of its own.
 
 ### Fixed
+- [patch] The v11 Windows kit selects the owned MoiraiWindow before input. Wait for one accessible Patient ID field within the five-second read budget, reject ambiguous fields and record query counts.
 - [patch] Require the independent Windows EDIT to return from its form loop within the same ten-second budget as the application. Keep the text and shutdown observations separate.
 - [patch] The v10 Windows kit replaces stale traces before launch, retains the Japanese result during later direct edits and checks for exactly one Patient ID field starting at `demo` in each fresh window.
 - [patch] Pass `SystemRoot` alone to the Windows native frontend and verify physical Japanese input against the system edit.

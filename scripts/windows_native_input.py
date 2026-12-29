@@ -30,14 +30,14 @@ def wait_for_submission(
 
 
 def exercise(process: subprocess.Popen[bytes], log: pathlib.Path) -> None:
-    handle = processes.wait_for_process_window(process).handle
+    handle = processes.wait_for_process_window(process, required_class=focus.NATIVE_FORM_CLASS).handle
     child = submissions.frontend(log.read_text(encoding="utf-8"), process.pid)
 
     def require_owner() -> None:
         if (
             process.poll() is not None
             or child not in processes.process_tree(process.pid)
-            or window.window_for_processes({child}).handle != handle
+            or window.window_for_processes({child}, required_class=focus.NATIVE_FORM_CLASS).handle != handle
         ):
             raise RuntimeError("native window ownership changed")
 

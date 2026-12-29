@@ -5,6 +5,9 @@ import time
 from native_input.windows import abi, keyboard
 
 
+# Registered by moirai-pal/src/windows/window/native.rs. Only the
+# browser-free form uses this class. WebView2 owns a different host.
+NATIVE_FORM_CLASS = "MoiraiWindow"
 FOCUS_ROUNDS = 20
 
 

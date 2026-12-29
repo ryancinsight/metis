@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import pathlib
 import subprocess
@@ -15,6 +16,22 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_patient_read_preserves_utf8_and_requires_a_completed_probe(self) -> None:
+        from python_native_ime_host import decode_patient_read
+
+        for text in ("demo", "demoこんにちは", "demoe\u0301", "demo👩‍🔬"):
+            encoded = base64.b64encode(text.encode()).decode("ascii")
+            observation = {"schema": 1, "value_base64": encoded}
+            for probes in (1, 2, 7):
+                observed = json.dumps(dict(observation, probes=probes))
+                self.assertEqual(decode_patient_read(observed), (text, probes))
+            for probes in (None, 0, -1, True, 1.5, "1"):
+                with self.assertRaisesRegex(RuntimeError, "probe count"):
+                    decode_patient_read(json.dumps(dict(observation, probes=probes)))
+        for invalid in ("!", "/w=="):
+            with self.assertRaisesRegex(RuntimeError, "UTF-8"):
+                decode_patient_read(json.dumps({"schema": 1, "value_base64": invalid, "probes": 1}))
+
     def test_failed_cli_launch_cannot_reuse_an_older_pass(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder)

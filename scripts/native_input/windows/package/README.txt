@@ -13,7 +13,9 @@ Extract the archive to a writable directory. From that directory, run
 
 This checks file digests and loads the capture modules without launching
 the app. The receipt gives the application revision, upstream CI run
-and capture version. Version 10 records the first Escape separately.
+and capture version. Version 11 targets the native MoiraiWindow form.
+It waits up to five seconds for one Patient ID edit, reports the probe
+count and rejects ambiguous fields. It records the first Escape separately.
 After checking cancellation it closes Japanese input mode (Alt+Backquote
 on a 101/102-key keyboard), posts the layout change to the focused
 control and verifies that the target thread has the selected U.S. keyboard

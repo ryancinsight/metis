@@ -123,7 +123,7 @@ def _launch(
         stderr=subprocess.DEVNULL,
     )
     try:
-        return process, processes.wait_for_process_window(process)
+        return process, processes.wait_for_process_window(process, required_class=focus.NATIVE_FORM_CLASS)
     except BaseException:
         if process.poll() is None:
             process.terminate()
@@ -310,7 +310,9 @@ def _capture_ime_journey(
                 evidence["after_off"] = release_japanese_input(bounds.handle, bounds.handle)
             evidence["cleanup_layout"] = activate_layout(bounds.handle, ENGLISH_KLID)
             if layout_name == "japanese":
-                restored_value = value_record(read_patient_value(bounds.handle))
+                restored, probes = read_patient_value(bounds.handle)
+                restored_value = value_record(restored)
+                evidence["cleanup_uia_probes"] = probes
                 evidence["cleanup_value"] = restored_value
                 if restored_value != committed["value"]:
                     raise RuntimeError("Keyboard cleanup modified the committed patient value")

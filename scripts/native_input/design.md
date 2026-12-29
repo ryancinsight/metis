@@ -474,7 +474,7 @@ Use a dedicated native supervisor to exclude WebView2 profiles and temporary dir
 
 A final-only write loses the Japanese result when a later fixture fails. After validating the destination and revision, atomically replace the trace before each stage.
 A hard stop leaves `in_progress`. A caught error records the stage, reason and completed observations before propagating. Only the complete set of four direct edits can finalize the requested journey. Unicode alone never qualifies an IME.
-Verify with a reused output path, a failed fixture, a fresh demo baseline at every launch and real Windows captures.
+The [Windows 11 v10 trace](https://github.com/ryancinsight/metis/actions/runs/52584749776/job/162710611467) retains the Japanese journey and CJK edit when the next form reports no Patient ID. A visible descendant can precede the form or its accessibility tree. Select the owned `MoiraiWindow` before focus. Requery only an empty field set within the UIA deadline. Reject ambiguous edits or a fresh value other than `demo`. Leave generic and web discovery unrestricted by class.
 
 The [v3 control](https://github.com/ryancinsight/metis/actions/runs/52441349333/job/162224940627) raced the end event. Wait for two alternating start/end pairs and one result.
 Preserve input and exit failures, then reap the supervisor. [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339368895) passes both first use and replay at `cc8596bd`.
