@@ -13,6 +13,14 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_english_keyboard_ime_toggle_is_a_balanced_physical_chord(self) -> None:
+        records = keyboard.english_ime_toggle()
+        self.assertEqual(
+            [(key.kind, key.keyboard.virtual_key, key.keyboard.scan_code, key.keyboard.flags)
+             for key in records],
+            [(1, 0, 0x38, 8), (1, 0, 0x29, 8), (1, 0, 0x29, 10), (1, 0, 0x38, 10)],
+        )
+
     def test_activation_probe_cannot_exceed_the_message_or_layout_deadline(self) -> None:
         from native_input.windows import queue
 

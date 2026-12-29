@@ -27,6 +27,7 @@ from python_native_ime_host import (
     capture_state,
     ime_state,
     installed_input_methods,
+    read_patient_value,
     release_japanese_input,
     send_physical_keys,
     value_record,
@@ -305,7 +306,12 @@ def _capture_ime_journey(
             if layout_name == "japanese":
                 evidence["after_off"] = release_japanese_input(bounds.handle, bounds.handle)
             evidence["cleanup_layout"] = activate_layout(bounds.handle, ENGLISH_KLID)
-        except (OSError, RuntimeError) as error:
+            if layout_name == "japanese":
+                restored_value = value_record(read_patient_value(bounds.handle))
+                evidence["cleanup_value"] = restored_value
+                if restored_value != committed["value"]:
+                    raise RuntimeError("Keyboard cleanup modified the committed patient value")
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             failures.append(f"input deactivation: {error}")
         try:
             _close(process, bounds.handle)

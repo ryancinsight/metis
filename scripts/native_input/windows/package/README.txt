@@ -13,11 +13,13 @@ Extract the archive to a writable directory. From that directory, run
 
 This checks file digests and loads the capture modules without launching
 the app. The receipt gives the application revision, upstream CI run
-and capture version. Version 7 records the first Escape separately.
-After checking cancellation it closes Japanese input mode, posts the
+and capture version. Version 8 records the first Escape separately.
+After checking cancellation it closes Japanese input mode (Alt+Backquote
+on a 101/102-key keyboard), posts the
 layout change to the focused control and verifies that the target thread
 has the selected U.S. keyboard layout handle. Layout activation also
-requires a responsive window within the same five-second deadline.
+requires a responsive window within the same five-second deadline. The
+committed text must remain unchanged after switching back.
 The checksums detect changes and do not constitute a publisher signature.
 
 On the dedicated Windows desktop, confirm that typing konnnichiha in

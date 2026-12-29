@@ -83,7 +83,7 @@ $valueBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]
 """
 
 
-def _read_patient_value(handle: int) -> str:
+def read_patient_value(handle: int) -> str:
     encoded = base64.b64encode(_powershell_script(handle).encode("utf-16-le")).decode("ascii")
     completed = subprocess.run(
         [
@@ -206,11 +206,23 @@ def wait_for_ime(handle: int, *, opened: bool = True) -> dict[str, Any]:
 def release_japanese_input(root: int, editor: int) -> dict[str, Any]:
     """End Hiragana mode on the still-focused editor before a layout change."""
     focus.require_foreground(root, reactivate=False)
-    if ime_state(editor)["open"]:
-        keyboard.send_virtual_key(VK_IME_OFF, key_up=False)
-        keyboard.send_virtual_key(VK_IME_OFF, key_up=True)
+    prior = ime_state(editor)
+    if not prior["context"]:
+        raise RuntimeError("Lost Japanese input context before deactivation")
+    keyboard_type = ctypes.windll.user32.GetKeyboardType(0)
+    method = "already closed"
+    if prior["open"]:
+        focus.require_foreground(root, reactivate=False)
+        if keyboard_type == 4:
+            method = "Alt+Backquote"
+            keyboard.toggle_japanese_on_english_keyboard()
+        else:
+            method = "VK_IME_OFF"
+            keyboard.send_virtual_key(VK_IME_OFF, key_up=False)
+            keyboard.send_virtual_key(VK_IME_OFF, key_up=True)
         queue.flush_window(editor)
     state = wait_for_ime(editor, opened=False)
+    state.update(keyboard_type=keyboard_type, method=method)
     if not state["context"] or state["open"]:
         raise RuntimeError(f"Japanese input did not leave composition mode: {state}")
     return state
@@ -351,7 +363,7 @@ def capture_state(handle: int, name: str, output_dir: pathlib.Path) -> dict[str,
     queue.flush_window(handle)
     # SendInput may still be in the application pump when WM_NULL returns.
     # Read the UIA state before capturing its corresponding painted frame.
-    value = _read_patient_value(handle)
+    value = read_patient_value(handle)
     queue.flush_window(handle)
     observation = window.window_observation(handle)
     pixels = gdi.capture_window(observation.bounds)

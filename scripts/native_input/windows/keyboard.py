@@ -67,6 +67,35 @@ def scan_input(scan: int, *, key_up: bool) -> abi.Input:
     return record
 
 
+def english_ime_toggle() -> tuple[abi.Input, ...]:
+    """Left Alt + Backquote on a 101/102-key keyboard, in set-1 scan codes."""
+    alt, backquote = 0x38, 0x29
+    return (
+        scan_input(alt, key_up=False), scan_input(backquote, key_up=False),
+        scan_input(backquote, key_up=True), scan_input(alt, key_up=True),
+    )
+
+
+def toggle_japanese_on_english_keyboard() -> None:
+    """Send the complete chord in one input batch without interleaved keys."""
+    records = english_ime_toggle()
+    batch = (abi.Input * len(records))(*records)
+    send = ctypes.WinDLL("user32", use_last_error=True).SendInput
+    send.argtypes = [ctypes.c_uint, ctypes.POINTER(abi.Input), ctypes.c_int]
+    send.restype = ctypes.c_uint
+    count = send(len(records), batch, ctypes.sizeof(abi.Input))
+    if count != len(records):
+        # Never repeat the toggle. Release only the keys whose down events
+        # were accepted, even if releasing the second key fails.
+        if count:
+            try:
+                if count == 2:
+                    send_key_input(records[2])
+            finally:
+                send_key_input(records[3])
+        raise RuntimeError(f"Windows delivered {count} of {len(records)} IME shortcut events")
+
+
 def send_key_input(record: abi.Input) -> None:
     user32 = ctypes.windll.user32
     user32.SendInput.argtypes = [
