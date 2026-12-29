@@ -30,9 +30,11 @@ pub(super) fn render(document: &WebDocument, state: &mut BrowserState) -> io::Re
 
 fn render_dom(document: &WebDocument, state: &mut BrowserState) -> io::Result<()> {
     let message = status_message(state);
+    // Send feedback before rewriting preview fields. A burst of unrelated
+    // text changes can displace the live update in a reader's event queue.
+    render_status(document, state, &message)?;
     render_theme_and_inputs(document, state)?;
     render_commands(document, state)?;
-    render_status(document, state, &message)?;
     render_result(document, state, &message)
 }
 
@@ -63,7 +65,7 @@ pub(super) fn render_lifecycle(
 fn render_theme_and_inputs(document: &WebDocument, state: &mut BrowserState) -> io::Result<()> {
     let BrowserState {
         form,
-        capture_valid,
+        capture,
         controls,
         dom_cache,
         ..
@@ -74,7 +76,17 @@ fn render_theme_and_inputs(document: &WebDocument, state: &mut BrowserState) -> 
         document.body()?.set_attribute("data-metis-theme", theme)?;
     }
     set_attribute(dom_cache, document, "metis-app", "data-metis-theme", theme)?;
-    if !*capture_valid {
+    let invalid = capture.as_ref().err().and_then(|error| error.field());
+    for field in [
+        crate::controls::InputField::Weight,
+        crate::controls::InputField::Concentration,
+        crate::controls::InputField::Dose,
+    ] {
+        let id = field.id();
+        let value = if invalid == Some(id) { "true" } else { "false" };
+        set_attribute(dom_cache, document, id, "aria-invalid", value)?;
+    }
+    if capture.is_err() {
         for id in [
             "result-patient",
             "result-weight",
@@ -108,6 +120,13 @@ fn render_theme_and_inputs(document: &WebDocument, state: &mut BrowserState) -> 
 }
 
 fn status_message(state: &BrowserState) -> String {
+    if let Err(error) = state.capture {
+        return format!(
+            "Input rejected. {} [{}]",
+            error.guidance(),
+            error.code().as_str()
+        );
+    }
     match state.form.view().state {
         FormState::Idle => match state.bridge {
             BridgeStatus::Disabled => "Controls active; no authorized backend bridge configured",
@@ -174,12 +193,12 @@ fn render_status(
     render_clipboard(document, state)?;
     let BrowserState {
         bridge,
-        capture_valid,
+        capture,
         form,
         dom_cache,
         ..
     } = &mut *state;
-    let submit_disabled = !*capture_valid
+    let submit_disabled = capture.is_err()
         || !matches!(bridge, BridgeStatus::Ready)
         || matches!(form.view().state, FormState::Pending);
     set_disabled(dom_cache, document, "submit-calculation", submit_disabled)?;

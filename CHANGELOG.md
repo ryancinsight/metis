@@ -2,7 +2,11 @@
 
 ## [0.8.0] - Unreleased
 ### Added
+- [minor] The browser session dialog exposes Connection and Capabilities as keyboard tabs. [Installed Orca runs](docs/manual/browser/installed-readers.md) check traversal, selection, dismissal and focus return in Chromium and Firefox ([#712](https://github.com/ryancinsight/metis/issues/712)).
 - [minor] Share [control colors and spacing](scripts/design/README.md) across native panels, the software form, localized gallery and browser CSS ([#713](https://github.com/ryancinsight/metis/issues/713)). Hosts can select `ControlTheme::high_contrast()` and `FrontendApp::set_theme(ApplicationTheme::HighContrast)` and query command availability. Focused primary buttons gain a contrasting inset separator. A closed session disables Copy and returns its focus to Commands.
+
+### Fixed
+- [patch] Name the first invalid numeric field and announce its correction without reading the entire workbench or repeating the form description ([#712](https://github.com/ryancinsight/metis/issues/712)).
 
 ## [0.7.0] - Unreleased
 ### Breaking

@@ -81,27 +81,24 @@ pub(super) fn capture(document: &WebDocument, state: &mut BrowserState) -> io::R
             &read(InputField::Dose)?,
         ))
     };
-    let message = match snapshot() {
-        Ok(message) => message,
+    let inputs = match snapshot() {
+        Ok(inputs) => inputs,
         Err(error) => {
-            state.capture_valid = false;
+            let failure = controls::CaptureError::Unreadable;
+            state.capture = Err(failure);
             state.result_explorer.cancel_loading();
-            state
-                .form
-                .update(metis_frontend::component::FormMessage::Outcome(
-                    metis_frontend::FormState::Failed(metis_core::MetisError::protocol(
-                        metis_core::ErrorCode::MalformedPayload,
-                        "Unable to read the clinical form",
-                    )),
-                ));
+            state.form.update(failure.outcome());
             view::render(document, state)?;
             return Err(error);
         }
     };
-    state.capture_valid = matches!(message, metis_frontend::component::FormMessage::Inputs(_));
-    state.form.update(message);
+    state.capture = inputs.as_ref().map(|_| ()).map_err(|error| *error);
+    state.form.update(inputs.map_or_else(
+        controls::CaptureError::outcome,
+        metis_frontend::component::FormMessage::Inputs,
+    ));
     state.result_explorer.cancel_loading();
-    Ok(state.capture_valid)
+    Ok(state.capture.is_ok())
 }
 
 pub(super) fn input_listener(

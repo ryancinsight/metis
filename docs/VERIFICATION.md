@@ -2431,6 +2431,9 @@ DICOM viewer trace and image semantics.
 <a id="V03"></a>
 ### V03 — Text and accessibility specimen
 
+See [installed screen readers](#installed-screen-readers) for browser
+speech evidence and the remaining host matrix.
+
 Use fixtures with combining accents, emoji sequences, mixed RTL/LTR text and CJK
 composition. Assert grapheme-safe editing, exact committed strings, selection
 and composition ranges, undo/clipboard and caret/line geometry. Capture preedit,
@@ -2643,6 +2646,21 @@ centred, start, end and stretched placement, declared widths, a row's summed
 content and the cap at the available width, and fail when content sizing is
 removed. The submit label lands at x 337, centred in its 328-pixel content
 box.
+
+### Installed screen readers
+
+[#712](https://github.com/ryancinsight/metis/issues/712) uses the [installed reader procedure](../scripts/reader/README.md)
+and [command-by-command results](manual/browser/installed-readers.md) for
+[V03](#V03). On Debian 13, Orca 48.1 dispatched the expected names, roles,
+positions, error and recovery for 34 command groups each in Chromium and
+Firefox. The two panel descriptions differ. Keep the native, Windows and
+macOS rows separate. No accessibility-tree probe earns a speech result.
+
+Run `python3 -m unittest scripts.tests.test_reader` for the parser and
+markup contracts. The [loopback exchange](../scripts/browser_component_exchange.py)
+checks that clearing two numeric controls marks Weight first, advances to
+Drug concentration after the first repair, clears the invalid state after
+the second and returns 0.900000 mL/hr. It runs separately from Orca.
 
 ### Semantic control tokens
 

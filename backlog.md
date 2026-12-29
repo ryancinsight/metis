@@ -289,14 +289,15 @@ for the unreleased native controls.
 
 <a id="METIS-A11Y-001"></a>
 ## METIS-A11Y-001 — Accessible application interaction [minor]
-- Status: todo; priority: feature; owner: Metis host/UI; last-update: 2026-12-17; dependencies: METIS-INPUT-001; risk: inaccessible controls
+- Status: in-progress; priority: feature; owner: Metis host/UI; last-update: 2026-12-28; dependencies: METIS-INPUT-001; risk: inaccessible controls
 - milestone: M-input.
 - Scope: semantic DOM roles/names/states, focus/action mapping, announcements, reduced motion/high contrast/zoom; OS accessibility bridge for any custom UI path.
 - Acceptance: semantic tree identity/actions and keyboard-only completion pass; actual supported screen readers traverse and operate the application; document platform limits instead of claiming certification from tree presence.
 - Demonstration: [V03](docs/VERIFICATION.md#V03), readable focus/contrast/zoom captures plus semantic/action and assistive-technology evidence.
 - [patch] [#701](https://github.com/ryancinsight/metis/issues/701) batches Windows UI Automation properties per observation and records action timings. Retain the real edit, submit and result assertions on Windows.
 - Historical evidence: [increment records](docs/backlog/evidence.md#metis-a11y-001).
-- Residuals: supported screen-reader speech, host-specific forced-colors/reduced-motion acceptance and installed-client traversal remain open.
+- [minor] [#712](https://github.com/ryancinsight/metis/issues/712) adds session tabs and field-specific validation. [Orca 48.1](docs/manual/browser/installed-readers.md) verifies 34 command groups per browser on Debian 13, including tab position, radio selection and focus return after both dismissal paths.
+- [patch] Replay on dedicated Windows and macOS desktops. Native Preferences, forced colors, zoom and reduced motion still need installed-host evidence.
 
 <a id="METIS-MACOS-001"></a>
 ## METIS-MACOS-001 — macOS restricted desktop [arch] [minor]
