@@ -489,11 +489,11 @@ the EDIT timed out switching layouts. The native exit timeout obscured the
 initial failure. In v5 verify [IME Off](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes)
 before changing layout and preserve both errors with the input states.
 
-The [Windows 11 Arm job](https://github.com/ryancinsight/metis/actions/runs/52447348202/job/162244722960)
-verified all 28 files of the v4 x64 kit. A foreign CoreWindow covered the
-reference caption. The driver refused the click and the EDIT recorded no
-keys. The separate package inventory timed out before launch. Require an
-unobscured interactive client for that gate.
+The [Windows 11 Arm job](https://github.com/ryancinsight/metis/actions/runs/52447348202/job/162244722960) verified v4 but a CoreWindow covered the reference and inventory timed out.
+In v6 [post the request to the focused control](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-inputlangchangerequest).
+A successful post only enqueues it. Require the selected HKL on the target thread, since different profiles can share a language ID.
+Count one posted U.S. request at the EDIT and reject synchronous delivery. Compare the app on first use with the kit after the EDIT.
+Keep both the five-second state check and ten-second exit bound.
 
 At `963ab245`, [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734656) passed the complete v5 gate.
 On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734209) the EDIT query timed out after Return. Both app runs matched all five input states but failed deactivation and orderly exit.

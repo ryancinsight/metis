@@ -241,8 +241,15 @@ def _loaded_layout(language: int) -> int | None:
                 candidates[0] if candidates else None)
 
 
+def layout_confirmed(language: int, requested: int, observed: int) -> bool:
+    """A matching LANGID alone cannot distinguish two input profiles."""
+    if not requested or requested & 0xffff != language:
+        raise ValueError(f"Wrong keyboard layout {requested:#x} for language {language:#x}")
+    return observed == requested
+
+
 def activate_layout(handle: int, klid: str) -> dict[str, Any]:
-    user32 = ctypes.windll.user32
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.GetWindowThreadProcessId.argtypes = [
         ctypes.c_void_p,
         ctypes.POINTER(ctypes.c_uint32),
@@ -256,23 +263,29 @@ def activate_layout(handle: int, klid: str) -> dict[str, Any]:
     process_id = ctypes.c_uint32()
     target_thread = user32.GetWindowThreadProcessId(handle, ctypes.byref(process_id))
     if target_thread == 0:
-        raise ctypes.WinError()
+        raise ctypes.WinError(ctypes.get_last_error())
     previous_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
     language = int(klid, 16) & 0xFFFF
     layout = _loaded_layout(language) or user32.LoadKeyboardLayoutW(klid, KLF_ACTIVATE | KLF_NOTELLSHELL)
     if not layout:
-        raise ctypes.WinError()
-    # ActivateKeyboardLayout affects only its calling thread. The form
-    # must accept the language change on its own message pump.
-    if previous_layout != layout:
-        queue.request(handle, WM_INPUTLANGCHANGEREQUEST, 0, layout)
+        raise ctypes.WinError(ctypes.get_last_error())
+    # WM_INPUTLANGCHANGEREQUEST is posted to the focused window. Delivery
+    # can succeed even if the control rejects the change. Only the owning
+    # thread's observed HKL confirms that the switch actually happened.
+    if not layout_confirmed(language, layout, previous_layout):
+        user32.PostMessageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t,
+        ]
+        user32.PostMessageW.restype = ctypes.c_int
+        if not user32.PostMessageW(handle, WM_INPUTLANGCHANGEREQUEST, 0, layout):
+            raise ctypes.WinError(ctypes.get_last_error())
     deadline = time.monotonic() + UIA_TIMEOUT_SECONDS
     while True:
         active_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
-        if active_layout & 0xFFFF == language:
+        if layout_confirmed(language, layout, active_layout):
             break
         if time.monotonic() >= deadline:
-            raise RuntimeError(f"requested {klid}, observed keyboard layout {active_layout:#x}")
+            raise RuntimeError(f"requested {klid} ({layout:#x}), observed keyboard layout {active_layout:#x}")
         time.sleep(0.05)
     return {
         "klid": klid,

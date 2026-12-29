@@ -80,7 +80,15 @@ jobs:
         timeout-minutes: 12
         shell: powershell
         run: ./scripts/native_input/windows/typing.ps1
+      # Observe the native process before any other application opens
+      # Japanese input. Independently test the kit after the system EDIT.
+      - name: Require preview, commit, cancellation and direct Unicode
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        shell: powershell
+        timeout-minutes: 4
+        run: ./scripts/native_input/windows/compare.ps1 -Source candidate
       - name: Verify the independent Windows edit
+        if: "!cancelled() && steps.typing.outcome == 'success'"
         shell: powershell
         timeout-minutes: 4
         run: ./scripts/native_input/windows/package/capture.ps1 -Control reference
@@ -89,11 +97,6 @@ jobs:
         shell: powershell
         timeout-minutes: 4
         run: ./scripts/native_input/windows/compare.ps1 -Source original
-      - name: Require preview, commit, cancellation and direct Unicode
-        if: "!cancelled() && steps.typing.outcome == 'success'"
-        shell: powershell
-        timeout-minutes: 4
-        run: ./scripts/native_input/windows/compare.ps1 -Source candidate
       - name: Verify the same journey in the standalone package
         if: "!cancelled() && steps.typing.outcome == 'success'"
         shell: powershell

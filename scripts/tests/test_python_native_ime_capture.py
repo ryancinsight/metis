@@ -13,6 +13,20 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_language_alone_cannot_confirm_a_layout_switch(self) -> None:
+        from python_native_ime_host import layout_confirmed
+
+        # A Japanese keyboard and an IME can have the same LANGID.
+        for requested, alternate in ((0x04110411, 0xE0010411), (0x04090409, 0xF0010409)):
+            with self.subTest(requested=requested):
+                language = requested & 0xffff
+                self.assertFalse(layout_confirmed(language, requested, 0))
+                self.assertFalse(layout_confirmed(language, requested, alternate))
+                self.assertTrue(layout_confirmed(language, requested, requested))
+        for invalid, language in ((0, 0), (0x04110411, 0x0409)):
+            with self.assertRaises(ValueError):
+                layout_confirmed(language, invalid, invalid)
+
     def test_close_timeout_is_a_failure_and_reaps_the_owned_process(self) -> None:
         # Keep stdin open so this real child cannot complete an EOF read.
         command = [sys.executable, "-I", "-S", "-c", "import sys; sys.stdin.read()"]

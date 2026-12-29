@@ -61,7 +61,9 @@ def exercise(root: int, edit: int, layout: int) -> None:
         if not transitioned_to(4):
             raise RuntimeError("Second Escape left the system edit composing")
     print("System edit after IME off", release_japanese_input(root, edit), flush=True)
-    activate_layout(root, ENGLISH_KLID)
+    focus.require_foreground(root, reactivate=False)
+    restored = activate_layout(edit, ENGLISH_KLID)
+    print("System edit restored layout", restored["active_hkl"], flush=True)
 
 
 if __name__ == "__main__":

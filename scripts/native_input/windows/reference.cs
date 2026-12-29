@@ -2,11 +2,16 @@
 // field and pass every message to the normal WinForms implementation.
 using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 public sealed class ObservedEdit : TextBox
 {
     private int keys, processed, characters, starts, previews, results, ends;
+    private int posted, sent;
+
+    [DllImport("user32.dll")]
+    private static extern uint InSendMessageEx(IntPtr reserved);
 
     protected override void WndProc(ref Message message)
     {
@@ -15,6 +20,15 @@ public sealed class ObservedEdit : TextBox
         const long compositionString = 8, resultString = 0x800;
         switch (message.Msg)
         {
+            // Count the actual US layout request at the focused EDIT.
+            // InSendMessageEx identifies cross-thread synchronous delivery.
+            case 0x50:
+                if (ends == 2 && (message.LParam.ToInt64() & 0xffff) == 0x0409)
+                {
+                    if (InSendMessageEx(IntPtr.Zero) == 0) posted++;
+                    else sent++;
+                }
+                break;
             // Start and end must alternate. Their sum identifies each
             // successive preview and completion without exposing text.
             case 0x8001:
@@ -39,8 +53,8 @@ public sealed class ObservedEdit : TextBox
 
     public string Counts()
     {
-        return String.Format("keys={0} processed={1} chars={2} starts={3} previews={4} results={5} ends={6}",
-            keys, processed, characters, starts, previews, results, ends);
+        return String.Format("keys={0} processed={1} chars={2} starts={3} previews={4} results={5} ends={6} posted={7} sent={8}",
+            keys, processed, characters, starts, previews, results, ends, posted, sent);
     }
 
     // A single Application.Run loop owns focus and translation throughout
@@ -88,6 +102,8 @@ public sealed class ObservedEdit : TextBox
                     if (clock.ElapsedMilliseconds < 4000 && (TextLength < 5 || starts > ends)) return;
                     if (starts != 2 || results != 1 || ends != 2)
                         throw new InvalidOperationException("Expected one commit and one cancellation");
+                    if (posted != 1 || sent != 0)
+                        throw new InvalidOperationException("Expected one posted US layout request on the focused EDIT");
                     value = Text;
                 }
                 catch (Exception error) { failure = error; }
