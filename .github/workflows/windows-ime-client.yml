@@ -1,0 +1,66 @@
+name: Windows 11 Japanese input
+on:
+  push:
+    branches: [verify/windows-ime-client]
+    paths:
+      - .github/workflows/windows-ime-client.yml
+      - scripts/native_input/windows/reference.*
+permissions:
+  contents: read
+  actions: read
+jobs:
+  client:
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Verify the Server 2025 x64 kit without changing the driver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $path = 'https://api.github.com/repos/ryancinsight/metis/actions/artifacts/18114675129/zip'
+          curl.exe --fail --silent --show-error --location --max-time 90 --retry 1 --header "Authorization: Bearer $env:GH_TOKEN" --output kit.zip $path
+          if ($LASTEXITCODE) { throw 'Could not retrieve the verification kit' }
+          Remove-Item Env:GH_TOKEN
+          if ((Get-FileHash kit.zip).Hash -ne '70eaeb1b2462bb310a8f85bc1270be22d3cbdd36c40be979469888ce55ca7148') { throw 'Unexpected kit digest' }
+          Expand-Archive kit.zip output/ime/package
+          $receipt = Get-Content -Raw output/ime/package/receipt.json | ConvertFrom-Json
+          if ($receipt.revision -ne 'affb7d4f71370a1d2e6bf2ec16a96d0a92d68afe' -or $receipt.capture_version -ne 4) {
+              throw 'Unexpected application revision or verification script'
+          }
+          python -I -B -S output/ime/package/verify.py
+      - name: Require Microsoft Japanese Basic Typing
+        id: typing
+        shell: powershell
+        timeout-minutes: 12
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable desktop required' }
+          $name = 'Language.Basic~~~ja-JP~0.0.1.0'
+          if ((Get-WindowsCapability -Online -Name $name).State -ne 'Installed') {
+              Add-WindowsCapability -Online -Name $name -ErrorAction Stop | Format-Table Online,RestartNeeded
+          }
+          if ((Get-WindowsCapability -Online -Name $name).State -ne 'Installed') { throw 'Missing Basic Typing' }
+      - name: Check the system EDIT and foreground ownership
+        shell: powershell
+        timeout-minutes: 3
+        run: ./scripts/native_input/windows/package/capture.ps1 -Control reference
+      - name: Run the same x64 package on Windows 11
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        shell: powershell
+        timeout-minutes: 4
+        run: ./scripts/native_input/windows/package/capture.ps1 -Control package
+      - name: Preserve only form images and input receipts
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: client-native-ime
+          path: output/ime/package/capture-*
+          if-no-files-found: warn
+          retention-days: 7

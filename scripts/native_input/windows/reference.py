@@ -3,7 +3,7 @@ import os
 import sys
 import time
 
-from native_input.windows import focus, queue
+from native_input.windows import focus, pointer, queue
 from python_native_ime_host import (
     ENGLISH_KLID, IME_LAYOUTS, VK_ESCAPE, activate_layout, ascii_keys, ime_state, send_physical_keys,
 )
@@ -13,6 +13,10 @@ def exercise(root: int, edit: int, layout: int) -> None:
     if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         raise RuntimeError("Requires a disposable Windows desktop")
     current, active, target = focus.focus_window(root)
+    if not active and target == edit and os.environ.get("GITHUB_ACTIONS") == "true":
+        # Same admission checks as the native capture, before composition.
+        pointer.activate_caption(root)
+        current, active, target = focus.focus_window(root)
     if not active or target != edit or current != layout:
         raise RuntimeError(
             f"System edit activation failed: foreground={active}, focus={target == edit}, "
