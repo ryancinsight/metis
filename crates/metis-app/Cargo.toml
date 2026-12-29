@@ -40,7 +40,12 @@ clipboard = ["metis-backend/clipboard"]
 default = ["webview2"]
 webview2 = ["metis-platform/webview2"]
 # Exercise the real OS compositor in display-equipped jobs.
-desktop-tests = ["metis-platform/input-metrics", "dep:tracing", "dep:tracing-subscriber"]
+desktop-tests = [
+    "metis-platform/input-metrics",
+    "moirai-executor/metrics",
+    "dep:tracing",
+    "dep:tracing-subscriber",
+]
 
 [[test]]
 name = "window"
