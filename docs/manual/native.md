@@ -614,12 +614,13 @@ Require exit code 0 and both `status` and `ime_journey.status` set to `passed`. 
 The second preview must leave this value unchanged. If the first Escape
 leaves the entire preview and committed value unchanged, the driver records
 that observation before sending one more Escape. Cancellation must restore
-the exact committed frame. In v9 require a closed IME, a responsive U.S.
-keyboard layout and unchanged `cleanup_value` before exit within ten seconds.
-The [Server 2025 app and kit](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339368895) and the
-[Windows 11 Arm64 replay](https://github.com/ryancinsight/metis/actions/runs/52480650478/job/162354095885) passed at `cc8596bd`.
-The [Server 2022 job](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339369332) matched the input states
-but timed out during cleanup. A blocked trace does not qualify a desktop.
+the exact committed frame. Require a closed IME, a responsive U.S.
+layout, unchanged `cleanup_value`, exit within ten seconds and all four direct edits.
+The v11 reader selects the owned `MoiraiWindow`. It waits up to five seconds for one
+Patient ID edit, rejects duplicates and records `window.uia_probes`. A trace marked
+`in_progress` or `blocked` cannot qualify a desktop. Inspect `stage` and `reason` if
+a direct edit failed after a successful `ime_journey`.
+See [the verified desktops and remaining Server 2022 gap](../../scripts/native_input/design.md#windows-native-process-environment).
 
 For the [standalone kit](../../scripts/native_input/design.md#windows-native-process-environment),
 extract the ZIP to a writable directory. Run `python -I -B -S verify.py`

@@ -474,27 +474,27 @@ Use a dedicated native supervisor to exclude WebView2 profiles and temporary dir
 
 A final-only write loses the Japanese result when a later fixture fails. After validating the destination and revision, atomically replace the trace before each stage.
 A hard stop leaves `in_progress`. A caught error records the stage, reason and completed observations before propagating. Only the complete set of four direct edits can finalize the requested journey. Unicode alone never qualifies an IME.
-The [Windows 11 v10 trace](https://github.com/ryancinsight/metis/actions/runs/52584749776/job/162710611467) retains the Japanese journey and CJK edit when the next form reports no Patient ID. A visible descendant can precede the form or its accessibility tree. Select the owned `MoiraiWindow` before focus. Requery only an empty field set within the UIA deadline. Reject ambiguous edits or a fresh value other than `demo`. Leave generic and web discovery unrestricted by class.
+The [Windows 11 v10 trace](https://github.com/ryancinsight/metis/actions/runs/52584749776/job/162710611467) retains the Japanese journey and CJK edit when the next form reports no Patient ID. A visible descendant can precede the form or its accessibility tree. Select the owned `MoiraiWindow` before focus. Requery only an empty field set within the UIA deadline. Reject ambiguous edits or a fresh value other than `demo`. Leave generic and web discovery unrestricted by class. The [v11 packaged reader](https://github.com/ryancinsight/metis/actions/runs/52590293778/job/162729749686) reads a delayed Unicode WPF edit after 16 observations, rejects two matches and rejects an absent field after 43 observations. Counts vary with query latency.
 
 The [v3 control](https://github.com/ryancinsight/metis/actions/runs/52441349333/job/162224940627) raced the end event. Wait for two alternating start/end pairs and one result.
-Preserve input and exit failures, then reap the supervisor. [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339368895) passes both first use and replay at `cc8596bd`.
+Preserve input and exit failures, then reap the supervisor. [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52586653953/job/162717160483) passes both first use and replay at `e09f72b8`. The independent EDIT took 87.1524 ms to close on the server and 62.5587 ms on Windows 11.
 
 [Post the layout request to the focused window](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-inputlangchangerequest).
 Count one posted request at the EDIT and reject synchronous delivery.
 After checking the restored HKL, acknowledge a single exit marker on the EDIT thread. Measure through return from the form loop in monotonic ticks. Its own timer cannot enforce the deadline while Windows is closing the form. Require the exact text and the shared ten-second budget independently.
 Confirm the full keyboard layout handle (HKL) before and after a response because profiles can share a language ID.
 The [v7 trace](https://github.com/ryancinsight/metis/actions/runs/52470062109) locates the first-use timeout at a window probe.
-In v9 include readiness in each five-second mode or layout deadline.
-Only repeat a read-only probe. Bound each by the smaller of one second
-and the remaining whole milliseconds. Keep the ten-second exit limit.
+Include readiness in each five-second mode or layout deadline.
+Repeat only read-only probes. Bound each by the smaller of one second and the remaining whole milliseconds. Keep the ten-second exit limit.
+[Basic Typing alone](https://github.com/ryancinsight/metis/actions/runs/52582649020), [ending profile setup before input](https://github.com/ryancinsight/metis/actions/runs/52582657655) and [leaving English as the default](https://github.com/ryancinsight/metis/actions/runs/52584563076) all failed on Server 2022. None tests Japanese installed before sign-in.
 On 101/102-key keyboards use [Alt+Backquote](https://support.microsoft.com/en-us/windows/hardware/input-devices/microsoft-japanese-ime) only after confirming
 an open IME. Check the committed value again after restoring English.
 
-On [Windows 11 Arm64](https://github.com/ryancinsight/metis/actions/runs/52480650478/job/162354095885) the [hosted driver](https://github.com/ryancinsight/metis/tree/979cf64514b3ca1dd46ba6025b824304e9d10d7f/scripts/native_input/windows)
+On [Windows 11 Arm64](https://github.com/ryancinsight/metis/actions/runs/52588114764/job/162722214830) the [hosted driver](https://github.com/ryancinsight/metis/tree/3537c601999d68d5ce85e726028706c8631a3036/scripts/native_input/windows)
 uses native Arm64 Python and the same x64 kit. WWAHost covered all nine
 sample points on Default. Leave it untouched. Activate the profile there
 before creating a separate visible desktop in the same unlocked session.
 Check station, session, desktop and focus before input. Restore Default
 before restoring language preferences. Forward report bytes without transcoding.
 
-On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339369332) first use closed the IME and reached the U.S. HKL but failed five probes. Replay left the IME open. Both timed out exiting. On a [separate desktop](https://github.com/ryancinsight/metis/actions/runs/52482975815/job/162361932238) the EDIT step passed in 192 seconds. The kit could not read Patient ID via UI Automation and timed out exiting.
+On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52586653953/job/162717161225) both v11 runs match all five input states. First use closes the IME but fails five window probes. Replay leaves it open. Both time out exiting. On a [separate desktop](https://github.com/ryancinsight/metis/actions/runs/52588123309/job/162722242703) the EDIT commits exactly and restores English, then takes 180.032094 s to exit its form loop. The kit records all four direct edits but fails IME cleanup.
