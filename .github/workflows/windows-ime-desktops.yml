@@ -12,6 +12,7 @@ on:
           - windows-2022
           - windows-2022-basic
           - windows-2022-local
+          - windows-2025-uia
           - windows-2022-separate
           - windows-2022-previous
           - windows-11-arm-desktop
@@ -23,7 +24,7 @@ permissions:
 jobs:
   replay:
     name: ${{ inputs.target || 'windows-11-vs2026-arm' }}
-    runs-on: ${{ startsWith(inputs.target, 'windows-2022') && 'windows-2022' || startsWith(inputs.target, 'windows-11-arm') && 'windows-11-arm' || 'windows-11-vs2026-arm' }}
+    runs-on: ${{ inputs.target == 'windows-2025-uia' && 'windows-2025' || startsWith(inputs.target, 'windows-2022') && 'windows-2022' || startsWith(inputs.target, 'windows-11-arm') && 'windows-11-arm' || 'windows-11-vs2026-arm' }}
     timeout-minutes: 20
     env:
       METIS_INPUT_SETUP: ${{ inputs.target == 'windows-2022-separate' && 'separate' || inputs.target == 'windows-2022-local' && 'local' || 'inline' }}
@@ -61,7 +62,13 @@ jobs:
               throw 'Unexpected application revision or verification script'
           }
           python -I -B -S output/ime/package/verify.py
+      - name: Verify delayed, duplicate and absent Patient ID controls with the packaged reader
+        if: inputs.target == 'windows-2025-uia'
+        shell: powershell
+        timeout-minutes: 2
+        run: ./scripts/native_input/windows/accessibility/controls.ps1
       - name: Require Microsoft Japanese Basic Typing
+        if: inputs.target != 'windows-2025-uia'
         id: typing
         shell: powershell
         timeout-minutes: 12
@@ -78,9 +85,11 @@ jobs:
           }
           if ((Get-WindowsCapability -Online -Name $name).State -ne 'Installed') { throw 'Missing Basic Typing' }
       - name: Identify the desktop after servicing
+        if: steps.typing.outcome == 'success'
         shell: powershell
         run: ./scripts/native_input/windows/desktop.ps1
       - name: Measure language lookup from native Python before activating Japanese
+        if: steps.typing.outcome == 'success'
         shell: powershell
         timeout-minutes: 1
         run: |
