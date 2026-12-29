@@ -82,7 +82,7 @@ jobs:
         timeout-minutes: 5
         run: |
           if ('${{ endsWith(inputs.target, '-desktop') }}' -eq 'true') {
-              python -I -B -S scripts/native_input/windows/desktop.py reference
+              ./scripts/native_input/windows/package/capture.ps1 -DedicatedDesktop -Control reference
           } else {
               ./scripts/native_input/windows/${{ inputs.target == 'windows-2022-previous' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control reference
           }
@@ -92,7 +92,7 @@ jobs:
         timeout-minutes: 5
         run: |
           if ('${{ endsWith(inputs.target, '-desktop') }}' -eq 'true') {
-              python -I -B -S scripts/native_input/windows/desktop.py package
+              ./scripts/native_input/windows/package/capture.ps1 -DedicatedDesktop -Control package
           } else {
               ./scripts/native_input/windows/${{ inputs.target == 'windows-2022-previous' && 'compatibility.ps1' || 'package/capture.ps1' }} -Control package
           }

@@ -19,9 +19,11 @@ def require_runner():
     required = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
                 "GITHUB_REPOSITORY": "ryancinsight/metis", "GITHUB_EVENT_NAME": "workflow_dispatch",
                 "GITHUB_REF": "refs/heads/verify/windows-ime-desktops", "RUNNER_OS": "Windows"}
-    if (sys.platform != "win32" or c.sizeof(c.c_void_p) != 8 or
-            any(os.environ.get(key) != value for key, value in required.items())):
+    if sys.platform != "win32" or c.sizeof(c.c_void_p) != 8:
         raise RuntimeError("Requires a dispatched 64-bit hosted Windows test")
+    for key, value in required.items():
+        if os.environ.get(key) != value:
+            raise RuntimeError(f"Requires a dispatched 64-bit hosted Windows test ({key})")
 
 
 def require_session(expected, station, current, visible, session, state, flags):
@@ -178,7 +180,7 @@ def main():
             Desktop().verify(name)
             print("Verified active, unlocked test desktop", file=output, flush=True)
             command = ["powershell.exe", "-NoProfile", "-File",
-                       "scripts/native_input/windows/package/capture.ps1", "-Control", args.control]
+                       "scripts/native_input/windows/package/exercise.ps1", "-Control", args.control]
             return subprocess.run(command, stdout=output, stderr=subprocess.STDOUT, timeout=225,
                                   creationflags=subprocess.CREATE_NO_WINDOW).returncode
         except Exception:
