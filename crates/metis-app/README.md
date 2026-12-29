@@ -36,7 +36,7 @@ finite five-minute supervisor budget; it does not grant file, network or device
 permissions.
 
 Use a graphical login. On Windows the native window and window driver
-inherit only `SystemRoot` for installed text services. The WebView2 role
+inherit only `SystemRoot` for installed text services. The `WebView2` role
 uses the existing runtime paths. Headless and offscreen processes start
 with an empty environment.
 
