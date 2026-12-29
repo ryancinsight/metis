@@ -15,6 +15,7 @@ PROFILES = {
     "isolated": (),
     "runtime": RUNTIME,
     "root": ("SYSTEMROOT",),
+    "without-root": tuple(key for key in RUNTIME if key != "SYSTEMROOT"),
     "windows": ("SYSTEMROOT", "WINDIR"),
     "profile": ("SYSTEMROOT", "USERPROFILE"),
     "data": ("SYSTEMROOT", "APPDATA", "LOCALAPPDATA"),
@@ -53,7 +54,8 @@ def main() -> int:
     (folder / "trace.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
     print("Native counts", cfg.profile, counts, journey["status"], journey.get("reason", ""))
     if journey["status"] == "passed":
-        return 0 if counts["starts"] >= 2 and counts["results"] == 1 and counts["ends"] >= 2 else 1
+        return 0 if (counts["starts"] == counts["ends"] == 2 and counts["results"] == 1
+                     and counts["previews"] >= 2 and counts["characters"] == 0) else 1
     return 2 if "literal_keys=True" in journey["reason"] else 1
 
 

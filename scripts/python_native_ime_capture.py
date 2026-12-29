@@ -141,6 +141,14 @@ def _close(process: subprocess.Popen[bytes], handle: int) -> None:
         raise RuntimeError(f"native process exited with status {process.returncode}")
 
 
+def _preview_remains(
+    layout: str, preview: dict[str, Any], after_escape: dict[str, Any]
+) -> bool:
+    """Japanese prediction can consume Escape without ending composition."""
+    return (layout == "japanese" and after_escape["value"] == preview["value"]
+            and after_escape["sha256"] == preview["sha256"])
+
+
 def _capture_ime_journey(
     executable: pathlib.Path,
     command_arguments: list[str],
@@ -239,7 +247,11 @@ def _capture_ime_journey(
         cancel_preedit = deliver(letters, "cancel-preedit")
         confirm(cancel_preedit_pixels_changed=cancel_preedit["sha256"] != committed["sha256"],
                 cancel_preedit_value_unchanged=cancel_preedit["value"] == committed["value"])
-        canceled = deliver((VK_ESCAPE,), "cancel")
+        # Do not send a second Escape after a completed cancellation, any
+        # value change, or even a partial repaint. Preserve the first frame.
+        first_escape = deliver((VK_ESCAPE,), "escape")
+        pending = _preview_remains(layout_name, cancel_preedit, first_escape)
+        canceled = deliver((VK_ESCAPE,), "cancel") if pending else first_escape
         confirm(cancel_pixels_restored=canceled["sha256"] == committed["sha256"],
                 cancel_value_unchanged=canceled["value"] == committed["value"])
         _close(process, bounds.handle)
@@ -256,6 +268,8 @@ def _capture_ime_journey(
             },
             "keys": layout_spec["keys"],
             "expected_commit": value_record(layout_spec["expected_commit"]),
+            "escape_count": 2 if pending else 1,
+            "after_first_escape": first_escape,
             "states": {
                 "before": before,
                 "preedit": preedit,

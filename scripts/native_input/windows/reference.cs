@@ -15,6 +15,10 @@ public sealed class ObservedEdit : TextBox
         const long compositionString = 8, resultString = 0x800;
         switch (message.Msg)
         {
+            // Private scalar observation on this reference EDIT only.
+            case 0x8001:
+                message.Result = new IntPtr(starts - ends);
+                return;
             case keyDown:
                 keys++;
                 if (message.WParam.ToInt64() == processKey) processed++;
@@ -80,6 +84,8 @@ public sealed class ObservedEdit : TextBox
                         finished = true;
                     }
                     if (clock.ElapsedMilliseconds < 4000 && (TextLength < 5 || starts > ends)) return;
+                    if (starts != 2 || results != 1 || ends != 2)
+                        throw new InvalidOperationException("Expected one commit and one cancellation");
                     value = Text;
                 }
                 catch (Exception error) { failure = error; }

@@ -47,13 +47,13 @@ jobs:
         timeout-minutes: 8
         run: |
           $failed = @()
-          foreach ($case in 'isolated','runtime','root','windows','profile','data','complete') {
+          foreach ($case in 'isolated','runtime','root','without-root','windows','profile','data','complete') {
               powershell.exe -NoProfile -File ./scripts/native_input/windows/measure.ps1 $case
               if ($LASTEXITCODE -ne 0) { $failed += $case; continue }
               $record = Get-Content -Encoding UTF8 -Raw "output/ime/$case/trace.json" | ConvertFrom-Json
               if ($record.profile -ne $case -or
                   ($case -eq 'isolated' -and $record.journey.status -ne 'blocked') -or
-                  ($case -eq 'complete' -and $record.journey.status -ne 'passed')) { $failed += $case }
+                  ($case -in 'runtime','complete' -and $record.journey.status -ne 'passed')) { $failed += $case }
           }
           if ($failed.Count) { throw "Inconclusive or failed profiles $failed" }
       - name: Retain counters and form frames
