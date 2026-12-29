@@ -20,6 +20,13 @@ value or a lower-layer diagnostic into the announcement. Avoid a live region
 around the entire application, which can announce the patient preview and
 displace the validation message.
 
+Keep the modal inside the header with the live region. This gives the two
+nodes a common parent that stays in the dialog's ancestor chain while the
+browser makes the rest of the document inert. With separate parents, Orca
+on Chromium intermittently reported a defunct parent and dropped the
+subsequent error or recovery as belonging to an inactive tab. Test both
+dismissal paths before clearing the field to preserve that regression.
+
 ## Run on Debian 13
 
 Build at the revision being qualified with `python3 scripts/browser.py build`.

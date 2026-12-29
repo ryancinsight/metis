@@ -13,6 +13,16 @@ class WorkbenchTests(unittest.TestCase):
         shell = (ROOT / "examples/browser/index.html").read_text(encoding="utf-8")
         self.assertNotIn('<main id="metis-app" aria-live', shell)
 
+    def test_numeric_feedback_and_dialog_share_a_parent(self):
+        controls = (ROOT / "crates/metis-web/src/controls.rs").read_text(encoding="utf-8")
+        form = controls.split('<form id="metis-form"', 1)[1].split("</form>", 1)[0]
+        header = controls.split('<header class="metis-header">', 1)[1].split("</header>", 1)[0]
+        self.assertIn('<div id="metis-status" aria-live="polite" aria-atomic="true"', header)
+        self.assertIn('<dialog id="session-dialog"', header)
+        self.assertEqual(form.count('aria-errormessage="metis-status"'), 3)
+        self.assertNotIn('aria-describedby="metis-status"', controls)
+        self.assertIn('<p id="result-state" aria-busy="false">', controls)
+
     def test_session_tabs_label_distinct_panels(self):
         controls = (ROOT / "crates/metis-web/src/controls.rs").read_text(encoding="utf-8")
         dialog = controls.split("<dialog ", 1)[1].split("</dialog>", 1)[0]

@@ -36,22 +36,22 @@ pub(crate) const BROWSER_MARKUP: &str = r#"
     </div>
     <p id="command-status" role="status" aria-live="polite">Commands ready</p>
   </nav>
+  <dialog id="session-dialog" aria-labelledby="session-dialog-heading" aria-describedby="session-instructions">
+    <h2 id="session-dialog-heading">Authorized session details</h2>
+    <button id="session-dialog-close" type="button">Close</button>
+    <p id="session-instructions">Use Left and Right to change tabs.</p>
+    <div id="session-tabs" role="tablist" aria-label="Session information">
+      <button id="session-status-tab" type="button" role="tab" aria-controls="session-status-panel" aria-selected="true" tabindex="0">Connection</button>
+      <button id="session-capabilities-tab" type="button" role="tab" aria-controls="session-capabilities-panel" aria-selected="false" tabindex="-1">Capabilities</button>
+    </div>
+    <div id="session-status-panel" role="tabpanel" aria-labelledby="session-status-tab" tabindex="0" aria-hidden="false">
+      <p id="session-dialog-status" role="status">Controls active; no authorized backend bridge configured</p>
+    </div>
+    <div id="session-capabilities-panel" role="tabpanel" aria-labelledby="session-capabilities-tab" tabindex="0" aria-hidden="true">
+      <p id="session-dialog-capabilities">Host capabilities: unavailable</p>
+    </div>
+  </dialog>
 </header>
-<dialog id="session-dialog" aria-labelledby="session-dialog-heading" aria-describedby="session-instructions">
-  <h2 id="session-dialog-heading">Authorized session details</h2>
-  <button id="session-dialog-close" type="button">Close</button>
-  <p id="session-instructions">Use Left and Right to change tabs.</p>
-  <div id="session-tabs" role="tablist" aria-label="Session information">
-    <button id="session-status-tab" type="button" role="tab" aria-controls="session-status-panel" aria-selected="true" tabindex="0">Connection</button>
-    <button id="session-capabilities-tab" type="button" role="tab" aria-controls="session-capabilities-panel" aria-selected="false" tabindex="-1">Capabilities</button>
-  </div>
-  <div id="session-status-panel" role="tabpanel" aria-labelledby="session-status-tab" tabindex="0" aria-hidden="false">
-    <p id="session-dialog-status" role="status">Controls active; no authorized backend bridge configured</p>
-  </div>
-  <div id="session-capabilities-panel" role="tabpanel" aria-labelledby="session-capabilities-tab" tabindex="0" aria-hidden="true">
-    <p id="session-dialog-capabilities">Host capabilities: unavailable</p>
-  </div>
-</dialog>
 <form id="metis-form" class="metis-form" aria-labelledby="form-heading" aria-busy="false">
   <label for="patient-id">Patient reference</label>
   <input id="patient-id" name="patient-id" value="PT-9042-ALPHA" autocomplete="off">
