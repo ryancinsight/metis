@@ -35,7 +35,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.5.2"
 edition = "2024"
 rust-version = "1.97"
 authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
@@ -66,7 +66,7 @@ iris = { package = "iris-viz", version = "0.2.7" }
 # (`native_dot::MAX_TERMS = 1 << 32` overflows `usize` on wasm32), so the lock
 # holds 0.13.8, and Apollo at the last revision that accepts it, until the
 # provider fixes that constant.
-eunomia = { version = "0.13.8", default-features = false }
+eunomia = { version = "0.13.18", default-features = false }
 # Runtime ISA dispatch for rasterizer kernels (ADR 0053). Hermes advances
 # with Eunomia so both name one scalar and layout identity; the registry
 # caret admits only the 0.12 line, so a Git consumer of this workspace
