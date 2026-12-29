@@ -12,6 +12,8 @@ Write-Host "Japanese input component present: $(Test-Path $ja)"
 Write-Host "Chinese input component present: $(Test-Path $dll)"
 $original = Get-WinUserLanguageList
 $previous = Get-WinDefaultInputMethodOverride
+if ($env:METIS_INPUT_SETUP -eq 'local' -and $previous.InputMethodTip -and
+    $previous.InputMethodTip -ne '0409:00000409') { throw 'Expected English (US) as the default' }
 $configured = [bool]($original | Where-Object LanguageTag -in 'ja-JP','ja')
 try {
     if ($env:METIS_INPUT_SETUP -eq 'separate') {
@@ -24,10 +26,16 @@ try {
     }
     & $Exercise
 } finally {
-    if ($previous.InputMethodTip) {
-        Set-WinDefaultInputMethodOverride -InputTip $previous.InputMethodTip
-    } else {
-        Set-WinDefaultInputMethodOverride
+    if ($env:METIS_INPUT_SETUP -ne 'local') {
+        if ($previous.InputMethodTip) {
+            Set-WinDefaultInputMethodOverride -InputTip $previous.InputMethodTip
+        } else {
+            Set-WinDefaultInputMethodOverride
+        }
     }
     if (!$configured) { Set-WinUserLanguageList -LanguageList $original -Force }
+    if ($env:METIS_INPUT_SETUP -eq 'local' -and
+        (Get-WinDefaultInputMethodOverride).InputMethodTip -ne $previous.InputMethodTip) {
+        throw 'Default input preference changed during local activation'
+    }
 }

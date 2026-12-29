@@ -18,7 +18,9 @@ $tip = @(foreach ($language in $methods) {
     }
 })[0]
 if (!$tip) { throw 'No registered Japanese input processor' }
-Set-WinDefaultInputMethodOverride -InputTip $tip
+if ($env:METIS_INPUT_SETUP -ne 'local') {
+    Set-WinDefaultInputMethodOverride -InputTip $tip
+}
 # The monitor must be on the test desktop. A system process in a
 # different session cannot service this form.
 $inputServices = Get-Service -Name TextInputManagementService,TabletInputService -ErrorAction SilentlyContinue
@@ -39,4 +41,14 @@ while (!(Get-DesktopMonitor) -and [DateTime]::UtcNow -lt $deadline) {
     Start-Sleep -Milliseconds 100
 }
 Write-Host "Test session $session, local text service monitor: $([bool](Get-DesktopMonitor))"
-& "$PSScriptRoot/profile.ps1" -Tip $tip
+if ($env:METIS_INPUT_SETUP -eq 'local') {
+    # Register both profiles but let each focused control select its
+    # language. Keep the existing English session default throughout.
+    if ($methods[0].InputMethodTips[0] -ne '0409:00000409' -or
+        $tip -ne '0411:{03B5835F-F03C-411B-9CE2-AA23E1171E36}{A76C93D9-5523-4E90-AAFA-4DB112F9AC76}') {
+        throw 'Expected English (US) first and Microsoft Japanese registered'
+    }
+    Write-Host 'Using control-local input switching without a session activation'
+} else {
+    & "$PSScriptRoot/profile.ps1" -Tip $tip
+}

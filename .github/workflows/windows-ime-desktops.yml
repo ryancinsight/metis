@@ -11,6 +11,7 @@ on:
           - windows-11-arm
           - windows-2022
           - windows-2022-basic
+          - windows-2022-local
           - windows-2022-separate
           - windows-2022-previous
           - windows-11-arm-desktop
@@ -25,7 +26,7 @@ jobs:
     runs-on: ${{ startsWith(inputs.target, 'windows-2022') && 'windows-2022' || startsWith(inputs.target, 'windows-11-arm') && 'windows-11-arm' || 'windows-11-vs2026-arm' }}
     timeout-minutes: 20
     env:
-      METIS_INPUT_SETUP: ${{ inputs.target == 'windows-2022-separate' && 'separate' || 'inline' }}
+      METIS_INPUT_SETUP: ${{ inputs.target == 'windows-2022-separate' && 'separate' || inputs.target == 'windows-2022-local' && 'local' || 'inline' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -67,7 +68,8 @@ jobs:
         run: |
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable desktop required' }
           if ($env:RUNNER_ARCH -eq 'X64') {
-              & ./scripts/native_input/windows/typing.ps1 -BasicOnly:('${{ inputs.target == 'windows-2022-basic' }}' -eq 'true')
+              $basicOnly = '${{ inputs.target == 'windows-2022-basic' || inputs.target == 'windows-2022-local' }}' -eq 'true'
+              & ./scripts/native_input/windows/typing.ps1 -BasicOnly:$basicOnly
               return
           }
           $name = 'Language.Basic~~~ja-JP~0.0.1.0'
