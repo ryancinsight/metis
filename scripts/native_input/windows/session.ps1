@@ -14,7 +14,7 @@ $original = Get-WinUserLanguageList
 $previous = Get-WinDefaultInputMethodOverride
 $trial = Get-WinUserLanguageList
 $configured = [bool]($trial | Where-Object LanguageTag -in 'ja-JP','ja')
-if (!$configured) { $trial.Insert(0, 'ja-JP') }
+if (!$configured) { $trial.Add('ja-JP') }
 try {
     if (!$configured) { Set-WinUserLanguageList -LanguageList $trial -Force }
     $methods = Get-WinUserLanguageList

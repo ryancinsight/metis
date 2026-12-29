@@ -1,5 +1,6 @@
 # Exercise the previous Microsoft Japanese IME on the disposable Server
 # desktop. Set only the profile preference, before the first activation.
+param([ValidateSet('reference','package')][string]$Control)
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_ACTIONS -ne 'true' -or
     $env:RUNNER_OS -ne 'Windows' -or $env:GITHUB_EVENT_NAME -ne 'workflow_dispatch') {
@@ -17,7 +18,11 @@ try {
         $profile.SetValue($name, 1, [Microsoft.Win32.RegistryValueKind]::DWord)
         if ($profile.GetValue($name) -ne 1) { throw 'Cannot request the previous Japanese IME' }
         Write-Host 'Requested the previous Microsoft Japanese IME for this hosted account'
-        & "$PSScriptRoot/ime.ps1"
+        if ($Control) {
+            & "$PSScriptRoot/package/capture.ps1" -Control $Control
+        } else {
+            & "$PSScriptRoot/ime.ps1"
+        }
         if ($LASTEXITCODE -ne 0) { throw "Windows input test failed ($LASTEXITCODE)" }
     } finally {
         if ($null -eq $saved) {
