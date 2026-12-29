@@ -477,24 +477,24 @@ watchdog handles all modes. Fail before launch on a missing Windows root.
 Test this policy in the contained child, then repeat both app entry points
 with the uninstrumented provider and paired native and WebView2 UIA edits.
 
-On [Server 2022 with v3](https://github.com/ryancinsight/metis/actions/runs/52441349333/job/162224940627)
-the EDIT query raced the end event. One Escape restored the native commit
-frame, but shutdown timed out and a held file blocked the next build.
-In v4 wait for the reference control's alternating start and end events.
-Only after checking both value and image restoration switch each target to
-English. The ten-second app exit check still fails on timeout. Reap the
-timed-out supervisor. [Server 2025 passed](https://github.com/ryancinsight/metis/actions/runs/52444464734/job/162235263288).
-On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52444464734/job/162235262928)
-the EDIT timed out switching layouts. The native exit timeout obscured the
-initial failure. In v5 verify [IME Off](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes)
-before changing layout and preserve both errors with the input states.
+The [v3 control](https://github.com/ryancinsight/metis/actions/runs/52441349333/job/162224940627) raced the end event. Wait for two alternating start/end pairs and one result.
+Preserve input and exit failures, then reap the supervisor. [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339368895) passes both first use and replay at `cc8596bd`.
 
-The [Windows 11 Arm job](https://github.com/ryancinsight/metis/actions/runs/52447348202/job/162244722960) verified v4 but a CoreWindow covered the reference and inventory timed out.
-In v6 [post the request to the focused control](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-inputlangchangerequest).
-A successful post only enqueues it. Require the selected HKL on the target thread, since different profiles can share a language ID.
-Count one posted U.S. request at the EDIT and reject synchronous delivery. Compare the app on first use with the kit after the EDIT.
-Require the same HKL before and after the owner responds. Use [Alt+Backquote](https://support.microsoft.com/en-us/windows/hardware/input-devices/microsoft-japanese-ime) only with an open IME on a 101/102-key keyboard. In v9 include window readiness in each five-second mode or layout deadline. Keep the final value and ten-second exit checks.
+[Post the layout request to the focused window](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-inputlangchangerequest).
+Count one posted request at the EDIT and reject synchronous delivery.
+Confirm the full keyboard layout handle (HKL) before and after a response because profiles can share a language ID.
+The [v7 trace](https://github.com/ryancinsight/metis/actions/runs/52470062109) locates the first-use timeout at a window probe.
+In v9 include readiness in each five-second mode or layout deadline.
+Only repeat a read-only probe. Bound each by the smaller of one second
+and the remaining whole milliseconds. Keep the ten-second exit limit.
+On 101/102-key keyboards use [Alt+Backquote](https://support.microsoft.com/en-us/windows/hardware/input-devices/microsoft-japanese-ime) only after confirming
+an open IME. Check the committed value again after restoring English.
 
-At `963ab245`, [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734656) passed the complete v5 gate.
-On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734209) the EDIT query timed out after Return. Both app runs matched all five input states but failed deactivation and orderly exit.
-Both systems passed the separate native and WebView2 numerical edits.
+On [Windows 11 Arm64](https://github.com/ryancinsight/metis/actions/runs/52480650478/job/162354095885) the [hosted driver](https://github.com/ryancinsight/metis/tree/979cf64514b3ca1dd46ba6025b824304e9d10d7f/scripts/native_input/windows)
+uses native Arm64 Python and the same x64 kit. WWAHost covered all nine
+sample points on Default. Leave it untouched. Activate the profile there
+before creating a separate visible desktop in the same unlocked session.
+Check station, session, desktop and focus before input. Restore Default
+before restoring language preferences. Forward report bytes without transcoding.
+
+On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339369332) first use closed the IME and reached the U.S. HKL but failed five probes. Replay left the IME open. Both timed out exiting. On a [separate desktop](https://github.com/ryancinsight/metis/actions/runs/52482975815/job/162361932238) the EDIT step passed in 192 seconds. The kit could not read Patient ID via UI Automation and timed out exiting.

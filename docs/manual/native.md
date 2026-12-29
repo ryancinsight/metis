@@ -614,12 +614,12 @@ Require exit code 0 and both `status` and `ime_journey.status` set to `passed`. 
 The second preview must leave this value unchanged. If the first Escape
 leaves the entire preview and committed value unchanged, the driver records
 that observation before sending one more Escape. Cancellation must restore
-the exact committed frame. The [Server 2025 job](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734656)
-verified both the app and its standalone kit at `963ab245`. Version 5 then
-checks IME deactivation, the U.S. input layout and orderly process exit.
-The [Server 2022 job](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734209)
-recorded the expected inputs but timed out during cleanup. Its reference
-control also timed out after Return. Its traces are diagnostic evidence only.
+the exact committed frame. In v9 require a closed IME, a responsive U.S.
+keyboard layout and unchanged `cleanup_value` before exit within ten seconds.
+The [Server 2025 app and kit](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339368895) and the
+[Windows 11 Arm64 replay](https://github.com/ryancinsight/metis/actions/runs/52480650478/job/162354095885) passed at `cc8596bd`.
+The [Server 2022 job](https://github.com/ryancinsight/metis/actions/runs/52476180601/job/162339369332) matched the input states
+but timed out during cleanup. A blocked trace does not qualify a desktop.
 
 For the [standalone kit](../../scripts/native_input/design.md#windows-native-process-environment),
 extract the ZIP to a writable directory. Run `python -I -B -S verify.py`
