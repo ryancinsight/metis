@@ -37,7 +37,7 @@ jobs:
       - name: Check out the system EDIT driver at the kit revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 1f8c756e5f7e719dcd527dd83d0a625210214419
+          ref: e09f72b82ef9340221fdbfa5db53dcd189d90dbe
           path: control-source
           persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
@@ -49,15 +49,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $path = 'https://api.github.com/repos/ryancinsight/metis/actions/artifacts/18171009328/zip'
+          $path = 'https://api.github.com/repos/ryancinsight/metis/actions/artifacts/18172644069/zip'
           curl.exe --fail --silent --show-error --location --max-time 90 --retry 1 --header "Authorization: Bearer $env:GH_TOKEN" --output kit.zip $path
           if ($LASTEXITCODE) { throw 'Could not retrieve the verification kit' }
           Remove-Item Env:GH_TOKEN
-          if ((Get-FileHash kit.zip).Hash -ne 'd7ae4760952617762bb6f5787b2c96598f4d8be0db807abd44f2b5ff0109fa34') { throw 'Unexpected kit digest' }
+          if ((Get-FileHash kit.zip).Hash -ne '20f6e059b082df2136134a4edeb6405f56b1ebb234d36e2fabcc95d79b5a6825') { throw 'Unexpected kit digest' }
           Expand-Archive kit.zip output/ime/package
           $receipt = Get-Content -Raw output/ime/package/receipt.json | ConvertFrom-Json
           $revision = git -C control-source rev-parse HEAD
-          if ($LASTEXITCODE -or $receipt.revision -cne $revision -or $receipt.capture_version -ne 10) {
+          if ($LASTEXITCODE -or $receipt.revision -cne $revision -or $receipt.capture_version -ne 11) {
               throw 'Unexpected application revision or verification script'
           }
           python -I -B -S output/ime/package/verify.py
