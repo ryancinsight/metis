@@ -35,7 +35,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.5.2"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.97"
 authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
@@ -59,23 +59,23 @@ web-sys = { version = "=0.3.106", default-features = false }
 png = "0.18.1"
 flate2 = "1.1.10"
 jpeg-encoder = "0.7.1"
-consus-compression = { git = "https://github.com/ryancinsight/consus.git", version = "0.6.0" }
-consus-raster = { git = "https://github.com/ryancinsight/consus.git", version = "0.7.0" }
-iris = { package = "iris-viz", version = "0.2.7" }
+consus-compression = { git = "https://github.com/ryancinsight/consus.git", version = "0.6.2" }
+consus-raster = { git = "https://github.com/ryancinsight/consus.git", version = "0.8.0" }
+iris = { package = "iris-viz", version = "0.4.2" }
 # Eunomia 0.13.9 through 0.13.11 do not compile for 32-bit targets
 # (`native_dot::MAX_TERMS = 1 << 32` overflows `usize` on wasm32), so the lock
 # holds 0.13.8, and Apollo at the last revision that accepts it, until the
 # provider fixes that constant.
-eunomia = { version = "0.13.18", default-features = false }
+eunomia = { version = "0.14.1", default-features = false }
 # Runtime ISA dispatch for rasterizer kernels (ADR 0053). Hermes advances
 # with Eunomia so both name one scalar and layout identity; the registry
 # caret admits only the 0.12 line, so a Git consumer of this workspace
 # cannot resolve a later breaking default branch.
-hermes-simd = { version = "0.12.0", default-features = false, features = ["std"] }
+hermes-simd = { version = "0.13.0", default-features = false, features = ["std"] }
 # Git plus version, matching the sibling entries below: the package is named
 # `gaia-mesh` but its import path is `gaia`. The mesh viewer renders with gaia's
 # software rasteriser rather than a second one here.
-gaia = { package = "gaia-mesh", git = "https://github.com/ryancinsight/gaia", version = "0.15.0", default-features = false }
+gaia = { package = "gaia-mesh", git = "https://github.com/ryancinsight/gaia", version = "0.16.0", default-features = false }
 # The native QUIC transport is a Moirai provider; the edition is fixed by
 # that workspace rather than by a per-consumer revision pin.
 moirai-core = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.14.0", default-features = false, features = ["std"] }
@@ -87,21 +87,21 @@ moirai-async = { git = "https://github.com/ryancinsight/Moirai.git", version = "
 moirai-http = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.14.0", default-features = false }
 moirai-quic = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.12.0" }
 moirai-webview = { git = "https://github.com/ryancinsight/Moirai.git", version = "0.12.0" }
-metis-core = { path = "crates/metis-core", version = "0.5.0" }
-metis-ipc = { path = "crates/metis-ipc", version = "0.5.0" }
-metis-ui-lang = { path = "crates/metis-ui-lang", version = "0.5.0" }
+metis-core = { path = "crates/metis-core", version = "0.6.0" }
+metis-ipc = { path = "crates/metis-ipc", version = "0.6.0" }
+metis-ui-lang = { path = "crates/metis-ui-lang", version = "0.6.0" }
 # Each consumer opts into the embedded web runtime independently. In
 # particular the frontend and layout crates must not enable it transitively.
-metis-platform = { path = "crates/metis-platform", version = "0.5.0", default-features = false }
-metis-backend = { path = "crates/metis-backend", version = "0.5.0" }
-metis-frontend = { path = "crates/metis-frontend", version = "0.5.0" }
-metis-web = { path = "crates/metis-web", version = "0.5.0" }
+metis-platform = { path = "crates/metis-platform", version = "0.6.0", default-features = false }
+metis-backend = { path = "crates/metis-backend", version = "0.6.0" }
+metis-frontend = { path = "crates/metis-frontend", version = "0.6.0" }
+metis-web = { path = "crates/metis-web", version = "0.6.0" }
 pyo3 = { version = "0.29.2", default-features = false }
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 
 [dev-dependencies]
 # The mesh viewer example passes gaia's orbit angles as Aequitas `Angle`s.
-aequitas = { version = "0.14.1", default-features = false }
+aequitas = { version = "0.14.4", default-features = false }
 gaia.workspace = true
 iris.workspace = true
 moirai-core.workspace = true
