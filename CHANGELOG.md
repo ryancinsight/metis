@@ -7,7 +7,6 @@
 ### Added
 - [patch] Replay the verified Windows package on hosted desktops and require the independent system edit and the native Japanese composition checks to pass together.
 - [patch] Separate the syllabic n from ni in the Windows Japanese input fixture. Select the IME on the focused form and observe the system edit under a continuous Windows Forms event loop.
-- [patch] Initialize a single-threaded COM apartment for the lifetime of the Windows native demonstration and compare browser-free builds against the same input contract.
 - [patch] Check reader speech alongside keyboard focus and checkbox state. Verify installed IME previews, commits and cancellation on disposable desktops. Bind the input method to the foreground form and require fresh reader output.
 - [minor] The native demonstration follows the desktop appearance and supports the four WebView2 theme choices. Step weight, concentration and dose with the arrow keys or accessible controls. Share one flex layout buffer for each row.
 - [minor] Export the native control tree to AppKit AX and AT-SPI through the shared 0.14 PAL. Verify bounded actions and desktop input separately.
