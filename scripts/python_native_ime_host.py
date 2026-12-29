@@ -13,7 +13,7 @@ from typing import Any
 
 from native_capture.images import files
 from native_capture.windows import gdi, window
-from native_input.windows import keyboard, queue
+from native_input.windows import focus, keyboard, queue
 
 
 MAX_KEYS = 32
@@ -23,6 +23,7 @@ KLF_ACTIVATE = 0x00000001
 KLF_NOTELLSHELL = 0x00000080
 VK_ESCAPE = 0x1B
 VK_IME_ON = 0x16
+VK_IME_OFF = 0x1A
 VK_KANJI = 0x19
 WM_INPUTLANGCHANGEREQUEST = 0x0050
 WM_IME_CONTROL = 0x0283
@@ -193,13 +194,26 @@ def ime_state(handle: int) -> dict[str, Any]:
     }
 
 
-def wait_for_ime(handle: int) -> dict[str, Any]:
+def wait_for_ime(handle: int, *, opened: bool = True) -> dict[str, Any]:
     deadline = time.monotonic() + UIA_TIMEOUT_SECONDS
     while True:
         state = ime_state(handle)
-        if state["open"] or time.monotonic() >= deadline:
+        if state["open"] == opened or time.monotonic() >= deadline:
             return state
         time.sleep(0.05)
+
+
+def release_japanese_input(root: int, editor: int) -> dict[str, Any]:
+    """End Hiragana mode on the still-focused editor before a layout change."""
+    focus.require_foreground(root, reactivate=False)
+    if ime_state(editor)["open"]:
+        keyboard.send_virtual_key(VK_IME_OFF, key_up=False)
+        keyboard.send_virtual_key(VK_IME_OFF, key_up=True)
+        queue.flush_window(editor)
+    state = wait_for_ime(editor, opened=False)
+    if not state["context"] or state["open"]:
+        raise RuntimeError(f"Japanese input did not leave composition mode: {state}")
+    return state
 
 
 def _ime_layout(layout: int) -> bool:

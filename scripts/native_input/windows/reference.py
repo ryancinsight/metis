@@ -5,7 +5,8 @@ import time
 
 from native_input.windows import focus, queue
 from python_native_ime_host import (
-    ENGLISH_KLID, IME_LAYOUTS, VK_ESCAPE, activate_layout, ascii_keys, ime_state, send_physical_keys,
+    ENGLISH_KLID, IME_LAYOUTS, VK_ESCAPE, activate_layout, ascii_keys, ime_state,
+    release_japanese_input, send_physical_keys,
 )
 
 
@@ -59,6 +60,7 @@ def exercise(root: int, edit: int, layout: int) -> None:
         send_physical_keys((VK_ESCAPE,), layout)
         if not transitioned_to(4):
             raise RuntimeError("Second Escape left the system edit composing")
+    print("System edit after IME off", release_japanese_input(root, edit), flush=True)
     activate_layout(root, ENGLISH_KLID)
 
 

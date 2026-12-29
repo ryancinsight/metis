@@ -27,6 +27,7 @@ from python_native_ime_host import (
     capture_state,
     ime_state,
     installed_input_methods,
+    release_japanese_input,
     send_physical_keys,
     value_record,
     wait_for_ime,
@@ -265,7 +266,7 @@ def _capture_ime_journey(
         canceled = deliver((VK_ESCAPE,), "cancel") if pending else first_escape
         confirm(cancel_pixels_restored=canceled["sha256"] == committed["sha256"],
                 cancel_value_unchanged=canceled["value"] == committed["value"])
-        evidence = {
+        evidence: dict[str, Any] = {
             "layout": activated,
             "focus_keyboard_layout": f"0x{layout:016x}",
             "foreground_window_set": foreground_set,
@@ -290,11 +291,21 @@ def _capture_ime_journey(
         }
         # All five observations precede cleanup. Return the target to the
         # U.S. layout used for direct input before tearing down text services.
+        # Record both failures independently. A failed layout transition can
+        # leave the message pump unable to process the subsequent WM_CLOSE.
+        failures = []
         try:
+            if layout_name == "japanese":
+                evidence["after_off"] = release_japanese_input(bounds.handle, bounds.handle)
             evidence["cleanup_layout"] = activate_layout(bounds.handle, ENGLISH_KLID)
+        except (OSError, RuntimeError) as error:
+            failures.append(f"input deactivation: {error}")
+        try:
             _close(process, bounds.handle)
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
-            return {**evidence, "status": "blocked", "reason": f"IME shutdown failed: {error}"}
+            failures.append(f"native exit: {error}")
+        if failures:
+            return {**evidence, "status": "blocked", "reason": " / ".join(failures)}
         return {**evidence, "status": "passed"}
     finally:
         _cleanup(process, bounds.handle)

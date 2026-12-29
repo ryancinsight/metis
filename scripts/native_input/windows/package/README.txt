@@ -13,8 +13,9 @@ Extract the archive to a writable directory. From that directory, run
 
 This checks file digests and loads the capture modules without launching
 the app. The receipt gives the application revision, upstream CI run
-and capture version. Version 4 records the first Escape separately
-and restores the U.S. layout on the form after checking cancellation.
+and capture version. Version 5 records the first Escape separately.
+After checking cancellation it closes Japanese input mode, verifies
+the mode change and returns the form to the U.S. layout.
 The checksums detect changes and do not constitute a publisher signature.
 
 On the dedicated Windows desktop, confirm that typing konnnichiha in

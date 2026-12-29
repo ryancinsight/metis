@@ -492,4 +492,8 @@ frame, but shutdown timed out and a held file blocked the next build.
 In v4 wait for the reference control's alternating start and end events.
 Only after checking both value and image restoration switch each target to
 English. The ten-second app exit check still fails on timeout. Reap the
-timed-out supervisor and retain the failed journey for diagnosis.
+timed-out supervisor. [Server 2025 passed](https://github.com/ryancinsight/metis/actions/runs/52444464734/job/162235263288).
+On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52444464734/job/162235262928)
+the EDIT timed out switching layouts. The native exit timeout obscured the
+initial failure. In v5 verify [IME Off](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes)
+before changing layout and preserve both errors with the input states.
