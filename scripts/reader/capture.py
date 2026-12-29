@@ -131,6 +131,19 @@ def confirm_selection(label):
         raise ValueError(f"Expected only {label} selected and focused, got {selected}, {focused}")
 
 
+def confirm_weight_selection():
+    """Do not send deletion while Orca is still processing Select All."""
+    weights = at.findAllDescendants(at.Registry.getDesktop(0), lambda node: (
+        node.getRole() == at.ROLE_SPIN_BUTTON and node.name == "Weight (kg)"
+        and node.getState().contains(at.STATE_FOCUSED)))
+    if len(weights) != 1:
+        raise ValueError("Expected one focused Weight control")
+    value = weights[0].queryText()
+    if (value.getText(0, -1) != "72.5" or value.getNSelections() != 1
+            or value.getSelection(0) != (0, 4)):
+        raise ValueError("Select All did not cover the four synthetic weight characters")
+
+
 def run(browser):
     directory = Path.home()
     if browser not in ("chromium", "firefox-esr") or directory != Path(os.environ["XDG_RUNTIME_DIR"]):
@@ -165,7 +178,12 @@ def run(browser):
         reader.wait(press("Tab"), ("tab",), startup=True)
         for step, (keys, *expected) in enumerate(journey(browser), 1):
             try:
-                spoken = reader.wait(press(keys), expected)
+                if keys == "ctrl+a BackSpace":
+                    reader.wait(press("ctrl+a"), ("left control",))
+                    confirm_weight_selection()
+                    spoken = reader.wait(press("BackSpace"), expected)
+                else:
+                    spoken = reader.wait(press(keys), expected)
             except (ValueError, RuntimeError) as error:
                 raise RuntimeError(f"Step {step} ({keys}): {error}") from error
             row = dict(step=step, keys=keys, speech=spoken)

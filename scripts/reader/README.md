@@ -40,7 +40,10 @@ sh scripts/reader/run.sh firefox-esr > firefox.jsonl
 profile. [capture.py](capture.py) serves only seven assets over loopback
 and checks the active window ID, owner and title before sending keys.
 A preliminary Tab synchronizes input. The reverse traversal must then
-announce Start host. For each command group, read from the previous log end
+announce Start host. Separate Ctrl+A from Backspace and require the focused
+Weight field's selection to span all four characters before deleting them.
+Only speech dispatched after deletion counts for the validation check.
+For each command group, read from the previous log end
 and wait for the required utterances and a quiet interval. Each group has a
 five-second deadline and a 4 MiB read limit. Keep the 100-second outer
 deadline even for initialization or teardown failures.
