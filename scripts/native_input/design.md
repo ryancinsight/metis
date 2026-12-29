@@ -238,8 +238,8 @@ logs. Queued speech does not establish audible output.
 ### Probe observations
 
 [Run 51409926097](https://github.com/ryancinsight/metis/actions/runs/51409926097)
-tests Métis `699ccb1e` with Moirai `f46518de`. The Windows composition
-requirement remains open.
+tested Métis `699ccb1e` with Moirai `f46518de`. See the later
+[native launch comparison](#windows-native-process-environment) for the Windows fix.
 
 | Desktop | Input method | Reader and focus |
 | --- | --- | --- |
@@ -334,8 +334,8 @@ The [system text box](windows/reference.ps1) provides an independent
 comparison and cannot qualify the application.
 
 Microsoft's [offline setup procedure](https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/troubleshoot-ime-common-issues#how-to-install-a-language-pack-that-includes-basic-typing-in-a-non-internet-environment)
-includes a new sign-in. Signing out terminates the hosted job. The cause
-of the literal input remains unresolved. Repeat the [standalone capture](../../docs/manual/native.md#exercise-the-installed-windows-ime)
+includes a new sign-in. Signing out terminates the hosted job.
+Repeat the [standalone capture](../../docs/manual/native.md#exercise-the-installed-windows-ime)
 on an already configured, signed-in Japanese desktop. Require unchanged
 committed text during both previews, exactly `demoこんにちは` after
 Return, and the same value and pixels after Escape.
@@ -425,15 +425,10 @@ The executable has SHA-256 `b3f1fc4d4ff933838e98b328d8a5cc71918cecf9489b444fa568
 
 [Browser-free base and candidate](https://github.com/ryancinsight/metis/actions/runs/52431779339)
 both received literal input on Server 2025. A single-threaded COM apartment
-on the native UI thread did not resolve the failure. The candidate also
-failed two documentation lints. Both reference edits passed. The experiment
-removed the ineffective guard. The application and web code remain unchanged.
+on the native UI thread did not resolve the failure. Both reference edits passed.
 
 The [activation trials](https://github.com/ryancinsight/metis/actions/runs/52434335366/job/162201480724)
-used the original executable. For each command, test the current Japanese
-layout and an explicit switch from English with a fresh profile. The first
-[diagnostic attempt](https://github.com/ryancinsight/metis/actions/runs/52433201976)
-had a variable collision before launch and produced no input evidence.
+used the original executable with the Japanese layout and a switch from English.
 
 | Command | Open contexts | Marked previews |
 | --- | --- | --- |
@@ -444,12 +439,8 @@ had a variable collision before launch and produced no input evidence.
 
 The [diagnostic driver](https://github.com/ryancinsight/metis/blob/0db8e2721042b9f2011642b566194d6da5f6623c/scripts/native_input/windows/activation.py)
 delivered text only to the focused form with an open input context.
-The independent EDIT control again committed こんにちは. These results
-cannot establish whether the native window receives Windows composition
-messages. Trace the owning thread's WM_IME_STARTCOMPOSITION,
-WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION and WM_CHAR counts against
-the reference before changing the provider. Keep the complete preview,
-commit and cancellation checks as the acceptance test.
+The independent EDIT control again committed こんにちは. These tests did
+not observe composition messages. The next comparison records their counts.
 
 #### Windows native process environment
 
@@ -497,3 +488,13 @@ On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52444464734/
 the EDIT timed out switching layouts. The native exit timeout obscured the
 initial failure. In v5 verify [IME Off](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes)
 before changing layout and preserve both errors with the input states.
+
+The [Windows 11 Arm job](https://github.com/ryancinsight/metis/actions/runs/52447348202/job/162244722960)
+verified all 28 files of the v4 x64 kit. A foreign CoreWindow covered the
+reference caption. The driver refused the click and the EDIT recorded no
+keys. The separate package inventory timed out before launch. Require an
+unobscured interactive client for that gate.
+
+At `963ab245`, [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734656) passed the complete v5 gate.
+On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734209) the EDIT query timed out after Return. Both app runs matched all five input states but failed deactivation and orderly exit.
+Both systems passed the separate native and WebView2 numerical edits.

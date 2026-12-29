@@ -46,7 +46,9 @@
 - [x] [patch] Confirm [VoiceOver, NVDA and Orca](scripts/native_input/design.md#probe-observations) output alongside focus and activation.
 - [x] [patch] Confirm marked Hiragana and cancellation on a [fresh Mac](scripts/native_input/design.md#probe-observations).
 - [x] [patch] Reproduce [Japanese composition in the system edit](scripts/native_input/design.md#replay-of-package-699ccb1e-on-hosted-windows) on Server 2022 and 2025 and verify the packaged application against it in GitHub Actions.
-- [ ] [patch] Keep `demo` unchanged during native Japanese preview. [Server traces](scripts/native_input/design.md#replay-of-package-699ccb1e-on-hosted-windows) show literal keys on both images. Trace [Win32 composition messages](scripts/native_input/design.md#windows-activation-comparison) at the provider before changing input handling.
+- [x] [minor] Pass only `SystemRoot` to native Windows sessions. Verify [Japanese preview, commit and cancellation](scripts/native_input/design.md#windows-native-process-environment) on Server 2025 with the independent EDIT and the browser-free kit.
+- [ ] [patch] Resolve [Server 2022 deactivation and exit](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734209). Repeat the EDIT and app checks after a new login with the language pack already installed. Preserve the ten-second exit limit.
+- [ ] [patch] Verify [Windows 11 input](https://github.com/ryancinsight/metis/actions/runs/52447348202/job/162244722960) on an unobscured signed-in desktop with responsive language inventory. Require both foreground and keyboard ownership.
 - [x] [patch] Allow the standalone Windows form to [service input windows](scripts/native_input/design.md#probe-observations) on its UI thread.
 - [x] [patch] Keep the [packaged WebView2 page](crates/metis-webview-page/README.md#build) synchronized with the pinned dependencies and check the loader and module as a pair.
 - [x] [patch] Reproduce the packaged WebView2 loader and module byte for byte on [Ubuntu](https://github.com/ryancinsight/metis/actions/runs/51406093818/job/158837805895) and macOS from isolated build directories.
