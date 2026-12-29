@@ -14,6 +14,8 @@ use super::native_accessibility;
 use keyboard::{MENU_BUTTON, PATIENT_INPUT, SUBMIT};
 
 mod actions;
+#[cfg(windows)]
+mod apartment;
 mod copy_result;
 pub(crate) mod drive;
 mod keyboard;
@@ -72,6 +74,8 @@ fn window_config() -> std::io::Result<metis_platform::native::WindowConfig> {
 pub(crate) fn run(inputs: [String; 3]) -> Result<(), Box<dyn std::error::Error>> {
     // Binary reporter boundary for OS, host and application errors.
     use metis_platform::native::run_native_application;
+    #[cfg(windows)]
+    let _apartment = apartment::Apartment::enter()?;
     let mut application = connect(inputs)?;
     // Subscribe on the main thread. The callback never touches the UI or
     // holds a reference to a torn-down window. The host samples it on wake.

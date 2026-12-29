@@ -1,0 +1,77 @@
+name: Windows native input comparison
+on:
+  push:
+    branches: [verify/windows-ime-ui-thread]
+    paths:
+      - .github/workflows/windows-ime-thread.yml
+      - crates/metis-app/src/frontend/native/**
+      - crates/metis-app/src/frontend/native.rs
+      - scripts/python_native_ime*.py
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    name: Browser-free native app (${{ matrix.source }})
+    runs-on: windows-2025
+    timeout-minutes: 27
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [base, candidate]
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.source == 'base' && '4fcd07131eeb3cc670881c9054f2d341545f7c01' || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+          components: clippy
+      - name: Build the browser-free demonstration
+        shell: pwsh
+        run: |
+          git rev-parse HEAD
+          cargo build --locked -p metis-app --no-default-features
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          Get-FileHash target/debug/metis-app.exe
+      - name: Install Japanese typing on Server 2025
+        shell: powershell
+        timeout-minutes: 12
+        id: typing
+        run: ./scripts/native_input/windows/typing.ps1
+      - name: Capture the native form
+        shell: powershell
+        timeout-minutes: 4
+        run: |
+          & './scripts/native_input/windows/session.ps1' -Exercise {
+              $revision = git rev-parse HEAD
+              python -B -S scripts/python_native_ime_capture.py --layout japanese `
+                  --command target/debug/metis-app.exe --argument=--metis-native-window `
+                  --argument=60 --argument=2 --argument=0.2 --source-revision $revision `
+                  --manifest output/ime/trace.json --output-dir output/ime
+              if ($LASTEXITCODE) { throw 'Windows Japanese capture failed' }
+          }
+      - name: Independently check the system edit
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        shell: powershell
+        timeout-minutes: 4
+        run: ./scripts/native_input/windows/package/capture.ps1 -Control reference
+      - name: Retain the native window frames and trace
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-ime-${{ matrix.source }}
+          path: output/ime
+          if-no-files-found: error
+          retention-days: 3
+      - name: Check the Windows native host
+        if: "!cancelled() && steps.typing.outcome == 'success'"
+        shell: pwsh
+        run: cargo clippy --locked -p metis-app --no-default-features --all-targets -- -D warnings

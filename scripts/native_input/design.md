@@ -398,3 +398,13 @@ Japanese on the focused native thread after an English layout and avoid
 repeating mode commands when Hiragana is already active. Check both
 previews, the committed text, the canceled frame and the four direct
 Unicode journeys with the same assertions as version 1.
+
+The [independent system edit](https://github.com/ryancinsight/metis/actions/runs/52430660681/job/162189012973)
+can commit the corrected fixture on Server 2025 while the packaged
+application receives eleven Latin characters. Compare the same browser-free
+build on fresh Server 2025 runners with and without a UI thread
+[COM apartment](https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-coinitializeex).
+The guard covers startup through event loop teardown, balances both success
+codes and rejects an incompatible apartment. A successful initialization
+alone does not qualify the input path. Require the same real desktop trace
+and reference control for both revisions.
