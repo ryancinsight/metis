@@ -151,12 +151,19 @@ def _wait_for_exit(
 
 
 def _cleanup(process: subprocess.Popen[bytes], handle: int) -> None:
-    if process.poll() is None:
+    primary = sys.exception()
+    if process.poll() is not None:
+        return
+    try:
         try:
             window.close_window(handle)
         except OSError:
             process.terminate()
         _wait_for_exit(process)
+    except (OSError, subprocess.SubprocessError) as error:
+        if primary is None:
+            raise
+        raise RuntimeError(f"{primary} / native cleanup: {error}") from error
 
 
 def _preview_remains(
@@ -378,7 +385,7 @@ def _capture(
         try:
             ime = _capture_ime_journey(executable, command_arguments, cwd, layout_name, output_dir)
             status = ime["status"]
-        except RuntimeError as error:
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             ime = {
                 "status": "blocked",
                 "requested_layout": layout_name,

@@ -279,16 +279,36 @@ def activate_layout(handle: int, klid: str) -> dict[str, Any]:
         user32.PostMessageW.restype = ctypes.c_int
         if not user32.PostMessageW(handle, WM_INPUTLANGCHANGEREQUEST, 0, layout):
             raise ctypes.WinError(ctypes.get_last_error())
-    deadline = time.monotonic() + UIA_TIMEOUT_SECONDS
+    # HKL changes while the window is processing the request. Require
+    # responsiveness as well as that handle before querying IME mode.
+    # Only a read-only WM_NULL may be repeated. Never replay a layout
+    # change or a key. Charge every probe to one activation deadline.
+    deadline = time.monotonic_ns() + UIA_TIMEOUT_SECONDS * 1_000_000_000
+    timeouts = 0
     while True:
         active_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
-        if layout_confirmed(language, layout, active_layout):
+        budget = queue.probe_budget(deadline - time.monotonic_ns())
+        if not budget:
+            raise RuntimeError(f"layout {klid} ({layout:#x}) not ready, observed {active_layout:#x}, "
+                               f"{timeouts} window probe timeouts")
+        if not layout_confirmed(language, layout, active_layout):
+            time.sleep(min(0.05, budget / 1000))
+            continue
+        try:
+            queue.flush_window(handle, timeout_ms=budget)
+        except OSError as error:
+            if error.winerror != 1460:  # ERROR_TIMEOUT
+                raise
+            timeouts += 1
+            # SMTO_ABORTIFHUNG may return before the requested interval.
+            time.sleep(min(0.05, queue.probe_budget(deadline - time.monotonic_ns()) / 1000))
+            continue
+        active_layout = int(user32.GetKeyboardLayout(target_thread) or 0)
+        if time.monotonic_ns() <= deadline and layout_confirmed(language, layout, active_layout):
             break
-        if time.monotonic() >= deadline:
-            raise RuntimeError(f"requested {klid} ({layout:#x}), observed keyboard layout {active_layout:#x}")
-        time.sleep(0.05)
     return {
         "klid": klid,
+        "readiness_timeouts": timeouts,
         "ime_layout": _ime_layout(active_layout),
         "hkl": f"0x{int(layout):016x}",
         "previous_hkl": f"0x{previous_layout:016x}",

@@ -13,6 +13,19 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_activation_probe_cannot_exceed_the_message_or_layout_deadline(self) -> None:
+        from native_input.windows import queue
+
+        # The Win32 timeout is an integer count of milliseconds. A partial
+        # millisecond cannot fund another synchronous message.
+        unit = 1_000_000
+        for left in (-1, 0, unit - 1, unit, unit + 1, 999 * unit, 1000 * unit, 5000 * unit):
+            with self.subTest(remaining=left):
+                self.assertEqual(queue.probe_budget(left), min(1000, max(0, left // unit)))
+        for invalid in (-1, 0, 1001):
+            with self.assertRaises(ValueError):
+                queue.flush_window(1, timeout_ms=invalid)
+
     def test_language_alone_cannot_confirm_a_layout_switch(self) -> None:
         from python_native_ime_host import layout_confirmed
 

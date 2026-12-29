@@ -493,7 +493,7 @@ The [Windows 11 Arm job](https://github.com/ryancinsight/metis/actions/runs/5244
 In v6 [post the request to the focused control](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-inputlangchangerequest).
 A successful post only enqueues it. Require the selected HKL on the target thread, since different profiles can share a language ID.
 Count one posted U.S. request at the EDIT and reject synchronous delivery. Compare the app on first use with the kit after the EDIT.
-Keep both the five-second state check and ten-second exit bound.
+In v7 require the same HKL before and after the owner responds. Only a read-only probe may repeat within five seconds. Keep the ten-second exit bound.
 
 At `963ab245`, [Server 2025](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734656) passed the complete v5 gate.
 On [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52449156841/job/162250734209) the EDIT query timed out after Return. Both app runs matched all five input states but failed deactivation and orderly exit.

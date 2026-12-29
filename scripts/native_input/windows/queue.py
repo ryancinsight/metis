@@ -7,13 +7,21 @@ from native_input.windows import abi
 INPUT_FLUSH_TIMEOUT_MILLISECONDS = 1_000
 
 
-def flush_window(handle: int) -> None:
-    request(handle, abi.WM_NULL, 0, 0)
+def probe_budget(remaining_ns: int) -> int:
+    """Whole milliseconds left for a read-only probe, capped at the usual bound."""
+    return min(INPUT_FLUSH_TIMEOUT_MILLISECONDS, max(0, remaining_ns // 1_000_000))
 
 
-def request(handle: int, message: int, word: int, parameter: int) -> int:
+def flush_window(handle: int, *, timeout_ms: int = INPUT_FLUSH_TIMEOUT_MILLISECONDS) -> None:
+    request(handle, abi.WM_NULL, 0, 0, timeout_ms=timeout_ms)
+
+
+def request(handle: int, message: int, word: int, parameter: int, *,
+            timeout_ms: int = INPUT_FLUSH_TIMEOUT_MILLISECONDS) -> int:
     """Deliver a scalar-only request and distinguish a zero result from timeout."""
-    user32 = ctypes.windll.user32
+    if not 0 < timeout_ms <= INPUT_FLUSH_TIMEOUT_MILLISECONDS:
+        raise ValueError("Invalid window message timeout")
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.SendMessageTimeoutW.argtypes = [
         ctypes.c_void_p,
         ctypes.c_uint,
@@ -25,14 +33,21 @@ def request(handle: int, message: int, word: int, parameter: int) -> int:
     ]
     user32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
     result = ctypes.c_size_t()
+    ctypes.set_last_error(0)
     if not user32.SendMessageTimeoutW(
         handle,
         message,
         word,
         parameter,
         abi.SMTO_ABORT_IF_HUNG | abi.SMTO_BLOCK,
-        INPUT_FLUSH_TIMEOUT_MILLISECONDS,
+        timeout_ms,
         ctypes.byref(result),
     ):
-        raise ctypes.WinError()
+        code = ctypes.get_last_error()
+        if not code:
+            raise OSError(f"message {message:#x}, command {word:#x} failed without a Win32 error code")
+        cause = ctypes.WinError(code)
+        raise OSError(cause.errno,
+                      f"message {message:#x}, command {word:#x}, {timeout_ms} ms: {cause.strerror}",
+                      None, code) from cause
     return result.value
