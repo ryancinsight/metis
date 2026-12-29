@@ -132,9 +132,30 @@ def _launch(
 def _close(process: subprocess.Popen[bytes], handle: int) -> None:
     if process.poll() is None:
         window.close_window(handle)
-        process.wait(timeout=limits.PROCESS_EXIT_TIMEOUT_SECONDS)
+        _wait_for_exit(process)
     if process.returncode != 0:
         raise RuntimeError(f"native process exited with status {process.returncode}")
+
+
+def _wait_for_exit(
+    process: subprocess.Popen[bytes], timeout: float = limits.PROCESS_EXIT_TIMEOUT_SECONDS
+) -> None:
+    """Reap only our supervisor on timeout. Its job owns the presentation tree."""
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=limits.PROCESS_EXIT_TIMEOUT_SECONDS)
+        raise
+
+
+def _cleanup(process: subprocess.Popen[bytes], handle: int) -> None:
+    if process.poll() is None:
+        try:
+            window.close_window(handle)
+        except OSError:
+            process.terminate()
+        _wait_for_exit(process)
 
 
 def _preview_remains(
@@ -244,9 +265,7 @@ def _capture_ime_journey(
         canceled = deliver((VK_ESCAPE,), "cancel") if pending else first_escape
         confirm(cancel_pixels_restored=canceled["sha256"] == committed["sha256"],
                 cancel_value_unchanged=canceled["value"] == committed["value"])
-        _close(process, bounds.handle)
-        return {
-            "status": "passed",
+        evidence = {
             "layout": activated,
             "focus_keyboard_layout": f"0x{layout:016x}",
             "foreground_window_set": foreground_set,
@@ -269,13 +288,16 @@ def _capture_ime_journey(
             },
             "checks": checks,
         }
+        # All five observations precede cleanup. Return the target to the
+        # U.S. layout used for direct input before tearing down text services.
+        try:
+            evidence["cleanup_layout"] = activate_layout(bounds.handle, ENGLISH_KLID)
+            _close(process, bounds.handle)
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+            return {**evidence, "status": "blocked", "reason": f"IME shutdown failed: {error}"}
+        return {**evidence, "status": "passed"}
     finally:
-        if process.poll() is None:
-            try:
-                window.close_window(bounds.handle)
-            except OSError:
-                process.terminate()
-            process.wait(timeout=limits.PROCESS_EXIT_TIMEOUT_SECONDS)
+        _cleanup(process, bounds.handle)
 
 
 def _capture_unicode_fixture(
@@ -317,12 +339,7 @@ def _capture_unicode_fixture(
             "utf16_units": len(units),
         }
     finally:
-        if process.poll() is None:
-            try:
-                window.close_window(bounds.handle)
-            except OSError:
-                process.terminate()
-            process.wait(timeout=limits.PROCESS_EXIT_TIMEOUT_SECONDS)
+        _cleanup(process, bounds.handle)
 
 
 def _capture(
@@ -349,7 +366,7 @@ def _capture(
     else:
         try:
             ime = _capture_ime_journey(executable, command_arguments, cwd, layout_name, output_dir)
-            status = "passed"
+            status = ime["status"]
         except RuntimeError as error:
             ime = {
                 "status": "blocked",

@@ -13,7 +13,8 @@ Extract the archive to a writable directory. From that directory, run
 
 This checks file digests and loads the capture modules without launching
 the app. The receipt gives the application revision, upstream CI run
-and capture version. Version 3 records the first Escape separately.
+and capture version. Version 4 records the first Escape separately
+and restores the U.S. layout on the form after checking cancellation.
 The checksums detect changes and do not constitute a publisher signature.
 
 On the dedicated Windows desktop, confirm that typing konnnichiha in
@@ -29,7 +30,8 @@ showing both status and ime_journey.status as passed are required. Two
 visible previews must leave the underlying committed text unchanged.
 Return must yield demoこんにちは once. If the first Escape leaves the complete
 preview frame and value intact, the driver sends one more Escape. The
-final frame and text must match the commit exactly. Direct Unicode, combining, emoji and mixed-direction
+final frame and text must match the commit exactly. The form must then
+close within ten seconds. Direct Unicode, combining, emoji and mixed-direction
 fixtures are separate checks. A blocked result or missing trace is
 inconclusive. Review the report locally before sharing it, since it can
 contain local paths and the list of keyboard profiles. Nothing is uploaded.

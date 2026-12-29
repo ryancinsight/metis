@@ -469,7 +469,7 @@ In the application require the *entire* second preview image and committed
 value to be unchanged before sending a second Escape. Retain the first
 observation, check keyboard ownership again and never send a third Escape.
 Require the original committed frame and value at the end in both cases.
-The browser-free v3 kit and the repository command use this same driver.
+The browser-free kit and the repository command use this same driver.
 The legacy v2 workflow checks out `78080707` for its scripts and receipt.
 
 The [eight-profile experiment](https://github.com/ryancinsight/metis/actions/runs/52440997699/job/162223744114)
@@ -485,3 +485,11 @@ or temporary directory is inherited. Adding a variant to the public
 watchdog handles all modes. Fail before launch on a missing Windows root.
 Test this policy in the contained child, then repeat both app entry points
 with the uninstrumented provider and paired native and WebView2 UIA edits.
+
+On [Server 2022 with v3](https://github.com/ryancinsight/metis/actions/runs/52441349333/job/162224940627)
+the EDIT query raced the end event. One Escape restored the native commit
+frame, but shutdown timed out and a held file blocked the next build.
+In v4 wait for the reference control's alternating start and end events.
+Only after checking both value and image restoration switch each target to
+English. The ten-second app exit check still fails on timeout. Reap the
+timed-out supervisor and retain the failed journey for diagnosis.

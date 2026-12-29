@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pathlib
+import subprocess
 import sys
 import unittest
 
@@ -12,6 +13,18 @@ from native_input.windows import geometry, keyboard
 
 
 class NativeImeCaptureTests(unittest.TestCase):
+    def test_close_timeout_is_a_failure_and_reaps_the_owned_process(self) -> None:
+        # Keep stdin open so this real child cannot complete an EOF read.
+        command = [sys.executable, "-I", "-S", "-c", "import sys; sys.stdin.read()"]
+        with subprocess.Popen(command, stdin=subprocess.PIPE) as child:
+            try:
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    capture._wait_for_exit(child, timeout=0)
+                self.assertIsNotNone(child.poll())
+            finally:
+                if child.poll() is None:
+                    child.kill()
+
     def test_only_an_intact_japanese_preview_can_receive_a_second_escape(self) -> None:
         from hashlib import sha256
         from python_native_ime_host import value_record

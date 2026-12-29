@@ -15,9 +15,11 @@ public sealed class ObservedEdit : TextBox
         const long compositionString = 8, resultString = 0x800;
         switch (message.Msg)
         {
-            // Private scalar observation on this reference EDIT only.
+            // Start and end must alternate. Their sum identifies each
+            // successive preview and completion without exposing text.
             case 0x8001:
-                message.Result = new IntPtr(starts - ends);
+                bool balanced = starts == ends || starts == ends + 1;
+                message.Result = new IntPtr(balanced ? starts + ends : -1);
                 return;
             case keyDown:
                 keys++;

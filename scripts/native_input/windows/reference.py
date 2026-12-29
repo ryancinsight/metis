@@ -4,7 +4,9 @@ import sys
 import time
 
 from native_input.windows import focus, queue
-from python_native_ime_host import IME_LAYOUTS, VK_ESCAPE, ascii_keys, ime_state, send_physical_keys
+from python_native_ime_host import (
+    ENGLISH_KLID, IME_LAYOUTS, VK_ESCAPE, activate_layout, ascii_keys, ime_state, send_physical_keys,
+)
 
 
 def exercise(root: int, edit: int, layout: int) -> None:
@@ -25,28 +27,39 @@ def exercise(root: int, edit: int, layout: int) -> None:
     focus.require_foreground(root, reactivate=False)
     # A synchronous mode query during preedit can block delivery of Return.
     send_physical_keys(fixture["commit_keys"], layout)
-    # Check the independent EDIT's count of unmatched WM_IME_STARTCOMPOSITION
-    # events after the same separate input batches as the native form.
-    def composing() -> bool:
-        time.sleep(0.5)
-        focus.require_foreground(root, reactivate=False)
-        pending = queue.request(edit, 0x8001, 0, 0)
-        if pending not in (0, 1):
-            raise RuntimeError("Unbalanced system edit composition events")
-        return bool(pending)
 
-    if composing():
+    # A synchronous query can overtake queued IME messages. Wait for the
+    # transition within the reference EDIT's existing observation budget.
+    def transitioned_to(expected: int) -> bool:
+        deadline = time.monotonic() + 4
+        while True:
+            focus.require_foreground(root, reactivate=False)
+            observed = queue.request(edit, 0x8001, 0, 0)
+            if observed == expected:
+                return True
+            if observed > expected:
+                raise RuntimeError("Unexpected system edit composition order")
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.025)
+
+    if not transitioned_to(2):
         raise RuntimeError("Return did not complete the system edit")
     send_physical_keys(ascii_keys(fixture["keys"]), layout)
-    if not composing():
+    if not transitioned_to(3):
         raise RuntimeError("System edit did not begin the second composition")
+    # Do not interrupt the second input batch after only its first letter.
+    time.sleep(0.5)
+    focus.require_foreground(root, reactivate=False)
     send_physical_keys((VK_ESCAPE,), layout)
-    still_composing = composing()
+    still_composing = not transitioned_to(4)
     print("System edit still composing after first Escape:", still_composing)
     if still_composing:
+        focus.require_foreground(root, reactivate=False)
         send_physical_keys((VK_ESCAPE,), layout)
-        if composing():
+        if not transitioned_to(4):
             raise RuntimeError("Second Escape left the system edit composing")
+    activate_layout(root, ENGLISH_KLID)
 
 
 if __name__ == "__main__":

@@ -61,7 +61,7 @@ def assemble() -> None:
         hashes[name] = hashlib.sha256(data).hexdigest()
     run = os.environ["GITHUB_RUN_ID"]
     receipt = {
-        "capture_version": 3,
+        "capture_version": 4,
         "cargo_lock_sha256": digest(ROOT / "Cargo.lock"),
         "revision": revision,
         "run": f"https://github.com/ryancinsight/metis/actions/runs/{run}",
