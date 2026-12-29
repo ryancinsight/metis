@@ -27,6 +27,16 @@ on Chromium intermittently reported a defunct parent and dropped the
 subsequent error or recovery as belonging to an inactive tab. Test both
 dismissal paths before clearing the field to preserve that regression.
 
+Chromium can also expose unchanged background status text as a new
+insertion on dismissal. In the original CI build, Orca followed the opener
+with messages such as “Byte access: waiting for a selected file”. Leave the
+primary validation region live. Silence the other background status roles
+while inert and through the first rendering opportunity after close. Drop
+the pending restoration on reopen or unmount. Restoring in the close event
+itself still replayed stale text. The WebDriver control check verifies
+suppression, focus return and restoration on both exits. The reader check
+rejects any extra speech there except key echo and the reader's mode change.
+
 ## Run on Debian 13
 
 Build at the revision being qualified with `python3 scripts/browser.py build`.

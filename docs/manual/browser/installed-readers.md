@@ -14,7 +14,7 @@ It cannot establish audible playback, pronunciation or user comprehension.
 | Chromium 156.0.8078.159 | `sh scripts/reader/run.sh chromium` | 34 of 34 command groups |
 | Firefox 153.9.0esr | `sh scripts/reader/run.sh firefox-esr` | 34 of 34 command groups |
 
-The WASM SHA-256 is `cb75f43c3d85cf67269646e30fae92fb4a11629cc830250d286fb89a9fabc355`.
+The locally built WASM SHA-256 is `b799c5c20f0e01b77d6c783b80244029e4acf7e2b05d7b35cea13ca4cc04dd36`.
 On [the base](https://github.com/ryancinsight/metis/commit/90af9b56bef3a0c54462ca574f4807939fb89100),
 six Tabs, Ctrl+A and Backspace cleared Weight. Chromium announced
 “Input rejected [ERR_NUMERIC_INSTABILITY]”. Firefox announced “0” and

@@ -1,6 +1,55 @@
 use super::view;
-use moirai_pal::wasm::{WebDocument, WebEventListener};
-use std::io;
+use moirai_pal::wasm::{WebAnimationFrame, WebDocument, WebEventListener, spawn_local_with_handle};
+use std::{cell::Cell, io, rc::Rc};
+
+// All status roles outside the session dialog are implicitly polite. Keep
+// the primary validation region live. It shares the dialog's ancestor and
+// must still accept the first correction after dismissal.
+fn background(document: &WebDocument, value: &str) -> io::Result<()> {
+    let mut result = Ok(());
+    for id in [
+        "metis-events",
+        "metis-lifecycle",
+        "command-status",
+        "options-state",
+        "pointer-status",
+        "wheel-status",
+        "gesture-status",
+        "drop-status",
+        "drop-byte-status",
+        "text-status",
+        "clipboard-status",
+        "text-preview",
+        "composition-status",
+        "selection-status",
+        "explorer-status",
+        "explorer-window-status",
+    ] {
+        // On rollback a missing node must not strand the remaining regions.
+        result = result.and(
+            view::element(document, id).and_then(|node| node.set_attribute("aria-live", value)),
+        );
+    }
+    result
+}
+
+/// The close event can precede the first paint of the non-inert page.
+/// Two consecutive frame callbacks bracket one rendering opportunity.
+/// Re-enabling live regions in the close handler lets Chromium present
+/// unchanged background text as a new insertion to Orca.
+async fn paint_after_close() -> io::Result<()> {
+    WebAnimationFrame::new()?.await?;
+    WebAnimationFrame::new()?.await?;
+    Ok(())
+}
+
+async fn restore(document: WebDocument) {
+    let paint = paint_after_close().await;
+    // Restore even if the browser refused a frame request.
+    if let Err(error) = background(&document, "polite").and(paint) {
+        view::set_mount_error(&document, &error);
+    }
+}
 
 pub(super) fn listeners(document: &WebDocument) -> io::Result<Vec<WebEventListener>> {
     let opener = view::element(document, "open-session-dialog")?;
@@ -10,12 +59,23 @@ pub(super) fn listeners(document: &WebDocument) -> io::Result<Vec<WebEventListen
 
     let listener_document = document.clone();
     let listener_dialog = dialog.clone();
+    // The listeners own the cancellation handle. Remount or another open
+    // drops it before an old close can change a new modal's background.
+    let pending = Rc::new(Cell::new(None));
+    let on_open = Rc::clone(&pending);
     listeners.push(opener.add_event_listener("click", move |event| {
         event.prevent_default();
-        if listener_dialog.dialog_open() != Some(true)
-            && let Err(error) = listener_dialog.show_modal()
+        if listener_dialog.dialog_open() == Some(true) {
+            return;
+        }
+        on_open.take();
+        if let Err(error) =
+            background(&listener_document, "off").and_then(|()| listener_dialog.show_modal())
         {
             view::set_mount_error(&listener_document, &error);
+            if let Err(rollback) = background(&listener_document, "polite") {
+                view::set_mount_error(&listener_document, &rollback);
+            }
         }
     })?);
 
@@ -29,7 +89,14 @@ pub(super) fn listeners(document: &WebDocument) -> io::Result<Vec<WebEventListen
     })?);
 
     let listener_document = document.clone();
+    let listener_dialog = dialog.clone();
     listeners.push(dialog.add_event_listener("close", move |_event| {
+        if listener_dialog.dialog_open() == Some(true) {
+            return;
+        }
+        pending.set(Some(spawn_local_with_handle(restore(
+            listener_document.clone(),
+        ))));
         if let Err(error) = opener.focus() {
             view::set_mount_error(&listener_document, &error);
         }

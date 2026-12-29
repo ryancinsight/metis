@@ -34,11 +34,17 @@ def utterances(lines):
 
 def compare(spoken, expected):
     """Require the exact ordered control announcements, including negation."""
+    opener = tuple(expected) == OPENER
     observed = []
     for text in spoken:
         if text == READY and ERROR in expected:
             raise ValueError("Contradictory recovery during validation")
-        if text in expected or re.search(
+        # Dismissing the modal can expose an unrelated, unchanged live
+        # region. Only key echo and Orca's own mode change may accompany
+        # the opener. Match before the general control vocabulary filter.
+        if opener and text in ("tab", "escape", "return", "Focus mode"):
+            continue
+        if opener or text in expected or re.search(
             r"\b(button|entry|check box|page tab|scroll pane|selected|opens dialog|"
             r"Input rejected|invalid|\d+ of \d+|Authorized session details)\b", text
         ):

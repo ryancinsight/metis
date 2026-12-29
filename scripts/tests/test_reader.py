@@ -60,6 +60,16 @@ class SpeechTests(unittest.TestCase):
                 compare(wrong, expected)
         self.assertEqual(compare(["right", *expected], expected), list(expected))
 
+    def test_focus_return_has_no_background_speech(self):
+        from reader.speech import compare, OPENER
+
+        for echo in ("return", "escape"):
+            self.assertEqual(compare([echo, *OPENER], OPENER), list(OPENER))
+            for unrelated in ("Pointer capture: idle", "Entries 0 of 0", "Text: ready",
+                              "Byte access: waiting for a selected file", "Selection: caret 16"):
+                with self.subTest(echo=echo, extra=unrelated), self.assertRaises(ValueError):
+                    compare([echo, *OPENER, unrelated], OPENER)
+
     def test_repeated_errors_and_stale_success_fail(self):
         from reader.speech import compare, ERROR, READY
 
