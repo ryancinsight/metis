@@ -82,4 +82,9 @@ jobs:
         with:
           toolchain: 1.97.0
       - name: Exercise real window dispatch and counter ownership
-        run: cargo test --locked -p moirai-pal --features metrics --lib -- input_counts:: dispatch::dedicated_dispatch --test-threads=1
+        shell: pwsh
+        run: |
+          cargo test --locked -p moirai-pal --features metrics --lib -- input_counts:: dispatch::dedicated_dispatch --test-threads=1 | Tee-Object -Variable results
+          if ($LASTEXITCODE -ne 0 -or !($results -match 'test result: ok. 3 passed')) {
+              throw 'Expected both counter tests and the dedicated dispatch test'
+          }
