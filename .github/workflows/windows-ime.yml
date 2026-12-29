@@ -1,0 +1,70 @@
+name: Windows Japanese IME package
+on:
+  workflow_dispatch:
+  push:
+    branches: [verify/windows-ime-699ccb1e]
+    paths:
+      - .github/workflows/windows-ime.yml
+      - scripts/native_input/windows/**
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  japanese:
+    name: Japanese input on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Restore and verify all files of the 699ccb1e package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          New-Item -Type Directory -Path output/ime -Force | Out-Null
+          $artifact = 'https://api.github.com/repos/ryancinsight/metis/actions/artifacts/17696587754/zip'
+          curl.exe --fail --silent --show-error --location --max-time 90 --retry 1 --header "Authorization: Bearer $env:GH_TOKEN" --output output/ime/build.zip $artifact
+          if ($LASTEXITCODE) { throw 'Cannot retrieve the pinned CI distribution' }
+          Remove-Item Env:GH_TOKEN
+          python -I -B -S scripts/native_input/windows/package/restore.py output/ime/build.zip output/ime/package
+          if ($LASTEXITCODE) { throw 'Package reconstruction failed' }
+          python -I -B -S output/ime/package/verify.py
+      - name: Install the matching Server language and Japanese typing packages
+        if: matrix.os != 'windows-11-arm'
+        shell: powershell
+        timeout-minutes: 12
+        run: ./scripts/native_input/windows/typing.ps1
+      - name: Request Japanese Basic Typing on Windows 11
+        if: matrix.os == 'windows-11-arm'
+        shell: powershell
+        timeout-minutes: 12
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable desktop required' }
+          $name = 'Language.Basic~~~ja-JP~0.0.1.0'
+          if ((Get-WindowsCapability -Online -Name $name).State -ne 'Installed') {
+              Add-WindowsCapability -Online -Name $name -ErrorAction Stop | Format-Table Online,RestartNeeded
+          }
+          if ((Get-WindowsCapability -Online -Name $name).State -ne 'Installed') { throw 'Missing Basic Typing' }
+      - name: Test system edit and packaged native form in the interactive session
+        shell: powershell
+        timeout-minutes: 4
+        run: ./scripts/native_input/windows/package/capture.ps1
+      - name: Keep only the synthetic form captures and trace
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ime-699ccb1e-${{ matrix.os }}
+          path: output/ime/package/capture-*/
+          if-no-files-found: warn
+          retention-days: 3

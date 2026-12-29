@@ -1,5 +1,6 @@
 # Observe the hosted input service with the system's own Win32 edit control.
 # This cannot substitute for the production form's input or state checks.
+param([switch]$RequireJapanese)
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable desktop required' }
 Add-Type -AssemblyName System.Windows.Forms
@@ -57,6 +58,9 @@ try {
     # Report only Japanese IME module names from this reference process.
     $ime = (Get-Process -Id $PID).Modules | Where-Object ModuleName -Match '^imjp|^imejp'
     Write-Host "System edit Japanese IME modules: $($ime.ModuleName -join ',')"
+    if ($RequireJapanese -and ![string]::Equals($value, $expected, [StringComparison]::Ordinal)) {
+        throw 'The system edit did not commit the exact Hiragana fixture'
+    }
 } finally {
     $form.Dispose()
 }

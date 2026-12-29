@@ -352,3 +352,26 @@ the reference loaded imjptip.dll, imjpapi.dll and imjppred.dll. Both
 controls still accepted ten Latin letters. The job restored the profile
 preference. Keep this observation separate from the Windows 11 foreground
 failure and from validation on a signed-in desktop.
+
+#### Replay of package 699ccb1e on hosted Windows
+
+The [qualification workflow](../../.github/workflows/windows-ime.yml) restores
+the unpacked [verification kit](windows/package/README.txt) from the original
+[Actions distribution](https://github.com/ryancinsight/metis/actions/runs/51409926097)
+and the exact source files in its receipt. Require all 34 file digests to
+match before running the packaged entry point. A different build or expired
+artifact cannot stand in for this package. The workflow has read access
+to repository content and Actions artifacts and runs on this verification
+branch only on changes to the Windows probe or workflow.
+
+Test Server 2022, Server 2025 and Windows 11 Arm separately. The x64
+application remains the same. Resolve the [Server 2022 media](https://go.microsoft.com/fwlink/?linkid=2195333)
+as UDF, with 2048-byte blocks. The two original, signed cabinets begin at
+blocks 2161259 and 251751. Cross-check the full UDF file lengths and hashes
+against direct range reads before using the pins in typing.ps1.
+
+The runner must already have an interactive user session. Installing
+typing resources in that session does not prove the state after a fresh
+sign-in. First test the system edit in a new process, then run the kit.
+Both must pass. A reference failure makes the subsequent trace diagnostic
+only. Do not record the surrounding desktop or take action on other windows.
