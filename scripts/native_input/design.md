@@ -372,12 +372,12 @@ against direct range reads before using the pins in typing.ps1.
 
 The runner must already have an interactive user session. Installing
 typing resources in that session does not prove the state after a fresh
-sign-in. First test the system edit in a new process, then run the kit.
-Both must pass. A reference failure makes the subsequent trace diagnostic
-only. Do not record the surrounding desktop or take action on other windows.
+sign-in. Use separate processes and restore the language list and input
+override between them. Test both orders on Server 2025. Both controls
+must pass. A reference failure makes the form trace diagnostic only. Do not record the surrounding desktop or take action on other windows.
 
 On the [first replay](https://github.com/ryancinsight/metis/actions/runs/52426369445)
-both Server controls returned an empty string in the system edit and
+both Server images returned an empty string in the system edit and
 `demokonnichiha` in the application at the first preview. Both passed
 all four direct Unicode cases. The client could not confirm edit focus
 and timed out during profile inventory. To distinguish an idle message
@@ -392,9 +392,31 @@ Japanese active despite the parent process requesting English.
 
 Capture version 2 retains the original distribution and its file digests.
 It separates [the two n keys for ん from the initial n of に](https://github.com/microsoft/vscode/issues/110443).
-Observe the original and corrected sequences in separate reference edits
-on the same desktop. Require ordinal equality with こんにちは. Select
-Japanese on the focused native thread after an English layout and avoid
-repeating mode commands when Hiragana is already active. Check both
-previews, the committed text, the canceled frame and the four direct
-Unicode journeys with the same assertions as version 1.
+The [comparison](https://github.com/ryancinsight/metis/actions/runs/52429052155/job/162183677311)
+confirmed the shorter input commits こんいちは. The second control
+received Latin letters with no IME messages. A synchronous mode query
+also [timed out on Server 2022](https://github.com/ryancinsight/metis/actions/runs/52429052155/job/162183676900)
+during composition. Keep the live reference transaction free of such
+queries. Require ordinal equality with こんにちは. Select Japanese on the
+focused native thread after English and avoid repeating mode commands
+when Hiragana is active. Retain all version 1 assertions.
+
+| [Capture v2](https://github.com/ryancinsight/metis/actions/runs/52430660681) on `4fcd0713` | System edit | Original executable |
+| --- | --- | --- |
+| [Server 2022](https://github.com/ryancinsight/metis/actions/runs/52430660681/job/162189013387) | こんにちは | Literal preview failure |
+| [Server 2025, edit first](https://github.com/ryancinsight/metis/actions/runs/52430660681/job/162189013336) | こんにちは | Literal preview failure |
+| [Server 2025, app first](https://github.com/ryancinsight/metis/actions/runs/52430660681/job/162189012973) | こんにちは | Literal preview failure |
+| [Windows 11 Arm](https://github.com/ryancinsight/metis/actions/runs/52430660681/job/162189013255) | No foreground, zero keys delivered | Keyboard profile inventory timed out before launch |
+
+Each Server edit processed all 12 keys including Return, with one start,
+one result and one end. Each native preview changed the committed value
+from `demo` (4 UTF-8 bytes) to `demokonnnichiha` (15 bytes). The open
+context and conversion mode 25 could not establish composition. Commit
+and cancellation were unreachable. All 12 direct Unicode cases passed
+across these three jobs. Independent downloads verified each archive
+digest, exact UI Automation values and all 24 direct input frame digests.
+
+The source build artifact expires on 2026-12-30 UTC. The local v2 ZIP
+has SHA-256 `8b3df298d8808b546dab836d2e24939745c4fe7aefc57bea3b19c699111f4b01`.
+The original and v2 kits contain byte-identical application files.
+The executable has SHA-256 `b3f1fc4d4ff933838e98b328d8a5cc71918cecf9489b444fa5684ea1f7f721a0`.
