@@ -420,3 +420,33 @@ The source build artifact expires on 2026-12-30 UTC. The local v2 ZIP
 has SHA-256 `8b3df298d8808b546dab836d2e24939745c4fe7aefc57bea3b19c699111f4b01`.
 The original and v2 kits contain byte-identical application files.
 The executable has SHA-256 `b3f1fc4d4ff933838e98b328d8a5cc71918cecf9489b444fa5684ea1f7f721a0`.
+
+#### Windows activation comparison
+
+[Browser-free base and candidate](https://github.com/ryancinsight/metis/actions/runs/52431779339)
+both received literal input on Server 2025. A single-threaded COM apartment
+on the native UI thread did not resolve the failure. The candidate also
+failed two documentation lints. Both reference edits passed. The experiment
+removed the ineffective guard. The application and web code remain unchanged.
+
+The [activation trials](https://github.com/ryancinsight/metis/actions/runs/52434335366/job/162201480724)
+used the original executable. For each command, test the current Japanese
+layout and an explicit switch from English with a fresh profile. The first
+[diagnostic attempt](https://github.com/ryancinsight/metis/actions/runs/52433201976)
+had a variable collision before launch and produced no input evidence.
+
+| Command | Open contexts | Marked previews |
+| --- | --- | --- |
+| IMC_SETOPENSTATUS | 2 of 2 | 0 of 2, literal keys |
+| VK_KANJI | 2 of 2 | 0 of 2, literal keys |
+| Ctrl + Caps Lock | 0 of 2 | No input sent |
+| Alt + grave | 0 of 2 | No input sent |
+
+The [diagnostic driver](https://github.com/ryancinsight/metis/blob/0db8e2721042b9f2011642b566194d6da5f6623c/scripts/native_input/windows/activation.py)
+delivered text only to the focused form with an open input context.
+The independent EDIT control again committed こんにちは. These results
+cannot establish whether the native window receives Windows composition
+messages. Trace the owning thread's WM_IME_STARTCOMPOSITION,
+WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION and WM_CHAR counts against
+the reference before changing the provider. Keep the complete preview,
+commit and cancellation checks as the acceptance test.

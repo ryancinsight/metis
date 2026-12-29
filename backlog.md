@@ -46,7 +46,7 @@
 - [x] [patch] Confirm [VoiceOver, NVDA and Orca](scripts/native_input/design.md#probe-observations) output alongside focus and activation.
 - [x] [patch] Confirm marked Hiragana and cancellation on a [fresh Mac](scripts/native_input/design.md#probe-observations).
 - [x] [patch] Reproduce [Japanese composition in the system edit](scripts/native_input/design.md#replay-of-package-699ccb1e-on-hosted-windows) on Server 2022 and 2025 and verify the packaged application against it in GitHub Actions.
-- [ ] [patch] Keep `demo` unchanged during native Japanese preview. [Server traces](scripts/native_input/design.md#replay-of-package-699ccb1e-on-hosted-windows) show literal keys on both images. Confirm commit and cancellation on a desktop with verified input.
+- [ ] [patch] Keep `demo` unchanged during native Japanese preview. [Server traces](scripts/native_input/design.md#replay-of-package-699ccb1e-on-hosted-windows) show literal keys on both images. Trace [Win32 composition messages](scripts/native_input/design.md#windows-activation-comparison) at the provider before changing input handling.
 - [x] [patch] Allow the standalone Windows form to [service input windows](scripts/native_input/design.md#probe-observations) on its UI thread.
 - [x] [patch] Keep the [packaged WebView2 page](crates/metis-webview-page/README.md#build) synchronized with the pinned dependencies and check the loader and module as a pair.
 - [x] [patch] Reproduce the packaged WebView2 loader and module byte for byte on [Ubuntu](https://github.com/ryancinsight/metis/actions/runs/51406093818/job/158837805895) and macOS from isolated build directories.
