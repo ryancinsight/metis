@@ -64,9 +64,11 @@ In an isolated archive of 60d32217, the trial selected
 [Moirai 6ded4895](https://github.com/ryancinsight/Moirai/tree/6ded489540a162209d4e81fc934b54c4d316b00c).
 Core, executor, transport, PAL and async used 0.15.1, HTTP 0.15.0 and
 QUIC 0.13.0. A fresh default-feature consumer of frontend, starter and
-web compiled for macOS arm64 and wasm32-unknown-unknown. Native transport
-passed 219 default and 121 no-default tests. The normal workspace graph
-contained Aequitas 0.14.4 alone. Hephaestus WGPU still introduced Moirai
-Executor 0.12.1 alongside 0.15.1. Track that independently in
+web compiled for macOS arm64 and wasm32-unknown-unknown. The default
+run passed 98 Core tests and 121 Backend and IPC tests. The separate
+no-default run passed 121 Backend and IPC tests. The normal workspace graph
+contained Aequitas 0.14.4 alone. Through metis-gpu and Hephaestus WGPU it
+still included Moirai Core and Executor 0.12.1 and PAL 0.12.2 alongside
+0.15.1. Track those dependencies independently in
 [Hephaestus #703](https://github.com/ryancinsight/hephaestus/issues/703).
 These experiments do not establish Windows behavior or registry availability.
