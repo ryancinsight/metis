@@ -1,5 +1,7 @@
 # Metis release sprints through 1.0.0
 
+[major] The release owner must decide [ADR 0066](../adr/0066-moirai-public-type-identity.md) before scheduling a provider migration that changes public QUIC or PAL types. See [#795](https://github.com/ryancinsight/metis/issues/795).
+
 Reviewed against [main at 6e67f4c](https://github.com/ryancinsight/metis/commit/6e67f4c261a16be045ac667b277b8ea667a4c567)
 on 2026-12-02. The [backlog](../../backlog.md) owns item status and
 [ADR 0063](../adr/0063-release-scope-1-0.md) owns the release scope.
