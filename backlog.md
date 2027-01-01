@@ -1,5 +1,7 @@
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
+- [major] Review [ADR 0066](docs/adr/0066-moirai-public-type-identity.md) before opening the public Moirai migration ([#795](https://github.com/ryancinsight/metis/issues/795)).
+
 <a id="METIS-STABLE-QUALIFICATION"></a>
 ## METIS-STABLE-QUALIFICATION — Metis stable-release qualification [patch]
 - [x] [patch] Supply the [default desktop icon](docs/manual/distribution.md#desktop-icons) in CLI 0.6.1 and preserve custom artwork.

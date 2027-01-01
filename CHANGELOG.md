@@ -2,6 +2,7 @@
 
 ## [0.8.0] - Unreleased
 ### Added
+- [patch] Document the proposed [Moirai public type migration](docs/adr/0066-moirai-public-type-identity.md) and the external caller compatibility check ([#795](https://github.com/ryancinsight/metis/issues/795)).
 - [minor] The browser session dialog exposes Connection and Capabilities as keyboard tabs. [Installed Orca runs](docs/manual/browser/installed-readers.md) check traversal, selection, dismissal and focus return in Chromium and Firefox ([#712](https://github.com/ryancinsight/metis/issues/712)).
 - [minor] Share [control colors and spacing](scripts/design/README.md) across native panels, the software form, localized gallery and browser CSS ([#713](https://github.com/ryancinsight/metis/issues/713)). Hosts can select `ControlTheme::high_contrast()` and `FrontendApp::set_theme(ApplicationTheme::HighContrast)` and query command availability. Focused primary buttons gain a contrasting inset separator. A closed session disables Copy and returns its focus to Commands.
 
