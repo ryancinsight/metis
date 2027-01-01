@@ -84,9 +84,11 @@ class RequiredGateTests(unittest.TestCase):
             + "{{ github.event_name == 'pull_request' && github.event.pull_request.draft || false }}",
             self.block,
         )
-        self.assertIn(
-            "types: [opened, synchronize, reopened, ready_for_review]",
-            self.source,
+        trigger = re.search(r"(?m)^on:\n  pull_request:\n    types: \[([^\]]+)\]$", self.source)
+        self.assertIsNotNone(trigger)
+        self.assertEqual(
+            tuple(event.strip() for event in trigger.group(1).split(",")),
+            ("opened", "synchronize", "reopened", "ready_for_review", "labeled", "unlabeled"),
         )
 
     def run_gate(self, results, *, draft=False, browser_required=False):
