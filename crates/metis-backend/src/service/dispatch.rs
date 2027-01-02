@@ -32,12 +32,9 @@ impl<C: Clock> BackendService<C> {
         })?;
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(store) = self.audit_store.as_mut() {
-            let undo = self
+            return self
                 .ledger
-                .record_reversible(timestamp, actor, event, outcome)?;
-            return store
-                .persist_verified(&self.ledger)
-                .inspect_err(|_| self.ledger.rollback(undo));
+                .record_persisted(store, timestamp, actor, event, outcome);
         }
         self.ledger.record(timestamp, actor, event, outcome)
     }

@@ -7,7 +7,6 @@
 //! rewrite both slots or read the checkpoint key.
 
 use metis_core::error::{ErrorCode, MetisError, Result};
-use metis_core::protocol::EventId;
 use metis_ipc::server::{FailureContext, RequestIdentity};
 use moirai_crypto::{constant_time_eq_32, sha256};
 use std::collections::VecDeque;
@@ -232,6 +231,21 @@ impl AuditLedger {
         self.checkpoint_sequence = undo.checkpoint_sequence;
         self.last_hash = undo.last_hash;
         self.next_sequence = undo.next_sequence;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn record_persisted(
+        &mut self,
+        store: &mut FileAuditStore,
+        timestamp_millis: u64,
+        actor_id: [u8; 16],
+        event: AuditEvent,
+        outcome: Option<ErrorCode>,
+    ) -> Result<()> {
+        let undo = self.record_reversible(timestamp_millis, actor_id, event, outcome)?;
+        store
+            .persist_verified(self)
+            .inspect_err(|_| self.rollback(undo))
     }
 
     /// Verifies only the newest entry and its link to the prior head.
