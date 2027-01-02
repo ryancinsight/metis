@@ -167,8 +167,8 @@ fn release_shadow_cache_frees_masks_and_scratch_and_misses_reuse_scratch() {
     let mut fb = surface();
     super::super::release_shadow_cache();
 
-    let first = Rect::new(20, 20, 60, 40);
-    let second = Rect::new(25, 20, 60, 40);
+    let first = Rect::new(40, 20, 60, 40);
+    let second = Rect::new(45, 20, 60, 40);
     let blurred = shadow((0, 4), 16, 60);
     draw_box_shadow(&mut fb, first, CornerRadius::clamped(8, first), blurred);
     let (ptr_after_first, cap_after_first) = super::super::SHADOWS.with_borrow(|state| {
