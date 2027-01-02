@@ -103,6 +103,71 @@ DEVELOPMENT_BOUNDARIES = {
 }
 
 
+# Keep first-party registry access scoped to the owning member, kind and target.
+PROVIDER_EDGES = {
+    ("consus-compression", "dev", None): {
+        "metis-ui",
+    },
+    ("consus-raster", None, 'cfg(not(target_arch = "wasm32"))'): {
+        "metis-ui-lang",
+    },
+    ("gaia-mesh", "dev", None): {
+        "metis-ui",
+    },
+    ("hephaestus-wgpu", None, None): {
+        "metis-gpu",
+    },
+    ("moirai-async", None, 'cfg(not(target_arch = "wasm32"))'): {
+        "metis-backend", "metis-ipc",
+    },
+    ("moirai-async", None, None): {
+        "metis-app", "metis-platform",
+    },
+    ("moirai-core", "dev", None): {
+        "metis-ui",
+    },
+    ("moirai-core", None, None): {
+        "metis-backend", "metis-cli",
+    },
+    ("moirai-crypto", "dev", None): {
+        "metis-ui", "metis-web",
+    },
+    ("moirai-crypto", None, 'cfg(target_arch = "wasm32")'): {
+        "metis-web",
+    },
+    ("moirai-crypto", None, None): {
+        "metis-backend", "metis-cli", "metis-core",
+    },
+    ("moirai-executor", "dev", None): {
+        "metis-platform", "metis-ui",
+    },
+    ("moirai-executor", None, 'cfg(not(target_arch = "wasm32"))'): {
+        "metis-ipc",
+    },
+    ("moirai-executor", None, None): {
+        "metis-app", "metis-backend", "metis-cli",
+    },
+    ("moirai-http", None, 'cfg(not(target_arch = "wasm32"))'): {
+        "metis-backend", "metis-ipc", "metis-platform",
+    },
+    ("moirai-http", None, None): {
+        "metis-app", "metis-cli",
+    },
+    ("moirai-pal", None, 'cfg(target_arch = "wasm32")'): {
+        "metis-ipc", "metis-starter", "metis-web", "metis-webview-page",
+    },
+    ("moirai-pal", None, None): {
+        "metis-platform",
+    },
+    ("moirai-quic", None, 'cfg(not(target_arch = "wasm32"))'): {
+        "metis-backend", "metis-ipc",
+    },
+    ("moirai-transport", None, None): {
+        "metis-backend", "metis-cli", "metis-platform",
+    },
+}
+
+
 def registry_boundary(package, dependency, source, kind=None, *, target=None):
     """Determine whether a direct dependency uses its admitted registry boundary."""
     # Exact dyadic affine setup and integer scan conversion in the portable
@@ -117,6 +182,8 @@ def registry_boundary(package, dependency, source, kind=None, *, target=None):
                 and source == "registry+https://github.com/rust-lang/crates.io-index")
     if (package, dependency) in DEVELOPMENT_BOUNDARIES:
         return kind == "dev" and source == "registry+https://github.com/rust-lang/crates.io-index"
+    if package in PROVIDER_EDGES.get((dependency, kind, target), ()):
+        return source == "registry+https://github.com/rust-lang/crates.io-index"
     if dependency in PUBLISHED_ATLAS_PROVIDERS:
         return (source == "registry+https://github.com/rust-lang/crates.io-index"
                 and package in PUBLISHED_ATLAS_PROVIDERS[dependency])

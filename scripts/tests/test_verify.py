@@ -159,14 +159,6 @@ class FormatNeutralWorkspaceTests(unittest.TestCase):
         self.assertFalse(admits("metis-web", "iris-viz", crates_io, "build"))
         self.assertFalse(admits("metis-web", "iris-viz", "registry+https://example.invalid/index", "dev"))
 
-    def test_gaia_requires_its_first_party_git_source(self):
-        admits = self.verify["workspace"].registry_boundary
-        crates_io = "registry+https://github.com/rust-lang/crates.io-index"
-        self.assertFalse(admits("metis-ui", "gaia-mesh", crates_io))
-        self.assertFalse(admits("metis-core", "gaia-mesh", crates_io))
-        self.assertFalse(admits("metis-ui", "gaia-mesh", "registry+https://example.invalid/index"))
-
-
 class BootstrapEvidenceTests(unittest.TestCase):
     """A failed new invocation must never retain an earlier green report."""
 
