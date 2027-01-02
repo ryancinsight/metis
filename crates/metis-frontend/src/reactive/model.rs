@@ -188,7 +188,7 @@ impl<T: Clone + PartialEq + 'static> ListModel<T> {
     /// # Errors
     /// Returns [`ModelError::RowBound`] at [`MAX_MODEL_ROWS`] and
     /// [`ModelError::Cascade`] when listeners keep changing rows past
-    /// [`MAX_CASCADE`] rounds.
+    /// [`MAX_CASCADE`](super::MAX_CASCADE) rounds.
     pub fn push_row(&self, data: T) -> Result<(), ModelError> {
         self.insert_row(self.row_count(), data)
     }
