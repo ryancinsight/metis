@@ -120,8 +120,14 @@ fn a_mask_retains_only_the_pixels_outside_the_border_box() {
     // A square-cornered box inside the surface covers exactly its own area.
     let rect = Rect::new(60, 60, 760, 225);
     let described = shadow((0, 0), 10, 120);
-    let mask = ShadowMask::render((900, 400), rect, CornerRadius::clamped(0, rect), described)
-        .expect("the shadow is on the surface");
+    let mask = ShadowMask::render(
+        (900, 400),
+        rect,
+        CornerRadius::clamped(0, rect),
+        described,
+        &mut super::FieldScratch::default(),
+    )
+    .expect("the shadow is on the surface");
     let extent = mask.width * mask.rows.len();
     let hole = usize::try_from(rect.width * rect.height).expect("positive area");
     assert_eq!(mask.alphas.len(), extent - hole);
@@ -154,4 +160,64 @@ fn a_card_larger_than_a_generation_renders_once() {
     let second = draw_large();
     assert_eq!(RENDERS.get() - before, 1);
     assert_eq!(first.pixels(), second.pixels());
+}
+
+#[test]
+fn release_shadow_cache_frees_masks_and_scratch_and_misses_reuse_scratch() {
+    let mut fb = surface();
+    super::super::release_shadow_cache();
+
+    let first = Rect::new(40, 20, 60, 40);
+    let second = Rect::new(45, 20, 60, 40);
+    let blurred = shadow((0, 4), 16, 60);
+    draw_box_shadow(&mut fb, first, CornerRadius::clamped(8, first), blurred);
+    let (ptr_after_first, cap_after_first) = super::super::SHADOWS.with_borrow(|state| {
+        (
+            state.scratch.profiles_ptr(),
+            state.scratch.profiles_capacity(),
+        )
+    });
+    assert!(cap_after_first > 0);
+    draw_box_shadow(&mut fb, second, CornerRadius::clamped(8, second), blurred);
+    let (ptr_after_second, cap_after_second) = super::super::SHADOWS.with_borrow(|state| {
+        (
+            state.scratch.profiles_ptr(),
+            state.scratch.profiles_capacity(),
+        )
+    });
+    assert_eq!(
+        ptr_after_first, ptr_after_second,
+        "repeated misses reuse FieldScratch"
+    );
+    assert_eq!(cap_after_first, cap_after_second);
+
+    let before_release = RENDERS.get();
+    super::super::SHADOWS.with_borrow(|state| {
+        assert!(state.masks.retained_bytes() > 0);
+        assert!(state.masks.capacity() > 0);
+    });
+    super::super::release_shadow_cache();
+    super::super::SHADOWS.with_borrow(|state| {
+        assert_eq!(state.masks.retained_bytes(), 0);
+        assert_eq!(state.masks.capacity(), 0);
+        assert_eq!(state.scratch.retained_bytes(), 0);
+    });
+    draw_box_shadow(&mut fb, first, CornerRadius::clamped(8, first), blurred);
+    assert_eq!(RENDERS.get() - before_release, 1);
+
+    let mut large_fb = Framebuffer::new(1100, 1100).expect("large test surface");
+    large_fb.clear(Color::WHITE);
+    let large = Rect::new(200, 200, 600, 600);
+    draw_box_shadow(
+        &mut large_fb,
+        large,
+        CornerRadius::clamped(250, large),
+        shadow((0, 0), BoxShadow::MAX_BLUR, 80),
+    );
+    let retained = super::super::SHADOWS.with_borrow(|state| state.scratch.retained_bytes());
+    assert!(
+        retained <= super::FieldScratch::retained_bound(),
+        "oversized blur left {retained} scratch bytes"
+    );
+    super::super::release_shadow_cache();
 }

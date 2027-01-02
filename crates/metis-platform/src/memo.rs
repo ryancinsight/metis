@@ -64,14 +64,29 @@ impl<K: Eq + Hash, V: Footprint, const BYTES: usize> GenerationalMemo<K, V, BYTE
             return Some(Lookup::Uncached(value));
         }
         if self.current_bytes + bytes > BYTES {
-            // The older generation's table is emptied in place, so its
-            // capacity serves the next generation instead of regrowing.
+            // The older generation's table is emptied in place, shrinking away
+            // bucket spikes beyond the active generation while keeping steady capacity.
             std::mem::swap(&mut self.current, &mut self.previous);
             self.current.clear();
+            self.current.shrink_to(self.previous.len());
             self.current_bytes = 0;
         }
         self.current_bytes += bytes;
         Some(Lookup::Cached(self.current.entry(key).or_insert(value)))
+    }
+
+    /// Drops every retained entry and frees table bucket capacity.
+    pub(crate) fn clear(&mut self) {
+        self.current.clear();
+        self.current.shrink_to_fit();
+        self.previous.clear();
+        self.previous.shrink_to_fit();
+        self.current_bytes = 0;
+    }
+
+    /// Releases retained entries and table capacity when the host is idle.
+    pub(crate) fn release_idle(&mut self) {
+        self.clear();
     }
 
     /// Bytes one entry keeps alive: the value, its key, and the table's control
@@ -84,6 +99,12 @@ impl<K: Eq + Hash, V: Footprint, const BYTES: usize> GenerationalMemo<K, V, BYTE
     #[cfg(test)]
     pub(crate) fn retained_bytes(&self) -> usize {
         self.current_bytes + self.previous.values().map(Self::entry_bytes).sum::<usize>()
+    }
+
+    /// Allocated table entry capacity across both generations.
+    #[cfg(test)]
+    pub(crate) fn capacity(&self) -> usize {
+        self.current.capacity() + self.previous.capacity()
     }
 }
 
@@ -217,5 +238,39 @@ mod tests {
         assert_eq!(memo.retained_bytes(), 0);
         assert!(memo.get_or_render(1, || None).is_none());
         assert_eq!(memo.retained_bytes(), 0);
+    }
+
+    #[test]
+    fn clear_and_release_idle_free_entries_and_capacity() {
+        let mut memo = GenerationalMemo::<u32, Block, BYTES>::default();
+        for key in 0..40 {
+            memo.get_or_render(key, || Some(Block(16)));
+        }
+        assert!(memo.retained_bytes() > 0);
+        assert!(memo.capacity() > 0);
+        memo.release_idle();
+        assert_eq!(memo.retained_bytes(), 0);
+        assert_eq!(memo.capacity(), 0);
+    }
+
+    #[test]
+    fn rolling_from_many_tiny_entries_to_few_large_entries_shrinks_bucket_spike() {
+        let mut memo = GenerationalMemo::<u32, Block, BYTES>::default();
+        let tiny_cap = {
+            for key in 0..250 {
+                memo.get_or_render(key, || Some(Block(0)));
+            }
+            memo.current.capacity()
+        };
+        let half = BYTES / 2 - (size_of::<u32>() + 1);
+        for key in 1000..1005 {
+            memo.get_or_render(key, || Some(Block(half)));
+        }
+        assert!(
+            memo.current.capacity() < tiny_cap,
+            "expected table capacity {} to shrink below spike {}",
+            memo.current.capacity(),
+            tiny_cap
+        );
     }
 }

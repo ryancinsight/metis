@@ -15,14 +15,13 @@ use std::mem::size_of;
 use std::ops::Range;
 
 use super::TILE_WIDTH;
-use super::field::{Field, Shape};
+use super::clip::{Clip, Coverage};
+use super::field::{Field, FieldScratch, Shape};
 use super::kernel::{Kernel, small_float};
 use crate::framebuffer::{Color, Framebuffer, Rect};
 use crate::memo::{Footprint, GenerationalMemo};
 use crate::rasterizer::BoxShadow;
-use crate::rasterizer::round_rect::{
-    CornerRadius, RoundRect, RowBounds, RowSamples, SUBSAMPLES, pixel_coverage, sample_row,
-};
+use crate::rasterizer::round_rect::{CornerRadius, RoundRect, SUBSAMPLES, pixel_coverage};
 
 /// Mask bytes admitted to one generation.
 ///
@@ -134,6 +133,7 @@ impl ShadowMask {
         border_box: Rect,
         radius: CornerRadius,
         shadow: BoxShadow,
+        scratch: &mut FieldScratch,
     ) -> Option<Self> {
         #[cfg(test)]
         RENDERS.set(RENDERS.get() + 1);
@@ -150,15 +150,19 @@ impl ShadowMask {
             outline,
         };
         let kernel = Kernel::new(shadow.blur());
-        let reach = kernel.reach;
-        let origin_x = i64::from(border_box.x) + i64::from(shadow.offset_x());
-        let origin_y = i64::from(border_box.y) + i64::from(shadow.offset_y());
+        let (reach, origin_x, origin_y) = (
+            kernel.reach,
+            i64::from(border_box.x) + i64::from(shadow.offset_x()),
+            i64::from(border_box.y) + i64::from(shadow.offset_y()),
+        );
         let visible = |start: i64, extent: i64, high: u32| {
             (start - reach).clamp(0, i64::from(high))
                 ..(start + extent + reach).clamp(0, i64::from(high))
         };
-        let columns = visible(origin_x, shape.width, surface.0);
-        let rows = visible(origin_y, shape.height, surface.1);
+        let (columns, rows) = (
+            visible(origin_x, shape.width, surface.0),
+            visible(origin_y, shape.height, surface.1),
+        );
         if columns.is_empty() || rows.is_empty() {
             return None;
         }
@@ -170,9 +174,12 @@ impl ShadowMask {
             unused: [(0.0, 0.0); SUBSAMPLES],
         };
         let (mask_rows, stored) = layout_rows(&mut clip, rows.clone(), &columns);
-        let mut alphas = vec![0; stored].into_boxed_slice();
+        let mut alphas = Vec::new();
+        alphas.try_reserve_exact(stored).ok()?;
+        alphas.resize(stored, 0);
+        let mut alphas = alphas.into_boxed_slice();
         let mut row_alphas = split_rows(&mut alphas, &mask_rows, width);
-        let mut field = Field::new(&kernel, &shape);
+        let mut field = Field::new(&kernel, &shape, scratch)?;
         let interior = field.interior();
         let interior = interior.start + origin_x..interior.end + origin_x;
         let color = shadow.color();
@@ -181,9 +188,13 @@ impl ShadowMask {
             .take_while(|start| *start < columns.end)
             .map(|start| start..(start + TILE_WIDTH).min(columns.end));
         for tile in tiles {
-            field.set_tile(tile.start - origin_x..tile.end - origin_x);
-            let pieces = row_alphas.iter_mut().zip(mask_rows.iter());
-            for (device_row, (alphas, row)) in rows.clone().zip(pieces) {
+            if !field.set_tile(tile.start - origin_x..tile.end - origin_x) {
+                return None;
+            }
+            for (device_row, (alphas, row)) in rows
+                .clone()
+                .zip(row_alphas.iter_mut().zip(mask_rows.iter()))
+            {
                 render_row(
                     &mut field,
                     &mut clip,
@@ -384,68 +395,6 @@ fn render_row(
         };
         alphas[index(column)] = color.with_coverage(value * uncovered).a;
         column += 1;
-    }
-}
-
-/// How the border box covers one device pixel.
-#[derive(Clone, Copy)]
-enum Coverage {
-    /// Not at all.
-    Outside,
-    /// Partly, along an arc.
-    Partial,
-    /// Completely, through the returned exclusive end column.
-    Solid(i64),
-}
-
-/// Border-box samples for the clip, reused across rows.
-struct Clip {
-    element: RoundRect,
-    samples: RowSamples,
-    unused: RowSamples,
-}
-
-/// Device columns the border box reaches and fills on one row.
-#[derive(Clone, Copy)]
-struct ClipRow {
-    touched: (i64, i64),
-    solid: (i64, i64),
-}
-
-impl Clip {
-    fn row(&mut self, row: u32) -> Option<ClipRow> {
-        let RowBounds { touched, solid, .. } =
-            sample_row(row, self.element, None, &mut self.samples, &mut self.unused);
-        if touched.1 <= touched.0 {
-            return None;
-        }
-        let column = |value: f64| {
-            // Border-box bounds are i32 coordinates, so rounding them to whole
-            // columns stays inside i64.
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "border-box columns are integral values inside the i32 range"
-            )]
-            let column = value as i64;
-            column
-        };
-        let solid_start = column(solid.0.ceil());
-        Some(ClipRow {
-            touched: (column(touched.0.floor()), column(touched.1.ceil())),
-            solid: (solid_start, column(solid.1.floor()).max(solid_start)),
-        })
-    }
-}
-
-impl ClipRow {
-    fn classify(self, column: i64) -> Coverage {
-        if column >= self.solid.0 && column < self.solid.1 {
-            Coverage::Solid(self.solid.1)
-        } else if column >= self.touched.0 && column < self.touched.1 {
-            Coverage::Partial
-        } else {
-            Coverage::Outside
-        }
     }
 }
 

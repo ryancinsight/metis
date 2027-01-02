@@ -15,6 +15,7 @@
 //! in a ring and columns are processed in tiles, so memory is bounded by the
 //! blur and the tile rather than the radius, the shape or the surface.
 
+mod clip;
 mod field;
 mod kernel;
 mod mask;
@@ -23,11 +24,26 @@ use super::round_rect::CornerRadius;
 use std::cell::RefCell;
 
 use crate::framebuffer::{Color, Framebuffer, Rect};
+use field::FieldScratch;
 use mask::{ShadowKey, ShadowMask, ShadowMasks};
 
+#[derive(Default)]
+struct ShadowState {
+    masks: ShadowMasks,
+    scratch: FieldScratch,
+}
+
 thread_local! {
-    /// Shadow alpha masks kept across repaints; see [`mask`].
-    static SHADOWS: RefCell<ShadowMasks> = RefCell::default();
+    /// Shadow alpha masks and reusable field scratch kept across repaints.
+    static SHADOWS: RefCell<ShadowState> = RefCell::default();
+}
+
+/// Releases retained shadow masks and field scratch on the current thread.
+pub fn release_shadow_cache() {
+    SHADOWS.with_borrow_mut(|state| {
+        state.masks.release_idle();
+        state.scratch.release();
+    });
 }
 
 /// Visible columns evaluated together.
@@ -167,9 +183,12 @@ pub fn draw_box_shadow(
     let radius = CornerRadius::clamped(radius.pixels(), border_box);
     let surface = (fb.width(), fb.height());
     let key = ShadowKey::new(border_box, radius, shadow, surface);
-    SHADOWS.with_borrow_mut(|masks| {
+    SHADOWS.with_borrow_mut(|state| {
+        let ShadowState { masks, scratch } = state;
         let mask = masks.get_or_render(key, || {
-            ShadowMask::render(surface, border_box, radius, shadow)
+            let rendered = ShadowMask::render(surface, border_box, radius, shadow, scratch);
+            scratch.trim();
+            rendered
         });
         if let Some(mask) = mask {
             mask.value().composite(fb, shadow.color);

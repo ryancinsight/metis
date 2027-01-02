@@ -1,20 +1,20 @@
 //! Authenticated, bounded audit snapshots for native backend recovery.
 
-use super::{AUDIT_CAPACITY, AuditEvent, AuditLedger, AuditRecord, EventDescriptor};
+use super::{AUDIT_CAPACITY, AuditEvent, AuditLedger, AuditRecord};
 use metis_core::error::{ErrorCode, MetisError, Result};
 use metis_core::protocol::{EventId, MessageType};
 use metis_ipc::server::{FailureContext, RequestIdentity};
 use moirai_crypto::{constant_time_eq_32, hmac_sha256};
 use std::collections::VecDeque;
 use std::fmt;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 mod cursor;
 mod permissions;
 use cursor::Cursor;
-use permissions::{restrict_directory, restrict_file};
+use permissions::{restrict_directory, write_snapshot_with};
 
 const MAGIC: [u8; 16] = *b"METIS-AUDIT-V1\0\0";
 const FORMAT_VERSION: u16 = 1;
@@ -147,6 +147,15 @@ impl FileAuditStore {
     /// Returns a typed integrity, resource, sequence, or IO error.
     pub fn persist(&mut self, ledger: &AuditLedger) -> Result<()> {
         ledger.verify_chain()?;
+        self.persist_checked(ledger)
+    }
+
+    pub(crate) fn persist_verified(&mut self, ledger: &AuditLedger) -> Result<()> {
+        ledger.verify_tail()?;
+        self.persist_checked(ledger)
+    }
+
+    fn persist_checked(&mut self, ledger: &AuditLedger) -> Result<()> {
         let generation = self
             .generation
             .checked_add(1)
@@ -154,17 +163,7 @@ impl FileAuditStore {
         let bytes = encode_snapshot(ledger, generation, &self.key)?;
         let slot = self.slot.map_or(0, |active| 1_u8.saturating_sub(active));
         let path = self.directory.join(SLOT_NAMES[usize::from(slot)]);
-        let mut file = OpenOptions::new()
-            .create(true)
-            .truncate(true)
-            .write(true)
-            .open(path)
-            .map_err(|_| storage_error(ErrorCode::IoError))?;
-        file.write_all(&bytes)
-            .map_err(|_| storage_error(ErrorCode::IoError))?;
-        file.sync_all()
-            .map_err(|_| storage_error(ErrorCode::IoError))?;
-        restrict_file(&file)?;
+        write_snapshot_with(&path, |file| file.write_all(&bytes))?;
         self.generation = generation;
         self.slot = Some(slot);
         Ok(())
@@ -263,24 +262,12 @@ fn encode_record(record: &AuditRecord, bytes: &mut Vec<u8>) -> Result<()> {
     bytes.extend_from_slice(&record.sequence_id.to_be_bytes());
     bytes.extend_from_slice(&record.timestamp_millis.to_be_bytes());
     bytes.extend_from_slice(&record.actor_id);
-    let descriptor = super::event_descriptor(record.event);
-    let (tag, payload) = match descriptor {
-        EventDescriptor::Empty(tag) if tag == 1 => (tag, [0; 10]),
-        EventDescriptor::Identity(tag, identity) => {
-            let mut payload = [0; 10];
-            payload[..2].copy_from_slice(&(identity.message_type as u16).to_be_bytes());
-            payload[2..].copy_from_slice(&identity.sequence.to_be_bytes());
-            (tag, payload)
-        }
-        EventDescriptor::Event(tag, event_id) => {
-            let mut payload = [0; 10];
-            payload[..8].copy_from_slice(&event_id.get().to_be_bytes());
-            (tag, payload)
-        }
-        EventDescriptor::Empty(_) => return Err(storage_error(ErrorCode::MalformedPayload)),
-    };
-    bytes.push(tag);
-    bytes.extend_from_slice(&payload);
+    let descriptor = super::encode_event_descriptor(record.event);
+    if descriptor.len == 0 && descriptor.tag != 1 {
+        return Err(storage_error(ErrorCode::MalformedPayload));
+    }
+    bytes.push(descriptor.tag);
+    bytes.extend_from_slice(&descriptor.payload);
     let (present, code) = record
         .outcome
         .map_or((0_u8, 0_u16), |code| (1, code as u16));
@@ -451,3 +438,7 @@ fn decode_event(tag: u8, payload: &[u8]) -> Result<AuditEvent> {
 #[cfg(test)]
 #[path = "persistence/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "persistence/append_tests.rs"]
+mod append_tests;

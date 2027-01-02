@@ -108,3 +108,19 @@ fn centered_control_text_ink_stays_inside_bounds() {
         }
     }
 }
+
+#[test]
+fn release_glyph_cache_frees_entries_and_scratch() {
+    let style = text_style(16, GlyphWeight::Regular);
+    let mut fb = Framebuffer::new(120, 40).expect("test surface");
+    fb.clear(Color::WHITE);
+    draw_text(&mut fb, 4, 4, "Release", style);
+    assert!(super::retained_cache_bytes() > 0);
+    assert!(super::cache_capacity() > 0);
+    assert!(super::retained_scratch_bytes() > 0);
+
+    super::release_glyph_cache();
+    assert_eq!(super::retained_cache_bytes(), 0);
+    assert_eq!(super::cache_capacity(), 0);
+    assert_eq!(super::retained_scratch_bytes(), 0);
+}

@@ -9,17 +9,19 @@
 //! re-reading every row on every edit.
 //!
 //! The contract is Slint's shape with Metis's bounds: rows are limited by
-//! [`MAX_MODEL_ROWS`], peers by [`MAX_SUBSCRIBERS`], and a change cascade is
-//! cut off and reported at [`MAX_CASCADE`] rounds. Unlike Slint's
+//! [`MAX_MODEL_ROWS`], peers by [`MAX_SUBSCRIBERS`](super::MAX_SUBSCRIBERS),
+//! and a change cascade is cut off and reported at
+//! [`MAX_CASCADE`](super::MAX_CASCADE) rounds. Unlike Slint's
 //! `VecModel`, an equal replacement is not a change and delivers nothing,
 //! matching [`Writable`](super::Writable). Dependencies stay explicit: a
 //! peer subscribes and receives [`RowChange::Reset`] first, so its initial
 //! load is the same code path as a reload; nothing tracks which row a
 //! listener happened to read.
 
-use super::{CascadeLimit, MAX_CASCADE, MAX_SUBSCRIBERS, Subscription};
+use super::dispatch::Dispatcher;
+use super::{CascadeLimit, Subscription};
 use metis_ui_lang::layout::MAX_VIRTUAL_ITEMS;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
@@ -34,9 +36,9 @@ pub enum ModelError {
     OutOfBounds,
     /// The mutation would move the row count past [`MAX_MODEL_ROWS`].
     RowBound,
-    /// Listeners kept changing rows past [`MAX_CASCADE`] rounds
-    /// ([`CascadeLimit`]); undelivered changes were dropped, so peers must
-    /// reload through [`RowChange::Reset`] semantics.
+    /// Listeners kept changing rows past [`MAX_CASCADE`](super::MAX_CASCADE)
+    /// rounds ([`CascadeLimit`]); undelivered changes were dropped, so peers
+    /// must reload through [`RowChange::Reset`] semantics.
     Cascade(CascadeLimit),
 }
 
@@ -89,23 +91,12 @@ pub enum RowChange {
     Reset,
 }
 
-type Listener = Box<dyn FnMut(&RowChange)>;
-
-struct Slot {
-    id: u64,
-    /// `None` while the listener runs, so it can be called without holding a
-    /// borrow of the slot list.
-    listener: Option<Listener>,
-}
-
 struct Shared<T> {
     rows: RefCell<Vec<T>>,
-    slots: RefCell<Vec<Slot>>,
-    next_id: Cell<u64>,
+    dispatcher: Rc<Dispatcher<RowChange>>,
     /// Changes awaiting the next delivery round; listeners may mutate the
     /// model mid-delivery, and their changes arrive in a later round.
     pending: RefCell<VecDeque<RowChange>>,
-    delivering: Cell<bool>,
 }
 
 /// A row model whose peers hear typed changes (Slint's `VecModel` and
@@ -129,10 +120,8 @@ impl<T: Clone + PartialEq + 'static> ListModel<T> {
         Self {
             shared: Rc::new(Shared {
                 rows: RefCell::new(Vec::new()),
-                slots: RefCell::new(Vec::new()),
-                next_id: Cell::new(0),
+                dispatcher: Rc::new(Dispatcher::new()),
                 pending: RefCell::new(VecDeque::new()),
-                delivering: Cell::new(false),
             }),
         }
     }
@@ -149,10 +138,8 @@ impl<T: Clone + PartialEq + 'static> ListModel<T> {
         Ok(Self {
             shared: Rc::new(Shared {
                 rows: RefCell::new(rows),
-                slots: RefCell::new(Vec::new()),
-                next_id: Cell::new(0),
+                dispatcher: Rc::new(Dispatcher::new()),
                 pending: RefCell::new(VecDeque::new()),
-                delivering: Cell::new(false),
             }),
         })
     }
@@ -201,7 +188,7 @@ impl<T: Clone + PartialEq + 'static> ListModel<T> {
     /// # Errors
     /// Returns [`ModelError::RowBound`] at [`MAX_MODEL_ROWS`] and
     /// [`ModelError::Cascade`] when listeners keep changing rows past
-    /// [`MAX_CASCADE`] rounds.
+    /// [`MAX_CASCADE`](super::MAX_CASCADE) rounds.
     pub fn push_row(&self, data: T) -> Result<(), ModelError> {
         self.insert_row(self.row_count(), data)
     }
@@ -268,31 +255,37 @@ impl<T: Clone + PartialEq + 'static> ListModel<T> {
 
     /// Calls `listener` with [`RowChange::Reset`] now and with every change
     /// until the returned [`Subscription`] is dropped. At
-    /// [`MAX_SUBSCRIBERS`] the listener is refused and the subscription is
-    /// inactive.
-    pub fn subscribe(&self, mut listener: impl FnMut(&RowChange) + 'static) -> Subscription {
-        if self.shared.slots.borrow().len() >= MAX_SUBSCRIBERS {
-            return Subscription::inert();
-        }
-        listener(&RowChange::Reset);
-        let id = self.shared.next_id.get();
-        self.shared.next_id.set(id + 1);
-        self.shared.slots.borrow_mut().push(Slot {
-            id,
-            listener: Some(Box::new(listener)),
-        });
-        let weak = Rc::downgrade(&self.shared);
-        Subscription::new(move || {
-            if let Some(shared) = weak.upgrade() {
-                shared.slots.borrow_mut().retain(|slot| slot.id != id);
-            }
-        })
+    /// [`MAX_SUBSCRIBERS`](super::MAX_SUBSCRIBERS) the listener is refused and
+    /// the subscription is inactive.
+    pub fn subscribe(&self, listener: impl FnMut(&RowChange) + 'static) -> Subscription {
+        self.shared.dispatcher.subscribe(
+            Box::new(listener),
+            &RowChange::Reset,
+            || !self.shared.pending.borrow().is_empty(),
+            |dispatcher| self.shared.drain_batch(dispatcher),
+            || self.shared.pending.borrow_mut().clear(),
+        )
     }
 
     /// Number of live peer subscriptions.
     #[must_use]
     pub fn subscriber_count(&self) -> usize {
-        self.shared.slots.borrow().len()
+        self.shared.dispatcher.subscriber_count()
+    }
+
+    #[cfg(test)]
+    pub(super) fn is_delivering(&self) -> bool {
+        self.shared.dispatcher.is_delivering()
+    }
+
+    #[cfg(test)]
+    pub(super) fn pending_is_empty(&self) -> bool {
+        self.shared.pending.borrow().is_empty()
+    }
+
+    #[cfg(test)]
+    pub(super) fn has_empty_slot(&self) -> bool {
+        self.shared.dispatcher.has_empty_slot()
     }
 }
 
@@ -307,55 +300,17 @@ impl<T: Clone + PartialEq + 'static> Shared<T> {
     /// delivery loop.
     fn queue(&self, change: RowChange) -> Result<(), CascadeLimit> {
         self.pending.borrow_mut().push_back(change);
-        if self.delivering.get() {
-            // The running delivery loop sees the change in its next round.
-            return Ok(());
-        }
-        self.delivering.set(true);
-        let mut rounds = 0;
-        let outcome = loop {
-            rounds += 1;
-            let batch: Vec<RowChange> = self.pending.borrow_mut().drain(..).collect();
-            for change in &batch {
-                let ids: Vec<u64> = self.slots.borrow().iter().map(|slot| slot.id).collect();
-                for id in ids {
-                    self.call(id, change);
-                }
-            }
-            if self.pending.borrow().is_empty() {
-                break Ok(());
-            }
-            if rounds == MAX_CASCADE {
-                // Undelivered changes are dropped with the report; peers
-                // reload through `RowChange::Reset` semantics.
-                self.pending.borrow_mut().clear();
-                break Err(CascadeLimit);
-            }
-        };
-        self.delivering.set(false);
-        outcome
+        self.dispatcher.deliver(
+            |dispatcher| self.drain_batch(dispatcher),
+            || self.pending.borrow_mut().clear(),
+        )
     }
 
-    /// Runs listener `id` without holding the slot list, then puts it back
-    /// unless it was unsubscribed while running.
-    fn call(&self, id: u64, change: &RowChange) {
-        let taken = self
-            .slots
-            .borrow_mut()
-            .iter_mut()
-            .find(|slot| slot.id == id)
-            .and_then(|slot| slot.listener.take());
-        let Some(mut listener) = taken else {
-            return;
-        };
-        listener(change);
-        if let Some(slot) = self
-            .slots
-            .borrow_mut()
-            .iter_mut()
-            .find(|slot| slot.id == id)
-        {
-            slot.listener = Some(listener);
+    fn drain_batch(&self, dispatcher: &Dispatcher<RowChange>) -> bool {
+        let batch: Vec<RowChange> = self.pending.borrow_mut().drain(..).collect();
+        for change in &batch {
+            dispatcher.dispatch_event(change);
         }
+        !self.pending.borrow().is_empty()
     }
 }

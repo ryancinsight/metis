@@ -13,7 +13,7 @@ pub use gradient::{GradientStop, LinearGradient, MAX_GRADIENT_STOPS};
 pub use line::RasterLine;
 pub use round_rect::CornerRadius;
 use round_rect::{RoundRect, composite_shape};
-pub use shadow::{BoxShadow, draw_box_shadow};
+pub use shadow::{BoxShadow, draw_box_shadow, release_shadow_cache};
 pub use stroke::{
     LineCap, LineJoin, MAX_STROKE_POINTS, StrokeWidth, draw_polyline, polyline_extent,
 };

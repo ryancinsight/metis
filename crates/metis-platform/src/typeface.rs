@@ -20,7 +20,7 @@ mod text;
 use std::fmt;
 
 pub use faces::{bold, regular};
-pub use text::{GlyphWeight, TextSize, TextStyle, draw_text};
+pub use text::{GlyphWeight, TextSize, TextStyle, draw_text, release_glyph_cache};
 
 use cmap::CharacterMap;
 use reader::{Reader, offset};

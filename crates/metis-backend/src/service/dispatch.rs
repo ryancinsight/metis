@@ -32,11 +32,9 @@ impl<C: Clock> BackendService<C> {
         })?;
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(store) = self.audit_store.as_mut() {
-            let mut candidate = self.ledger.clone();
-            candidate.record(timestamp, actor, event, outcome)?;
-            store.persist(&candidate)?;
-            self.ledger = candidate;
-            return Ok(());
+            return self
+                .ledger
+                .record_persisted(store, timestamp, actor, event, outcome);
         }
         self.ledger.record(timestamp, actor, event, outcome)
     }

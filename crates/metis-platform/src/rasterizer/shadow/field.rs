@@ -38,6 +38,75 @@ impl Shape {
     }
 }
 
+/// Elements kept in [`FieldScratch::profiles`] between shadow misses.
+///
+/// Ordinary blurs stay well under 512 KiB; oversized blurs up to `MAX_BLUR`
+/// (~7.3 MB) are trimmed back to this bound right after rendering.
+const RETAINED_PROFILE_ELEMENTS: usize = 1 << 16;
+const RETAINED_SLOT_ELEMENTS: usize = 1 << 10;
+
+/// Reusable scratch buffers for evaluating blurred shadow tiles.
+#[derive(Default)]
+pub(super) struct FieldScratch {
+    columns: Vec<i64>,
+    profiles: Vec<f64>,
+    tags: Vec<Option<i64>>,
+    values: Vec<f64>,
+}
+
+impl FieldScratch {
+    /// Trims oversized buffers after a large blur so one blur cannot pin 7.3 MB.
+    pub(super) fn trim(&mut self) {
+        self.columns.clear();
+        self.profiles.clear();
+        self.tags.clear();
+        self.values.clear();
+        self.columns.shrink_to(RETAINED_SLOT_ELEMENTS);
+        self.profiles.shrink_to(RETAINED_PROFILE_ELEMENTS);
+        self.tags.shrink_to(RETAINED_SLOT_ELEMENTS);
+        self.values.shrink_to(RETAINED_SLOT_ELEMENTS);
+    }
+
+    /// Drops every scratch buffer and frees its heap capacity.
+    pub(super) fn release(&mut self) {
+        *self = Self::default();
+    }
+
+    #[cfg(test)]
+    pub(super) fn retained_bytes(&self) -> usize {
+        self.columns.capacity() * std::mem::size_of::<i64>()
+            + self.profiles.capacity() * std::mem::size_of::<f64>()
+            + self.tags.capacity() * std::mem::size_of::<Option<i64>>()
+            + self.values.capacity() * std::mem::size_of::<f64>()
+    }
+
+    #[cfg(test)]
+    pub(super) const fn retained_bound() -> usize {
+        RETAINED_SLOT_ELEMENTS * std::mem::size_of::<i64>()
+            + RETAINED_PROFILE_ELEMENTS * std::mem::size_of::<f64>()
+            + RETAINED_SLOT_ELEMENTS * std::mem::size_of::<Option<i64>>()
+            + RETAINED_SLOT_ELEMENTS * std::mem::size_of::<f64>()
+    }
+
+    #[cfg(test)]
+    pub(super) fn profiles_ptr(&self) -> *const f64 {
+        self.profiles.as_ptr()
+    }
+
+    #[cfg(test)]
+    pub(super) fn profiles_capacity(&self) -> usize {
+        self.profiles.capacity()
+    }
+}
+
+fn reserve_exact_cleared<T>(buffer: &mut Vec<T>, needed: usize) -> bool {
+    buffer.clear();
+    if needed > buffer.capacity() && buffer.try_reserve_exact(needed).is_err() {
+        return false;
+    }
+    true
+}
+
 /// The blurred shape over one tile of visible columns.
 pub(super) struct Field<'shape> {
     kernel: &'shape Kernel,
@@ -48,36 +117,34 @@ pub(super) struct Field<'shape> {
     left: Range<i64>,
     /// Tile columns right of the interior.
     right: Range<i64>,
-    /// Local column of each stored position: `left` then `right`.
-    columns: Vec<i64>,
-    /// Arc-row profiles: slot, then slab, then column position.
-    profiles: Vec<f64>,
-    /// Local arc row held by each slot.
-    tags: Vec<Option<i64>>,
-    /// Values of the current row at each stored position.
-    values: Vec<f64>,
+    scratch: &'shape mut FieldScratch,
 }
 
 impl<'shape> Field<'shape> {
     /// Prepares evaluation; [`Self::set_tile`] selects the columns.
-    pub(super) fn new(kernel: &'shape Kernel, shape: &'shape Shape) -> Self {
+    pub(super) fn new(
+        kernel: &'shape Kernel,
+        shape: &'shape Shape,
+        scratch: &'shape mut FieldScratch,
+    ) -> Option<Self> {
         let reach = kernel.reach;
         // Columns whose kernel window sees only full rows of the shape.
         let low = shape.radius + reach;
         let high = shape.width - shape.radius - reach;
         let interior = if low < high { low..high } else { 0..0 };
         let slots = index((2 * reach + 1).min(2 * shape.radius));
-        Self {
+        if !reserve_exact_cleared(&mut scratch.tags, slots) {
+            return None;
+        }
+        scratch.tags.resize(slots, None);
+        Some(Self {
             kernel,
             shape,
             interior,
             left: 0..0,
             right: 0..0,
-            columns: Vec::new(),
-            profiles: Vec::new(),
-            tags: vec![None; slots],
-            values: Vec::new(),
-        }
+            scratch,
+        })
     }
 
     /// Local columns whose value is [`Self::interior_value`].
@@ -86,7 +153,7 @@ impl<'shape> Field<'shape> {
     }
 
     /// Restricts evaluation to the local columns `tile`, reusing storage.
-    pub(super) fn set_tile(&mut self, tile: Range<i64>) {
+    pub(super) fn set_tile(&mut self, tile: Range<i64>) -> bool {
         (self.left, self.right) = if self.interior.is_empty() {
             (tile.clone(), tile.end..tile.end)
         } else {
@@ -94,16 +161,30 @@ impl<'shape> Field<'shape> {
             let resume = tile.start.max(self.interior.end).min(tile.end);
             (tile.start..split, resume..tile.end)
         };
-        self.columns.clear();
-        self.columns
+        let stored = index(self.left.end - self.left.start)
+            .saturating_add(index(self.right.end - self.right.start));
+        let Some(profiles_len) = self
+            .scratch
+            .tags
+            .len()
+            .checked_mul(self.kernel.subrows)
+            .and_then(|count| count.checked_mul(stored))
+        else {
+            return false;
+        };
+        if !reserve_exact_cleared(&mut self.scratch.columns, stored)
+            || !reserve_exact_cleared(&mut self.scratch.values, stored)
+            || !reserve_exact_cleared(&mut self.scratch.profiles, profiles_len)
+        {
+            return false;
+        }
+        self.scratch
+            .columns
             .extend(self.left.clone().chain(self.right.clone()));
-        let stored = self.columns.len();
-        self.values.clear();
-        self.values.resize(stored, 0.0);
-        self.profiles.clear();
-        self.profiles
-            .resize(self.tags.len() * self.kernel.subrows * stored, 0.0);
-        self.tags.fill(None);
+        self.scratch.values.resize(stored, 0.0);
+        self.scratch.profiles.resize(profiles_len, 0.0);
+        self.scratch.tags.fill(None);
+        true
     }
 
     /// Value at an interior column: the full horizontal mass times the
@@ -118,11 +199,11 @@ impl<'shape> Field<'shape> {
         let radius = shape.radius;
         // Summed taps over the straight source rows `[r, h - r)`.
         let straight = kernel.interval(row - radius, shape.height - 2 * radius);
-        for (value, &column) in self.values.iter_mut().zip(&self.columns) {
+        for (value, &column) in self.scratch.values.iter_mut().zip(&self.scratch.columns) {
             *value = straight * kernel.interval(column, shape.width);
         }
         let reach = kernel.reach;
-        let stored = self.columns.len();
+        let stored = self.scratch.columns.len();
         let subrows = kernel.subrows;
         for band in [0..radius, shape.height - radius..shape.height] {
             let sources = band.start.max(row - reach)..band.end.min(row + reach + 1);
@@ -131,8 +212,8 @@ impl<'shape> Field<'shape> {
                 for slab in 0..subrows {
                     let weight = kernel.slab(row - source, slab);
                     let start = (slot * subrows + slab) * stored;
-                    let profile = &self.profiles[start..start + stored];
-                    for (value, horizontal) in self.values.iter_mut().zip(profile) {
+                    let profile = &self.scratch.profiles[start..start + stored];
+                    for (value, horizontal) in self.scratch.values.iter_mut().zip(profile) {
                         *value += weight * horizontal;
                     }
                 }
@@ -142,12 +223,12 @@ impl<'shape> Field<'shape> {
 
     /// Profiles arc row `row` into its slot unless the slot already holds it.
     fn ensure(&mut self, row: i64) -> usize {
-        let slots = i64::try_from(self.tags.len()).expect("invariant: the ring is small");
+        let slots = i64::try_from(self.scratch.tags.len()).expect("invariant: the ring is small");
         let slot = index(self.shape.arc_ordinal(row).rem_euclid(slots));
-        if self.tags[slot] == Some(row) {
+        if self.scratch.tags[slot] == Some(row) {
             return slot;
         }
-        let stored = self.columns.len();
+        let stored = self.scratch.columns.len();
         let subrows = self.kernel.subrows;
         let height = small_float(i64::try_from(subrows).expect("invariant: at most 16 slabs"));
         for slab in 0..subrows {
@@ -157,14 +238,14 @@ impl<'shape> Field<'shape> {
             let centre = small_float(row) + (offset + 0.5) / height;
             let (low, high) = self.shape.outline.extent_at(centre);
             let start = (slot * subrows + slab) * stored;
-            for (profile, &column) in self.profiles[start..start + stored]
+            for (profile, &column) in self.scratch.profiles[start..start + stored]
                 .iter_mut()
-                .zip(&self.columns)
+                .zip(&self.scratch.columns)
             {
                 *profile = self.kernel.profile(low, high, small_float(column));
             }
         }
-        self.tags[slot] = Some(row);
+        self.scratch.tags[slot] = Some(row);
         slot
     }
 
@@ -175,6 +256,6 @@ impl<'shape> Field<'shape> {
         } else {
             (self.left.end - self.left.start) + column - self.right.start
         };
-        self.values[index(position)]
+        self.scratch.values[index(position)]
     }
 }

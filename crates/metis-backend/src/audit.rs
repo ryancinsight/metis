@@ -7,7 +7,6 @@
 //! rewrite both slots or read the checkpoint key.
 
 use metis_core::error::{ErrorCode, MetisError, Result};
-use metis_core::protocol::EventId;
 use metis_ipc::server::{FailureContext, RequestIdentity};
 use moirai_crypto::{constant_time_eq_32, sha256};
 use std::collections::VecDeque;
@@ -20,30 +19,55 @@ pub use persistence::{AuditCheckpointKey, FileAuditStore, MAX_SNAPSHOT_BYTES};
 /// Maximum retained calls; fixed-size entries bound resident audit storage.
 pub const AUDIT_CAPACITY: usize = 1024;
 
-const AUDIT_HASH_CAPACITY: usize = 104;
+const AUDIT_HASH_CAPACITY: usize = 91;
+const _: () = assert!(
+    13 + 8 + 8 + 16 + 1 + 10 + 1 + 2 + 32 == AUDIT_HASH_CAPACITY,
+    "audit hash preimage fits on the stack"
+);
 
 #[derive(Clone, Copy)]
-enum EventDescriptor {
-    Empty(u8),
-    Identity(u8, RequestIdentity),
-    Event(u8, EventId),
+pub(super) struct EncodedEvent {
+    pub(super) tag: u8,
+    pub(super) payload: [u8; 10],
+    pub(super) len: usize,
 }
 
-fn event_descriptor(event: AuditEvent) -> EventDescriptor {
+fn identity_event(tag: u8, identity: RequestIdentity) -> EncodedEvent {
+    let mut payload = [0_u8; 10];
+    payload[..2].copy_from_slice(&(identity.message_type as u16).to_be_bytes());
+    payload[2..10].copy_from_slice(&identity.sequence.to_be_bytes());
+    EncodedEvent {
+        tag,
+        payload,
+        len: 10,
+    }
+}
+
+pub(super) fn encode_event_descriptor(event: AuditEvent) -> EncodedEvent {
     match event {
-        AuditEvent::Processed(identity) => EventDescriptor::Identity(0, identity),
-        AuditEvent::Failure(FailureContext::Receive) => EventDescriptor::Empty(1),
-        AuditEvent::Failure(FailureContext::Request(identity)) => {
-            EventDescriptor::Identity(2, identity)
+        AuditEvent::Processed(identity) => identity_event(0, identity),
+        AuditEvent::Failure(FailureContext::Receive) => EncodedEvent {
+            tag: 1,
+            payload: [0; 10],
+            len: 0,
+        },
+        AuditEvent::Failure(FailureContext::Request(identity)) => identity_event(2, identity),
+        AuditEvent::Failure(FailureContext::Handler(identity)) => identity_event(3, identity),
+        AuditEvent::Failure(FailureContext::Response(identity)) => identity_event(4, identity),
+        AuditEvent::Failure(FailureContext::Event(event_id)) => {
+            let mut payload = [0_u8; 10];
+            payload[..8].copy_from_slice(&event_id.get().to_be_bytes());
+            EncodedEvent {
+                tag: 5,
+                payload,
+                len: 8,
+            }
         }
-        AuditEvent::Failure(FailureContext::Handler(identity)) => {
-            EventDescriptor::Identity(3, identity)
-        }
-        AuditEvent::Failure(FailureContext::Response(identity)) => {
-            EventDescriptor::Identity(4, identity)
-        }
-        AuditEvent::Failure(FailureContext::Event(event_id)) => EventDescriptor::Event(5, event_id),
-        AuditEvent::Failure(_) => EventDescriptor::Empty(255),
+        AuditEvent::Failure(_) => EncodedEvent {
+            tag: 255,
+            payload: [0; 10],
+            len: 0,
+        },
     }
 }
 
@@ -81,33 +105,33 @@ pub struct AuditRecord {
 
 impl AuditRecord {
     fn compute_hash(&self) -> [u8; 32] {
-        let mut bytes = Vec::with_capacity(AUDIT_HASH_CAPACITY);
-        bytes.extend_from_slice(b"METIS-AUDIT-2");
-        bytes.extend_from_slice(&self.sequence_id.to_be_bytes());
-        bytes.extend_from_slice(&self.timestamp_millis.to_be_bytes());
-        bytes.extend_from_slice(&self.actor_id);
-        let descriptor = event_descriptor(self.event);
-        let tag = match descriptor {
-            EventDescriptor::Empty(tag)
-            | EventDescriptor::Identity(tag, _)
-            | EventDescriptor::Event(tag, _) => tag,
+        let mut bytes = [0_u8; AUDIT_HASH_CAPACITY];
+        let mut len = 0;
+        let mut push = |slice: &[u8]| {
+            bytes[len..len + slice.len()].copy_from_slice(slice);
+            len += slice.len();
         };
-        bytes.push(tag);
-        match descriptor {
-            EventDescriptor::Identity(_, identity) => {
-                bytes.extend_from_slice(&(identity.message_type as u16).to_be_bytes());
-                bytes.extend_from_slice(&identity.sequence.to_be_bytes());
-            }
-            EventDescriptor::Event(_, event_id) => {
-                bytes.extend_from_slice(&event_id.get().to_be_bytes());
-            }
-            EventDescriptor::Empty(_) => {}
-        }
-        bytes.push(u8::from(self.outcome.is_some()));
-        bytes.extend_from_slice(&self.outcome.map_or(0, |code| code as u16).to_be_bytes());
-        bytes.extend_from_slice(&self.prev_hash);
-        sha256(&bytes)
+        push(b"METIS-AUDIT-2");
+        push(&self.sequence_id.to_be_bytes());
+        push(&self.timestamp_millis.to_be_bytes());
+        push(&self.actor_id);
+        let descriptor = encode_event_descriptor(self.event);
+        push(&[descriptor.tag]);
+        push(&descriptor.payload[..descriptor.len]);
+        push(&[u8::from(self.outcome.is_some())]);
+        push(&self.outcome.map_or(0, |code| code as u16).to_be_bytes());
+        push(&self.prev_hash);
+        sha256(&bytes[..len])
     }
+}
+
+/// Saved state needed to undo one appended record without cloning the ring.
+pub(crate) struct AppendUndo {
+    checkpoint: [u8; 32],
+    checkpoint_sequence: u64,
+    last_hash: [u8; 32],
+    next_sequence: u64,
+    evicted: Option<AuditRecord>,
 }
 
 /// Ring of recent calls with an eviction checkpoint and continuous sequence.
@@ -151,6 +175,17 @@ impl AuditLedger {
         event: AuditEvent,
         outcome: Option<ErrorCode>,
     ) -> Result<()> {
+        self.record_reversible(timestamp_millis, actor_id, event, outcome)
+            .map(|_| ())
+    }
+
+    pub(crate) fn record_reversible(
+        &mut self,
+        timestamp_millis: u64,
+        actor_id: [u8; 16],
+        event: AuditEvent,
+        outcome: Option<ErrorCode>,
+    ) -> Result<AppendUndo> {
         let sequence_id = self.next_sequence;
         let next = sequence_id.checked_add(1).ok_or_else(|| {
             MetisError::new(
@@ -169,14 +204,83 @@ impl AuditLedger {
             record_hash: [0; 32],
         };
         entry.record_hash = entry.compute_hash();
-        if self.records.len() == AUDIT_CAPACITY {
-            let evicted = self.records.pop_front().expect("invariant: ring is full");
+        let undo = AppendUndo {
+            checkpoint: self.checkpoint,
+            checkpoint_sequence: self.checkpoint_sequence,
+            last_hash: self.last_hash,
+            next_sequence: self.next_sequence,
+            evicted: (self.records.len() == AUDIT_CAPACITY)
+                .then(|| self.records.pop_front().expect("invariant: ring is full")),
+        };
+        if let Some(evicted) = &undo.evicted {
             self.checkpoint = evicted.record_hash;
             self.checkpoint_sequence = evicted.sequence_id;
         }
         self.last_hash = entry.record_hash;
         self.records.push_back(entry);
         self.next_sequence = next;
+        Ok(undo)
+    }
+
+    pub(crate) fn rollback(&mut self, undo: AppendUndo) {
+        let _ = self.records.pop_back();
+        if let Some(evicted) = undo.evicted {
+            self.records.push_front(evicted);
+        }
+        self.checkpoint = undo.checkpoint;
+        self.checkpoint_sequence = undo.checkpoint_sequence;
+        self.last_hash = undo.last_hash;
+        self.next_sequence = undo.next_sequence;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn record_persisted(
+        &mut self,
+        store: &mut FileAuditStore,
+        timestamp_millis: u64,
+        actor_id: [u8; 16],
+        event: AuditEvent,
+        outcome: Option<ErrorCode>,
+    ) -> Result<()> {
+        let undo = self.record_reversible(timestamp_millis, actor_id, event, outcome)?;
+        store
+            .persist_verified(self)
+            .inspect_err(|_| self.rollback(undo))
+    }
+
+    /// Verifies only the newest entry and its link to the prior head.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn verify_tail(&self) -> Result<()> {
+        let mismatch = || {
+            MetisError::new(
+                ErrorCode::ChecksumMismatch,
+                "Retained audit record failed integrity verification",
+                "REQ-METIS-AUDIT-001",
+            )
+        };
+        let Some(back) = self.records.back() else {
+            return if self.checkpoint_sequence == 0
+                && constant_time_eq_32(&self.checkpoint, &self.last_hash)
+            {
+                Ok(())
+            } else {
+                Err(mismatch())
+            };
+        };
+        let (expected_prev, expected_seq) = if self.records.len() >= 2 {
+            let prev = &self.records[self.records.len() - 2];
+            (&prev.record_hash, prev.sequence_id)
+        } else {
+            (&self.checkpoint, self.checkpoint_sequence)
+        };
+        if expected_seq.checked_add(1) != Some(back.sequence_id)
+            || back.sequence_id.checked_add(1) != Some(self.next_sequence)
+            || !constant_time_eq_32(expected_prev, &back.prev_hash)
+            || !constant_time_eq_32(&back.compute_hash(), &back.record_hash)
+            || !constant_time_eq_32(&back.record_hash, &self.last_hash)
+        {
+            return Err(mismatch());
+        }
         Ok(())
     }
 
