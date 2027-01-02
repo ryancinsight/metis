@@ -142,6 +142,8 @@ fn failed_persist_rolls_back_full_ring_and_public_persist_checks_all() {
     );
     let bytes = encode_snapshot(service.ledger(), 1, &AuditCheckpointKey::new([0x5a; 32]))
         .expect("encode snapshot");
-    assert!(decode_snapshot(&bytes, &KEY).is_ok());
+    let decoded = decode_snapshot(&bytes, &KEY).expect("decode snapshot");
+    assert_eq!(decoded.generation, 1);
+    assert_eq!(decoded.ledger.records(), service.ledger().records());
     fs::remove_dir_all(directory).expect("cleanup");
 }

@@ -3,6 +3,15 @@ use std::cell::{Cell, RefCell};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
+fn panic_message(result: std::thread::Result<()>) -> String {
+    let payload = result.expect_err("listener panic must unwind");
+    payload
+        .downcast_ref::<&str>()
+        .map(|message| (*message).to_owned())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .expect("string panic payload")
+}
+
 #[test]
 fn panicking_writable_listener_clears_notifying_and_leaks_no_slots() {
     let store = Writable::new(0_u32);
@@ -16,7 +25,7 @@ fn panicking_writable_listener_clears_notifying_and_leaks_no_slots() {
     let result = catch_unwind(AssertUnwindSafe(|| {
         let _ = store.set(1);
     }));
-    assert!(result.is_err());
+    assert_eq!(panic_message(result), "boom");
     assert!(!store.is_notifying());
     assert!(!store.has_empty_slot());
     assert_eq!(store.subscriber_count(), 1);
@@ -34,7 +43,7 @@ fn panicking_initial_writable_listener_clears_flags_and_leaks_no_slot() {
             panic!("initial boom");
         });
     }));
-    assert!(result.is_err());
+    assert_eq!(panic_message(result), "initial boom");
     assert!(!store.is_notifying());
     assert!(!store.has_empty_slot());
     assert_eq!(store.subscriber_count(), 0);
@@ -86,7 +95,7 @@ fn panicking_model_peer_clears_delivery_state_and_leaks_no_slots() {
     let result = catch_unwind(AssertUnwindSafe(|| {
         let _ = model.push_row(2);
     }));
-    assert!(result.is_err());
+    assert_eq!(panic_message(result), "boom");
     assert!(!model.is_delivering());
     assert!(model.pending_is_empty());
     assert!(!model.has_empty_slot());
@@ -112,7 +121,7 @@ fn panicking_initial_model_peer_clears_delivery_state_and_leaks_no_slot() {
             panic!("initial boom");
         });
     }));
-    assert!(result.is_err());
+    assert_eq!(panic_message(result), "initial boom");
     assert!(!model.is_delivering());
     assert!(model.pending_is_empty());
     assert!(!model.has_empty_slot());

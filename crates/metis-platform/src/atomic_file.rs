@@ -202,8 +202,18 @@ mod tests {
         fs::write(&colliding, b"foreign-collision").expect("seed colliding staging");
         fs::write(&legacy, b"foreign-legacy").expect("seed legacy staging");
 
-        let result = replace(&target, b"new-content");
-        assert!(result.is_err(), "renaming onto a directory must fail");
+        let error =
+            replace(&target, b"new-content").expect_err("renaming onto a directory must fail");
+        assert!(
+            matches!(
+                error.kind(),
+                io::ErrorKind::IsADirectory
+                    | io::ErrorKind::PermissionDenied
+                    | io::ErrorKind::AlreadyExists
+            ),
+            "unexpected rename error kind: {:?}",
+            error.kind()
+        );
         assert_eq!(
             fs::read(&colliding).expect("colliding intact"),
             b"foreign-collision"
