@@ -52,6 +52,29 @@ class AffineBoundaryTests(unittest.TestCase):
                 self.assertFalse(admits("metis-ui-lang", name, "registry+https://example.invalid"))
 
 
+class RegistryEdgeTests(unittest.TestCase):
+    def test_raster_and_pal_registry_edges_are_scoped(self):
+        admits = workspace.registry_boundary
+        registry = "registry+https://github.com/rust-lang/crates.io-index"
+        for owner, provider, target in (
+            ("metis-ui-lang", "consus-raster", 'cfg(not(target_arch = "wasm32"))'),
+            ("metis-web", "moirai-pal", 'cfg(target_arch = "wasm32")'),
+        ):
+            self.assertTrue(admits(owner, provider, registry, target=target))
+            self.assertFalse(admits(owner, provider, registry))
+            self.assertFalse(admits(owner, provider, registry, "dev", target=target))
+            self.assertFalse(admits("metis-core", provider, registry, target=target))
+            self.assertFalse(admits(owner, provider, "registry+https://example.invalid", target=target))
+
+    def test_gaia_is_only_a_registry_example_dependency(self):
+        admits = workspace.registry_boundary
+        crates_io = "registry+https://github.com/rust-lang/crates.io-index"
+        self.assertTrue(admits("metis-ui", "gaia-mesh", crates_io, "dev"))
+        self.assertFalse(admits("metis-ui", "gaia-mesh", crates_io))
+        self.assertFalse(admits("metis-core", "gaia-mesh", crates_io))
+        self.assertFalse(admits("metis-ui", "gaia-mesh", "registry+https://example.invalid/index"))
+
+
 class WindowsInstallerTests(unittest.TestCase):
     def test_windows_jobs_pin_a_checksum_installer_with_native_zip_extraction(self):
         workflows = SCRIPTS.parent / ".github" / "workflows"
