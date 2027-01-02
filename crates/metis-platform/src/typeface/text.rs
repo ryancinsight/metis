@@ -30,6 +30,15 @@ thread_local! {
     static GLYPHS: RefCell<GlyphState> = RefCell::default();
 }
 
+/// Releases retained glyph masks and rasterization scratch on the current thread.
+pub fn release_glyph_cache() {
+    GLYPHS.with_borrow_mut(|state| {
+        state.memo.release_idle();
+        state.outline = Outline::default();
+        state.canvas = Canvas::default();
+    });
+}
+
 /// The most bytes the rendering thread's rasterization scratch retains
 /// between runs.
 #[cfg(test)]
@@ -41,6 +50,16 @@ pub(super) const fn retained_scratch_bound() -> usize {
 #[cfg(test)]
 pub(super) fn retained_scratch_bytes() -> usize {
     GLYPHS.with_borrow(|state| state.outline.retained_bytes() + state.canvas.retained_bytes())
+}
+
+#[cfg(test)]
+pub(super) fn retained_cache_bytes() -> usize {
+    GLYPHS.with_borrow(|state| state.memo.retained_bytes())
+}
+
+#[cfg(test)]
+pub(super) fn cache_capacity() -> usize {
+    GLYPHS.with_borrow(|state| state.memo.capacity())
 }
 
 /// Glyph stroke weight, selecting the embedded face.
