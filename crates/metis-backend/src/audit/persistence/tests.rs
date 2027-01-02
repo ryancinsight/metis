@@ -11,9 +11,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::audit::persistence::{HEADER_SIZE, SLOT_NAMES};
 
-const KEY: AuditCheckpointKey = AuditCheckpointKey::new([0x5a; 32]);
+pub(super) const KEY: AuditCheckpointKey = AuditCheckpointKey::new([0x5a; 32]);
 
-fn temporary_directory() -> PathBuf {
+pub(super) fn temporary_directory() -> PathBuf {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     // (process, sequence) is injective within this test process. Atomic
     // create_dir reserves the path against stale fixtures from reused PIDs;
