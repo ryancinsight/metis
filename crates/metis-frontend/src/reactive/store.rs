@@ -1,5 +1,6 @@
 //! Writable stores and change delivery.
 
+use super::dispatch::{Dispatcher, Listener};
 use super::{Store, Subscription};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -22,20 +23,9 @@ impl std::fmt::Display for CascadeLimit {
 
 impl std::error::Error for CascadeLimit {}
 
-type Listener<T> = Box<dyn FnMut(&T)>;
-
-struct Slot<T> {
-    id: u64,
-    /// `None` while the listener is running, so it can be called without
-    /// holding a borrow of the slot list.
-    listener: Option<Listener<T>>,
-}
-
 pub(super) struct Shared<T> {
     value: RefCell<T>,
-    slots: RefCell<Vec<Slot<T>>>,
-    next_id: Cell<u64>,
-    notifying: Cell<bool>,
+    dispatcher: Rc<Dispatcher<T>>,
     pending: Cell<bool>,
 }
 
@@ -59,9 +49,7 @@ impl<T: Clone + PartialEq + 'static> Writable<T> {
         Self {
             shared: Rc::new(Shared {
                 value: RefCell::new(value),
-                slots: RefCell::new(Vec::new()),
-                next_id: Cell::new(0),
-                notifying: Cell::new(false),
+                dispatcher: Rc::new(Dispatcher::new()),
                 pending: Cell::new(false),
             }),
         }
@@ -101,7 +89,17 @@ impl<T: Clone + PartialEq + 'static> Writable<T> {
     /// Number of live subscriptions.
     #[must_use]
     pub fn subscriber_count(&self) -> usize {
-        self.shared.slots.borrow().len()
+        self.shared.dispatcher.subscriber_count()
+    }
+
+    #[cfg(test)]
+    pub(super) fn is_notifying(&self) -> bool {
+        self.shared.dispatcher.is_delivering()
+    }
+
+    #[cfg(test)]
+    pub(super) fn has_empty_slot(&self) -> bool {
+        self.shared.dispatcher.has_empty_slot()
     }
 
     pub(super) fn downgrade(&self) -> Weak<Shared<T>> {
@@ -124,76 +122,38 @@ impl<T: Clone + PartialEq + 'static> Store<T> for Writable<T> {
 }
 
 impl<T: Clone + PartialEq + 'static> Shared<T> {
-    fn subscribe(self: &Rc<Self>, mut listener: Listener<T>) -> Subscription {
-        if self.slots.borrow().len() >= MAX_SUBSCRIBERS {
-            return Subscription::inert();
-        }
+    fn subscribe(&self, listener: Listener<T>) -> Subscription {
         let current = self.value.borrow().clone();
-        listener(&current);
-        let id = self.next_id.get();
-        self.next_id.set(id + 1);
-        self.slots.borrow_mut().push(Slot {
-            id,
-            listener: Some(listener),
-        });
-        let weak = Rc::downgrade(self);
-        Subscription::new(move || {
-            if let Some(shared) = weak.upgrade() {
-                shared.slots.borrow_mut().retain(|slot| slot.id != id);
-            }
-        })
+        self.dispatcher.subscribe(
+            listener,
+            &current,
+            || self.pending.get(),
+            |dispatcher| {
+                self.pending.set(false);
+                let snapshot = self.value.borrow().clone();
+                dispatcher.dispatch_event(&snapshot);
+                self.pending.get()
+            },
+            || self.pending.set(false),
+        )
     }
 
     /// Delivers the current value to every listener, repeating while a
     /// listener changed this store during delivery.
     fn notify(&self) -> Result<(), CascadeLimit> {
-        if self.notifying.get() {
+        if self.dispatcher.is_delivering() {
             // The running delivery loop sees the change after its round.
             self.pending.set(true);
             return Ok(());
         }
-        self.notifying.set(true);
-        let mut rounds = 0;
-        let outcome = loop {
-            self.pending.set(false);
-            rounds += 1;
-            let snapshot = self.value.borrow().clone();
-            let ids: Vec<u64> = self.slots.borrow().iter().map(|slot| slot.id).collect();
-            for id in ids {
-                self.call(id, &snapshot);
-            }
-            if !self.pending.get() {
-                break Ok(());
-            }
-            if rounds == MAX_CASCADE {
-                break Err(CascadeLimit);
-            }
-        };
-        self.notifying.set(false);
-        self.pending.set(false);
-        outcome
-    }
-
-    /// Runs listener `id` without holding the slot list, then puts it back
-    /// unless it was unsubscribed while running.
-    fn call(&self, id: u64, value: &T) {
-        let taken = self
-            .slots
-            .borrow_mut()
-            .iter_mut()
-            .find(|slot| slot.id == id)
-            .and_then(|slot| slot.listener.take());
-        let Some(mut listener) = taken else {
-            return;
-        };
-        listener(value);
-        if let Some(slot) = self
-            .slots
-            .borrow_mut()
-            .iter_mut()
-            .find(|slot| slot.id == id)
-        {
-            slot.listener = Some(listener);
-        }
+        self.dispatcher.deliver(
+            |dispatcher| {
+                self.pending.set(false);
+                let snapshot = self.value.borrow().clone();
+                dispatcher.dispatch_event(&snapshot);
+                self.pending.get()
+            },
+            || self.pending.set(false),
+        )
     }
 }

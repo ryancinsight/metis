@@ -22,6 +22,7 @@
 
 mod combine;
 mod derived;
+mod dispatch;
 mod model;
 mod projection;
 mod resource;
@@ -47,5 +48,7 @@ pub trait Store<T> {
     fn subscribe(&self, listener: impl FnMut(&T) + 'static) -> Subscription;
 }
 
+#[cfg(test)]
+mod dispatch_tests;
 #[cfg(test)]
 mod tests;
