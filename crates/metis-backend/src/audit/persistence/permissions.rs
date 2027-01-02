@@ -1,13 +1,35 @@
-use metis_core::error::Result;
-use std::fs::File;
-use std::path::Path;
-
-#[cfg(unix)]
 use super::storage_error;
-#[cfg(unix)]
-use metis_core::error::ErrorCode;
+use metis_core::error::{ErrorCode, Result};
 #[cfg(unix)]
 use std::fs;
+use std::fs::{File, OpenOptions};
+use std::io;
+use std::path::Path;
+
+pub(super) fn open_snapshot_file(path: &Path) -> Result<File> {
+    let mut options = OpenOptions::new();
+    options.create(true).truncate(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let file = options
+        .open(path)
+        .map_err(|_| storage_error(ErrorCode::IoError))?;
+    restrict_file(&file)?;
+    Ok(file)
+}
+
+pub(super) fn write_snapshot_with(
+    path: &Path,
+    write: impl FnOnce(&mut File) -> io::Result<()>,
+) -> Result<()> {
+    let mut file = open_snapshot_file(path)?;
+    write(&mut file).map_err(|_| storage_error(ErrorCode::IoError))?;
+    file.sync_all()
+        .map_err(|_| storage_error(ErrorCode::IoError))
+}
 
 #[cfg(unix)]
 pub(super) fn restrict_directory(path: &Path) -> Result<()> {

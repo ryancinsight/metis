@@ -7,14 +7,14 @@ use metis_ipc::server::{FailureContext, RequestIdentity};
 use moirai_crypto::{constant_time_eq_32, hmac_sha256};
 use std::collections::VecDeque;
 use std::fmt;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 mod cursor;
 mod permissions;
 use cursor::Cursor;
-use permissions::{restrict_directory, restrict_file};
+use permissions::{restrict_directory, write_snapshot_with};
 
 const MAGIC: [u8; 16] = *b"METIS-AUDIT-V1\0\0";
 const FORMAT_VERSION: u16 = 1;
@@ -154,17 +154,7 @@ impl FileAuditStore {
         let bytes = encode_snapshot(ledger, generation, &self.key)?;
         let slot = self.slot.map_or(0, |active| 1_u8.saturating_sub(active));
         let path = self.directory.join(SLOT_NAMES[usize::from(slot)]);
-        let mut file = OpenOptions::new()
-            .create(true)
-            .truncate(true)
-            .write(true)
-            .open(path)
-            .map_err(|_| storage_error(ErrorCode::IoError))?;
-        file.write_all(&bytes)
-            .map_err(|_| storage_error(ErrorCode::IoError))?;
-        file.sync_all()
-            .map_err(|_| storage_error(ErrorCode::IoError))?;
-        restrict_file(&file)?;
+        write_snapshot_with(&path, |file| file.write_all(&bytes))?;
         self.generation = generation;
         self.slot = Some(slot);
         Ok(())
