@@ -23,9 +23,21 @@ fn shared_event_descriptor_matches_legacy_hash_and_wire_bytes() {
     let cases = [
         (AuditEvent::Processed(identity), 0_u8, 10_usize),
         (AuditEvent::Failure(FailureContext::Receive), 1, 0),
-        (AuditEvent::Failure(FailureContext::Request(identity)), 2, 10),
-        (AuditEvent::Failure(FailureContext::Handler(identity)), 3, 10),
-        (AuditEvent::Failure(FailureContext::Response(identity)), 4, 10),
+        (
+            AuditEvent::Failure(FailureContext::Request(identity)),
+            2,
+            10,
+        ),
+        (
+            AuditEvent::Failure(FailureContext::Handler(identity)),
+            3,
+            10,
+        ),
+        (
+            AuditEvent::Failure(FailureContext::Response(identity)),
+            4,
+            10,
+        ),
         (AuditEvent::Failure(FailureContext::Event(event_id)), 5, 8),
     ];
     for (event, expected_tag, expected_len) in cases {
@@ -113,7 +125,12 @@ fn failed_persist_rolls_back_full_ring_and_public_persist_checks_all() {
     );
     let mut tail_tampered = AuditLedger::new();
     tail_tampered
-        .record(1, [0; 16], AuditEvent::Failure(FailureContext::Receive), None)
+        .record(
+            1,
+            [0; 16],
+            AuditEvent::Failure(FailureContext::Receive),
+            None,
+        )
         .expect("record");
     tail_tampered.records[0].timestamp_millis ^= 1;
     assert_eq!(

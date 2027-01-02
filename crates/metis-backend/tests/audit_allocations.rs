@@ -86,5 +86,9 @@ fn compute_hash_and_verify_chain_do_not_allocate() {
     let result = service.ledger().verify_chain();
     RECORDING.set(false);
     assert_eq!(result, Ok(()));
-    assert_eq!(COUNT.get(), 0, "compute_hash/verify_chain must not allocate");
+    assert_eq!(
+        COUNT.get(),
+        0,
+        "compute_hash/verify_chain must not allocate"
+    );
 }

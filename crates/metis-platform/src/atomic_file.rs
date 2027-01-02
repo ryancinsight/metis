@@ -111,10 +111,8 @@ mod tests {
             static COUNTER: AtomicUsize = AtomicUsize::new(0);
             loop {
                 let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-                let path = std::env::temp_dir().join(format!(
-                    "metis-atomic-{label}-{}-{id}",
-                    std::process::id()
-                ));
+                let path = std::env::temp_dir()
+                    .join(format!("metis-atomic-{label}-{}-{id}", std::process::id()));
                 match fs::create_dir(&path) {
                     Ok(()) => return Self(path),
                     Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
@@ -206,7 +204,10 @@ mod tests {
 
         let result = replace(&target, b"new-content");
         assert!(result.is_err(), "renaming onto a directory must fail");
-        assert_eq!(fs::read(&colliding).expect("colliding intact"), b"foreign-collision");
+        assert_eq!(
+            fs::read(&colliding).expect("colliding intact"),
+            b"foreign-collision"
+        );
         assert_eq!(fs::read(&legacy).expect("legacy intact"), b"foreign-legacy");
 
         let mut remaining: Vec<_> = fs::read_dir(&dir.0)
@@ -216,7 +217,10 @@ mod tests {
         remaining.sort();
         let mut expected = vec![
             OsStr::new("target").to_os_string(),
-            colliding.file_name().expect("colliding name").to_os_string(),
+            colliding
+                .file_name()
+                .expect("colliding name")
+                .to_os_string(),
             OsStr::new("target.saving").to_os_string(),
         ];
         expected.sort();

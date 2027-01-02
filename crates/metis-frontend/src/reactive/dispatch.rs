@@ -86,7 +86,10 @@ impl<E: 'static> Dispatcher<E> {
 
     #[cfg(test)]
     pub(super) fn has_empty_slot(&self) -> bool {
-        self.slots.borrow().iter().any(|slot| slot.listener.is_none())
+        self.slots
+            .borrow()
+            .iter()
+            .any(|slot| slot.listener.is_none())
     }
 
     pub(super) fn remove(&self, id: u64) {
