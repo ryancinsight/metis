@@ -42,7 +42,7 @@ pub(crate) const DOCUMENT_BODY_TARGET: &str = "body";
 #[derive(Debug, Default)]
 pub(crate) struct DomWriteCache {
     text: HashMap<Box<str>, Box<str>>,
-    attributes: HashMap<(Box<str>, Box<str>), Box<str>>,
+    attributes: HashMap<Box<str>, HashMap<Box<str>, Box<str>>>,
     disabled: HashMap<Box<str>, bool>,
 }
 
@@ -66,14 +66,21 @@ impl DomWriteCache {
 
     /// Reports whether `value` must be written to attribute `name` on `target`.
     pub(crate) fn write_attribute(&mut self, target: &str, name: &str, value: &str) -> bool {
-        let key = (target.into(), name.into());
-        match self.attributes.get(&key) {
-            Some(current) if current.as_ref() == value => false,
-            _ => {
-                self.attributes.insert(key, value.into());
-                true
+        if let Some(target_attrs) = self.attributes.get_mut(target) {
+            if let Some(current) = target_attrs.get_mut(name) {
+                if current.as_ref() == value {
+                    return false;
+                }
+                *current = value.into();
+                return true;
             }
+            target_attrs.insert(name.into(), value.into());
+            return true;
         }
+        let mut target_attrs = HashMap::new();
+        target_attrs.insert(name.into(), value.into());
+        self.attributes.insert(target.into(), target_attrs);
+        true
     }
 
     /// Reports whether the disabled state of the element `id` must be written.
@@ -190,3 +197,7 @@ mod tests {
         assert!(cache.write_disabled("submit-calculation", false));
     }
 }
+
+#[cfg(test)]
+#[path = "dom_cache_alloc_tests.rs"]
+mod alloc_tests;

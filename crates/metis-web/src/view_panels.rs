@@ -9,6 +9,41 @@ use metis_frontend::FormState;
 use moirai_pal::wasm::WebDocument;
 use std::io;
 
+struct DecimalBuffer {
+    bytes: [u8; 20],
+    start: usize,
+}
+
+impl DecimalBuffer {
+    fn from_u64(mut value: u64) -> Self {
+        let mut bytes = [0_u8; 20];
+        let mut index = bytes.len();
+        if value == 0 {
+            index -= 1;
+            bytes[index] = b'0';
+        } else {
+            while value > 0 {
+                index -= 1;
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    reason = "value % 10 is strictly within 0..=9"
+                )]
+                let digit = (value % 10) as u8;
+                bytes[index] = b'0' + digit;
+                value /= 10;
+            }
+        }
+        Self {
+            bytes,
+            start: index,
+        }
+    }
+
+    fn as_str(&self) -> &str {
+        std::str::from_utf8(&self.bytes[self.start..]).unwrap_or("0")
+    }
+}
+
 pub(super) fn render_result(
     document: &WebDocument,
     state: &mut BrowserState,
@@ -49,12 +84,13 @@ pub(super) fn render_result(
         (_, ResultDetail::Audit) => "Audit detail unavailable until backend response".to_owned(),
     };
     set_text(dom_cache, document, "result-detail", &detail)?;
+    let scale = DecimalBuffer::from_u64(u64::from(controls.scale().value()));
     set_attribute(
         dom_cache,
         document,
         "view-options",
         "data-result-scale-percent",
-        &controls.scale().value().to_string(),
+        scale.as_str(),
     )?;
     set_text(dom_cache, document, "result-state", message)?;
     render_explorer(document, state)
@@ -70,7 +106,7 @@ pub(super) fn render_drop(document: &WebDocument, state: &mut BrowserState) -> i
     let drop_status = drop_state.status_message();
     let drop_byte_status = drop_read_state.status_message();
     let drop_zone_state = drop_state.state_name();
-    let drop_count = drop_state.file_count();
+    let drop_count = DecimalBuffer::from_u64(u64::try_from(drop_state.file_count()).unwrap_or(0));
     let drop_byte_state = drop_read_state.state_name();
     set_text(dom_cache, document, "drop-status", &drop_status)?;
     set_text(dom_cache, document, "drop-byte-status", &drop_byte_status)?;
@@ -86,7 +122,7 @@ pub(super) fn render_drop(document: &WebDocument, state: &mut BrowserState) -> i
         document,
         "drop-zone",
         "data-drop-count",
-        &drop_count.to_string(),
+        drop_count.as_str(),
     )?;
     set_attribute(
         dom_cache,
@@ -109,15 +145,15 @@ pub(super) fn render_text(document: &WebDocument, state: &mut BrowserState) -> i
     let selection_status = text.selection_status();
     let selection = text.selection();
     let text_state_name = text.state_name();
-    let selection_start = selection.start();
-    let selection_end = selection.end();
+    let selection_start = DecimalBuffer::from_u64(u64::from(selection.start()));
+    let selection_end = DecimalBuffer::from_u64(u64::from(selection.end()));
     let selection_direction = selection.direction().label();
     let composing = if matches!(text.composition(), CompositionState::Active) {
         "true"
     } else {
         "false"
     };
-    let input_type = text.input_type().to_owned();
+    let input_type = text.input_type();
     set_text(dom_cache, document, "text-status", &text_status)?;
     set_text(dom_cache, document, "text-preview", &preview)?;
     set_text(
@@ -139,14 +175,14 @@ pub(super) fn render_text(document: &WebDocument, state: &mut BrowserState) -> i
         document,
         "text-specimen",
         "data-selection-start",
-        &selection_start.to_string(),
+        selection_start.as_str(),
     )?;
     set_attribute(
         dom_cache,
         document,
         "text-specimen",
         "data-selection-end",
-        &selection_end.to_string(),
+        selection_end.as_str(),
     )?;
     set_attribute(
         dom_cache,
@@ -167,7 +203,7 @@ pub(super) fn render_text(document: &WebDocument, state: &mut BrowserState) -> i
         document,
         "text-specimen",
         "data-input-type",
-        &input_type,
+        input_type,
     )
 }
 
