@@ -1759,7 +1759,7 @@ dependencies = [
 
 [[package]]
 name = "metis-backend"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "metis-core",
  "metis-ipc",
@@ -1806,7 +1806,7 @@ dependencies = [
 
 [[package]]
 name = "metis-frontend"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "criterion",
  "iris-viz",
@@ -1847,7 +1847,7 @@ dependencies = [
 
 [[package]]
 name = "metis-platform"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "criterion",
  "eunomia",
@@ -1930,7 +1930,7 @@ dependencies = [
 
 [[package]]
 name = "metis-web"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "iris-viz",
  "metis-core",
